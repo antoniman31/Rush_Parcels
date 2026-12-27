@@ -13,8 +13,8 @@ test('trois variantes différentes par habillage et par taille', () => {
   }
 });
 
-test('les quatre colis express diffèrent ; debout, le dessin est tourné', () => {
-  assert.equal(new Set(ids('colis').map((id) => dessinExpress(id))).size, 4);
+test('les huit colis express diffèrent ; debout, le dessin est tourné', () => {
+  assert.equal(new Set(ids('colis').map((id) => dessinExpress(id))).size, 8);
   assert.match(dessinCaisse('carton', 3, 0, false), /viewBox="0 0 180 56"/);
   assert.match(dessinCaisse('carton', 3, 0, true), /viewBox="0 0 56 180".*rotate\(90\)/s);
 });
@@ -32,7 +32,7 @@ test('carton : pas de pastille ronde rouge sur les adhésifs', () => {
 
 test('second colis express : même habillage, couleurs inversées', async () => {
   const { dessinExpress: d, dessinSecond } = await import('../js/dessins.js');
-  for (const id of ['orange', 'confidentiel', 'avion', 'medical']) {
+  for (const id of ['orange', 'confidentiel', 'avion', 'medical', 'douane', 'danger', 'recommande', 'prioritaire']) {
     const [un, deux] = [d(id), dessinSecond(id)];
     assert.notEqual(deux, un, id);
     // Corps couleur papier, et la couleur de l'habillage passe sur l'adhésif.

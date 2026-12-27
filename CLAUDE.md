@@ -42,7 +42,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Caisse fragile : 100 niveaux où une caisse (minuscule dans le plateau) ne bouge qu’une fois, ouverts dès le départ, progression à part (`fragiles`).
 - Double livraison : 100 niveaux à deux colis express (« A » rangée 2, « 2 » rangée 5), deux quais ; le premier arrivé part. Ouverts dès le départ, progression à part (`doubles`).
 - Colis du jour : date de Paris ; une liste de 53 plateaux par jour de semaine, de 3 coups le lundi à 15 le dimanche ; série de jours.
-- Collection : caisses et colis express débloqués à 10, 25, 50 tampons Express ; thèmes à 5, 10, 20 (chacun clair et sombre).
+- Collection : caisses et colis express débloqués à 10, 25, 50, 75, 100, 150, 200 tampons Express ; thèmes à 5, 10, 20, 30, 40, 60, 80 (chacun clair et sombre).
 - Le camion part : 5 niveaux existants tirés au hasard (minimums 2-4, 5-7, 8-10, 11-13, 14-16), record du temps total, ni tampon ni indice.
 - Calendrier du colis du jour : mois en cours, jours passés rejouables ; un jour rattrapé rapporte son tampon sans réparer la série. Joker : 1 tous les 7 jours d’affilée, 2 au plus, dépensé tout seul.
 - Accueil : bordereau du prochain colis (bouton « Livrer »), puis les modes (Tournées, Colis du jour, Palettes).

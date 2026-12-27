@@ -72,10 +72,66 @@
   --motif-encre: light-dark(#b49567, #3d2b16);
 }
 :root[data-ambiance='menuiserie'] .plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
+:root[data-ambiance='port'] {
+  --fond: light-dark(#e7eef0, #060b0d);
+  --sol: light-dark(#d5e0e3, #0c161a);
+  --cadre: light-dark(#1f5866, #4f97a6);
+  --texte: light-dark(#0e2229, #dcecf0);
+  --carte: light-dark(#f7fbfc, #101b1f);
+  --bord: light-dark(#a3c1c8, #1b333a);
+  --trait: light-dark(#b7ced3, #172b31);
+  --accent: light-dark(#0f6b7a, #5fd0e0);
+  --sur-accent: light-dark(#ffffff, #160c05);
+  --motif-encre: light-dark(#b2cbd0, #1a363d);
+}
+:root[data-ambiance='port'] .plateau { --motif: repeating-linear-gradient(90deg, transparent 0 calc(var(--case) / 3 - 3px), var(--motif-encre) 0 calc(var(--case) / 3)); }
+:root[data-ambiance='labo'] {
+  --fond: light-dark(#eef1ea, #080a05);
+  --sol: light-dark(#dfe5d6, #12160a);
+  --cadre: light-dark(#5c6b1f, #8a9a3a);
+  --texte: light-dark(#1c210c, #eaf0da);
+  --carte: light-dark(#fcfdf9, #161a0e);
+  --bord: light-dark(#aab58c, #333c1c);
+  --trait: light-dark(#bfc8a6, #272e15);
+  --accent: light-dark(#56660b, #c6dc4a);
+  --sur-accent: light-dark(#ffffff, #160c05);
+  --motif-encre: light-dark(#a9b783, #3d4a1d);
+}
+:root[data-ambiance='labo'] .plateau { --motif: radial-gradient(circle, var(--motif-encre) 3px, transparent 4px) 0 0 / var(--case) var(--case); }
+:root[data-ambiance='tri'] {
+  --fond: light-dark(#f4ecd2, #07090f);
+  --sol: light-dark(#eadfb4, #0f1422);
+  --cadre: light-dark(#1e4a8c, #4a72b8);
+  --texte: light-dark(#14213a, #e8ecf7);
+  --carte: light-dark(#fffdf3, #131a2b);
+  --bord: light-dark(#c9b974, #26375c);
+  --trait: light-dark(#d8c98b, #1d2946);
+  --accent: light-dark(#1d4f9c, #ffd23f);
+  --sur-accent: light-dark(#ffffff, #160c05);
+  --motif-encre: light-dark(#d5c68a, #1f2e50);
+}
+:root[data-ambiance='tri'] .plateau { --motif: repeating-linear-gradient(45deg, transparent 0 14px, var(--motif-encre) 0 18px); }
+:root[data-ambiance='aero'] {
+  --fond: light-dark(#eef0f7, #07080f);
+  --sol: light-dark(#dfe2ef, #10121f);
+  --cadre: light-dark(#2b3f66, #6b7fb8);
+  --texte: light-dark(#131a2e, #e9ebf7);
+  --carte: light-dark(#fcfcff, #151829);
+  --bord: light-dark(#b4bbd6, #2a2f52);
+  --trait: light-dark(#c5cbe1, #212541);
+  --accent: light-dark(#6d28d9, #c4b5fd);
+  --sur-accent: light-dark(#ffffff, #160c05);
+  --motif-encre: light-dark(#c2c8e2, #232849);
+}
+:root[data-ambiance='aero'] .plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) / 2 - 4px), var(--motif-encre) 0 calc(var(--case) / 2)); }
 .habit[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #120e09); --cadre: light-dark(#6b5334, #a98556); }
 .habit[data-ambiance='verrerie'] { --sol: light-dark(#efe0dc, #160b0a); --cadre: light-dark(#a3211a, #d4463c); }
 .habit[data-ambiance='froid'] { --sol: light-dark(#d3e5f0, #0a141b); --cadre: light-dark(#35627f, #5f93b3); }
 .habit[data-ambiance='menuiserie'] { --sol: light-dark(#e0c9a3, #1a1108); --cadre: light-dark(#5b3f1f, #8a6134); }
+.habit[data-ambiance='port'] { --sol: light-dark(#d5e0e3, #0c161a); --cadre: light-dark(#1f5866, #4f97a6); }
+.habit[data-ambiance='labo'] { --sol: light-dark(#dfe5d6, #12160a); --cadre: light-dark(#5c6b1f, #8a9a3a); }
+.habit[data-ambiance='tri'] { --sol: light-dark(#eadfb4, #0f1422); --cadre: light-dark(#1e4a8c, #4a72b8); }
+.habit[data-ambiance='aero'] { --sol: light-dark(#dfe2ef, #10121f); --cadre: light-dark(#2b3f66, #6b7fb8); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--fond); color: var(--texte); font-family: system-ui, sans-serif; }

@@ -50,7 +50,7 @@ export function verifier(jetons) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const css = readFileSync('css/style.css', 'utf8');
-  for (const ambiance of ['entrepot', 'froid', 'verrerie', 'menuiserie']) {
+  for (const ambiance of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) {
     for (const r of verifier(lireJetons(css, ambiance))) {
       console.log(`${ambiance}\t${r.theme}\t${r.paire}\t${r.ratio.toFixed(2)} (min ${r.seuil})`);
     }

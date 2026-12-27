@@ -42,6 +42,15 @@ const planches = (w) =>
 const latte = (x) =>
   r(x, 2, 10, HAUT - 4, C.latte) + [9, HAUT - 9].map((y) => `<circle cx="${x + 5}" cy="${y}" r="2.2" fill="${C.clou}"/>`).join('');
 
+const nervures = (w) => Array.from({length: Math.floor((w-16)/10)}, (_, i) => r(9+i*10, 4, 4, HAUT-8, '#000', 'opacity=".16" rx="2"')).join('');
+const rayures = (w) => [2, HAUT-11].map(y => r(2,y,w-4,9,'#e6b800') + Array.from({length: Math.floor((w-14)/14)}, (_, i) => `<path d="M${6+i*14} ${y+9}l7-9h6l-7 9z" fill="${C.noir}"/>`).join('')).join('');
+const losange = (x, y, s) => `<path d="M${x} ${y-15}l15 15-15 15-15-15z" fill="#e6b800" stroke="${C.noir}" stroke-width="2"/>` + t(x, y+6, s, 16, C.noir);
+const timbre = (x, y) => r(x,y,22,22,C.papier,'stroke="#8a7b5c" stroke-width="2" stroke-dasharray="3 2"') + r(x+4,y+4,14,14,'#2563eb') + `<circle cx="${x+11}" cy="${y+11}" r="4" fill="${C.papier}"/>`;
+const bordAvion = (w) => Array.from({length: Math.floor((w-12)/16)}, (_, i) => [2, HAUT-8].map(y => r(6+i*16, y, 8, 6, i%2 ? '#2563eb' : '#c81e14')).join('')).join('');
+const ficelle = (w) => `<path d="M2 ${milieu}H${w-2}M${w/2+20} 2V${HAUT-2}" stroke="#7a4a12" stroke-width="2.5"/><circle cx="${w/2+20}" cy="${milieu}" r="4" fill="#7a4a12"/>`;
+const valise = (w,f,b) => boite(w,f,b) + [18,w-26].map(x=>r(x,1,8,HAUT-2,b,'opacity=".7"')).join('') + r(w/2-16,3,32,8,'none','stroke="#e8d3a8" stroke-width="3" rx="3"') + [[5,5],[w-9,5],[5,HAUT-9],[w-9,HAUT-9]].map(([x,y])=>r(x,y,4,4,'#e8d3a8','rx="1"')).join('');
+const trefle = (x, y) => [0, 120, 240].map((a) => `<circle cx="${x}" cy="${y - 5}" r="3.6" fill="${C.noir}" transform="rotate(${a} ${x} ${y + 1})"/>`).join('');
+
 // Pour chaque habillage : trois variantes à 2 cases, trois à 3 cases.
 const CAISSES = {
   carton: {
@@ -101,6 +110,48 @@ const CAISSES = {
         latte(5) + latte(w / 2 - 5) + latte(w - 15),
     ],
   },
+  conteneur: {
+    2: [
+      (w) => boite(w,'#3b7a8c','#1d4652') + nervures(w) + r(w/2-30, milieu-10, 60, 20, C.papier, 'rx="2"') + t(w/2, milieu+4, 'RPCU 27', 10, '#1d4652'),
+      (w) => boite(w,'#b45a3c','#6b2f1c') + nervures(w) + [w/2-6,w/2+6].map(x=>r(x-1.5,3,3,HAUT-6,'#6b2f1c')).join('') + r(w/2-12,milieu-3,24,6,'#d8d0c0','rx="2"'),
+      (w) => boite(w,'#5c6b3a','#323c1c') + nervures(w) + etiquette(9,9),
+    ],
+    3: [
+      (w) => boite(w,'#3b7a8c','#1d4652') + nervures(w) + r(w/2-44, milieu-11, 88, 22, C.papier, 'rx="2"') + t(w/2, milieu+4.5, 'MARITIME', 11, '#1d4652','letter-spacing="1"'),
+      (w) => boite(w,'#b45a3c','#6b2f1c') + nervures(w) + etiquette(10,milieu-11) + tampon(w-70, milieu-10, 56, '22 T', C.papier),
+      (w) => boite(w,'#5c6b3a','#323c1c') + nervures(w) + [w/3,2*w/3].map(x=>r(x-2,3,4,HAUT-6,'#323c1c')).join(''),
+    ],
+  },
+
+  chimie: {
+    2: [
+      (w) => boite(w,'#d9d5cc','#5f5a50') + rayures(w) + losange(w/2, milieu, '!'),
+      (w) => boite(w,'#d9d5cc','#5f5a50') + sangle(14,'#e6b800') + sangle(w-28,'#e6b800') + losange(w/2, milieu, '') + trefle(w/2, milieu),
+      (w) => boite(w,'#d9d5cc','#5f5a50') + bande(w,'#e6b800',18) + t(w/2, milieu+4, 'ACIDE', 11, C.noir,'letter-spacing="2"'),
+    ],
+    3: [
+      (w) => boite(w,'#d9d5cc','#5f5a50') + rayures(w) + losange(w/2, milieu, '!') ,
+      (w) => boite(w,'#d9d5cc','#5f5a50') + bande(w,'#e6b800',20) + t(w/2, milieu+4.5, 'CHIMIQUE', 12, C.noir,'letter-spacing="2"') + losange(24,milieu,'!'),
+      (w) => boite(w,'#d9d5cc','#5f5a50') + losange(30,milieu, '') + trefle(30,milieu) + losange(w-30,milieu,'!') + etiquette(w/2-17, milieu-11),
+    ],
+  },
+
+  postal: {
+    2: [
+      (w) => carton(w) + `<path d="M2 3L${w/2} ${milieu+4}L${w-2} 3" fill="none" stroke="${C.kraftBord}" stroke-width="2"/>` + timbre(w-32, HAUT-32),
+      (w) => carton(w) + bordAvion(w) + timbre(10,10) + r(w/2-6, milieu-6, 46, 3, C.kraftBord) + r(w/2-6, milieu+4, 34, 3, C.kraftBord),
+      (w) => carton(w) + ficelle(w) + etiquette(9,9),
+    ],
+    3: [
+      (w) => carton(w) + bordAvion(w) + etiquette(w/2-17, milieu-11) + timbre(w-36, 10),
+      (w) => carton(w) + ficelle(w) + timbre(12, 12) + tampon(w-74, milieu-10, 60, 'POSTE', '#8c1007'),
+      (w) => carton(w) + `<path d="M2 3L${w/2} ${milieu+6}L${w-2} 3" fill="none" stroke="${C.kraftBord}" stroke-width="2"/>` + timbre(w-36, HAUT-32) + etiquette(12, HAUT-28),
+    ],
+  },
+
+  bagage: { 2: [
+    (w) => valise(w,'#8a4b2a','#4a2613'), (w) => valise(w,'#2f5d50','#17352c'), (w) => valise(w,'#2b3f66','#151f36') ],
+    3: [ (w) => valise(w,'#8a4b2a','#4a2613') + tampon(w/2-24,milieu-10,48,'CDG','#f5e6c8'), (w) => valise(w,'#2f5d50','#17352c'), (w) => valise(w,'#2b3f66','#151f36') + etiquette(w/2-17,milieu-11) ] },
 };
 
 // Colis express : adhésif vertical, pastille à pictogramme et étiquette à bandeau ; la couleur pleine le désigne.
@@ -108,6 +159,10 @@ const picto = {
   chevrons: (c) => `<path d="M-7-6l7 6-7 6M1-6l7 6-7 6" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
   avion: (c) => `<path d="M9 0L-9-8l4 8-4 8z" fill="${c}"/>`,
   cadenas: (c) => r(-7, -1, 14, 10, c, 'rx="2"') + `<path d="M-4-1v-3a4 4 0 0 1 8 0v3" fill="none" stroke="${c}" stroke-width="2.4"/>`,
+  ancre: (c) => `<path d="M0-6v14M-4-2h8M-8 2q1 7 8 7t8-7" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><circle cy="-8" r="2.4" fill="none" stroke="${c}" stroke-width="2"/>`,
+  alerte: (c) => `<path d="M0-9l10 17h-20z" fill="${c}"/>` + r(-1.2,-3,2.4,6,'#fff') + r(-1.2,4,2.4,2.4,'#fff'),
+  enveloppe: (c) => r(-9,-6,18,13,'none',`stroke="${c}" stroke-width="2.4" rx="1"`) + `<path d="M-8-5l8 7 8-7" fill="none" stroke="${c}" stroke-width="2.4"/>`,
+  eclair: (c) => `<path d="M2-10l-9 12h6l-2 8 10-12h-6z" fill="${c}"/>`,
   croix: (c) => `<path d="M-3-8h6v5h5v6h-5v5h-6v-5h-5v-6h5z" fill="${c}"/>`,
 };
 const express = ({ fond, bord, adhesif, texte, taille, signe }, inverse = false) => (w) =>
@@ -124,6 +179,10 @@ const HABITS_EXPRESS = {
   confidentiel: { fond: '#374151', bord: '#111827', adhesif: '#ef4444', texte: 'CONFIDENTIEL', taille: 8.3, signe: 'cadenas' },
   avion: { fond: '#2563eb', bord: '#1e3a8a', adhesif: '#bfdbfe', texte: 'PAR AVION', taille: 10, signe: 'avion' },
   medical: { fond: '#059669', bord: '#065f46', adhesif: '#a7f3d0', texte: 'MÉDICAL', taille: 11, signe: 'croix' },
+  douane: { fond: '#0891b2', bord: '#155e75', adhesif: '#a5f3fc', texte: 'DOUANE', taille: 11, signe: 'ancre' },
+  danger: { fond: '#eab308', bord: '#713f12', adhesif: '#1f2937', texte: 'DANGER', taille: 11, signe: 'alerte' },
+  recommande: { fond: '#7c3aed', bord: '#4c1d95', adhesif: '#ddd6fe', texte: 'RECOMMANDÉ', taille: 8.8, signe: 'enveloppe' },
+  prioritaire: { fond: '#dc2626', bord: '#7f1d1d', adhesif: '#fecaca', texte: 'PRIORITAIRE', taille: 9, signe: 'eclair' },
 };
 
 function svg(dessin, long, debout) {

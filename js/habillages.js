@@ -2,10 +2,10 @@
 const choix = (seuils, liste) => liste.map(([id, nom], i) => ({ id, nom, seuil: seuils[i] }));
 
 export const CATEGORIES = [
-  { cle: 'caisse', titre: 'Caisses', choix: choix([0, 10, 25, 50], [['carton', 'Carton'], ['fragile', 'Fragile'], ['frigo', 'Frigo'], ['bois', 'Bois']]) },
-  { cle: 'colis', titre: 'Colis express', choix: choix([0, 10, 25, 50], [['orange', 'Orange'], ['confidentiel', 'Confidentiel'], ['avion', 'Avion'], ['medical', 'Médical']]) },
+  { cle: 'caisse', titre: 'Caisses', choix: choix([0, 10, 25, 50, 75, 100, 150, 200], [['carton', 'Carton'], ['fragile', 'Fragile'], ['frigo', 'Frigo'], ['bois', 'Bois'], ['conteneur', 'Conteneur'], ['chimie', 'Chimie'], ['postal', 'Courrier'], ['bagage', 'Bagages']]) },
+  { cle: 'colis', titre: 'Colis express', choix: choix([0, 10, 25, 50, 75, 100, 150, 200], [['orange', 'Orange'], ['confidentiel', 'Confidentiel'], ['avion', 'Avion'], ['medical', 'Médical'], ['douane', 'Douane'], ['danger', 'Danger'], ['recommande', 'Recommandé'], ['prioritaire', 'Prioritaire']]) },
   // Les thèmes s'ouvrent plus tôt que les habillages (demande d'Antoni).
-  { cle: 'ambiance', titre: 'Thèmes', choix: choix([0, 5, 10, 20], [['entrepot', 'Entrepôt'], ['froid', 'Chambre froide'], ['verrerie', 'Verrerie'], ['menuiserie', 'Menuiserie']]) },
+  { cle: 'ambiance', titre: 'Thèmes', choix: choix([0, 5, 10, 20, 30, 40, 60, 80], [['entrepot', 'Entrepôt'], ['froid', 'Chambre froide'], ['verrerie', 'Verrerie'], ['menuiserie', 'Menuiserie'], ['port', 'Port'], ['labo', 'Laboratoire'], ['tri', 'Bureau de tri'], ['aero', 'Aéroport']]) },
 ];
 
 const categorie = (cle) => CATEGORIES.find((c) => c.cle === cle);

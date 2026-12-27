@@ -221,3 +221,7 @@ Victoire en fondu sans saut du plateau ; la caisse du tutoriel et de l’indice 
 ### Tampon de fin au milieu du plateau — 27/12/2026
 
 Il apparaissait décalé sur le S26. Il est désormais posé dans le plateau, et son animation ne déborde plus.
+
+### Douze nouveaux habillages — 27/12/2026
+
+Caisses Conteneur, Chimie, Courrier, Bagages ; colis Douane, Danger, Recommandé, Prioritaire ; thèmes Port, Laboratoire, Bureau de tri, Aéroport.

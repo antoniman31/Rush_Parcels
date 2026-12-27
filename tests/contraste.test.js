@@ -10,11 +10,11 @@ test('le calcul suit la définition WCAG', () => {
 
 test('les deux thèmes respectent les seuils', () => {
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
-  for (const ambiance of ['entrepot', 'froid', 'verrerie', 'menuiserie']) {
+  for (const ambiance of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) {
     const resultats = verifier(lireJetons(css, ambiance));
     assert.ok(resultats.length >= 16);
     for (const r of resultats) assert.ok(r.ratio >= r.seuil, `${ambiance} ${r.theme} ${r.paire} : ${r.ratio.toFixed(2)}`);
   }
   // Une ambiance doit vraiment changer le fond, sinon on mesurerait quatre fois la même.
-  assert.equal(new Set(['entrepot', 'froid', 'verrerie', 'menuiserie'].map((a) => lireJetons(css, a).fond.clair)).size, 4);
+  assert.equal(new Set(['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero'].map((a) => lireJetons(css, a).fond.clair)).size, 8);
 });
