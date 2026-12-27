@@ -12,6 +12,13 @@ const CLE = 'rush-parcels';
 const $ = (id) => document.getElementById(id);
 
 let niveaux = [];
+let palettes = [];
+// Les deux modes partagent l'écran de jeu : seuls changent la liste, la progression et le retour.
+const MODES = {
+  jeu: { champ: 'meilleurs', liste: () => niveaux, retour: 'tournees' },
+  pal: { champ: 'palettes', liste: () => palettes, retour: 'palettes' },
+};
+let mode = 'jeu';
 let progression = prog.vide();
 let numero = 1;
 let pieces = [];
@@ -58,22 +65,32 @@ function afficherAccueil() {
   const n = prog.courant(progression, niveaux.length);
   $('reprise').textContent = `Niveau ${n} · minimum ${niveaux[n - 1].m}`;
   $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
+  $('mode-palettes').querySelector('small').textContent = bilanPalettes();
 }
 
-function boutonNiveau(n, actuel) {
-  const fait = progression.meilleurs[n] !== undefined;
-  const ouvert = prog.debloque(progression, n);
+function boutonNiveau(n, actuel, prefixe = 'jeu') {
+  const { champ, liste } = MODES[prefixe];
+  const fait = progression[champ][n] !== undefined;
+  const ouvert = prog.debloque(progression, n, champ);
   const b = document.createElement('button');
   b.type = 'button';
   b.disabled = !ouvert;
-  const note = fait ? tampon(progression.meilleurs[n], niveaux[n - 1].m) : null;
+  const note = fait ? tampon(progression[champ][n], liste()[n - 1].m) : null;
   b.innerHTML = `${n}${note ? `<span class="tampon mini ${note.id}">${note.nom}</span>` : ouvert ? '' : icone('lock')}`;
   b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}` : ouvert ? 'à jouer' : 'verrouillé'}`);
   if (n === actuel) b.setAttribute('aria-current', 'true');
-  b.addEventListener('click', () => { location.hash = `jeu/${n}`; });
+  b.addEventListener('click', () => { location.hash = `${prefixe}/${n}`; });
   const li = document.createElement('li');
   li.append(b);
   return li;
+}
+
+const bilanPalettes = () => `${Object.keys(progression.palettes).length} livrés sur ${palettes.length}`;
+
+function afficherPalettes() {
+  const actuel = prog.courant(progression, palettes.length, 'palettes');
+  $('bilan-palettes').textContent = bilanPalettes();
+  $('liste-palettes').replaceChildren(...palettes.map((_, i) => boutonNiveau(i + 1, actuel, 'pal')));
 }
 
 function afficherTournees() {
@@ -96,12 +113,22 @@ function afficherTournees() {
 
 function commencer(n) {
   numero = n;
-  pieces = lireNiveau(niveaux[n - 1].g);
+  pieces = lireNiveau(MODES[mode].liste()[n - 1].g);
   historique = [];
   aide = false;
   effacerIndice();
   for (const b of boutons) b.remove();
   boutons = pieces.map((p, i) => {
+    if (p.fixe) {
+      const mur = document.createElement('span');
+      mur.className = 'palette';
+      mur.setAttribute('role', 'img');
+      mur.setAttribute('aria-label', `Palette fixe, ligne ${p.y + 1}, colonne ${p.x + 1}`);
+      mur.style.setProperty('--x', p.x);
+      mur.style.setProperty('--y', p.y);
+      $('plateau').append(mur);
+      return mur;
+    }
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `piece${p.vertical ? ' verticale' : ''}${i === 0 ? ' express' : ''}`;
@@ -111,13 +138,14 @@ function commencer(n) {
     $('plateau').append(b);
     return b;
   });
-  $('minimum').textContent = niveaux[n - 1].m;
+  $('minimum').textContent = MODES[mode].liste()[n - 1].m;
   dessiner();
 }
 
 function dessiner() {
   const fini = estResolu(pieces);
   pieces.forEach((p, i) => {
+    if (p.fixe) return;
     const b = boutons[i];
     b.style.setProperty('--x', p.x);
     b.style.setProperty('--y', p.y);
@@ -134,13 +162,13 @@ function dessiner() {
   $('victoire').hidden = !fini;
   if (fini) {
     for (const b of boutons) b.disabled = true;
-    const min = niveaux[numero - 1].m;
+    const min = MODES[mode].liste()[numero - 1].m;
     const note = tampon(scoreRetenu(historique.length, min, aide), min);
     $('tampon').textContent = note.nom;
     $('tampon').className = `tampon ${note.id}`;
     $('resultat').textContent = `${historique.length} coups, minimum ${min}`;
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
-    $('suivant').hidden = numero === niveaux.length;
+    $('suivant').hidden = numero === MODES[mode].liste().length;
   }
 }
 
@@ -171,7 +199,7 @@ function tenter(piece, delta) {
   historique.push(avant);
   effacerIndice();
   if (estResolu(pieces)) {
-    progression = prog.reussir(progression, numero, scoreRetenu(historique.length, niveaux[numero - 1].m, aide));
+    progression = prog.reussir(progression, numero, scoreRetenu(historique.length, MODES[mode].liste()[numero - 1].m, aide), MODES[mode].champ);
     sauver();
   }
   dessiner();
@@ -221,16 +249,21 @@ function brancher(bouton, i) {
 function naviguer() {
   const [ecran, arg] = location.hash.slice(1).split('/');
   const n = Number(arg);
-  const jeu = ecran === 'jeu' && Number.isInteger(n) && n >= 1 && n <= niveaux.length && prog.debloque(progression, n);
-  const vue = jeu ? 'jeu' : ['tournees', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const liste = MODES[ecran]?.liste() ?? [];
+  const jeu = Number.isInteger(n) && n >= 1 && n <= liste.length && prog.debloque(progression, n, MODES[ecran].champ);
+  if (jeu) mode = ecran;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'palettes', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
-  $('titre').textContent = jeu ? `Niveau ${n}` : { tournees: 'Tournées', reglages: 'Réglages', accueil: '' }[vue];
+  $('titre').textContent = jeu
+    ? `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
+    : { tournees: 'Tournées', palettes: 'Palettes', reglages: 'Réglages', accueil: '' }[vue];
   scrollTo(0, 0);
   if (jeu) commencer(n);
   else if (vue === 'tournees') afficherTournees();
+  else if (vue === 'palettes') afficherPalettes();
   else if (vue === 'accueil') afficherAccueil();
 }
 
@@ -263,18 +296,19 @@ function brancherCommandes() {
   $('indice').innerHTML = `${icone('lightbulb')}Indice`;
   $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
-  $('retour').addEventListener('click', () => { location.hash = location.hash.startsWith('#jeu') ? 'tournees' : ''; });
+  $('retour').addEventListener('click', () => { location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour; });
   const carte = (nom, titre, detail) => `${icone(nom)}<span><b>${titre}</b><small>${detail}</small></span>`;
   $('mode-tournees').innerHTML = carte('local_shipping', 'Tournées', '');
   $('mode-jour').innerHTML = carte('calendar_today', 'Colis du jour', 'Bientôt');
-  $('mode-palettes').innerHTML = carte('lock', 'Palettes', 'Bientôt');
+  $('mode-palettes').innerHTML = carte('pallet', 'Palettes', '');
+  $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); dessiner(); } });
   $('recommencer').addEventListener('click', () => commencer(numero));
   $('rejouer').addEventListener('click', () => commencer(numero));
-  $('suivant').addEventListener('click', () => { location.hash = `jeu/${numero + 1}`; });
+  $('suivant').addEventListener('click', () => { location.hash = `${mode}/${numero + 1}`; });
   for (const b of document.querySelectorAll('[data-choix]')) {
     b.addEventListener('click', () => {
       progression = { ...progression, theme: b.dataset.choix };
@@ -311,9 +345,11 @@ async function demarrer() {
   appliquerTheme();
   brancherCommandes();
   try {
-    const reponse = await fetch('levels.json');
-    if (!reponse.ok) throw new Error();
-    niveaux = await reponse.json();
+    [niveaux, palettes] = await Promise.all(['levels.json', 'levels-palettes.json'].map(async (f) => {
+      const reponse = await fetch(f);
+      if (!reponse.ok) throw new Error();
+      return reponse.json();
+    }));
   } catch {
     signaler('Niveaux non chargés : vérifie la connexion puis recharge la page.');
     return;

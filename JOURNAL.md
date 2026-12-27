@@ -25,3 +25,7 @@ Bouton « Indice » : la caisse à bouger clignote, une ombre et une consigne mo
 ### Accueil et tournées — 27/12/2026
 
 Écran d'accueil (maquette B1 « carton géant ») et liste des niveaux en 5 tournées avec livraisons et Express. Palettes sera ouvert dès le départ.
+
+### Palettes — 27/12/2026
+
+Mode « Palettes » : 20 niveaux (3 à 24 coups) avec 1 ou 2 cases-murs qui allongent réellement la solution, ouvert dès le départ. `levels.json` inchangé. Image de palette « planches larges ».

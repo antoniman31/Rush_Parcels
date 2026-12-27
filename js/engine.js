@@ -1,14 +1,19 @@
 // Moteur du jeu, sans DOM : le même code sert au navigateur, au générateur et aux tests.
-// Un niveau est un texte de 36 caractères, rangée après rangée : « . » vide, « A » colis express, autre majuscule : caisse.
+// Un niveau est un texte de 36 caractères, rangée après rangée : « . » vide, « A » colis express, autre majuscule : caisse, « # » palette fixe.
 export const TAILLE = 6;
 export const RANGEE_SORTIE = 2;
 
 export function lireNiveau(texte) {
   // Le texte peut venir d'un fichier ou du stockage : on refuse tout ce qui n'est pas un plateau légal.
-  if (typeof texte !== 'string' || !/^[A-Z.]{36}$/.test(texte)) throw new Error('Niveau illisible : 36 cases attendues.');
+  if (typeof texte !== 'string' || !/^[A-Z.#]{36}$/.test(texte)) throw new Error('Niveau illisible : 36 cases attendues.');
   const cases = new Map();
+  const palettes = [];
   [...texte].forEach((lettre, i) => {
     if (lettre === '.') return;
+    if (lettre === '#') {
+      palettes.push({ id: '#', x: i % TAILLE, y: Math.floor(i / TAILLE), long: 1, vertical: false, fixe: true });
+      return;
+    }
     if (!cases.has(lettre)) cases.set(lettre, []);
     cases.get(lettre).push(i);
   });
@@ -27,10 +32,10 @@ export function lireNiveau(texte) {
     throw new Error('Niveau invalide : colis express absent ou mal placé.');
   }
   // Une caisse horizontale devant la sortie ne pourrait jamais s'écarter.
-  if (pieces.some((p) => p !== express && !p.vertical && p.y === RANGEE_SORTIE && p.x > express.x)) {
-    throw new Error('Niveau invalide : la sortie est condamnée.');
-  }
-  return pieces;
+  const bouche = (p) => p !== express && !p.vertical && p.y === RANGEE_SORTIE && p.x > express.x;
+  if ([...pieces, ...palettes].some(bouche)) throw new Error('Niveau invalide : la sortie est condamnée.');
+  // Les palettes en dernier : la pièce 0 reste le colis express.
+  return [...pieces, ...palettes];
 }
 
 function grille(pieces) {
@@ -50,6 +55,7 @@ export function coupsPossibles(pieces) {
   const g = grille(pieces);
   const coups = [];
   pieces.forEach((p, piece) => {
+    if (p.fixe) return;
     const debut = p.vertical ? p.y : p.x;
     const libre = (n) => n >= 0 && n < TAILLE && g[p.vertical ? n * TAILLE + p.x : p.y * TAILLE + n] === '.';
     for (let d = 1; libre(debut - d); d++) coups.push({ piece, delta: -d });
