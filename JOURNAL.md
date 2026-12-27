@@ -185,3 +185,7 @@ Vue sur le S26 : le plateau sautait et la feuille arrivait par le bas. Désormai
 ### Aperçu de l’accueil sans quai — 27/12/2026
 
 Vu sur le S26 : les pointillés mordaient sur « Niveau ». Le quai reste sur le plateau de jeu.
+
+### Statistiques en registre — 27/12/2026
+
+Total sur 400, prochain déblocage, tampons en une barre, livrés et Express par mode, records (séries, camion, indices).

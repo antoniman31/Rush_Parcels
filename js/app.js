@@ -224,17 +224,22 @@ function afficherCalendrier() {
   $('jouer-jour').textContent = `Jouer le ${Number(aujourdhui.slice(8))}`;
 }
 
-function barre(nom, valeur, total) {
+function ligneMode(m) {
   const ligne = document.createElement('div');
-  ligne.className = 'barre';
-  const libelle = document.createElement('span');
-  libelle.textContent = nom;
-  const chiffre = document.createElement('b');
-  chiffre.textContent = `${valeur}/${total}`;
-  const jauge = document.createElement('i');
-  jauge.setAttribute('aria-hidden', 'true');
-  jauge.style.setProperty('--part', total ? valeur / total : 0);
-  ligne.append(libelle, chiffre, jauge);
+  ligne.className = 'mode-stat';
+  ligne.innerHTML = icone(m.icone);
+  const nom = document.createElement('b');
+  nom.textContent = m.nom;
+  const chiffre = document.createElement('span');
+  chiffre.textContent = `${m.total === null ? `${m.livres} jour${m.livres > 1 ? 's' : ''}` : `${m.livres}/${m.total}`} · ${m.express} Express`;
+  ligne.append(nom, chiffre);
+  if (m.total !== null) {
+    const jauge = document.createElement('i');
+    jauge.className = 'jauge';
+    jauge.setAttribute('aria-hidden', 'true');
+    jauge.style.setProperty('--part', m.total ? m.livres / m.total : 0);
+    ligne.append(jauge);
+  }
   return ligne;
 }
 
@@ -242,10 +247,20 @@ function afficherStats() {
   const aujourdhui = dateParis(new Date());
   const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
   $('stat-date').textContent = `Au ${aujourdhui.slice(8)}/${aujourdhui.slice(5, 7)}`;
-  for (const nom of ['livres', 'express', 'indices']) $(`stat-${nom}`).textContent = s[nom];
-  $('stat-record').textContent = `${s.record} jour${s.record > 1 ? 's' : ''}`;
-  $('stat-modes').replaceChildren(...s.modes.map((m) => barre(...m)));
-  $('stat-tampons').replaceChildren(barre('Express', s.express, s.livres), barre('Standard', s.standard, s.livres), barre('Différé', s.differe, s.livres));
+  for (const nom of ['livres', 'total', 'express', 'standard', 'differe', 'indices']) $(`stat-${nom}`).textContent = s[nom];
+  $('stat-serie').textContent = `${s.serie} j`;
+  $('stat-record').textContent = `${s.record} j`;
+  $('stat-chrono').textContent = s.chrono ? duree(s.chrono) : '—';
+  const part = (id, v) => $(id).style.setProperty('--part', v);
+  part('jauge-total', s.total ? s.livres / s.total : 0);
+  const p = s.prochain;
+  $('jauge-prochain').hidden = !p;
+  if (p) part('jauge-prochain', s.express / p.seuil);
+  $('stat-prochain').textContent = p
+    ? `Encore ${p.seuil - s.express} tampon${p.seuil - s.express > 1 ? 's' : ''} Express pour débloquer «\u00a0${p.nom}\u00a0» (${p.titre.toLowerCase()}).`
+    : 'Toute la collection est débloquée.';
+  for (const i of $('repartition').children) i.style.flexGrow = s[i.className];
+  $('stat-modes').replaceChildren(...s.modes.map(ligneMode));
 }
 
 // Le prochain plateau en petit, avec les caisses et le colis choisis dans la Collection (le décor suit le thème).

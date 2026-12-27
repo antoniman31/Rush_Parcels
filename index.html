@@ -164,20 +164,32 @@
     <section id="ecran-stats" hidden>
       <div class="fiche">
         <p class="entete"><b>Registre d’expédition</b><i id="stat-date"></i></p>
-        <dl class="scores">
-          <div><dt>Colis livrés</dt><dd id="stat-livres"></dd></div>
-          <div><dt>Tampons Express</dt><dd id="stat-express"></dd></div>
-          <div><dt>Série record</dt><dd id="stat-record"></dd></div>
-          <div><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
-        </dl>
-      </div>
-      <div class="fiche">
-        <h2 class="entete">Express par mode</h2>
-        <div id="stat-modes"></div>
+        <p class="total"><strong id="stat-livres"></strong> colis livrés sur <span id="stat-total"></span></p>
+        <i class="jauge" id="jauge-total" aria-hidden="true"></i>
+        <p id="stat-prochain"></p>
+        <i class="jauge deblocage" id="jauge-prochain" aria-hidden="true"></i>
       </div>
       <div class="fiche">
         <h2 class="entete">Tampons</h2>
-        <div id="stat-tampons"></div>
+        <div class="repartition" id="repartition" aria-hidden="true"><i class="express"></i><i class="standard"></i><i class="differe"></i></div>
+        <dl class="legende">
+          <div class="express"><dt>Express</dt><dd id="stat-express"></dd></div>
+          <div class="standard"><dt>Standard</dt><dd id="stat-standard"></dd></div>
+          <div class="differe"><dt>Différé</dt><dd id="stat-differe"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche">
+        <h2 class="entete">Par mode</h2>
+        <div id="stat-modes"></div>
+      </div>
+      <div class="fiche">
+        <h2 class="entete">Records</h2>
+        <dl class="scores">
+          <div data-icone="local_fire_department"><dt>Série en cours</dt><dd id="stat-serie"></dd></div>
+          <div data-icone="trophy"><dt>Série record</dt><dd id="stat-record"></dd></div>
+          <div data-icone="timer"><dt>Le camion part</dt><dd id="stat-chrono"></dd></div>
+          <div data-icone="lightbulb"><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
+        </dl>
       </div>
     </section>
 
