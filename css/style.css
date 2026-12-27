@@ -456,6 +456,9 @@ main { position: relative; }
 .bandeau-test button { width: var(--tactile); height: var(--tactile); padding: 0; border: 2px dashed var(--accent); color: var(--accent); font-size: 0.75rem; font-weight: 900; }
 .en-test header { grid-template-columns: var(--tactile) 1fr var(--tactile) var(--tactile); }
 .en-test header #ouvrir-reglages { grid-column: 4; }
+/* Le titre partage la ligne avec la pastille : il rétrécit sur les écrans étroits, sans jamais la toucher. */
+.en-test h1 { font-size: clamp(0.8125rem, 4.4vw, 1.25rem); }
+.en-test .titre { min-width: 0; overflow-wrap: anywhere; }
 
 
 /* Rideau de quai entre deux chapitres. Le texte est sur une fiche : son contraste ne dépend pas des lames. */

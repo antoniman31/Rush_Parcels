@@ -1286,6 +1286,8 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
       const ou = `${width} ${ecran || 'accueil'}`;
       // Jamais plus haut : le mode test peut même raccourcir un texte (collection tout ouverte).
       assert.ok(test <= normal, `${ou} : ${test} en test, ${normal} sinon`);
+      // Police plus large que la mienne : d’autres appareils en ont une.
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
       const pastille = await page.locator('#quitter-test').boundingBox();
       assert.ok(pastille.height >= 48 && pastille.width >= 48 && pastille.x + pastille.width <= width, ou);
       for (const q of ['#retour', '#titre', '#sous-titre', '#ouvrir-reglages', '.marque span']) {
