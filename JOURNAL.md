@@ -321,3 +321,7 @@ L’accueil suit la hauteur de l’écran (vérifié de 320×568 à 412×891, le
 ### Pastille de test — 28/12/2026
 
 Le bandeau du mode test devient une pastille « TEST » à côté des réglages : aucune hauteur prise ; la toucher propose de quitter.
+
+### Règle : aucun écran ne défile — 28/12/2026
+
+Règle propre au dépôt ajoutée dans CLAUDE.md, demandée par Antoni.
