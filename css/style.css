@@ -446,3 +446,17 @@ button.version { min-height: 3rem; min-width: 3rem; border: 0; background: none;
 .bandeau-test[hidden] { display: none; }
 .bandeau-test button { min-height: 3rem; }
 
+
+/* Rideau de quai entre deux chapitres. Le texte est sur une fiche : son contraste ne dépend pas des lames. */
+.rideau {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; width: 100%; padding: var(--e3); border: 0; border-bottom: var(--e3) solid var(--accent); border-radius: 0;
+  background: repeating-linear-gradient(var(--sol) 0 26px, var(--cadre) 26px 31px); color: var(--texte); animation: rideau 4s forwards;
+}
+.rideau[hidden] { display: none; }
+.rideau .fiche { display: grid; gap: var(--e2); min-width: 16rem; margin: 0; text-align: center; }
+.rideau b { font-size: 1.75rem; text-transform: uppercase; }
+/* Descente avec rebond, pause pour lire, remontée. */
+@keyframes rideau {
+  0% { transform: translateY(-102%); } 17% { transform: translateY(0); } 20% { transform: translateY(-3%); }
+  23%, 82% { transform: translateY(0); } 100% { transform: translateY(-102%); }
+}

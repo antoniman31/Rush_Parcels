@@ -56,6 +56,9 @@ const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= limite
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
 let gagne = false; // la victoire en cours a rapporté un indice
+let rideauDu = null; // chapitre que la dernière victoire vient de terminer
+let minuteursRideau = [];
+let suiteRideau = null;
 let recordAvant; // le record d'avant cette victoire, pour montrer « avant → maintenant »
 let course = null; // { onglet, serie, tirage, rang, debut, montre, suite, fini }
 let onglet = 'tournees'; // onglet et série choisis sur l'écran du camion
@@ -743,17 +746,70 @@ function tenter(piece, delta) {
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
     recordAvant = progression[MODES[mode].champ]?.[numero];
+    const chapitreAvant = GROUPES[mode] ? groupeDe(numero) : null;
     const score = scoreRetenu(joues(), actuel().m, aide);
     progression = mode === 'jour'
       ? livrer(progression, numero, score, dateParis(new Date()))
       : prog.reussir(progression, numero, score, MODES[mode].champ);
     sauver();
     gagne = compterExpress() > avantExpress;
+    rideauDu = null;
+    if (chapitreAvant) {
+      const g = groupeDe(numero);
+      const taille = g.fin - g.debut + 1;
+      if (chapitreAvant.livres < taille && g.livres === taille) rideauDu = g;
+    }
     oublierPartie();
     if (GROUPES[mode] && numero === 1) { marquerVu(cleTuto(mode)); if (TEXTES[mode]) marquerVu(mode); }
   } else garderPartie();
   effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
   dessiner();
+  // Tout dernier chapitre : pas de « Niveau suivant », le rideau suit le tampon.
+  if (estResolu(pieces) && rideauDu && numero === MODES[mode].total()) {
+    const textes = bilanRideau(mode, rideauDu);
+    rideauDu = null;
+    setTimeout(() => jouerRideau(textes, null), 1200);
+  }
+}
+
+// Textes du rideau : le chapitre fini, puis le suivant s'il existe.
+function bilanRideau(m, g) {
+  const nom = GROUPES[m];
+  const taille = g.fin - g.debut + 1;
+  return {
+    avant: [`${nom} ${g.numero} ${nom === 'Convoi' ? 'livré' : 'livrée'}`, `${taille} sur ${taille} · ${g.express} Express`],
+    apres: g.fin < MODES[m].total() ? [`${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
+  };
+}
+
+function ecrireRideau([titre, texte]) {
+  $('rideau-titre').textContent = titre;
+  $('rideau-texte').textContent = texte;
+}
+
+function jouerRideau({ avant, apres }, suite) {
+  fermerRideau();
+  const depart = location.hash;
+  // Rien ne force le niveau suivant si le joueur est parti ailleurs entre-temps.
+  suiteRideau = suite && (() => { if (location.hash === depart) suite(); });
+  ecrireRideau(avant);
+  $('rideau').hidden = false;
+  minuteursRideau = [
+    setTimeout(passerSuite, 1200), // rideau fermé : le niveau change dessous
+    setTimeout(() => { if (apres) ecrireRideau(apres); }, 2500),
+    setTimeout(fermerRideau, 4000),
+  ];
+}
+
+function passerSuite() {
+  suiteRideau?.();
+  suiteRideau = null;
+}
+
+function fermerRideau() {
+  minuteursRideau.forEach(clearTimeout);
+  passerSuite();
+  $('rideau').hidden = true;
 }
 
 // Le glissement suit le doigt entre les deux butées, puis la pièce se cale sur la case la plus proche.
@@ -1021,7 +1077,16 @@ function brancherCommandes() {
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
   for (const id of ['recommencer', 'reprendre']) $(id).addEventListener('click', () => { oublierPartie(); commencer(numero); });
   $('rejouer').addEventListener('click', () => commencer(numero));
-  $('suivant').addEventListener('click', () => { location.hash = `${mode}/${numero + 1}`; });
+  $('suivant').addEventListener('click', () => {
+    const suite = () => { location.hash = `${mode}/${numero + 1}`; };
+    if (!rideauDu) { suite(); return; }
+    const textes = bilanRideau(mode, rideauDu);
+    rideauDu = null;
+    jouerRideau(textes, suite);
+  });
+  $('rideau').addEventListener('click', fermerRideau);
+  $('voir-rideau').hidden = !modeTest;
+  $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Tournée 2 livrée', '20 sur 20 · 7 Express'], apres: ['Tournée 3', 'Niveaux 41 à 60'] }, null));
   for (const b of document.querySelectorAll('[data-choix]')) {
     b.addEventListener('click', () => {
       progression = { ...progression, theme: b.dataset.choix };
