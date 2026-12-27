@@ -23,7 +23,7 @@ async function ouvrir(chemin = '', options = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, ...options });
   const page = await contexte.newPage();
   // Hors des tests du tutoriel, on part d'un joueur qui l'a déjà vu : sinon le niveau 1 n'accepte qu'un coup.
-  if (!options.tuto) await page.addInitScript(() => localStorage.getItem('rush-parcels') ?? localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto"]}'));
+  if (!options.tuto) await page.addInitScript(() => localStorage.getItem('rush-parcels') ?? localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto","tuto-pal","tuto-fra","tuto-dou"]}'));
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
@@ -301,7 +301,7 @@ test('tutoriel : pas à pas au niveau 1, seul le coup montré est accepté, puis
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#guide').isVisible(), false);
   await page.goto(`${url}#reglages`);
-  await page.getByRole('button', { name: 'Revoir le tutoriel' }).click();
+  await page.getByRole('button', { name: 'Tournées', exact: true }).click();
   await page.locator('#guide').waitFor();
   await page.getByRole('button', { name: 'Passer le tuto' }).click();
   assert.equal(await page.locator('#guide').isVisible(), false);
@@ -655,5 +655,48 @@ test('chapitres : pas de cadre autour des cadres, comme les tournées', async ()
     await page.locator(`#liste-${hash} h2`).first().waitFor();
     assert.equal(await page.locator(`.fiche #liste-${hash}`).count(), 0, hash);
   }
+  await fermer();
+});
+
+test('tutoriels des modes : guidés en entier au niveau 1, puis plus jamais, et revus depuis Réglages', async () => {
+  const lots = [['pal', '../levels-palettes.json'], ['fra', '../levels-fragiles.json'], ['dou', '../levels-doubles.json']];
+  const { page, fermer } = await ouvrir('', { tuto: true });
+  for (const [court, fichier] of lots) {
+    const lot = (await import(fichier, { with: { type: 'json' } })).default;
+    await page.goto(`${url}#${court}/1`);
+    await page.locator('#guide').waitFor();
+    let pieces = lireNiveau(lot[0].g);
+    const solution = resoudre(pieces);
+    assert.match(await page.locator('#guide').innerText(), new RegExp(`étape 1 sur ${solution.length}`, 'i'), court);
+    for (const coup of solution) {
+      await glisser(page, pieces, coup);
+      pieces = deplacer(pieces, coup);
+      await page.waitForTimeout(500);
+    }
+    await page.locator('#victoire').waitFor();
+    await page.reload();
+    await page.locator('.piece').first().waitFor();
+    assert.equal(await page.locator('#guide').isVisible(), false, court);
+  }
+  await page.goto(`${url}#reglages`);
+  await page.getByRole('button', { name: 'Caisse fragile', exact: true }).click();
+  await page.locator('#guide', { hasText: /étape 1/i }).waitFor();
+  await fermer();
+});
+
+test('consignes des défis : au premier passage seulement', async () => {
+  const { page, fermer } = await ouvrir('#chrono');
+  const carte = page.locator('#guide-chrono');
+  await carte.getByRole('button', { name: 'Compris' }).click();
+  assert.equal(await carte.isVisible(), false);
+  await page.reload();
+  await page.locator('#depart').waitFor();
+  assert.equal(await carte.isVisible(), false);
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  await page.goto(`${url}#jour/${date}`);
+  await page.locator('#guide').getByRole('button', { name: 'Compris' }).click();
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#guide').isVisible(), false);
   await fermer();
 });

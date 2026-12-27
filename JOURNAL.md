@@ -173,3 +173,7 @@ Allées (palettes), Cargaisons (fragile) et Convois (double), comme les Tournée
 ### Listes sans double cadre — 27/12/2026
 
 Les allées, cargaisons et convois ne sont plus enfermés dans une carte de plus.
+
+### Un tutoriel par mode — 27/12/2026
+
+Niveau 1 guidé en entier en Palettes, Caisse fragile et Double livraison (revoir depuis Réglages) ; une carte au premier passage pour le Colis du jour et Le camion part.
