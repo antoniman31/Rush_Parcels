@@ -165,3 +165,7 @@ Le colis glisse dans le quai, le tampon tombe, le bordereau monte ; il montre au
 ### Limite de coups et défaite — 27/12/2026
 
 Deux fois le minimum, au moins 6 ; « Annuler » recule le plateau sans rendre le coup. Au dernier coup sans livraison : écran « Non livré » et « Recommencer ». Pas de limite dans « Le camion part ».
+
+### Groupes de vingt dans tous les modes à niveaux — 27/12/2026
+
+Allées (palettes), Cargaisons (fragile) et Convois (double), comme les Tournées : bilan par groupe, avancement en jeu et à la victoire.

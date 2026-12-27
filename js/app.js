@@ -10,7 +10,7 @@ import { statistiques } from './stats.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.js';
 import { tirer, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
-import { tournees, PAR_TOURNEE } from './tournees.js';
+import { tournees, PAR_TOURNEE, GROUPES } from './tournees.js';
 import { tampon, bordereau, limite } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
@@ -290,17 +290,15 @@ function afficherAccueil() {
 const bilanFragiles = () => `${Object.keys(progression.fragiles).length} livrés sur ${fragiles.length}`;
 
 function afficherFragiles() {
-  const actuel = prog.courant(progression, fragiles.length, 'fragiles');
   $('bilan-fragiles').textContent = bilanFragiles();
-  $('liste-fragiles').replaceChildren(...fragiles.map((_, i) => boutonNiveau(i + 1, actuel, 'fra')));
+  afficherGroupes('liste-fragiles', 'fra');
 }
 
 const bilanDoubles = () => `${Object.keys(progression.doubles).length} livrés sur ${doubles.length}`;
 
 function afficherDoubles() {
-  const actuel = prog.courant(progression, doubles.length, 'doubles');
   $('bilan-doubles').textContent = bilanDoubles();
-  $('liste-doubles').replaceChildren(...doubles.map((_, i) => boutonNiveau(i + 1, actuel, 'dou')));
+  afficherGroupes('liste-doubles', 'dou');
 }
 
 function boutonNiveau(n, actuel, prefixe = 'jeu') {
@@ -323,19 +321,20 @@ function boutonNiveau(n, actuel, prefixe = 'jeu') {
 const bilanPalettes = () => `${Object.keys(progression.palettes).length} livrés sur ${palettes.length}`;
 
 function afficherPalettes() {
-  const actuel = prog.courant(progression, palettes.length, 'palettes');
   $('bilan-palettes').textContent = bilanPalettes();
-  $('liste-palettes').replaceChildren(...palettes.map((_, i) => boutonNiveau(i + 1, actuel, 'pal')));
+  afficherGroupes('liste-palettes', 'pal');
 }
 
-function afficherTournees() {
-  const actuel = prog.courant(progression, niveaux.length);
-  $('bilan').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
-  $('liste').replaceChildren(...tournees(niveaux, progression).map((t) => {
+// Les niveaux d'un mode, rangés par groupes de vingt avec leur bilan.
+function afficherGroupes(liste, prefixe) {
+  const { champ, niveau, total } = MODES[prefixe];
+  const tous = Array.from({ length: total() }, (_, i) => niveau(i + 1));
+  const actuel = prog.courant(progression, tous.length, champ);
+  $(liste).replaceChildren(...tournees(tous, progression, champ).map((t) => {
     const fiche = document.createElement('div');
-    const fermee = !prog.debloque(progression, t.debut, 'meilleurs');
-    fiche.className = fermee ? 'fiche fermee' : 'fiche';
-    fiche.append(entete('h2', `Tournée ${t.numero}`, `Niveaux ${t.debut} à ${t.fin}`));
+    const fermee = !prog.debloque(progression, t.debut, champ);
+    fiche.className = fermee ? 'fiche groupe-niveaux fermee' : 'fiche groupe-niveaux';
+    fiche.append(entete('h2', `${GROUPES[prefixe]} ${t.numero}`, `Niveaux ${t.debut} à ${t.fin}`));
     if (fermee) {
       const attente = document.createElement('p');
       attente.textContent = 'En attente à l’entrepôt';
@@ -348,12 +347,17 @@ function afficherTournees() {
       .map(([id, nom]) => cases([{ nom: t[id], texte: nom }])[0]));
     const grille = document.createElement('ol');
     grille.className = 'niveaux';
-    grille.append(...Array.from({ length: t.fin - t.debut + 1 }, (_, i) => boutonNiveau(t.debut + i, actuel)));
+    grille.append(...Array.from({ length: t.fin - t.debut + 1 }, (_, i) => boutonNiveau(t.debut + i, actuel, prefixe)));
     fiche.append(bilan, grille);
     return fiche;
   }));
-  // On arrive directement sur le niveau à jouer, pas en haut de la première tournée.
-  $('liste').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  // On arrive directement sur le niveau à jouer, pas en haut de la première liste.
+  $(liste).querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+}
+
+function afficherTournees() {
+  $('bilan').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
+  afficherGroupes('liste', 'jeu');
 }
 
 // Tutoriel pas à pas du niveau 1, et consigne d'un mode au premier passage.
@@ -463,11 +467,11 @@ function commencer(n) {
 }
 
 // Une case par niveau de la tournée : livrée, en cours ou à faire.
-function casesTournee(tournee, n) {
+function casesTournee(tournee, n, champ = 'meilleurs') {
   return Array.from({ length: tournee.fin - tournee.debut + 1 }, (_, i) => {
     const c = document.createElement('i');
     const niveau = tournee.debut + i;
-    c.className = progression.meilleurs[niveau] ? 'livre' : niveau === n ? 'suivant' : '';
+    c.className = progression[champ][niveau] ? 'livre' : niveau === n ? 'suivant' : '';
     return c;
   });
 }
@@ -478,8 +482,15 @@ function montrerRepere() {
   const record = champ ? progression[champ]?.[numero] : undefined;
   $('record').hidden = !record;
   $('record').textContent = record ? `ton record : ${record}` : '';
-  $('tournee-jeu').hidden = mode !== 'jeu';
-  if (mode === 'jeu') $('tournee-jeu').replaceChildren(...casesTournee(tournees(niveaux, progression)[Math.ceil(numero / PAR_TOURNEE) - 1], numero));
+  const groupe = GROUPES[mode] ? groupeDe(numero) : null;
+  $('tournee-jeu').hidden = !groupe;
+  if (groupe) $('tournee-jeu').replaceChildren(...casesTournee(groupe, numero, champ));
+}
+
+function groupeDe(n) {
+  const { champ, niveau, total } = MODES[mode];
+  const tous = Array.from({ length: total() }, (_, i) => niveau(i + 1));
+  return tournees(tous, progression, champ)[Math.ceil(n / PAR_TOURNEE) - 1];
 }
 
 function dessiner() {
@@ -541,12 +552,12 @@ function dessiner() {
     $('saute').className = `tampon ${note.id}`;
     const record = progression[MODES[mode].champ][numero];
     $('res-record').textContent = recordAvant && record < recordAvant ? `${recordAvant} → ${record}` : String(record);
-    $('res-ligne-tournee').hidden = $('res-avancee').hidden = mode !== 'jeu';
-    if (mode === 'jeu') {
-      const tournee = tournees(niveaux, progression)[Math.ceil(numero / PAR_TOURNEE) - 1];
-      $('res-nom-tournee').textContent = `Tournée ${tournee.numero}`;
+    $('res-ligne-tournee').hidden = $('res-avancee').hidden = !GROUPES[mode];
+    if (GROUPES[mode]) {
+      const tournee = groupeDe(numero);
+      $('res-nom-tournee').textContent = `${GROUPES[mode]} ${tournee.numero}`;
       $('res-tournee').textContent = `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`;
-      $('res-avancee').replaceChildren(...casesTournee(tournee, numero));
+      $('res-avancee').replaceChildren(...casesTournee(tournee, numero, MODES[mode].champ));
     }
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = mode === 'jour' || numero === MODES[mode].total();
@@ -757,10 +768,7 @@ function naviguer() {
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.
   const cible = ecran === 'jour' ? arg : ecran === 'course' ? course.rang : n;
   const sous = !jeu || ecran === 'jour' || ecran === 'course' ? ''
-    : ecran === 'pal' ? `Palettes · ${n}/${MODES.pal.total()}`
-    : ecran === 'fra' ? `Caisse fragile · ${n}/${MODES.fra.total()}`
-    : ecran === 'dou' ? `Double livraison · ${n}/${MODES.dou.total()}`
-    : `Tournée ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
+    : `${GROUPES[ecran]} ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
   $('sous-titre').textContent = sous;
   $('sous-titre').hidden = !sous;
   $('titre').textContent = jeu

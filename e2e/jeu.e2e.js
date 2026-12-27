@@ -575,7 +575,7 @@ test('écran de jeu : record, avancement de la tournée et gros boutons', async 
   await page.goto(`${url}#dou/1`);
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#record').isVisible(), false);
-  assert.equal(await page.locator('#tournee-jeu').isVisible(), false);
+  assert.equal(await page.locator('#tournee-jeu i').count(), 20); // convois de vingt, comme les tournées
   await fermer();
 });
 
@@ -628,5 +628,22 @@ test('limite de coups : Annuler coûte le coup, défaite au dernier, Recommencer
   await page.locator('#defaite').getByRole('button', { name: 'Recommencer' }).click();
   assert.equal(await page.locator('#coups').textContent(), '0');
   assert.equal(await page.locator('#defaite').isVisible(), false);
+  await fermer();
+});
+
+test('chapitres : allées, cargaisons et convois de vingt, comme les tournées', async () => {
+  const { page, fermer } = await ouvrir('#palettes');
+  for (const [hash, nom, court] of [['palettes', 'Allée', 'pal'], ['fragiles', 'Cargaison', 'fra'], ['doubles', 'Convoi', 'dou']]) {
+    await page.goto(`${url}#${hash}`);
+    const titres = page.locator(`#liste-${hash} h2`);
+    await titres.first().waitFor();
+    assert.equal(await titres.count(), 5);
+    assert.match(await titres.first().innerText(), new RegExp(`${nom} 1`, 'i'));
+    assert.match(await titres.nth(1).innerText(), /niveaux 21 à 40/i);
+    await page.goto(`${url}#${court}/1`);
+    await page.locator('.piece').first().waitFor();
+    assert.equal(await page.locator('#sous-titre').textContent(), `${nom} 1 · 1/20`);
+    assert.equal(await page.locator('#tournee-jeu i').count(), 20);
+  }
   await fermer();
 });

@@ -2,15 +2,17 @@
 import { tampon } from './notes.js';
 
 export const PAR_TOURNEE = 20;
+// Le nom d'un groupe de vingt, propre à chaque mode.
+export const GROUPES = { jeu: 'Tournée', pal: 'Allée', fra: 'Cargaison', dou: 'Convoi' };
 
-export function tournees(niveaux, progression) {
+export function tournees(niveaux, progression, champ = 'meilleurs') {
   return Array.from({ length: Math.ceil(niveaux.length / PAR_TOURNEE) }, (_, t) => {
     const debut = t * PAR_TOURNEE + 1;
     const fin = Math.min(debut + PAR_TOURNEE - 1, niveaux.length);
     let livres = 0;
     const compte = { express: 0, standard: 0, differe: 0 };
     for (let n = debut; n <= fin; n++) {
-      const coups = progression.meilleurs[n];
+      const coups = progression[champ][n];
       if (coups === undefined) continue;
       livres += 1;
       compte[tampon(coups, niveaux[n - 1].m).id] += 1;
