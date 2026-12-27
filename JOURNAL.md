@@ -309,3 +309,7 @@ En tête de chaque liste, un bandeau compte les colis livrés sans Express et re
 ### Tournée parfaite — 27/12/2026
 
 Un chapitre dont les vingt colis sont en Express porte la mention « Parfaite » et un cadre à l’accent.
+
+### Accueil adapté à l’appareil — 27/12/2026
+
+L’accueil suit la hauteur de l’écran (vérifié de 320×568 à 412×891, les trois onglets, sans défiler), la roue des réglages est à côté du titre et l’intertitre « Niveaux » devient « Modes de jeu ».

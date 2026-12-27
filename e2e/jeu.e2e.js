@@ -1218,3 +1218,24 @@ test('tournée parfaite : la mention apparaît quand les vingt colis sont en Exp
   assert.doesNotMatch(await chapitres.nth(1).locator('summary').innerText(), /parfaite/i);
   await fermer();
 });
+
+test('accueil : tout tient sans défiler, du petit au grand téléphone, réglages à côté du titre', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [384, 720], [412, 780], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.locator('#apercu svg').first().waitFor();
+    for (const vue of ['jouer', 'defis', 'suivi']) {
+      await page.locator(`[data-vue=${vue}]`).click();
+      const defile = await page.evaluate(() => document.documentElement.scrollHeight);
+      assert.ok(defile <= height, `${width}×${height} ${vue} défile : ${defile}`);
+    }
+    await page.locator('[data-vue=jouer]').click();
+    const titre = await page.locator('.marque').boundingBox();
+    const roue = await page.locator('#ouvrir-reglages').boundingBox();
+    assert.ok(roue.y < titre.y + titre.height && roue.y + roue.height > titre.y, `${width}×${height} : roue pas à côté du titre`);
+    for (const b of await page.locator('#ecran-accueil button:visible, #ouvrir-reglages').all()) {
+      const boite = await b.boundingBox();
+      assert.ok(boite.height >= 48, `${width}×${height} : cible de ${boite.height}px`);
+    }
+    await fermer();
+  }
+});
