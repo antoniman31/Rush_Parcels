@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { servir } from '../tools/serveur.mjs';
-import { lireNiveau, coupsPossibles, jouer } from '../js/engine.js';
+import { lireNiveau, coupsPossibles, jouer, deplacer } from '../js/engine.js';
 import { tirer } from '../js/chrono.js';
 import { resoudre } from '../js/solver.js';
 import niveaux from '../levels.json' with { type: 'json' };
@@ -22,6 +22,8 @@ after(async () => {
 async function ouvrir(chemin = '', options = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, ...options });
   const page = await contexte.newPage();
+  // Hors des tests du tutoriel, on part d'un joueur qui l'a déjà vu : sinon le niveau 1 n'accepte qu'un coup.
+  if (!options.tuto) await page.addInitScript(() => localStorage.getItem('rush-parcels') ?? localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto"]}'));
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
@@ -219,7 +221,7 @@ test('indices limités : le compteur baisse, l’Express en rend un, à zéro ri
   await resoudreNiveau(page, 1);
   assert.match(await page.locator('#astuce').textContent(), /Indice gagné/);
   assert.equal(await bouton.textContent(), 'Indice (3)');
-  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"utilises":3}'));
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"utilises":3,"vus":["tuto"]}'));
   await page.reload();
   await bouton.click();
   assert.equal(await page.locator('.fantome').count(), 0);
@@ -276,23 +278,42 @@ test('sons et vibrations : joués au coup, coupés par les réglages', async () 
   await fermer();
 });
 
-test('tutoriel : flèche au niveau 1, sans texte, partie au premier coup et jamais ailleurs', async () => {
-  const { page, fermer } = await ouvrir();
+test('tutoriel : pas à pas au niveau 1, seul le coup montré est accepté, puis plus jamais', async () => {
+  const { page, fermer } = await ouvrir('', { tuto: true });
   await page.goto(`${url}#jeu/1`);
-  await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('.tuto').count(), 2);
-  assert.equal(await page.locator('#plateau .tuto').allTextContents().then((t) => t.join('')), '');
+  await page.locator('#guide').waitFor();
   const depart = lireNiveau(niveaux[0].g);
-  await glisser(page, depart, resoudre(depart)[0]);
-  assert.equal(await page.locator('.tuto').count(), 0);
-  // Le niveau livré ou un autre niveau ne le remontre pas.
-  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":2}}'));
-  for (const n of [1, 2]) {
-    await page.goto(`${url}#jeu/${n}`);
-    await page.reload();
-    await page.locator('.piece').first().waitFor();
-    assert.equal(await page.locator('.tuto').count(), 0, `niveau ${n}`);
+  const solution = resoudre(depart);
+  assert.match(await page.locator('#guide').innerText(), new RegExp(`étape 1 sur ${solution.length}`, 'i'));
+  const autre = coupsPossibles(depart).find((c) => c.piece !== solution[0].piece);
+  await glisser(page, depart, autre);
+  assert.equal(await page.locator('#coups').textContent(), '0');
+  let pieces = depart;
+  for (const coup of solution) {
+    await glisser(page, pieces, coup);
+    pieces = deplacer(pieces, coup);
+    await page.waitForTimeout(200);
   }
+  assert.equal(await page.locator('#guide').isVisible(), false);
+  await page.goto(`${url}#jeu/1`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#guide').isVisible(), false);
+  await page.goto(`${url}#reglages`);
+  await page.getByRole('button', { name: 'Revoir le tutoriel' }).click();
+  await page.locator('#guide').waitFor();
+  await page.getByRole('button', { name: 'Passer le tuto' }).click();
+  assert.equal(await page.locator('#guide').isVisible(), false);
+  await fermer();
+});
+
+test('consigne de mode : au premier passage seulement', async () => {
+  const { page, fermer } = await ouvrir('#dou/1');
+  await page.getByRole('button', { name: 'Compris' }).click();
+  assert.equal(await page.locator('#guide').isVisible(), false);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#guide').isVisible(), false);
   await fermer();
 });
 
@@ -426,7 +447,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 3], ['stats', 3], ['reglages', 4]]) {
+  for (const [hash, fiches] of [['collection', 3], ['stats', 3], ['reglages', 5]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);

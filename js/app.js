@@ -352,31 +352,61 @@ function afficherTournees() {
   $('liste').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
 
-function effacerTuto() {
-  for (const e of document.querySelectorAll('.tuto')) e.remove();
+// Tutoriel pas à pas du niveau 1, et consigne d'un mode au premier passage.
+const TEXTES = {
+  pal: 'Les palettes en bois ne bougent pas : contourne-les.',
+  fra: 'La caisse cerclée de rouge ne bouge qu’une fois.',
+  dou: 'Deux colis, deux quais : le premier arrivé part.',
+};
+let revoir = false;
+
+const enTuto = () => mode === 'jeu' && numero === 1 && !estResolu(pieces)
+  && (revoir || (progression.meilleurs[1] === undefined && !progression.vus.includes('tuto')));
+
+function marquerVu(cle) {
+  if (cle === 'tuto') revoir = false;
+  if (progression.vus.includes(cle)) return;
+  progression = { ...progression, vus: [...progression.vus, cle] };
+  sauver();
 }
 
-// Niveau 1 jamais livré : une flèche et une cible montrent le premier geste, sans texte.
-function montrerTuto() {
-  effacerTuto();
-  if (mode !== 'jeu' || numero !== 1 || progression.meilleurs[1] !== undefined) return;
-  const i = indice(pieces);
-  const depart = pieces[i.piece];
-  const centre = (p) => [p.x + (p.vertical ? 0.5 : p.long / 2), p.y + (p.vertical ? p.long / 2 : 0.5)];
-  const [x, y] = centre(depart);
-  const [cx, cy] = centre(i.cible);
-  const fleche = document.createElement('span');
-  fleche.className = 'tuto fleche';
-  const cible = document.createElement('span');
-  cible.className = 'tuto cible';
-  for (const [e, [ex, ey]] of [[fleche, [x, y]], [cible, [cx, cy]]]) {
-    e.setAttribute('aria-hidden', 'true');
-    e.style.setProperty('--cx', ex);
-    e.style.setProperty('--cy', ey);
-    $('plateau').append(e);
+// Pendant le tutoriel, seul le coup montré est permis.
+function deltasPermis(i) {
+  const coups = enTuto() ? [indice(pieces)].filter(Boolean) : coupsPossibles(pieces);
+  return coups.filter((c) => c.piece === i).map((c) => c.delta);
+}
+
+function afficherGuide(titre, texte, bouton, cle) {
+  $('guide').hidden = false;
+  $('guide-titre').textContent = titre;
+  $('guide-texte').textContent = texte;
+  $('guide-bouton').textContent = bouton;
+  $('guide-bouton').dataset.cle = cle;
+}
+
+function montrerGuide() {
+  for (const e of document.querySelectorAll('#plateau .tuto')) e.remove();
+  for (const b of boutons) b.classList.remove('montree');
+  const tuto = enTuto();
+  $('plateau').classList.toggle('guide-actif', tuto);
+  $('guide').hidden = true;
+  $('indice').disabled = false;
+  if (!tuto) {
+    if (TEXTES[mode] && !progression.vus.includes(mode) && !estResolu(pieces)) afficherGuide('Nouveau', TEXTES[mode], 'Compris', mode);
+    return;
   }
-  fleche.style.setProperty('--long', Math.hypot(cx - x, cy - y));
-  fleche.style.setProperty('--angle', `${Math.atan2(cy - y, cx - x)}rad`);
+  const i = indice(pieces);
+  if (!i) return;
+  $('annuler').disabled = true;
+  $('indice').disabled = true;
+  boutons[i.piece].classList.add('montree');
+  const ombre = document.createElement('span');
+  ombre.className = `tuto fantome${i.cible.vertical ? ' verticale' : ''}`;
+  ombre.setAttribute('aria-hidden', 'true');
+  for (const [nom, v] of [['--x', i.cible.x], ['--y', i.cible.y], ['--l', i.cible.long]]) ombre.style.setProperty(nom, v);
+  $('plateau').append(ombre);
+  afficherGuide(`Étape ${historique.length + 1} sur ${actuel().m}`,
+    i.piece === 0 ? 'Amène ton colis au quai.' : 'Glisse cette caisse jusqu’aux pointillés.', 'Passer le tuto', 'tuto');
 }
 
 function commencer(n) {
@@ -425,8 +455,6 @@ function commencer(n) {
   $('minimum').textContent = actuel().m;
   montrerRepere();
   dessiner();
-  if (historique.length === 0) montrerTuto();
-  else effacerTuto();
 }
 
 // Une case par niveau de la tournée : livrée, en cours ou à faire.
@@ -478,6 +506,7 @@ function dessiner() {
   $('fiche-score').hidden = fini || mode === 'course';
   $('fiche-course').hidden = mode !== 'course';
   $('indice').hidden = mode === 'course';
+  montrerGuide();
   if (mode === 'course') {
     // Entre deux colis, ni victoire ni tampon : le suivant arrive seul.
     $('actions').hidden = false;
@@ -551,8 +580,8 @@ function tenter(piece, delta) {
   pieces = jouer(pieces, { piece, delta });
   historique.push(avant);
   effacerIndice();
-  effacerTuto();
   if (mode === 'course') {
+    if (estResolu(pieces) && mode === 'jeu' && numero === 1) marquerVu('tuto');
     effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
     dessiner();
     if (estResolu(pieces)) avancer();
@@ -577,7 +606,7 @@ function brancher(bouton, i) {
   let geste = null;
   bouton.addEventListener('pointerdown', (e) => {
     if (geste) return;
-    const deltas = coupsPossibles(pieces).filter((c) => c.piece === i).map((c) => c.delta);
+    const deltas = deltasPermis(i);
     geste = {
       id: e.pointerId,
       origine: pieces[i].vertical ? e.clientY : e.clientX,
@@ -601,7 +630,8 @@ function brancher(bouton, i) {
     geste = null;
     bouton.classList.remove('glisse');
     bouton.style.transform = '';
-    tenter(i, delta);
+    if (deltasPermis(i).includes(delta)) tenter(i, delta);
+    else dessiner();
   };
   bouton.addEventListener('pointerup', lacher);
   bouton.addEventListener('pointercancel', lacher);
@@ -609,7 +639,7 @@ function brancher(bouton, i) {
     const sens = (pieces[i].vertical ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 })[e.key];
     if (!sens) return;
     e.preventDefault();
-    if (coupsPossibles(pieces).some((c) => c.piece === i && c.delta === sens)) tenter(i, sens);
+    if (deltasPermis(i).includes(sens)) tenter(i, sens);
   });
 }
 
@@ -783,6 +813,8 @@ function brancherCommandes() {
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); garderPartie(); dessiner(); } });
+  $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
+  $('revoir').addEventListener('click', () => { revoir = true; mode = 'jeu'; numero = 1; oublierPartie(); location.hash = 'jeu/1'; });
   $('recommencer').addEventListener('click', () => { oublierPartie(); commencer(numero); });
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => { location.hash = `${mode}/${numero + 1}`; });

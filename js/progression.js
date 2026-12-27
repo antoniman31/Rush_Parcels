@@ -2,8 +2,10 @@
 import { CATEGORIES, defauts, connu } from './habillages.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
+// Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
+export const CONSIGNES = ['tuto', 'pal', 'fra', 'dou'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0, vus: [] });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -29,6 +31,8 @@ export function lire(texte) {
   // Meilleur temps de « Le camion part » en millisecondes, 0 tant qu'aucune course n'est finie.
   const chrono = o.chrono ?? 0;
   if (!Number.isInteger(chrono) || chrono < 0) throw refus();
+  const vus = o.vus ?? [];
+  if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
   const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
   // Thèmes retirés au profit d'univers assortis aux caisses : une ancienne sauvegarde reste valable.
@@ -41,7 +45,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes], chrono };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes], chrono, vus: [...vus] };
 }
 
 export const ecrire = (p) => JSON.stringify(p);
@@ -74,5 +78,6 @@ export const fusionner = (ici, fichier) =>
       ...ici, utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier),
       // 0 veut dire « pas de record » : il ne doit pas gagner la comparaison (Infinity % Infinity donne NaN, rabattu sur 0).
       chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
+      vus: [...new Set([...ici.vus, ...fichier.vus])],
     },
   );

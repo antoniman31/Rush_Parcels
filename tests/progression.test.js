@@ -37,3 +37,9 @@ test('importer ne fait jamais perdre un résultat', () => {
   const fichier = reussir(reussir(vide(), 1, 3), 3, 6);
   assert.deepEqual(fusionner(ici, fichier).meilleurs, { 1: 3, 2: 8, 3: 6 });
 });
+
+test('consignes vues : gardées, réunies à l’import, et les inconnues refusées', () => {
+  assert.deepEqual(lire(ecrire({ ...vide(), vus: ['tuto'] })).vus, ['tuto']);
+  assert.deepEqual(fusionner({ ...vide(), vus: ['tuto'] }, { ...vide(), vus: ['dou'] }).vus, ['tuto', 'dou']);
+  assert.throws(() => lire(ecrire({ ...vide(), vus: ['nimporte'] })));
+});
