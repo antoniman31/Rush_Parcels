@@ -386,6 +386,7 @@ test('statistiques : depuis l’accueil, avec les totaux', async () => {
   const { page, fermer } = await ouvrir();
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: { 1: m } })), niveaux[0].m);
   await page.reload();
+  await page.getByRole('button', { name: 'Suivi' }).click();
   await page.getByRole('button', { name: /Statistiques/ }).click();
   await page.locator('#stat-livres', { hasText: '1' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#stat-express').textContent(), '1');
@@ -459,6 +460,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
 
 test('le camion part : une série de cinq colis, temps gardé par série, partie normale intacte', async () => {
   const { page, fermer } = await ouvrir();
+  await page.getByRole('button', { name: 'Défis' }).click();
   await page.getByRole('button', { name: /Le camion part/ }).click();
   await page.locator('#series button').first().waitFor(); // l’écran se remplit après le changement d’adresse
   assert.equal(await page.locator('#series button').count(), 20);
@@ -539,7 +541,7 @@ test('double livraison : deux quais, le premier colis part, Annuler le ramène',
   await fermer();
 });
 
-test('accueil : trois groupes, icônes, aperçu du niveau aux habillages choisis', async () => {
+test('accueil : icônes, aperçu du niveau aux habillages choisis', async () => {
   const { page, fermer } = await ouvrir();
   const meilleurs = Object.fromEntries(niveaux.slice(0, 60).map((n, i) => [i + 1, n.m]));
   await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs, caisse: 'bois', colis: 'avion' }));
@@ -550,8 +552,7 @@ test('accueil : trois groupes, icônes, aperçu du niveau aux habillages choisis
   assert.match(await page.locator('#apercu').innerHTML(), /LOT/);
   assert.equal(await page.locator('#jouer .codebarres').isVisible(), true);
   assert.equal(await page.locator('#avancee i').count(), 20);
-  assert.equal(await page.locator('#ecran-accueil h2').count(), 3);
-  assert.equal(await page.locator('#ecran-accueil .modes button .icone').count(), 8);
+  assert.equal(await page.locator('#ecran-accueil .modes button .icone').count(), 6);
   await fermer();
 });
 
@@ -890,5 +891,30 @@ test('camion : un onglet par mode, chacun avec ses séries', async () => {
   await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 10000 });
   assert.equal(await page.locator('.piece.express').count(), 2);
   assert.equal(await page.locator('#sous-titre').textContent(), 'Double · série 3');
+  await fermer();
+});
+
+test('accueil : compteurs, onglets, colis du jour en un toucher et prochain déblocage', async () => {
+  const { page, fermer } = await ouvrir();
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 9).map((n, i) => [i + 1, n.m]));
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs, vus: ['jour'] }));
+  await page.reload();
+  await page.locator('#cpt-livres', { hasText: '9' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#cpt-express').textContent(), '9');
+  const visible = (s) => page.locator(s).isVisible();
+  assert.deepEqual([await visible('#jouer'), await visible('#carte-jour'), await visible('#mode-chrono'), await visible('#mode-stats')], [true, true, false, false]);
+  await page.getByRole('button', { name: 'Défis' }).click();
+  assert.deepEqual([await visible('#jouer'), await visible('#carte-jour'), await visible('#mode-chrono'), await visible('#mode-stats')], [false, true, true, false]);
+  await page.getByRole('button', { name: 'Suivi' }).click();
+  assert.deepEqual([await visible('#carte-jour'), await visible('#mode-chrono'), await visible('#mode-stats')], [false, false, true]);
+  assert.match(await page.locator('#deblocage').textContent(), /9 sur 10/);
+  // L’onglet reste choisi au retour d’un écran.
+  await page.locator('#mode-stats').click();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#mode-stats').waitFor();
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click();
+  await page.locator('#jouer-aujourdhui').click();
+  await page.locator('#plateau .piece').first().waitFor();
+  assert.match(page.url(), /#jour\/\d{4}-\d{2}-\d{2}$/);
   await fermer();
 });

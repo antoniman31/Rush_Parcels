@@ -263,9 +263,23 @@ button[aria-current='true'] .tampon { color: inherit; }
 @keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
 
 /* Accueil : la marque, puis le bordereau du prochain colis. */
-.marque { text-align: center; line-height: 0.95; margin: calc(-1 * var(--e4)) 0 var(--e5); }
-.marque em { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.55em; margin-right: -0.55em; color: var(--accent); }
-.marque strong { font-size: 3rem; font-weight: 900; }
+.marque { font-size: 1.625rem; line-height: 1.2; margin: 0 0 var(--e2); text-transform: uppercase; }
+.marque em { font-weight: 900; color: var(--accent); margin-right: var(--e2); }
+.marque strong { font-weight: 900; }
+.compteurs { display: flex; justify-content: space-around; flex-wrap: wrap; margin: 0 0 var(--e2); padding: var(--e1) var(--e2); font-size: 0.8125rem; }
+.compteurs b { font-size: 1.125rem; }
+.onglets.trois { grid-template-columns: repeat(3, 1fr); margin-bottom: var(--e2); }
+.carte-jour { display: flex; gap: var(--e2); align-items: center; margin: var(--e2) 0; padding: var(--e2); }
+#mode-jour { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; border: 0; }
+#mode-jour > span { display: grid; }
+#jouer-aujourdhui { flex: none; width: 6rem; margin: 0; }
+#mode-jour .icone { flex: none; width: 1.75rem; height: 1.75rem; color: var(--accent); }
+#mode-jour small { font-weight: 400; }
+button.carte-camion { flex-direction: column; align-items: stretch; width: 100%; gap: var(--e2); margin: 0; padding: var(--e3); }
+#barres-camion { display: grid; gap: var(--e2); font-size: 0.8125rem; }
+#barres-camion > span > span { display: flex; justify-content: space-between; }
+#deblocage { margin: 0 0 var(--e2); font-size: 0.875rem; }
+#deblocage .jauge, .modes .jauge { margin-top: var(--e1); }
 .entete {
   display: flex; justify-content: space-between; gap: var(--e2); width: 100%; margin: 0 0 var(--e2); padding-bottom: var(--e1);
   border-bottom: 2px dashed var(--bord); font: 700 0.6875rem ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase;
@@ -290,7 +304,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .groupe { margin: var(--e3) 0 var(--e1); font: 700 0.6875rem ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }
 .modes button { justify-content: flex-start; gap: var(--e2); min-width: 0; min-height: 3.5rem; padding: var(--e2); text-align: left; font-size: 0.8125rem; }
-.modes button > span { display: grid; }
+.modes button > span { display: grid; flex: 1; min-width: 0; }
 .modes .icone { flex: none; width: 1.75rem; height: 1.75rem; color: var(--accent); }
 .modes small { font-weight: 400; }
 
