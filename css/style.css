@@ -480,3 +480,7 @@ body:has(#ecran-accueil:not([hidden])) main { display: flex; flex-direction: col
 /* Bandeau « À améliorer » en tête de chaque liste. */
 button.ameliorer { width: 100%; justify-content: space-between; flex-wrap: wrap; margin: 0 0 var(--e3); border-color: var(--accent); text-align: left; }
 button.ameliorer > span:last-child { color: var(--accent); }
+
+/* Chapitre entièrement en Express. */
+.groupe-niveaux.parfait { border-color: var(--accent); }
+.parfait summary h2 .tampon { margin-left: var(--e2); }

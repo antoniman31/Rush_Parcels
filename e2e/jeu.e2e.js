@@ -1204,3 +1204,17 @@ test('à améliorer : le bandeau compte les colis sans Express et rejoue le prem
   await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
   await fermer();
 });
+
+test('tournée parfaite : la mention apparaît quand les vingt colis sont en Express', async () => {
+  const { page, fermer } = await ouvrir();
+  const meilleurs = Object.fromEntries(Array.from({ length: 39 }, (_, i) => [i + 1, niveaux[i].m + (i === 25 ? 1 : 0)]));
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
+  await page.goto(`${url}#tournees`);
+  await page.reload();
+  const chapitres = page.locator('#liste details');
+  await chapitres.first().waitFor();
+  assert.equal(await page.locator('#liste .parfait').count(), 1);
+  assert.match(await chapitres.first().locator('summary').innerText(), /parfaite/i);
+  assert.doesNotMatch(await chapitres.nth(1).locator('summary').innerText(), /parfaite/i);
+  await fermer();
+});
