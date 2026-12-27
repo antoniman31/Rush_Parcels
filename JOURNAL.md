@@ -237,3 +237,7 @@ Les jours d’avant la première ouverture de l’appli ne se rattrapent plus (s
 ### Accueil en trois onglets — 27/12/2026
 
 Titre sur une ligne, compteurs, onglets Jouer, Défis et Suivi ; colis du jour jouable depuis l’accueil, barres d’avancement et prochain déblocage.
+
+### Collection : essayage et onglets — 27/12/2026
+
+Plateau d’aperçu où l’on essaie les articles, verrouillés compris (rien n’est gardé), prochain palier, un onglet par catégorie, grandes cartes en couleurs.

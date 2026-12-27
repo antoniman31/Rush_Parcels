@@ -163,7 +163,16 @@
     </section>
 
     <section id="ecran-collection" hidden>
-      <p class="bilan" id="bilan-collection"></p>
+      <div class="fiche" id="essai">
+        <p class="entete"><b>Essayage</b> <i id="essai-noms"></i></p>
+        <span class="apercu" id="essai-plateau" aria-hidden="true"></span>
+        <p class="aide">Touche un article pour l’essayer, même verrouillé.</p>
+      </div>
+      <div class="fiche" id="paliers">
+        <p><b id="bilan-collection"></b><br><small id="suivant-collection"></small></p>
+        <i class="jauge" aria-hidden="true"></i>
+      </div>
+      <div class="onglets trois" id="rayons" role="group" aria-label="Catégorie"></div>
       <div id="liste-collection"></div>
     </section>
 
