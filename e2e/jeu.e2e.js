@@ -1114,3 +1114,17 @@ test('accueil : remplit la hauteur de l’écran sans défiler', async () => {
     await fermer();
   }
 });
+
+test('en-tête : collection et camion ne collent pas au bouton retour', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["chrono"]}'));
+  await page.reload();
+  for (const [ecran, bloc] of [['collection', '#essai'], ['chrono', '#onglets']]) {
+    await page.goto(`${url}#${ecran}`);
+    await page.locator(`${bloc} > *`).first().waitFor();
+    const bas = (await page.locator('#retour').boundingBox()).height + (await page.locator('#retour').boundingBox()).y;
+    const haut = (await page.locator(bloc).boundingBox()).y;
+    assert.ok(haut - bas >= 10, `${ecran} : ${haut - bas} px`);
+  }
+  await fermer();
+});

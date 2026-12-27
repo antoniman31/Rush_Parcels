@@ -281,3 +281,7 @@ Dans les quatre listes, chaque groupe de 20 se replie ; seul celui en cours est 
 ### Accueil : remplir l’écran — 27/12/2026
 
 L’onglet Jouer s’étire à la hauteur de l’écran ; trop court, il défile comme avant.
+
+### Marge sous l’en-tête — 27/12/2026
+
+Collection et camion ne collent plus aux boutons de l’en-tête.
