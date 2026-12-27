@@ -217,3 +217,7 @@ Bouton « Quitter » dans le bandeau ; les 7 touches restent possibles.
 ### Animations revues — 27/12/2026
 
 Victoire en fondu sans saut du plateau ; la caisse du tutoriel et de l’indice pulse ; plus de voile au « GO » du camion.
+
+### Tampon de fin au milieu du plateau — 27/12/2026
+
+Il apparaissait décalé sur le S26. Il est désormais posé dans le plateau, et son animation ne déborde plus.

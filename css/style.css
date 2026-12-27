@@ -175,10 +175,12 @@ button.piece.sorti { transform: translateX(var(--case)); opacity: 0; pointer-eve
 }
 /* Le colis part, le tampon tombe, puis le bordereau apparaît sur place. */
 @keyframes fondu { from { opacity: 0; visibility: hidden; } }
-.saute { position: fixed; inset: 0; z-index: 4; display: grid; place-content: center; pointer-events: none; animation: saute 1.2s 0.3s both; }
+/* Posé dans le plateau, et seul le tampon grossit : rien ne déborde, l’écran du téléphone ne peut plus le décaler. */
+.saute { position: absolute; inset: 0; z-index: 4; margin: 0; overflow: hidden; display: grid; place-content: center; pointer-events: none; animation: saute 1.2s 0.3s both; }
 .saute[hidden] { display: none; }
-.saute .tampon { background: var(--carte); font-size: 2.5rem; }
-@keyframes saute { 0% { opacity: 0; transform: scale(2.4); } 25%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.saute .tampon { background: var(--carte); font-size: 2.5rem; white-space: nowrap; animation: tombe 0.3s 0.3s ease-out both; }
+@keyframes saute { 0% { opacity: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tombe { from { transform: rotate(-6deg) scale(2.4); } }
 @media (prefers-reduced-motion: reduce) { .saute { display: none; } }
 #res-ligne-tournee[hidden], #res-avancee[hidden] { display: none; }
 .compte > .limite { margin-left: 0; font-size: 1.25rem; font-weight: 800; }
