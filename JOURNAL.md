@@ -85,3 +85,7 @@ Un joker tous les 7 jours livrés d’affilée (2 au plus) couvre un jour raté.
 ### Nouveaux colis — 27/12/2026
 
 Caisses et colis express redessinés en SVG (étiquettes, adhésifs, marquages), trois variantes par habillage et par taille.
+
+### Camion de victoire — 27/12/2026
+
+À la victoire, le colis express choisi monte dans le camion, qui part ; scène absente si le système demande moins d’animations.

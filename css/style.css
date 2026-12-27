@@ -226,7 +226,24 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 }
 @keyframes pulse { to { scale: 1.25; } }
 
+/* Victoire : la scène passe sur le plateau, déjà fini, puis s'efface ; les boutons restent utilisables. */
+.livraison {
+  position: absolute; inset: auto 2% 30%; z-index: 4; pointer-events: none; border: 1px solid var(--bord);
+  border-radius: var(--rayon); background: var(--carte); animation: efface 0.4s 2.4s forwards;
+}
+.livraison svg { display: block; width: 100%; }
+.livraison .charge { animation: charge 0.8s ease-out backwards; }
+.livraison .porte { animation: ferme 0.25s 1s backwards; }
+.livraison .roule { animation: part 0.9s 1.45s ease-in forwards; }
+.victoire .tampon { animation-delay: 2.2s; animation-fill-mode: backwards; }
+@keyframes charge { from { transform: translate(-85px, 22px); } }
+@keyframes ferme { from { transform: translateY(-60px); opacity: 0; } }
+@keyframes part { to { transform: translateX(300px); } }
+@keyframes efface { to { opacity: 0; visibility: hidden; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .livraison { display: none; }
+  .victoire .tampon { animation: none; }
   * { transition: none !important; animation: none !important; }
 }
 
