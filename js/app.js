@@ -946,6 +946,7 @@ function naviguer() {
   else if (vue === 'chrono') afficherChrono();
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') afficherCalendrier();
+  else if (vue === 'reglages') for (const d of document.querySelectorAll('#ecran-reglages details')) d.open = false;
   else if (vue === 'stats') afficherStats();
   else if (vue === 'accueil') afficherAccueil();
 }

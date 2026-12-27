@@ -261,3 +261,7 @@ Retour d’un logo en tête d’accueil : icône de l’appli à côté de « Ru
 ### Test d’import stabilisé — 27/12/2026
 
 Le test « effacer puis importer » lisait le bilan avant la fin de l’import : il attend désormais que le champ soit vidé.
+
+### Réglages en accordéon — 27/12/2026
+
+Quatre sections repliables, une à la fois, toutes fermées en arrivant ; l’en-tête garde son style.
