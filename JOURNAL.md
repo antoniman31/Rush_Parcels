@@ -53,3 +53,7 @@ Le mode Palettes passe de 20 à 100 niveaux (3 à 31 coups), avec la même respi
 ### Sons et vibrations — 27/12/2026
 
 Un choc au déplacement, trois notes à la victoire (synthétisés, sans fichier), vibration ; deux boutons dans les réglages, activés au départ. À vérifier sur le S26.
+
+### Tutoriel du niveau 1 — 27/12/2026
+
+Une flèche et une cible qui pulse montrent le premier geste, sans texte ; elles partent au premier coup et ne reviennent plus une fois le niveau livré.
