@@ -1163,3 +1163,28 @@ test('jeu : le plateau ne bouge pas selon qu’il y a un record ou non', async (
   assert.equal((await page.locator('#plateau').boundingBox()).y, avec);
   await fermer();
 });
+
+test('victoire : revoir la solution, coup par coup, puis retour à l’accusé', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 1);
+  await page.locator('#revoir').click({ timeout: 10000 });
+  const compte = page.locator('#relecture-compte');
+  assert.equal(await compte.textContent(), '0 sur 2');
+  assert.equal(await page.locator('#victoire').isVisible(), false);
+  // La lecture avance seule.
+  await page.locator('#relecture-compte', { hasText: '2 sur 2' }).waitFor({ timeout: 5000 });
+  await page.locator('#piece-precedente').click();
+  assert.equal(await compte.textContent(), '1 sur 2');
+  await page.locator('#piece-suivante').click();
+  assert.equal(await compte.textContent(), '2 sur 2');
+  assert.equal(await page.locator('.piece.express.sorti').count(), 1);
+  await page.locator('#retour').click();
+  assert.equal(await page.locator('#victoire').isVisible(), true);
+  assert.equal(await page.locator('#relecture').isVisible(), false);
+  await page.locator('#suivant').click();
+  await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
+  assert.equal(await page.locator('#relecture').isVisible(), false);
+  assert.equal(await page.locator('#fiche-score').isVisible(), true);
+  await fermer();
+});

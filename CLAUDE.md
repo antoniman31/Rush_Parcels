@@ -52,6 +52,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Fin de chapitre : quand son dernier colis est livré, un rideau de quai (4 s, un toucher le passe) donne le bilan puis ouvre le chapitre suivant ; « Voir le rideau » dans les réglages en mode test.
 - Mode test : 7 touches sur la version (Réglages › À propos) ouvrent tout sans toucher à la progression ; les niveaux livrés pendant le test restent notés.
 - Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express.
+- Après une victoire, « Revoir la solution » rejoue la solution au minimum, sans toucher aux scores.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet.
 
