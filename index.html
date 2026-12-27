@@ -224,8 +224,8 @@
     </section>
 
     <section id="ecran-reglages" hidden>
-      <div class="fiche">
-        <h2 class="entete">Affichage et retours</h2>
+      <details class="fiche" name="reglages">
+        <summary class="entete"><b>Affichage et retours</b><span class="chevron" aria-hidden="true"></span></summary>
         <div class="themes" role="group" aria-label="Thème">
           <button type="button" data-choix="systeme">Système</button>
           <button type="button" data-choix="clair">Clair</button>
@@ -233,18 +233,18 @@
         </div>
         <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Glissement et victoire</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="vibre" data-icone="mobile_vibrate"><span><b>Vibrations</b><small>Au doigt</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-      </div>
-      <div class="fiche">
-        <h2 class="entete">Revoir un tutoriel</h2>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete"><b>Revoir un tutoriel</b><span class="chevron" aria-hidden="true"></span></summary>
         <div class="grille">
           <button type="button" data-revoir="jeu" data-icone="local_shipping">Tournées</button>
           <button type="button" data-revoir="pal" data-icone="pallet">Palettes</button>
           <button type="button" data-revoir="fra" data-icone="wine_bar" aria-label="Caisse fragile">Fragile</button>
           <button type="button" data-revoir="dou" data-icone="move_group" aria-label="Double livraison">Double</button>
         </div>
-      </div>
-      <div class="fiche">
-        <p class="entete"><b>Ma progression</b><i id="reg-colis"></i></p>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete"><b>Ma progression</b><i id="reg-colis"></i><span class="chevron" aria-hidden="true"></span></summary>
         <div class="grille">
           <button type="button" id="exporter" data-icone="download">Exporter</button>
           <button type="button" id="importer" data-icone="upload">Importer</button>
@@ -252,9 +252,9 @@
         <input type="file" id="fichier" accept="application/json,.json" hidden>
         <p class="note">Exporte avant de changer de téléphone.</p>
         <div class="colonne"><button type="button" class="danger" id="effacer">Tout effacer</button></div>
-      </div>
-      <div class="fiche">
-        <h2 class="entete">À propos</h2>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete"><b>À propos</b><span class="chevron" aria-hidden="true"></span></summary>
         <div class="maj">
           <span><b>Mise à jour</b><small id="maj-etat" role="status">Chercher la dernière version</small></span>
           <button type="button" id="maj">Vérifier</button>
@@ -266,7 +266,7 @@
           <p id="mention"></p>
           <button type="button" class="version" id="version"></button>
         </div>
-      </div>
+      </details>
     </section>
   </main>
 </body>
