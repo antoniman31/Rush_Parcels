@@ -27,7 +27,7 @@
 
     <section id="ecran-accueil" hidden>
       <p class="marque"><img src="icons/icone-192.png" width="84" height="84" alt=""><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
-      <p class="fiche compteurs"><span><b id="cpt-livres"></b> livrés</span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
+      <p class="fiche compteurs"><span><b id="cpt-livres"></b> <span id="cpt-livres-mot">livré</span></span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
       <div class="onglets trois" role="group" aria-label="Accueil">
         <button type="button" data-vue="jouer">Jouer</button>
         <button type="button" data-vue="defis">Défis</button>
@@ -194,7 +194,7 @@
     <section id="ecran-stats" hidden>
       <div class="fiche">
         <p class="entete"><b>Registre d’expédition</b><i id="stat-date"></i></p>
-        <p class="total"><strong id="stat-livres"></strong> colis livrés sur <span id="stat-total"></span></p>
+        <p class="total"><strong id="stat-livres"></strong> colis <span id="stat-mot">livré</span> sur <span id="stat-total"></span></p>
         <i class="jauge" id="jauge-total" aria-hidden="true"></i>
         <p id="stat-prochain"></p>
         <i class="jauge deblocage" id="jauge-prochain" aria-hidden="true"></i>

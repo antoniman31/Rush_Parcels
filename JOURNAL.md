@@ -285,3 +285,7 @@ L’onglet Jouer s’étire à la hauteur de l’écran ; trop court, il défile
 ### Marge sous l’en-tête — 27/12/2026
 
 Collection et camion ne collent plus aux boutons de l’en-tête.
+
+### « livré » au singulier — 27/12/2026
+
+À 0 et 1, l’appli écrit « livré » : listes, accueil et statistiques.

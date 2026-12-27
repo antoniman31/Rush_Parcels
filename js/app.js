@@ -117,6 +117,10 @@ function oublierPartie() {
   } catch { /* rien à retirer si le stockage est refusé */ }
 }
 
+// En français, le pluriel commence à deux.
+const motLivre = (n) => (n > 1 ? 'livrés' : 'livré');
+const bilanLivres = (n, total) => `${n} ${motLivre(n)} sur ${total}`;
+
 function afficherEffets() {
   $('reg-colis').textContent = `${['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'].reduce((n, c) => n + Object.keys(progression[c]).length, 0)} colis`;
   for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
@@ -307,6 +311,7 @@ function afficherStats() {
   const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
   $('stat-date').textContent = `Au ${aujourdhui.slice(8)}/${aujourdhui.slice(5, 7)}`;
   for (const nom of ['livres', 'total', 'express', 'standard', 'differe', 'indices']) $(`stat-${nom}`).textContent = s[nom];
+  $('stat-mot').textContent = motLivre(s.livres);
   $('stat-serie').textContent = `${s.serie} j`;
   $('stat-record').textContent = `${s.record} j`;
   $('stat-chrono').textContent = s.series ? `${s.series} / 80` : '—';
@@ -358,6 +363,7 @@ function afficherAccueil() {
   const aujourdhui = dateParis(new Date());
   const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
   $('cpt-livres').textContent = s.livres;
+  $('cpt-livres-mot').textContent = motLivre(s.livres);
   $('cpt-express').textContent = s.express;
   $('cpt-serie').textContent = s.serie;
   const jauge = (i, fait, total) => { i.style.setProperty('--part', total ? fait / total : 0); };
@@ -399,14 +405,14 @@ function afficherAccueil() {
   montrerVue();
 }
 
-const bilanFragiles = () => `${Object.keys(progression.fragiles).length} livrés sur ${fragiles.length}`;
+const bilanFragiles = () => bilanLivres(Object.keys(progression.fragiles).length, fragiles.length);
 
 function afficherFragiles() {
   $('bilan-fragiles').textContent = bilanFragiles();
   afficherGroupes('liste-fragiles', 'fra');
 }
 
-const bilanDoubles = () => `${Object.keys(progression.doubles).length} livrés sur ${doubles.length}`;
+const bilanDoubles = () => bilanLivres(Object.keys(progression.doubles).length, doubles.length);
 
 function afficherDoubles() {
   $('bilan-doubles').textContent = bilanDoubles();
@@ -430,7 +436,7 @@ function boutonNiveau(n, actuel, prefixe = 'jeu') {
   return li;
 }
 
-const bilanPalettes = () => `${Object.keys(progression.palettes).length} livrés sur ${palettes.length}`;
+const bilanPalettes = () => bilanLivres(Object.keys(progression.palettes).length, palettes.length);
 
 function afficherPalettes() {
   $('bilan-palettes').textContent = bilanPalettes();
@@ -481,7 +487,7 @@ function afficherGroupes(liste, prefixe) {
 }
 
 function afficherTournees() {
-  $('bilan').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
+  $('bilan').textContent = bilanLivres(Object.keys(progression.meilleurs).length, niveaux.length);
   afficherGroupes('liste', 'jeu');
 }
 
