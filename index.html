@@ -79,10 +79,15 @@
 
     <section id="ecran-chrono" hidden>
       <div class="fiche guide" id="guide-chrono" hidden><p class="entete"><b>Nouveau</b></p><p id="texte-chrono"></p><button type="button" id="compris-chrono">Compris</button></div>
+      <div class="onglets" id="onglets" role="group" aria-label="Mode"></div>
       <div class="fiche">
-        <p class="entete"><b>Le camion part</b><i>5 colis</i></p>
-        <p>Livre cinq colis à la suite, du plus facile au plus dur. Seul le temps compte : ni tampon ni indice.</p>
-        <dl class="lignes"><div><dt>Record</dt><dd id="chrono-record"></dd></div></dl>
+        <p class="entete"><b>Séries de 5 colis</b><i id="bilan-series"></i></p>
+        <div class="series" id="series"></div>
+      </div>
+      <div class="fiche">
+        <p class="entete"><b id="nom-serie"></b><i>5 colis</i></p>
+        <p>Les mêmes pour tous, de plus en plus dures. Seul le temps compte : ni tampon ni indice.</p>
+        <dl class="lignes"><div><dt>Ton temps</dt><dd id="chrono-record"></dd></div></dl>
         <p class="resultat" id="chrono-resultat" role="status" hidden></p>
         <button type="button" class="principal" id="depart">Départ</button>
       </div>

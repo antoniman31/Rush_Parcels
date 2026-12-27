@@ -1,12 +1,13 @@
-// « Le camion part » : cinq colis à la suite contre la montre, tirés dans les niveaux existants. Sans DOM.
-// Les tranches de minimum s'arrêtent à 16 coups : au-delà, une course de cinq niveaux devient interminable.
-export const TRANCHES = [[2, 4], [5, 7], [8, 10], [11, 13], [14, 16]];
+// « Le camion part » : des séries fixes de cinq colis contre la montre, les mêmes pour tous. Sans DOM.
+export const ONGLETS = [['tournees', 'Tournées'], ['palettes', 'Palettes'], ['fragiles', 'Fragile'], ['doubles', 'Double']];
 
-// Numéros de niveaux (à partir de 1), un par tranche.
-export const tirer = (niveaux, alea = Math.random) => TRANCHES.map(([bas, haut]) => {
-  const choix = niveaux.flatMap((n, i) => (n.m >= bas && n.m <= haut ? [i + 1] : []));
-  return choix[Math.floor(alea() * choix.length)];
-});
+// Numéros de niveaux (à partir de 1), du plus facile au plus dur, coupés par cinq : la série 1 est la plus facile.
+export function series(niveaux) {
+  const ranges = niveaux.map((_, i) => i + 1).sort((a, b) => niveaux[a - 1].m - niveaux[b - 1].m || a - b);
+  return Array.from({ length: Math.ceil(ranges.length / 5) }, (_, i) => ranges.slice(i * 5, i * 5 + 5));
+}
+
+export const cleSerie = (onglet, n) => `${onglet}-${n}`;
 
 export function duree(ms) {
   const s = Math.floor(ms / 1000);
