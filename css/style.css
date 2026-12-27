@@ -1,0 +1,138 @@
+/* Habillage « Carton ». Chaque couleur : light-dark(clair, sombre) ; le thème choisi ne change que color-scheme. */
+:root {
+  color-scheme: light dark;
+  --fond: light-dark(#f3eadb, #0a0806);
+  --texte: light-dark(#2b2014, #f3eadb);
+  --carte: light-dark(#fffaf0, #17120c);
+  --bord: light-dark(#cbb894, #43341f);
+  --sol: light-dark(#e4d5bb, #120e09);
+  --trait: light-dark(#cfbc9a, #2b2116);
+  --cadre: light-dark(#6b5334, #a98556);
+  --caisse: light-dark(#c4955b, #a87b47);
+  --caisse-bord: light-dark(#7a5a32, #5f4526);
+  --ruban: light-dark(#e8d3a8, #d4b684);
+  --accent: light-dark(#b83c0a, #f97316);
+  --sur-accent: light-dark(#ffffff, #1d1005);
+  --danger: light-dark(#b91c1c, #ff9a8f);
+  --logo-contour: #2464c0;
+  --logo-remplissage: #4aabff;
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.5rem;
+  --rayon: 0.625rem;
+  --tactile: 48px;
+  --largeur: 26.25rem;
+}
+:root[data-theme='clair'] { color-scheme: light; }
+:root[data-theme='sombre'] { color-scheme: dark; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--fond); color: var(--texte); font-family: system-ui, sans-serif; }
+body {
+  padding: max(var(--e2), env(safe-area-inset-top)) max(var(--e3), env(safe-area-inset-right))
+    max(var(--e4), env(safe-area-inset-bottom)) max(var(--e3), env(safe-area-inset-left));
+}
+main { max-width: var(--largeur); margin: 0 auto; }
+[hidden] { display: none !important; }
+
+button, .bouton {
+  font: inherit; font-weight: 600; color: var(--texte); background: var(--carte);
+  border: 1px solid var(--bord); border-radius: var(--rayon); min-height: var(--tactile); min-width: var(--tactile);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); padding: var(--e2) var(--e3);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.principal, button[aria-pressed='true'], button[aria-current='true'] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+.icone { width: 1.5rem; height: 1.5rem; fill: currentColor; flex: none; }
+
+header { display: grid; grid-template-columns: var(--tactile) 1fr var(--tactile); align-items: center; gap: var(--e2); }
+h1 { font-size: 1.25rem; text-align: center; }
+h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
+.message { margin-top: var(--e3); color: var(--danger); }
+
+.scores { display: flex; gap: var(--e2); margin: var(--e4) 0; }
+.scores div { flex: 1; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e2) var(--e3); }
+.scores dt { font-size: 0.75rem; }
+.scores dd { font-size: 1.5rem; font-weight: 700; }
+
+/* La place à droite est celle de l'étiquette du quai. */
+.plateau {
+  --case: calc((min(100vw, var(--largeur)) - 2.25rem) / 6);
+  position: relative; width: calc(var(--case) * 6 + 6px); height: calc(var(--case) * 6 + 6px); margin: 0 auto;
+  border: 3px solid var(--cadre); border-radius: var(--rayon); touch-action: none;
+  background: linear-gradient(var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case),
+    linear-gradient(90deg, var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case), var(--sol);
+}
+.quai {
+  position: absolute; right: -0.75rem; top: calc(var(--case) * 2); width: 0.875rem; height: var(--case);
+  background: var(--accent); color: var(--sur-accent); writing-mode: vertical-rl; text-align: center;
+  font-size: 0.625rem; font-weight: 700; line-height: 0.875rem;
+}
+/* « button.piece » : doit l'emporter sur le style des boutons, y compris le minimum de taille. */
+button.piece {
+  position: absolute; padding: 0; min-width: 0; min-height: 0; z-index: 1;
+  left: calc(var(--case) * var(--x) + 2px); top: calc(var(--case) * var(--y) + 2px);
+  width: calc(var(--case) * var(--l) - 4px); height: calc(var(--case) - 4px);
+  background: var(--caisse); border: 2px solid var(--caisse-bord); cursor: grab; touch-action: none;
+  transition: left 0.12s, top 0.12s, transform 0.12s;
+}
+button.piece.verticale { width: calc(var(--case) - 4px); height: calc(var(--case) * var(--l) - 4px); }
+button.piece::after { content: ''; position: absolute; left: 0.5rem; right: 0.5rem; top: calc(50% - 4px); height: 8px; background: var(--ruban); }
+button.piece.verticale::after { left: calc(50% - 4px); right: auto; top: 0.5rem; bottom: 0.5rem; height: auto; width: 8px; }
+button.piece.express { background: var(--accent); color: var(--sur-accent); font-size: 0.75rem; letter-spacing: 0.05em; }
+button.piece.express::after { content: none; }
+button.piece:disabled { opacity: 1; cursor: default; }
+button.piece.glisse { transition: none; cursor: grabbing; }
+button.piece.sorti { transform: translateX(calc(var(--case) * 2)); opacity: 0; transition: transform 0.35s ease-in, opacity 0.35s ease-in; }
+
+.actions { display: flex; gap: var(--e2); margin-top: var(--e5); flex-wrap: wrap; }
+.actions > * { flex: 1; }
+.choix { display: flex; gap: var(--e2); flex-wrap: wrap; }
+.choix > * { flex: 1; }
+.victoire { margin-top: var(--e4); text-align: center; display: grid; gap: var(--e2); background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e3); }
+
+/* Tampon d'envoi : encre de travers ; plein accent pour l'Express seulement. */
+.tampon {
+  justify-self: center; border: 3px double currentColor; border-radius: var(--e1); padding: var(--e1) var(--e4);
+  font-size: 1.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; transform: rotate(-6deg);
+  animation: frappe 0.3s ease-out;
+}
+.tampon.express { color: var(--accent); }
+.tampon.differe { border-style: dashed; }
+.tampon.mini { border-width: 1px; border-style: solid; padding: 0 var(--e1); font-size: 0.5625rem; letter-spacing: 0; animation: none; }
+.tampon.mini.differe { border-style: dashed; }
+/* Sur le niveau courant, déjà en accent, l'encre Express ne se verrait pas. */
+button[aria-current='true'] .tampon { color: inherit; }
+@keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
+
+.bilan { margin: var(--e4) 0 var(--e2); font-weight: 700; }
+.niveaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: var(--e2); list-style: none; }
+.niveaux button { width: 100%; min-height: 4rem; flex-direction: column; gap: 0; }
+
+.colonne { display: grid; gap: var(--e2); }
+.themes { display: flex; gap: var(--e2); }
+.themes button { flex: 1; }
+.danger { color: var(--danger); }
+
+.signature { display: grid; justify-items: center; gap: var(--e1); text-align: center; }
+.signature b { color: var(--accent); }
+.version { font-size: 0.75rem; }
+/* Logo AM.31 : trois masques teintés à l'accent ; un double appui rend le bleu d'origine. */
+.am31 {
+  --contour: color-mix(in srgb, var(--accent) 58%, black);
+  --remplissage: color-mix(in srgb, var(--accent) 72%, white);
+  background: none; border: 0;
+}
+.am31[data-couleur='origine'] { --contour: var(--logo-contour); --remplissage: var(--logo-remplissage); }
+.am31 span { position: relative; display: block; width: 106px; height: 34px; }
+.am31 i { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.am31 .c { background: var(--contour); -webkit-mask-image: url('../logo/am31-masque-contour.png'); mask-image: url('../logo/am31-masque-contour.png'); }
+.am31 .r { background: var(--remplissage); -webkit-mask-image: url('../logo/am31-masque-remplissage.png'); mask-image: url('../logo/am31-masque-remplissage.png'); }
+.am31 .l { background: color-mix(in srgb, var(--remplissage) 30%, white); -webkit-mask-image: url('../logo/am31-masque-reflets.png'); mask-image: url('../logo/am31-masque-reflets.png'); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

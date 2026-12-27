@@ -13,3 +13,7 @@ L'histoire du dépôt : chaque lot s'ajoute en fin de fichier, sous `### Titre �
 ### Générateur et niveaux — 27/12/2026
 
 `tools/generate.mjs` (graine 2026, 6000 tirages) et `levels.json` : 100 niveaux de 2 à 41 coups, chacun re-résolu par les tests.
+
+### Écran de jeu — 27/12/2026
+
+Niveaux, jeu au doigt et au clavier, victoire avec tampon d'envoi, réglages (thème, export, import, effacement, À propos avec logo AM.31 repris de `Bricks_List`). Thème sombre presque noir ; orange du clair foncé pour atteindre 4,5:1. Essais Playwright et job CI « Navigateur ».

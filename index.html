@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rush_Parcels</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <button type="button" id="retour" aria-label="Retour aux niveaux"></button>
+      <h1 id="titre">Rush_Parcels</h1>
+      <button type="button" id="ouvrir-reglages" aria-label="Réglages"></button>
+    </header>
+    <p class="message" id="message" role="alert" hidden></p>
+
+    <section id="ecran-niveaux" hidden>
+      <p class="bilan" id="bilan"></p>
+      <ol class="niveaux" id="liste"></ol>
+    </section>
+
+    <section id="ecran-jeu" hidden>
+      <dl class="scores">
+        <div><dt>Coups</dt><dd id="coups">0</dd></div>
+        <div><dt>Minimum</dt><dd id="minimum">0</dd></div>
+      </dl>
+      <div class="plateau" id="plateau"><span class="quai" aria-hidden="true">QUAI</span></div>
+      <div class="actions" id="actions">
+        <button type="button" id="annuler"></button>
+        <button type="button" id="recommencer"></button>
+      </div>
+      <div class="victoire" id="victoire" role="status" hidden>
+        <strong>Colis expédié</strong>
+        <p class="tampon" id="tampon"></p>
+        <p id="resultat"></p>
+        <p id="astuce"></p>
+        <div class="choix">
+          <button type="button" id="rejouer">Rejouer</button>
+          <button type="button" class="principal" id="suivant">Niveau suivant</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="ecran-reglages" hidden>
+      <h2>Thème</h2>
+      <div class="themes" role="group" aria-label="Thème">
+        <button type="button" data-choix="systeme">Système</button>
+        <button type="button" data-choix="clair">Clair</button>
+        <button type="button" data-choix="sombre">Sombre</button>
+      </div>
+      <h2>Progression</h2>
+      <div class="colonne">
+        <button type="button" id="exporter">Exporter</button>
+        <button type="button" id="importer">Importer</button>
+        <input type="file" id="fichier" accept="application/json,.json" hidden>
+        <button type="button" class="danger" id="effacer">Tout effacer</button>
+      </div>
+      <h2>À propos</h2>
+      <div class="signature">
+        <button type="button" class="am31" id="logo" aria-label="Logo AM.31. Double appui : alterner la couleur de l’appli et le bleu d’origine.">
+          <span aria-hidden="true"><i class="c"></i><i class="r"></i><i class="l"></i></span>
+        </button>
+        <p id="mention"></p>
+        <p class="version" id="version"></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
