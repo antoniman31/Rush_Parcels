@@ -61,3 +61,7 @@ Une flèche et une cible qui pulse montrent le premier geste, sans texte ; elles
 ### Collection — 27/12/2026
 
 Quatre habillages de caisses et de colis express (10, 25, 50 tampons Express), quatre thèmes clair et sombre (5, 10, 20). Contrastes des thèmes mesurés par `tools/contraste.mjs`. À vérifier sur le S26.
+
+### PWA et déploiement — 27/12/2026
+
+Icône carton « RUSH », manifeste, service worker (jeu hors ligne), publication sur GitHub Pages avec commit et date du build. À vérifier sur le S26.

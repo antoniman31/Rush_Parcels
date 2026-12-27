@@ -1,5 +1,3 @@
 # Reste à faire
 
-- [ ] PWA : manifeste, service worker, icônes, déploiement GitHub Pages avec commit et date du build.
-- [ ] À faire par Antoni : activer Pages (source : GitHub Actions).
-- [ ] À vérifier sur le S26 : glissement au doigt, lisibilité des deux thèmes, export et import.
+- [ ] À vérifier sur le S26 : installation sur l'écran d'accueil et icône, jeu en mode avion, glissement au doigt, sons et vibrations, tutoriel, habillages et thèmes, export et import.

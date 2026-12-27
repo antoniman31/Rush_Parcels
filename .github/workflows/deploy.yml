@@ -1,0 +1,41 @@
+name: Déploiement
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    name: GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Seuls les fichiers du jeu sont publiés, avec le commit et la date inscrits dedans.
+      - name: Préparer le site
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest sw.js levels*.json js css assets logo icons _site/
+          commit=$(git rev-parse --short HEAD)
+          date=$(TZ=Europe/Paris date +%Y-%m-%dT%H:%M:%S%:z)
+          sed -i "s/COMMIT = 'locale'/COMMIT = '$commit'/; s/DATE_BUILD = ''/DATE_BUILD = '$date'/" _site/js/version.js
+          sed -i "s/VERSION = 'locale'/VERSION = '$commit'/" _site/sw.js
+          grep -q "$commit" _site/js/version.js && grep -q "$commit" _site/sw.js
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

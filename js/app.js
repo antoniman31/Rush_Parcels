@@ -481,6 +481,8 @@ function brancherCommandes() {
 async function demarrer() {
   charger();
   appliquerTheme();
+  // Un échec laisse le jeu utilisable en ligne : pas de message.
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
   afficherEffets();
   brancherCommandes();
   try {
