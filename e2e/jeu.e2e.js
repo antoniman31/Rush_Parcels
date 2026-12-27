@@ -366,6 +366,7 @@ test('partie en cours : retrouvée après rechargement, oubliée après « Recom
 test('calendrier : un jour passé se rejoue, l’avenir est fermé', async () => {
   const { page, fermer } = await ouvrir();
   await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["jour"],"depuis":"2026-12-01"}'));
   await page.goto(`${url}#calendrier`);
   await page.reload();
   await page.locator('#calendrier button').first().waitFor();
@@ -855,5 +856,25 @@ test('tampon de fin : au milieu du plateau, sans jamais en déborder', async () 
   const tampon = await boite('#saute');
   assert.ok(Math.abs(tampon.x + tampon.width / 2 - (plateau.x + plateau.width / 2)) <= 2);
   assert.ok(Math.abs(tampon.y + tampon.height / 2 - (plateau.y + plateau.height / 2)) <= 2);
+  await fermer();
+});
+
+test('calendrier : les jours d’avant le premier usage sont fermés, sauf en mode test', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["jour"],"depuis":"2026-12-24"}'));
+  await page.goto(`${url}#calendrier`);
+  await page.reload();
+  await page.locator('#calendrier button').first().waitFor();
+  const jour = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
+  assert.equal(await jour('Mercredi 23/12').isDisabled(), true);
+  assert.equal(await jour('Jeudi 24/12').isDisabled(), false);
+  await page.goto(`${url}#jour/2026-12-23`);
+  await page.locator('#jouer').waitFor(); // l’adresse d’un jour fermé ramène à l’accueil
+  await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
+  await page.goto(`${url}#calendrier`);
+  await page.reload();
+  await page.locator('#calendrier button').first().waitFor();
+  assert.equal(await jour('Mercredi 23/12').isDisabled(), false);
   await fermer();
 });

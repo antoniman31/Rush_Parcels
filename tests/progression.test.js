@@ -43,3 +43,14 @@ test('consignes vues : gardées, réunies à l’import, et les inconnues refus�
   assert.deepEqual(fusionner({ ...vide(), vus: ['tuto'] }, { ...vide(), vus: ['dou'] }).vus, ['tuto', 'dou']);
   assert.throws(() => lire(ecrire({ ...vide(), vus: ['nimporte'] })));
 });
+
+test('premier usage : daté une fois, depuis le plus ancien colis du jour sinon aujourd’hui ; l’import garde le plus ancien', async () => {
+  const { dater } = await import('../js/progression.js');
+  assert.equal(dater(vide(), '2027-03-02').depuis, '2027-03-02');
+  assert.equal(dater({ ...vide(), jour: { '2027-02-10': 4, '2027-01-05': 6 } }, '2027-03-02').depuis, '2027-01-05');
+  assert.equal(dater({ ...vide(), depuis: '2027-01-01' }, '2027-03-02').depuis, '2027-01-01');
+  assert.equal(lire(ecrire({ ...vide(), depuis: '2027-01-01' })).depuis, '2027-01-01');
+  assert.throws(() => lire('{"v":1,"meilleurs":{},"depuis":"hier"}'), /sauvegarde/i);
+  assert.equal(fusionner({ ...vide(), depuis: '2027-03-01' }, { ...vide(), depuis: '2027-01-01' }).depuis, '2027-01-01');
+  assert.equal(fusionner({ ...vide(), depuis: '2027-03-01' }, vide()).depuis, '2027-03-01');
+});
