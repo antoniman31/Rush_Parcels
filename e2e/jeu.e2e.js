@@ -749,3 +749,39 @@ test('réglages : interrupteurs, tutoriels en grille, progression comptée et re
   await page.locator('#maj-etat', { hasText: 'Pas de réseau' }).waitFor();
   await fermer();
 });
+
+test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progression', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  const lire = () => page.evaluate(() => localStorage.getItem('rush-parcels'));
+  const sept = async () => {
+    for (let i = 0; i < 7; i++) await page.locator('#version').click();
+    await page.waitForLoadState();
+  };
+  const avant = await lire();
+  for (let i = 0; i < 6; i++) await page.locator('#version').click();
+  assert.equal(await page.locator('#bandeau-test').isVisible(), false);
+  await page.waitForTimeout(1100);
+  await sept();
+  await page.locator('#bandeau-test').waitFor();
+
+  await page.goto(`${url}#tournees`);
+  await page.locator('#liste .niveaux button').first().waitFor();
+  assert.equal(await page.locator('#liste .niveaux button:disabled').count(), 0);
+  assert.equal(await page.locator('#liste .niveaux button').count(), 100);
+  await page.goto(`${url}#collection`);
+  await page.locator('#liste-collection button').first().waitFor();
+  assert.equal(await page.locator('#liste-collection button:disabled').count(), 0);
+  await page.goto(`${url}#jeu/90`);
+  await page.getByRole('button', { name: 'Indice (∞)' }).click();
+  await page.locator('.fantome').waitFor();
+  assert.equal(JSON.parse((await lire()) ?? '{}').utilises ?? 0, 0);
+
+  await page.goto(`${url}#reglages`);
+  await sept();
+  assert.equal(await page.locator('#bandeau-test').isVisible(), false);
+  await page.goto(`${url}#tournees`);
+  await page.locator('#liste .niveaux button').first().waitFor();
+  assert.equal(await page.locator('#liste .niveaux button:not(:disabled)').count(), 1);
+  assert.deepEqual(JSON.parse((await lire()) ?? '{}').meilleurs ?? {}, JSON.parse(avant ?? '{}').meilleurs ?? {});
+  await fermer();
+});
