@@ -825,6 +825,7 @@ test('mode test : le bandeau a un bouton Quitter', async () => {
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
   await page.reload();
   const bouton = page.locator('#bandeau-test').getByRole('button', { name: 'Quitter' });
+  page.once('dialog', (d) => d.accept());
   assert.ok((await bouton.boundingBox()).height >= 48);
   await bouton.click();
   await page.waitForLoadState();
@@ -1267,4 +1268,36 @@ test('au hasard : à côté de « Livrer », il ouvre un niveau déjà ouvert, t
   }
   assert.ok(vus.size > 1, 'toujours le même niveau');
   await fermer();
+});
+
+test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async () => {
+  const croise = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    for (const ecran of ['', 'tournees', 'palettes', 'fragiles', 'doubles', 'jeu/1', 'calendrier', 'chrono', 'collection', 'stats', 'reglages']) {
+      const hauteur = async (test) => {
+        await page.evaluate((t) => (t ? localStorage.setItem('rush-parcels-test', '1') : localStorage.removeItem('rush-parcels-test')), test);
+        await page.goto(`${url}#${ecran}`);
+        await page.reload();
+        await page.waitForTimeout(150);
+        return page.evaluate(() => document.documentElement.scrollHeight);
+      };
+      const [normal, test] = [await hauteur(false), await hauteur(true)];
+      const ou = `${width} ${ecran || 'accueil'}`;
+      // Jamais plus haut : le mode test peut même raccourcir un texte (collection tout ouverte).
+      assert.ok(test <= normal, `${ou} : ${test} en test, ${normal} sinon`);
+      // Police plus large que la mienne : d’autres appareils en ont une.
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+      const pastille = await page.locator('#quitter-test').boundingBox();
+      assert.ok(pastille.height >= 48 && pastille.width >= 48 && pastille.x + pastille.width <= width, ou);
+      for (const q of ['#retour', '#titre', '#sous-titre', '#ouvrir-reglages', '.marque span']) {
+        const cible = page.locator(q);
+        if (!(await cible.isVisible())) continue;
+        // Le texte lui-même, pas la colonne qui le contient.
+        const boite = await cible.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = e.tagName === 'BUTTON' ? e.getBoundingClientRect() : r.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; });
+        assert.ok(!croise(pastille, boite), `${ou} : la pastille couvre ${q}`);
+      }
+    }
+    await fermer();
+  }
 });
