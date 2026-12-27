@@ -93,3 +93,7 @@ Caisses et colis express redessinés en SVG (étiquettes, adhésifs, marquages),
 ### Thèmes assortis aux colis — 27/12/2026
 
 Chantier et Forêt remplacés par Verrerie et Menuiserie ; accent et motif de sol propres à chaque thème. Les anciens choix sont convertis. Caisses et thèmes restent des choix séparés.
+
+### Carton sans pastille — 27/12/2026
+
+Pastille rouge retirée de la troisième variante du carton à 2 cases (essai sur le S26).

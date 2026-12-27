@@ -29,3 +29,7 @@ test('le camion emporte le colis express choisi', () => {
   assert.match(dessinCamion('avion'), /PAR AVION/);
   assert.notEqual(dessinCamion('cadeau'), dessinCamion('orange'));
 });
+
+test('carton : pas de pastille ronde rouge sur les adhésifs', () => {
+  for (const variante of [0, 1, 2]) assert.doesNotMatch(dessinCaisse('carton', 2, variante, false), /<circle[^>]*fill="#c81e14"/);
+});

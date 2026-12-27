@@ -49,7 +49,7 @@ const CAISSES = {
       (w) => carton(w) + bande(w, C.adhesif) + etiquette(9, 9),
       (w) => carton(w) + sangle(w / 2 - 8, C.adhesif, 16) + `<circle cx="24" cy="${milieu}" r="10" fill="${C.papier}"/>` +
         t(24, milieu + 4, '12', 10, C.rouge) + `<path d="M${w / 2 + 16} ${HAUT - 14}h34" stroke="${C.kraftBord}" stroke-width="2" stroke-dasharray="4 3"/>`,
-      (w) => carton(w) + bande(w, C.adhesif, 12) + sangle(w / 2 - 6, C.adhesif, 12) + `<circle cx="${w / 2}" cy="${milieu}" r="9" fill="${C.rouge}"/>`,
+      (w) => carton(w) + bande(w, C.adhesif, 12) + sangle(w / 2 - 6, C.adhesif, 12),
     ],
     3: [
       (w) => carton(w) + bande(w, C.adhesif) + etiquette(9, 9) + tampon(w - 66, milieu - 10, 52, 'COLIS', C.kraftBord),
