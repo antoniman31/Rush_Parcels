@@ -121,19 +121,20 @@ h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 .bordereau li[aria-current] { background: var(--accent); color: var(--sur-accent); border: 2px solid var(--accent); }
 .bordereau .perdu { text-decoration: line-through; }
 
-/* La place à droite est celle de l'étiquette du quai. */
+/* La place à droite est celle du quai : la case vide où amener le colis. */
 .plateau {
-  --case: calc((min(100vw, var(--largeur)) - 2.25rem) / 6);
-  position: relative; width: calc(var(--case) * 6 + 6px); height: calc(var(--case) * 6 + 6px); margin: 0 auto;
+  --case: calc((min(100vw, var(--largeur)) - 2.75rem) / 6);
+  position: relative; width: calc(var(--case) * 6 + 6px); height: calc(var(--case) * 6 + 6px); margin: 0 0 0 calc((100% - var(--case) * 6 - 6px - 1.1875rem) / 2);
   border: 3px solid var(--cadre); border-radius: var(--rayon); touch-action: none;
   background: var(--motif, none), linear-gradient(var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case),
     linear-gradient(90deg, var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case), var(--sol);
 }
 .quai {
-  position: absolute; right: -0.875rem; top: calc(var(--case) * var(--y, 2)); width: 1rem; border-radius: 0 var(--e2) var(--e2) 0; height: var(--case);
-  background: var(--accent); color: var(--sur-accent); writing-mode: vertical-rl; text-align: center;
-  font-size: 0.6875rem; font-weight: 800; line-height: 1rem;
+  position: absolute; left: calc(100% + 6px); top: calc(var(--case) * var(--y, 2) + 2px); width: 1rem; height: calc(var(--case) - 4px);
+  display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: var(--e1); color: var(--accent);
 }
+.quai[hidden] { display: none; }
+.quai .icone { width: 0.875rem; height: 0.875rem; transform: scaleX(-1); }
 /* « button.piece » : doit l'emporter sur le style des boutons, y compris le minimum de taille. */
 button.piece {
   position: absolute; padding: 0; min-width: 0; min-height: 0; z-index: 1;

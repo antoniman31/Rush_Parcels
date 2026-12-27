@@ -141,3 +141,7 @@ Mode contre la montre : cinq niveaux existants à la suite, record gardé.
 ### Accueil en groupes, avec icônes — 27/12/2026
 
 Aperçu du prochain plateau aux habillages choisis, code-barres, avancement de la tournée ; modes en tuiles rangés en Niveaux, Défis et Suivi.
+
+### Quai en pointillés — 27/12/2026
+
+Le quai devient une case vide en pointillés avec une flèche, à droite du plateau.
