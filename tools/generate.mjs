@@ -124,6 +124,15 @@ export function distances(depart, max) {
   }));
 }
 
+// Un niveau sur cinq (du 10e au 95e) reprend un plateau bien plus facile, pris vers la moitié du rang.
+export function respirer(tries) {
+  const places = new Map();
+  for (let n = 10; n <= tries.length - 5; n += 5) places.set(n - 1, Math.floor(n / 2) - 1);
+  const pris = new Set(places.values());
+  const reste = tries.filter((_, i) => !pris.has(i));
+  return tries.map((_, i) => (places.has(i) ? tries[places.get(i)] : reste.shift()));
+}
+
 // Une palette qui ne change rien au minimum ne sert à rien : ces positions sont écartées.
 const gene = (g, m) => resoudre(lireNiveau(g.replaceAll('#', '.'))).length < m;
 
@@ -172,7 +181,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     'levels-palettes.json': PALETTES,
   };
   for (const [fichier, reglages] of Object.entries(lots)) {
-    const niveaux = generer(reglages);
+    const tries = generer(reglages);
+    const niveaux = reglages.murs ? tries : respirer(tries);
     writeFileSync(fichier, `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   }
