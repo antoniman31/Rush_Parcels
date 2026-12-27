@@ -136,7 +136,14 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
   await page.goto(`${url}#reglages`);
+  // Lecture ralentie exprès : sans attendre la fin de l'import, le test échouait une fois de temps en temps.
+  await page.evaluate(() => {
+    const lire = File.prototype.text;
+    File.prototype.text = function () { return new Promise((ok) => setTimeout(ok, 500)).then(() => lire.call(this)); };
+  });
   await page.locator('#fichier').setInputFiles(chemin);
+  // Le champ est vidé quand l'import est fini.
+  await page.waitForFunction(() => document.querySelector('#fichier').value === '');
   await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '1 livrés sur 100');
   await fermer();
