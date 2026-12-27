@@ -523,7 +523,8 @@ function dessiner() {
   $('bordereau').replaceChildren(...cases(bordereau(joues(), actuel().m, aide)));
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = joues() === 0;
-  $('actions').hidden = fini || perdu();
+  $('actions').hidden = fini;
+  $('actions').style.visibility = perdu() ? 'hidden' : ''; // la place reste prise : le plateau ne saute pas
   $('defaite').hidden = !perdu();
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
@@ -532,8 +533,12 @@ function dessiner() {
     $('def-min').textContent = actuel().m;
   }
   $('victoire').hidden = !fini;
-  document.querySelector('.saute').hidden = !fini || mode === 'course';
-  $('fiche-score').hidden = fini || perdu() || mode === 'course';
+  document.querySelector('.saute').hidden = !(fini || perdu()) || mode === 'course';
+  if (perdu()) {
+    $('saute').textContent = 'Non livré';
+    $('saute').className = 'tampon non';
+  }
+  $('fiche-score').hidden = fini || mode === 'course';
   $('fiche-course').hidden = mode !== 'course';
   $('indice').hidden = mode === 'course';
   montrerGuide();
