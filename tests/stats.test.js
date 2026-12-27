@@ -8,10 +8,10 @@ const colis = Array.from({ length: 7 }, () => [{ m: 5 }]);
 const lots = { niveaux, palettes: niveaux, colis };
 
 test('totaux, tampons et livraisons par mode, le colis du jour à part', () => {
-  const p = { ...vide(), meilleurs: { 1: 4, 2: 6 }, palettes: { 1: 9 }, jour: { '2027-01-01': 5, '2027-01-02': 5 }, utilises: 2, chrono: 102000 };
+  const p = { ...vide(), meilleurs: { 1: 4, 2: 6 }, palettes: { 1: 9 }, jour: { '2027-01-01': 5, '2027-01-02': 5 }, utilises: 2, series: { 'tournees-1': 102000 } };
   const s = statistiques(p, lots, '2027-01-02');
   assert.deepEqual([s.livres, s.total, s.express, s.standard, s.differe], [3, 6, 3, 1, 1]);
-  assert.deepEqual([s.serie, s.record, s.indices, s.chrono], [2, 2, 2, 102000]);
+  assert.deepEqual([s.serie, s.record, s.indices, s.series], [2, 2, 2, 1]);
   assert.deepEqual(s.modes.map((m) => [m.nom, m.livres, m.express, m.total]),
     [['Tournées', 2, 1, 3], ['Palettes', 1, 0, 3], ['Caisse fragile', 0, 0, 0], ['Double livraison', 0, 0, 0], ['Colis du jour', 2, 2, null]]);
 });

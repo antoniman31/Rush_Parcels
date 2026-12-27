@@ -9,7 +9,7 @@ import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { chercherMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.js';
-import { tirer, duree } from './chrono.js';
+import { ONGLETS, series, cleSerie, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees, PAR_TOURNEE, GROUPES } from './tournees.js';
 import { tampon, bordereau, limite } from './notes.js';
@@ -34,8 +34,8 @@ const MODES = {
   fra: { champ: 'fragiles', niveau: (n) => fragiles[n - 1], total: () => fragiles.length, retour: 'fragiles' },
   dou: { champ: 'doubles', niveau: (n) => doubles[n - 1], total: () => doubles.length, retour: 'doubles' },
   jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: 'calendrier' },
-  // La course ne note rien par niveau : son « numéro » est le rang dans le tirage.
-  course: { niveau: (rang) => niveaux[course.tirage[rang] - 1], total: () => 0, retour: 'chrono' },
+  // La course ne note rien par niveau : son « numéro » est le rang dans la série.
+  course: { niveau: (rang) => lotDe(course.onglet)[course.tirage[rang] - 1], total: () => 0, retour: 'chrono' },
 };
 const actuel = () => MODES[mode].niveau(numero);
 let mode = 'jeu';
@@ -57,7 +57,12 @@ let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
 let gagne = false; // la victoire en cours a rapporté un indice
 let recordAvant; // le record d'avant cette victoire, pour montrer « avant → maintenant »
-let course = null; // { tirage, rang, debut, montre, suite, fini }
+let course = null; // { onglet, serie, tirage, rang, debut, montre, suite, fini }
+let onglet = 'tournees'; // onglet et série choisis sur l'écran du camion
+let serieChoisie = null;
+const lotDe = (o) => ({ tournees: niveaux, palettes, fragiles, doubles })[o];
+const tempsDe = (o, n) => progression.series[cleSerie(o, n)];
+const courues = () => Object.keys(progression.series).length;
 let paye = ''; // dernière position dont l'indice a été payé : la revoir est gratuit
 
 function signaler(texte) {
@@ -263,7 +268,7 @@ function afficherStats() {
   for (const nom of ['livres', 'total', 'express', 'standard', 'differe', 'indices']) $(`stat-${nom}`).textContent = s[nom];
   $('stat-serie').textContent = `${s.serie} j`;
   $('stat-record').textContent = `${s.record} j`;
-  $('stat-chrono').textContent = s.chrono ? duree(s.chrono) : '—';
+  $('stat-chrono').textContent = s.series ? `${s.series} / 80` : '—';
   const part = (id, v) => $(id).style.setProperty('--part', v);
   part('jauge-total', s.total ? s.livres / s.total : 0);
   const p = s.prochain;
@@ -310,7 +315,7 @@ function afficherAccueil() {
   detail('palettes', livres('palettes', palettes.length));
   detail('fragiles', livres('fragiles', fragiles.length));
   detail('doubles', livres('doubles', doubles.length));
-  detail('chrono', `record : ${record()}`);
+  detail('chrono', `${courues()} / 80 séries`);
   detail('jour', `série : ${serie(aTemps(progression), dateParis(new Date()))}`);
 }
 
@@ -724,7 +729,7 @@ function montrerEtapes() {
   }));
 }
 
-const record = () => (progression.chrono ? duree(progression.chrono) : 'aucun');
+const record = (o, n) => (tempsDe(o, n) ? duree(tempsDe(o, n)) : 'aucun');
 
 function arreterCourse() {
   $('decompte').hidden = true;
@@ -734,9 +739,9 @@ function arreterCourse() {
 
 function partir() {
   arreterCourse();
-  course = { tirage: tirer(niveaux), rang: 0, debut: null, fini: null }; // debut : posé au « GO »
+  course = { onglet, serie: serieChoisie, tirage: series(lotDe(onglet))[serieChoisie - 1], rang: 0, debut: null, fini: null }; // debut : posé au « GO »
   $('temps').textContent = duree(0);
-  $('record-course').textContent = record();
+  $('record-course').textContent = record(onglet, serieChoisie);
   location.hash = 'course';
 }
 
@@ -768,9 +773,10 @@ function avancer() {
   }
   arreterCourse();
   const temps = Math.round(performance.now() - course.debut);
-  const mieux = !progression.chrono || temps < progression.chrono;
+  const cle = cleSerie(course.onglet, course.serie);
+  const mieux = !progression.series[cle] || temps < progression.series[cle];
   if (mieux) {
-    progression = { ...progression, chrono: temps };
+    progression = { ...progression, series: { ...progression.series, [cle]: temps } };
     sauver();
   }
   course.fini = `${duree(temps)} · ${mieux ? 'Nouveau record' : 'record non battu'}`;
@@ -778,9 +784,38 @@ function avancer() {
 }
 
 function afficherChrono() {
+  const liste = series(lotDe(onglet));
+  // La première série pas encore courue est proposée d'office.
+  serieChoisie ??= liste.findIndex((_, i) => !tempsDe(onglet, i + 1)) + 1 || 1;
+  const bouton = (classe, choisi, clic) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = classe;
+    b.setAttribute('aria-pressed', String(choisi));
+    b.addEventListener('click', () => { clic(); if (course) course.fini = null; afficherChrono(); });
+    return b;
+  };
+  $('onglets').replaceChildren(...ONGLETS.map(([id, nom]) => {
+    const b = bouton('', id === onglet, () => { onglet = id; serieChoisie = null; });
+    b.textContent = nom;
+    return b;
+  }));
+  $('series').replaceChildren(...liste.map((_, i) => {
+    const n = i + 1;
+    const b = bouton('', n === serieChoisie, () => { serieChoisie = n; });
+    const gros = document.createElement('b');
+    gros.textContent = n;
+    const petit = document.createElement('small');
+    petit.textContent = tempsDe(onglet, n) ? duree(tempsDe(onglet, n)) : '–';
+    b.append(gros, petit);
+    b.setAttribute('aria-label', `Série ${n}, ${tempsDe(onglet, n) ? `temps ${record(onglet, n)}` : 'pas encore courue'}`);
+    return b;
+  }));
+  $('bilan-series').textContent = `${liste.filter((_, i) => tempsDe(onglet, i + 1)).length} sur ${liste.length}`;
   $('guide-chrono').hidden = progression.vus.includes('chrono');
   $('texte-chrono').textContent = TEXTES.chrono;
-  $('chrono-record').textContent = record();
+  $('nom-serie').textContent = `Série ${serieChoisie}`;
+  $('chrono-record').textContent = record(onglet, serieChoisie);
   $('chrono-resultat').textContent = course?.fini ?? '';
   $('chrono-resultat').hidden = !course?.fini;
   $('depart').textContent = course?.fini ? 'Repartir' : 'Départ';
@@ -807,7 +842,8 @@ function naviguer() {
   // Sur l'accueil, la grande marque tient lieu de titre.
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.
   const cible = ecran === 'jour' ? arg : ecran === 'course' ? course.rang : n;
-  const sous = !jeu || ecran === 'jour' || ecran === 'course' ? ''
+  const sous = ecran === 'course' && jeu ? `${ONGLETS.find(([id]) => id === course.onglet)[1]} · série ${course.serie}`
+    : !jeu || ecran === 'jour' ? ''
     : `${GROUPES[ecran]} ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
   $('sous-titre').textContent = sous;
   $('sous-titre').hidden = !sous;

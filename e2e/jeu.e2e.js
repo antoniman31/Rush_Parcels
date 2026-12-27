@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { servir } from '../tools/serveur.mjs';
 import { lireNiveau, coupsPossibles, jouer, deplacer } from '../js/engine.js';
-import { tirer } from '../js/chrono.js';
+import { series } from '../js/chrono.js';
 import { resoudre } from '../js/solver.js';
 import niveaux from '../levels.json' with { type: 'json' };
 
@@ -457,11 +457,12 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   await fermer();
 });
 
-test('le camion part : cinq colis chronométrés, record gardé, partie normale intacte', async () => {
+test('le camion part : une série de cinq colis, temps gardé par série, partie normale intacte', async () => {
   const { page, fermer } = await ouvrir();
-  await page.addInitScript(() => { Math.random = () => 0; });
-  await page.reload();
   await page.getByRole('button', { name: /Le camion part/ }).click();
+  await page.locator('#series button').first().waitFor(); // l’écran se remplit après le changement d’adresse
+  assert.equal(await page.locator('#series button').count(), 20);
+  await page.getByRole('button', { name: /^Série 1,/ }).click();
   await page.getByRole('button', { name: 'Départ' }).click();
   // Décompte : le premier plateau est déjà là, figé, et le chrono attend « GO ».
   await page.locator('#decompte', { hasText: '3' }).waitFor({ timeout: 5000 });
@@ -471,7 +472,7 @@ test('le camion part : cinq colis chronométrés, record gardé, partie normale 
   assert.equal(await page.locator('#temps').textContent(), '0:00');
   await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 5000 });
   assert.ok(await page.locator('button.piece:enabled').count() > 1);
-  for (const [i, n] of tirer(niveaux, () => 0).entries()) {
+  for (const [i, n] of series(niveaux)[0].entries()) {
     await page.locator('#etapes [aria-current]', { hasText: String(i + 1) }).waitFor({ timeout: 5000 });
     assert.equal(await page.locator('#indice').isVisible(), false);
     let pieces = lireNiveau(niveaux[n - 1].g);
@@ -482,7 +483,7 @@ test('le camion part : cinq colis chronométrés, record gardé, partie normale 
     }
   }
   await page.locator('#chrono-resultat', { hasText: 'Nouveau record' }).waitFor({ timeout: 5000 });
-  assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).chrono > 0);
+  assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).series['tournees-1'] > 0);
   assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).meilleurs, {});
   await fermer();
 });
@@ -876,5 +877,18 @@ test('calendrier : les jours d’avant le premier usage sont fermés, sauf en mo
   await page.reload();
   await page.locator('#calendrier button').first().waitFor();
   assert.equal(await jour('Mercredi 23/12').isDisabled(), false);
+  await fermer();
+});
+
+test('camion : un onglet par mode, chacun avec ses séries', async () => {
+  const { page, fermer } = await ouvrir('#chrono');
+  await page.getByRole('button', { name: 'Double', exact: true }).click();
+  await page.getByRole('button', { name: /^Série 3,/ }).click();
+  await page.getByRole('button', { name: 'Départ' }).click();
+  // D'abord le voir : caché, le décompte l'est aussi avant que le plateau soit prêt.
+  await page.locator('#decompte').waitFor({ timeout: 10000 });
+  await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 10000 });
+  assert.equal(await page.locator('.piece.express').count(), 2);
+  assert.equal(await page.locator('#sous-titre').textContent(), 'Double · série 3');
   await fermer();
 });

@@ -306,6 +306,11 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .groupe-niveaux .bordereau { margin: 0 0 var(--e2); }
 .groupe-niveaux .bordereau strong { font-size: 1rem; }
 .bilan { margin: var(--e4) 0 var(--e2); font-weight: 700; }
+.onglets, .series { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e1); }
+.series { gap: var(--e2); }
+.onglets button { min-width: 0; padding: var(--e2) var(--e1); font-size: 0.8125rem; }
+.series button { min-width: 0; flex-direction: column; gap: 0; }
+.series small { font-size: 0.75rem; }
 .niveaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: var(--e2); list-style: none; }
 .niveaux button { width: 100%; min-height: 4rem; flex-direction: column; gap: 0; }
 

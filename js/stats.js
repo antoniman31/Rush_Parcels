@@ -37,7 +37,7 @@ export function statistiques(p, { niveaux, palettes, colis, fragiles = [], doubl
     serie: serie.serie,
     record: serie.record,
     indices: p.utilises,
-    chrono: p.chrono,
+    series: Object.keys(p.series).length,
     prochain: prochain ?? null,
     modes,
   };
