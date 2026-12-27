@@ -305,3 +305,7 @@ Après une victoire, « Revoir la solution » rejoue les coups au minimum : lect
 ### À améliorer — 27/12/2026
 
 En tête de chaque liste, un bandeau compte les colis livrés sans Express et rejoue le premier.
+
+### Tournée parfaite — 27/12/2026
+
+Un chapitre dont les vingt colis sont en Express porte la mention « Parfaite » et un cadre à l’accent.

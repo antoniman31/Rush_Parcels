@@ -466,6 +466,14 @@ function afficherGroupes(liste, prefixe) {
     chevron.className = 'chevron';
     chevron.setAttribute('aria-hidden', 'true');
     titre.append(nom, compte, chevron);
+    // Tous les colis du chapitre au minimum : il est marqué, même replié.
+    if (t.express === t.fin - t.debut + 1) {
+      const mention = document.createElement('span');
+      mention.className = 'tampon express mini';
+      mention.textContent = prefixe === 'dou' ? 'Parfait' : 'Parfaite';
+      nom.append(mention);
+      fiche.classList.add('parfait');
+    }
     fiche.append(titre);
     if (fermee) {
       const attente = document.createElement('p');
