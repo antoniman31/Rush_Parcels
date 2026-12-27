@@ -198,7 +198,7 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   await page.getByRole('button', { name: 'Retour' }).click();
   // La liste se redessine après le changement d'adresse : on attend le texte au lieu de le lire aussitôt.
-  await page.locator('#bilan-palettes', { hasText: '1 livrés sur 20' }).waitFor({ timeout: 5000 });
+  await page.locator('#bilan-palettes', { hasText: '1 livrés sur 100' }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
   await fermer();

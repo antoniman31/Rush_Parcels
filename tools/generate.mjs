@@ -8,7 +8,7 @@ const NOMBRE = 100;
 const GRAINE = 2026;
 const TIRAGES = 6000;
 const FAMILLE_MAX = 60000;
-const PALETTES = { nombre: 20, tirages: 2500, graine: 1227, depart: 3, murs: true };
+const PALETTES = { nombre: 100, tirages: 9000, graine: 1227, depart: 3, murs: true };
 
 // Générateur mulberry32 : Math.random ne se laisse pas semer.
 export function hasard(graine) {
@@ -208,7 +208,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   };
   for (const [fichier, reglages] of Object.entries(lots)) {
     const tries = generer(reglages);
-    const niveaux = reglages.murs ? tries : respirer(tries);
+    const niveaux = respirer(tries);
     writeFileSync(fichier, `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   }

@@ -38,7 +38,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Grille 6×6 ; colis express horizontal de 2 cases ; autres caisses de 2 ou 3 cases.
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20.
-- Palettes : 20 niveaux à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
+- Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
 - Colis du jour : date de Paris ; une liste de 53 plateaux par jour de semaine, de 3 coups le lundi à 15 le dimanche ; série de jours.
 - Accueil : bouton « Jouer » en carton, puis les modes (Tournées, Colis du jour, Palettes).
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
@@ -54,7 +54,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - `npm run e2e` : essais dans Chromium avec Playwright (`npm ci` avant).
 - `node tools/contraste.mjs` : contrastes mesurés des deux thèmes.
 - `node tools/serveur.mjs` : sert le jeu en local.
-- `node tools/generate.mjs` : réécrit `levels.json`, `levels-palettes.json` et `levels-jour.json` (graines fixes, plusieurs minutes). Ils ne se retouchent jamais à la main.
+- `node tools/generate.mjs` : réécrit `levels.json`, `levels-palettes.json` et `levels-jour.json` (graines fixes, environ quinze minutes : à lancer en arrière-plan). Ils ne se retouchent jamais à la main.
 
 ### Organisation
 
