@@ -878,6 +878,7 @@ function brancherCommandes() {
   for (const b of document.querySelectorAll('[data-revoir]')) {
     b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });
   }
+  for (const d of document.querySelectorAll('#ecran-stats [data-icone]')) d.insertAdjacentHTML('afterbegin', icone(d.dataset.icone));
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
   for (const id of ['recommencer', 'reprendre']) $(id).addEventListener('click', () => { oublierPartie(); commencer(numero); });
   $('rejouer').addEventListener('click', () => commencer(numero));
