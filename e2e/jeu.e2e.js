@@ -530,3 +530,13 @@ test('accueil : trois groupes, icônes, aperçu du niveau aux habillages choisis
   assert.equal(await page.locator('#ecran-accueil .modes button .icone').count(), 8);
   await fermer();
 });
+
+test('quai : une place en pointillés avec flèche, à droite du plateau et dans l’écran', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  const quai = page.locator('#plateau .quai').first();
+  assert.equal(await quai.evaluate((e) => getComputedStyle(e).borderLeftStyle), 'dashed');
+  assert.equal(await quai.locator('svg.icone').count(), 1);
+  const [q, p] = [await quai.boundingBox(), await page.locator('#plateau').boundingBox()];
+  assert.ok(q.x >= p.x + p.width && q.x + q.width <= 360, JSON.stringify([q, p]));
+  await fermer();
+});
