@@ -244,3 +244,29 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   await page.locator('#mode-jour', { hasText: 'série : 1' }).waitFor({ timeout: 5000 });
   await fermer();
 });
+
+test('sons et vibrations : joués au coup, coupés par les réglages', async () => {
+  const { page, fermer } = await ouvrir();
+  // Le navigateur d'essai ne fait ni bruit ni vibration : on compte les demandes.
+  await page.addInitScript(() => {
+    window.appels = { son: 0, vibre: 0 };
+    navigator.vibrate = () => { window.appels.vibre += 1; return true; };
+    const creer = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () { window.appels.son += 1; return creer.call(this); };
+  });
+  const jouerUnCoup = async () => {
+    await page.goto(`${url}#tournees`);
+    await page.reload();
+    await page.getByRole('button', { name: /^Niveau 1,/ }).click();
+    const depart = lireNiveau(niveaux[0].g);
+    await glisser(page, depart, resoudre(depart)[0]);
+    return page.evaluate(() => window.appels);
+  };
+  const avec = await jouerUnCoup();
+  assert.ok(avec.son > 0 && avec.vibre > 0, JSON.stringify(avec));
+  await page.goto(`${url}#reglages`);
+  await page.getByRole('button', { name: 'Sons' }).click();
+  await page.getByRole('button', { name: 'Vibrations' }).click();
+  assert.deepEqual(await jouerUnCoup(), { son: 0, vibre: 0 });
+  await fermer();
+});
