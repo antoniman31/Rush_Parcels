@@ -3,6 +3,7 @@ import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate } from './jour.js';
+import { effet } from './effets.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
@@ -59,6 +60,10 @@ function sauver() {
   } catch {
     signaler('Progression non enregistrée : libère du stockage ou quitte la navigation privée.');
   }
+}
+
+function afficherEffets() {
+  for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
 }
 
 function appliquerTheme() {
@@ -235,6 +240,7 @@ function tenter(piece, delta) {
     sauver();
     gagne = compterExpress() > avantExpress;
   }
+  effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
   dessiner();
 }
 
@@ -352,13 +358,22 @@ function brancherCommandes() {
       sauver();
     });
   }
+  for (const b of document.querySelectorAll('[data-effet]')) {
+    b.addEventListener('click', () => {
+      progression = { ...progression, [b.dataset.effet]: !progression[b.dataset.effet] };
+      afficherEffets();
+      sauver();
+      effet('glisse', progression);
+    });
+  }
   $('exporter').addEventListener('click', exporter);
   $('importer').addEventListener('click', () => $('fichier').click());
   $('fichier').addEventListener('change', importer);
   $('effacer').addEventListener('click', () => {
     if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
     exporter();
-    progression = { ...prog.vide(), theme: progression.theme };
+    progression = { ...prog.vide(), theme: progression.theme, son: progression.son, vibre: progression.vibre };
+    afficherEffets();
     sauver();
   });
   const [avant, apres] = MENTION.split('AntoniMan31');
@@ -379,6 +394,7 @@ function brancherCommandes() {
 async function demarrer() {
   charger();
   appliquerTheme();
+  afficherEffets();
   brancherCommandes();
   try {
     [niveaux, palettes, colis] = await Promise.all(['levels.json', 'levels-palettes.json', 'levels-jour.json'].map(async (f) => {

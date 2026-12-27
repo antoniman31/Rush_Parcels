@@ -49,3 +49,7 @@ Un plateau par jour, à la date de Paris : 7 listes de 53 (3 coups le lundi, 15 
 ### 100 niveaux Palettes — 27/12/2026
 
 Le mode Palettes passe de 20 à 100 niveaux (3 à 31 coups), avec la même respiration que les tournées. `levels.json` inchangé.
+
+### Sons et vibrations — 27/12/2026
+
+Un choc au déplacement, trois notes à la victoire (synthétisés, sans fichier), vibration ; deux boutons dans les réglages, activés au départ. À vérifier sur le S26.
