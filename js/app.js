@@ -2,6 +2,7 @@
 import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
 import * as prog from './progression.js';
 import { indice, scoreRetenu } from './indice.js';
+import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
@@ -53,25 +54,44 @@ function appliquerTheme() {
   }
 }
 
-function afficherNiveaux() {
+function afficherAccueil() {
+  const n = prog.courant(progression, niveaux.length);
+  $('reprise').textContent = `Niveau ${n} · minimum ${niveaux[n - 1].m}`;
+  $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
+}
+
+function boutonNiveau(n, actuel) {
+  const fait = progression.meilleurs[n] !== undefined;
+  const ouvert = prog.debloque(progression, n);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.disabled = !ouvert;
+  const note = fait ? tampon(progression.meilleurs[n], niveaux[n - 1].m) : null;
+  b.innerHTML = `${n}${note ? `<span class="tampon mini ${note.id}">${note.nom}</span>` : ouvert ? '' : icone('lock')}`;
+  b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}` : ouvert ? 'à jouer' : 'verrouillé'}`);
+  if (n === actuel) b.setAttribute('aria-current', 'true');
+  b.addEventListener('click', () => { location.hash = `jeu/${n}`; });
+  const li = document.createElement('li');
+  li.append(b);
+  return li;
+}
+
+function afficherTournees() {
   const actuel = prog.courant(progression, niveaux.length);
   $('bilan').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
-  $('liste').replaceChildren(...niveaux.map((_, i) => {
-    const n = i + 1;
-    const fait = progression.meilleurs[n] !== undefined;
-    const ouvert = prog.debloque(progression, n);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.disabled = !ouvert;
-    const note = fait ? tampon(progression.meilleurs[n], niveaux[i].m) : null;
-    b.innerHTML = `${n}${note ? `<span class="tampon mini ${note.id}">${note.nom}</span>` : ouvert ? '' : icone('lock')}`;
-    b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}` : ouvert ? 'à jouer' : 'verrouillé'}`);
-    if (n === actuel) b.setAttribute('aria-current', 'true');
-    b.addEventListener('click', () => { location.hash = `jeu/${n}`; });
-    const li = document.createElement('li');
-    li.append(b);
-    return li;
+  $('liste').replaceChildren(...tournees(niveaux, progression).flatMap((t) => {
+    const titre = document.createElement('h2');
+    titre.textContent = `Tournée ${t.numero}`;
+    const bilan = document.createElement('p');
+    bilan.className = 'bilan-tournee';
+    bilan.textContent = `${t.livres}/${t.fin - t.debut + 1} livrés · ${t.express} Express`;
+    const grille = document.createElement('ol');
+    grille.className = 'niveaux';
+    grille.append(...Array.from({ length: t.fin - t.debut + 1 }, (_, i) => boutonNiveau(t.debut + i, actuel)));
+    return [titre, bilan, grille];
   }));
+  // On arrive directement sur le niveau à jouer, pas en haut de la première tournée.
+  $('liste').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
 
 function commencer(n) {
@@ -202,15 +222,16 @@ function naviguer() {
   const [ecran, arg] = location.hash.slice(1).split('/');
   const n = Number(arg);
   const jeu = ecran === 'jeu' && Number.isInteger(n) && n >= 1 && n <= niveaux.length && prog.debloque(progression, n);
-  const reglages = ecran === 'reglages';
-  $('ecran-jeu').hidden = !jeu;
-  $('ecran-reglages').hidden = !reglages;
-  $('ecran-niveaux').hidden = jeu || reglages;
-  $('retour').style.visibility = jeu || reglages ? 'visible' : 'hidden';
-  $('ouvrir-reglages').style.visibility = reglages ? 'hidden' : 'visible';
-  $('titre').textContent = jeu ? `Niveau ${n}` : reglages ? 'Réglages' : 'Niveaux';
+  const vue = jeu ? 'jeu' : ['tournees', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
+  $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
+  // Sur l'accueil, la grande marque tient lieu de titre.
+  $('titre').textContent = jeu ? `Niveau ${n}` : { tournees: 'Tournées', reglages: 'Réglages', accueil: '' }[vue];
+  scrollTo(0, 0);
   if (jeu) commencer(n);
-  else if (!reglages) afficherNiveaux();
+  else if (vue === 'tournees') afficherTournees();
+  else if (vue === 'accueil') afficherAccueil();
 }
 
 function exporter() {
@@ -242,7 +263,13 @@ function brancherCommandes() {
   $('indice').innerHTML = `${icone('lightbulb')}Indice`;
   $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
-  $('retour').addEventListener('click', () => { location.hash = ''; });
+  $('retour').addEventListener('click', () => { location.hash = location.hash.startsWith('#jeu') ? 'tournees' : ''; });
+  const carte = (nom, titre, detail) => `${icone(nom)}<span><b>${titre}</b><small>${detail}</small></span>`;
+  $('mode-tournees').innerHTML = carte('local_shipping', 'Tournées', '');
+  $('mode-jour').innerHTML = carte('calendar_today', 'Colis du jour', 'Bientôt');
+  $('mode-palettes').innerHTML = carte('lock', 'Palettes', 'Bientôt');
+  $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
+  $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); dessiner(); } });
   $('recommencer').addEventListener('click', () => commencer(numero));

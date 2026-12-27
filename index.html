@@ -11,15 +11,27 @@
 <body>
   <main>
     <header>
-      <button type="button" id="retour" aria-label="Retour aux niveaux"></button>
+      <button type="button" id="retour" aria-label="Retour"></button>
       <h1 id="titre">Rush_Parcels</h1>
       <button type="button" id="ouvrir-reglages" aria-label="Réglages"></button>
     </header>
     <p class="message" id="message" role="alert" hidden></p>
 
-    <section id="ecran-niveaux" hidden>
+    <section id="ecran-accueil" hidden>
+      <p class="marque" aria-label="Rush Parcels"><em aria-hidden="true">RUSH</em><strong aria-hidden="true">PARCELS</strong></p>
+      <button type="button" class="carton" id="jouer">
+        <span class="etiquette"><b>JOUER</b><small id="reprise"></small><i aria-hidden="true"></i></span>
+      </button>
+      <div class="modes">
+        <button type="button" id="mode-tournees"></button>
+        <button type="button" id="mode-jour" disabled></button>
+        <button type="button" id="mode-palettes" disabled></button>
+      </div>
+    </section>
+
+    <section id="ecran-tournees" hidden>
       <p class="bilan" id="bilan"></p>
-      <ol class="niveaux" id="liste"></ol>
+      <div id="liste"></div>
     </section>
 
     <section id="ecran-jeu" hidden>

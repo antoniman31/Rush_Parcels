@@ -50,7 +50,7 @@ async function resoudreNiveau(page, n) {
 }
 
 test('résoudre au minimum : tampon Express, niveau suivant ouvert, progression gardée', async () => {
-  const { page, fermer } = await ouvrir();
+  const { page, fermer } = await ouvrir('#tournees');
   const niveau2 = page.getByRole('button', { name: /^Niveau 2,/ });
   assert.equal(await niveau2.isDisabled(), true);
   await page.getByRole('button', { name: /^Niveau 1,/ }).click();
@@ -62,14 +62,14 @@ test('résoudre au minimum : tampon Express, niveau suivant ouvert, progression 
   assert.equal(await page.locator('.piece').nth(1).evaluate((e) => getComputedStyle(e).opacity), '1');
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   await page.reload();
-  await page.getByRole('button', { name: 'Retour aux niveaux' }).click();
+  await page.getByRole('button', { name: 'Retour' }).click();
   assert.equal(await niveau2.isDisabled(), false);
   await page.getByRole('button', { name: 'Niveau 1, livré, tampon Express' }).waitFor();
   await fermer();
 });
 
 test('annuler, recommencer et clavier', async () => {
-  const { page, fermer } = await ouvrir();
+  const { page, fermer } = await ouvrir('#tournees');
   await page.getByRole('button', { name: /^Niveau 1,/ }).click();
   const depart = lireNiveau(niveaux[0].g);
   const [coup] = resoudre(depart);
@@ -90,7 +90,7 @@ test('annuler, recommencer et clavier', async () => {
 
 test('les cibles tactiles font au moins 48 px sur les trois écrans', async () => {
   const { page, fermer } = await ouvrir();
-  for (const chemin of ['', '#jeu/1', '#reglages']) {
+  for (const chemin of ['', '#tournees', '#jeu/1', '#reglages']) {
     await page.goto(url + chemin);
     await page.locator('section:not([hidden])').waitFor();
     for (const b of await page.locator('button:visible:not(.piece)').all()) {
@@ -129,11 +129,11 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   page.on('dialog', (d) => d.accept());
   const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tout effacer' }).click()]);
   const chemin = await telechargement.path();
-  await page.goto(url);
+  await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
   await page.goto(`${url}#reglages`);
   await page.locator('#fichier').setInputFiles(chemin);
-  await page.goto(url);
+  await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '1 livrés sur 100');
   await fermer();
 });
@@ -160,5 +160,18 @@ test('suivre les indices : ombre et consigne visibles, pas de tampon Express', a
     assert.equal(await page.locator('.fantome').count(), 0);
   }
   assert.equal(await page.locator('#tampon').textContent(), 'Standard');
+  await fermer();
+});
+
+test('accueil : le carton reprend la partie, les modes à venir sont fermés', async () => {
+  const { page, fermer } = await ouvrir();
+  assert.equal(await page.getByRole('button', { name: /Colis du jour/ }).isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: /Palettes/ }).isDisabled(), true);
+  await page.getByRole('button', { name: /Tournées/ }).click();
+  await page.getByRole('heading', { name: 'Tournée 5' }).waitFor();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.getByRole('button', { name: /^jouer/i }).click();
+  await page.locator('#plateau .piece').first().waitFor();
+  assert.equal(await page.locator('#titre').textContent(), 'Niveau 1');
   await fermer();
 });

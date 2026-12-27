@@ -14,6 +14,9 @@
   --accent: light-dark(#b83c0a, #f97316);
   --sur-accent: light-dark(#ffffff, #1d1005);
   --danger: light-dark(#b91c1c, #ff9a8f);
+  --etiquette: light-dark(#fffaf0, #fffaf0);
+  --encre: light-dark(#2b2014, #2b2014);
+  --encre-accent: light-dark(#b83c0a, #b83c0a);
   --logo-contour: #2464c0;
   --logo-remplissage: #4aabff;
   --e1: 0.25rem;
@@ -110,6 +113,28 @@ button.piece.sorti { transform: translateX(calc(var(--case) * 2)); opacity: 0; t
 button[aria-current='true'] .tampon { color: inherit; }
 @keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
 
+/* Accueil : la marque, puis le bouton « Jouer » en carton scotché avec son étiquette. */
+.marque { text-align: center; line-height: 0.95; margin: calc(-1 * var(--e4)) 0 var(--e5); }
+.marque em { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.55em; margin-right: -0.55em; color: var(--accent); }
+.marque strong { font-size: 3rem; font-weight: 900; }
+button.carton {
+  display: flex; margin: 0 auto var(--e5); width: 15.625rem; max-width: 100%; min-height: 13rem; border-radius: 0.875rem;
+  border: 3px solid var(--caisse-bord); color: var(--encre);
+  background: linear-gradient(var(--ruban), var(--ruban)) center / 2.4rem 100% no-repeat,
+    linear-gradient(var(--caisse-bord) 0 0) 0 2.1rem / 100% 2px no-repeat, var(--caisse);
+  box-shadow: 0 0.6rem 0 var(--caisse-bord), 0 1.4rem 1.9rem #0006;
+}
+button.carton:active { transform: translateY(0.3rem); box-shadow: 0 0.3rem 0 var(--caisse-bord); }
+.etiquette { display: grid; width: 100%; background: var(--etiquette); border-radius: var(--e2); padding: var(--e3); transform: rotate(-3deg); }
+.etiquette b { font-size: 2.4rem; letter-spacing: 0.06em; color: var(--encre-accent); }
+.etiquette i { height: 1.25rem; margin: var(--e2) var(--e2) 0; background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
+.modes { display: grid; gap: var(--e2); }
+.modes button { justify-content: flex-start; gap: var(--e3); min-height: 4.25rem; padding: var(--e2) var(--e4); border-radius: 0.875rem; text-align: left; }
+.modes span { display: grid; }
+.modes small { font-weight: 400; }
+.modes .icone { width: 1.875rem; height: 1.875rem; color: var(--accent); }
+
+.bilan-tournee { margin-bottom: var(--e2); font-size: 0.875rem; }
 .bilan { margin: var(--e4) 0 var(--e2); font-weight: 700; }
 .niveaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: var(--e2); list-style: none; }
 .niveaux button { width: 100%; min-height: 4rem; flex-direction: column; gap: 0; }
