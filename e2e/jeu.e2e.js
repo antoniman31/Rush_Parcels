@@ -885,6 +885,8 @@ test('camion : un onglet par mode, chacun avec ses séries', async () => {
   await page.getByRole('button', { name: 'Double', exact: true }).click();
   await page.getByRole('button', { name: /^Série 3,/ }).click();
   await page.getByRole('button', { name: 'Départ' }).click();
+  // D'abord le voir : caché, le décompte l'est aussi avant que le plateau soit prêt.
+  await page.locator('#decompte').waitFor({ timeout: 10000 });
   await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 10000 });
   assert.equal(await page.locator('.piece.express').count(), 2);
   assert.equal(await page.locator('#sous-titre').textContent(), 'Double · série 3');
