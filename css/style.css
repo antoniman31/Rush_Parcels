@@ -239,7 +239,6 @@ button.piece.sorti { transform: translateX(var(--case)); opacity: 0; pointer-eve
 @keyframes tombe { from { transform: rotate(-6deg) scale(2.4); } }
 @media (prefers-reduced-motion: reduce) { .saute { display: none; } }
 #res-ligne-tournee[hidden], #res-avancee[hidden] { display: none; }
-.compte > .limite { margin-left: 0; font-size: 1.25rem; font-weight: 800; }
 .tampon.non { color: var(--danger); }
 .accuse { display: grid; gap: var(--e3); margin-block: auto; border: 2px solid var(--cadre); }
 .accuse > strong { font-size: 1.75rem; }

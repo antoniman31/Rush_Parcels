@@ -265,3 +265,7 @@ Le test « effacer puis importer » lisait le bilan avant la fin de l’import :
 ### Réglages en accordéon — 27/12/2026
 
 Quatre sections repliables, une à la fois, toutes fermées en arrivant ; l’en-tête garde son style.
+
+### Limite de coups cachée — 27/12/2026
+
+Le nombre maximum de coups n’est plus affiché, ni en jeu ni sur l’écran de défaite. La règle ne change pas.
