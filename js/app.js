@@ -9,8 +9,8 @@ import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { dessinCaisse, dessinExpress, variantes } from './dessins.js';
 import { indice, scoreRetenu, stock } from './indice.js';
-import { tournees } from './tournees.js';
-import { tampon } from './notes.js';
+import { tournees, PAR_TOURNEE } from './tournees.js';
+import { tampon, bordereau } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
 import { COMMIT, DATE_BUILD } from './version.js';
@@ -342,9 +342,19 @@ function dessiner() {
   boutons[0].classList.toggle('sorti', fini);
   libelleIndice();
   $('coups').textContent = historique.length;
+  $('bordereau').replaceChildren(...bordereau(historique.length, actuel().m, aide).map((c) => {
+    const li = document.createElement('li');
+    const nom = document.createElement('strong');
+    nom.textContent = c.nom;
+    li.append(nom, ` ${c.texte}`);
+    if (c.vise) li.setAttribute('aria-current', 'true');
+    if (c.perdu) li.className = 'perdu';
+    return li;
+  }));
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = historique.length === 0;
   $('actions').hidden = fini;
+  document.querySelector('.fiche').hidden = fini;
   $('victoire').hidden = !fini;
   if (fini) {
     for (const b of boutons) b.disabled = true;
@@ -396,6 +406,8 @@ function montrerIndice() {
   garderPartie();
   boutons[i.piece].classList.add('indice');
   $('consigne').textContent = i.texte;
+  dessiner();
+  boutons[i.piece].classList.add('indice');
 }
 
 function tenter(piece, delta) {
@@ -477,6 +489,11 @@ function naviguer() {
   // Sur l'accueil, la grande marque tient lieu de titre.
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.
   const cible = ecran === 'jour' ? arg : n;
+  const sous = !jeu || ecran === 'jour' ? ''
+    : ecran === 'pal' ? `Palettes · ${n}/${MODES.pal.total()}`
+    : `Tournée ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
+  $('sous-titre').textContent = sous;
+  $('sous-titre').hidden = !sous;
   $('titre').textContent = jeu
     ? ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
     : { tournees: 'Tournées', palettes: 'Palettes', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', reglages: 'Réglages', accueil: '' }[vue];

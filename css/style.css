@@ -101,10 +101,20 @@ h1 { font-size: 1.25rem; text-align: center; }
 h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 .message { margin-top: var(--e3); color: var(--danger); }
 
-.scores { display: flex; gap: var(--e2); margin: var(--e4) 0; }
-.scores div { flex: 1; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e2) var(--e3); }
-.scores dt { font-size: 0.75rem; }
-.scores dd { font-size: 1.5rem; font-weight: 700; }
+.titre p { text-align: center; font-size: 0.75rem; font-weight: 600; }
+
+/* L'écran de jeu prend toute la hauteur : commandes en bas, sous le pouce. */
+#ecran-jeu { display: flex; flex-direction: column; min-height: calc(100dvh - 6rem); }
+#ecran-jeu .plateau { flex: none; margin-block: auto; }
+.fiche { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e3); margin: var(--e3) 0; }
+.compte { display: flex; align-items: baseline; gap: var(--e2); font-weight: 700; font-size: 0.875rem; }
+.compte strong { font-size: 2.5rem; font-weight: 900; line-height: 1; }
+.compte > span { margin-left: auto; }
+.bordereau { display: flex; gap: var(--e2); margin-top: var(--e2); list-style: none; }
+.bordereau li { flex: 1; text-align: center; border: 2px dashed var(--bord); border-radius: var(--rayon); padding: var(--e1); font-size: 0.75rem; }
+.bordereau strong { display: block; font-size: 0.8125rem; text-transform: uppercase; }
+.bordereau li[aria-current] { background: var(--accent); color: var(--sur-accent); border: 2px solid var(--accent); }
+.bordereau .perdu { text-decoration: line-through; }
 
 /* La place à droite est celle de l'étiquette du quai. */
 .plateau {
@@ -115,9 +125,9 @@ h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
     linear-gradient(90deg, var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case), var(--sol);
 }
 .quai {
-  position: absolute; right: -0.75rem; top: calc(var(--case) * 2); width: 0.875rem; height: var(--case);
+  position: absolute; right: -0.875rem; top: calc(var(--case) * 2); width: 1rem; border-radius: 0 var(--e2) var(--e2) 0; height: var(--case);
   background: var(--accent); color: var(--sur-accent); writing-mode: vertical-rl; text-align: center;
-  font-size: 0.625rem; font-weight: 700; line-height: 0.875rem;
+  font-size: 0.6875rem; font-weight: 800; line-height: 1rem;
 }
 /* « button.piece » : doit l'emporter sur le style des boutons, y compris le minimum de taille. */
 button.piece {
