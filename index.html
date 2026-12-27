@@ -67,10 +67,17 @@
         <button type="button" id="recommencer"></button>
       </div>
       <div class="victoire" id="victoire" role="status" hidden>
-        <strong>Colis expédié</strong>
-        <p class="tampon" id="tampon"></p>
-        <p id="resultat"></p>
-        <p id="astuce"></p>
+        <div class="fiche accuse">
+          <p class="entete"><b>Accusé de livraison</b><i id="res-numero"></i></p>
+          <strong>Colis expédié</strong>
+          <p class="tampon" id="tampon"></p>
+          <dl class="lignes">
+            <div><dt>Coups</dt><dd id="res-coups"></dd></div>
+            <div><dt>Minimum</dt><dd id="res-min"></dd></div>
+          </dl>
+          <p id="astuce"></p>
+          <span class="codebarres" aria-hidden="true"></span>
+        </div>
         <div class="choix">
           <button type="button" id="rejouer">Rejouer</button>
           <button type="button" class="principal" id="suivant">Niveau suivant</button>
@@ -99,44 +106,59 @@
     </section>
 
     <section id="ecran-stats" hidden>
-      <dl class="scores">
-        <div><dt>Colis livrés</dt><dd id="stat-livres"></dd></div>
-        <div><dt>Tampons Express</dt><dd id="stat-express"></dd></div>
-        <div><dt>Série record</dt><dd id="stat-record"></dd></div>
-        <div><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
-      </dl>
-      <h2>Express par mode</h2>
-      <div id="stat-modes"></div>
-      <h2>Tampons</h2>
-      <div id="stat-tampons"></div>
+      <div class="fiche">
+        <p class="entete"><b>Registre d’expédition</b><i id="stat-date"></i></p>
+        <dl class="scores">
+          <div><dt>Colis livrés</dt><dd id="stat-livres"></dd></div>
+          <div><dt>Tampons Express</dt><dd id="stat-express"></dd></div>
+          <div><dt>Série record</dt><dd id="stat-record"></dd></div>
+          <div><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche">
+        <h2 class="entete">Express par mode</h2>
+        <div id="stat-modes"></div>
+      </div>
+      <div class="fiche">
+        <h2 class="entete">Tampons</h2>
+        <div id="stat-tampons"></div>
+      </div>
     </section>
 
     <section id="ecran-reglages" hidden>
-      <h2>Thème</h2>
-      <div class="themes" role="group" aria-label="Thème">
-        <button type="button" data-choix="systeme">Système</button>
-        <button type="button" data-choix="clair">Clair</button>
-        <button type="button" data-choix="sombre">Sombre</button>
+      <div class="fiche">
+        <h2 class="entete">Thème</h2>
+        <div class="themes" role="group" aria-label="Thème">
+          <button type="button" data-choix="systeme">Système</button>
+          <button type="button" data-choix="clair">Clair</button>
+          <button type="button" data-choix="sombre">Sombre</button>
+        </div>
       </div>
-      <h2>Retours</h2>
-      <div class="themes" role="group" aria-label="Retours">
-        <button type="button" data-effet="son">Sons</button>
-        <button type="button" data-effet="vibre">Vibrations</button>
+      <div class="fiche">
+        <h2 class="entete">Retours</h2>
+        <div class="themes" role="group" aria-label="Retours">
+          <button type="button" data-effet="son">Sons</button>
+          <button type="button" data-effet="vibre">Vibrations</button>
+        </div>
       </div>
-      <h2>Progression</h2>
-      <div class="colonne">
-        <button type="button" id="exporter">Exporter</button>
-        <button type="button" id="importer">Importer</button>
-        <input type="file" id="fichier" accept="application/json,.json" hidden>
-        <button type="button" class="danger" id="effacer">Tout effacer</button>
+      <div class="fiche">
+        <h2 class="entete">Progression</h2>
+        <div class="colonne">
+          <button type="button" id="exporter">Exporter</button>
+          <button type="button" id="importer">Importer</button>
+          <input type="file" id="fichier" accept="application/json,.json" hidden>
+          <button type="button" class="danger" id="effacer">Tout effacer</button>
+        </div>
       </div>
-      <h2>À propos</h2>
-      <div class="signature">
-        <button type="button" class="am31" id="logo" aria-label="Logo AM.31. Double appui : alterner la couleur de l’appli et le bleu d’origine.">
-          <span aria-hidden="true"><i class="c"></i><i class="r"></i><i class="l"></i></span>
-        </button>
-        <p id="mention"></p>
-        <p class="version" id="version"></p>
+      <div class="fiche">
+        <h2 class="entete">À propos</h2>
+        <div class="signature">
+          <button type="button" class="am31" id="logo" aria-label="Logo AM.31. Double appui : alterner la couleur de l’appli et le bleu d’origine.">
+            <span aria-hidden="true"><i class="c"></i><i class="r"></i><i class="l"></i></span>
+          </button>
+          <p id="mention"></p>
+          <p class="version" id="version"></p>
+        </div>
       </div>
     </section>
   </main>
