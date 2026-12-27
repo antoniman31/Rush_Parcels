@@ -785,3 +785,17 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
   assert.deepEqual(JSON.parse((await lire()) ?? '{}').meilleurs ?? {}, JSON.parse(avant ?? '{}').meilleurs ?? {});
   await fermer();
 });
+
+test('mode test : le bandeau a un bouton Quitter', async () => {
+  const { page, fermer } = await ouvrir('#tournees');
+  await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
+  await page.reload();
+  const bouton = page.locator('#bandeau-test').getByRole('button', { name: 'Quitter' });
+  assert.ok((await bouton.boundingBox()).height >= 48);
+  await bouton.click();
+  await page.waitForLoadState();
+  await page.locator('#liste .niveaux button').first().waitFor();
+  assert.equal(await page.locator('#bandeau-test').isVisible(), false);
+  assert.equal(await page.locator('#liste .niveaux button:not(:disabled)').count(), 1);
+  await fermer();
+});

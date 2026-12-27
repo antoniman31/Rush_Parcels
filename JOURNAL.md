@@ -201,3 +201,7 @@ Interrupteurs pour les sons et vibrations, tutoriels en grille, progression comp
 ### Mode test caché — 27/12/2026
 
 7 touches sur la version dans les réglages : tous les niveaux, habillages et thèmes, indices illimités, bandeau « Mode test ».
+
+### Quitter le mode test depuis le bandeau — 27/12/2026
+
+Bouton « Quitter » dans le bandeau ; les 7 touches restent possibles.

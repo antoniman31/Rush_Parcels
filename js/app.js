@@ -935,6 +935,7 @@ function brancherCommandes() {
   $('mention').append(avant, nom);
   $('version').textContent = versionTexte(COMMIT, DATE_BUILD);
   $('bandeau-test').hidden = !modeTest;
+  $('quitter-test').addEventListener('click', () => { localStorage.removeItem(CLE_TEST); location.reload(); });
   let [touches, touche] = [0, 0];
   $('version').addEventListener('click', () => {
     const maintenant = Date.now();
