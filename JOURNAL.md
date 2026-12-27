@@ -73,3 +73,7 @@ Les coups du dernier niveau joué sont gardés et rejoués à la réouverture ; 
 ### Calendrier du colis du jour — 27/12/2026
 
 Le mode ouvre un calendrier du mois ; les jours passés se rejouent, sans réparer la série.
+
+### Joker de série — 27/12/2026
+
+Un joker tous les 7 jours livrés d’affilée (2 au plus) couvre un jour raté.

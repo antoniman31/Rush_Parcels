@@ -74,10 +74,15 @@
     </section>
 
     <section id="ecran-calendrier" hidden>
-      <p class="bilan" id="bilan-jour"></p>
+      <dl class="scores" id="bilan-jour">
+        <div><dt>Série</dt><dd id="serie"></dd></div>
+        <div><dt>Jokers</dt><dd id="jokers"></dd></div>
+      </dl>
+      <p class="joker" id="joker" hidden></p>
       <h2 class="mois" id="mois"></h2>
       <div class="calendrier" id="calendrier"></div>
       <p>Un jour rattrapé rapporte son tampon, mais ne répare pas la série.</p>
+      <p>Un joker est gagné tous les 7 jours livrés d’affilée, 2 au maximum. Il sert tout seul.</p>
       <button type="button" class="principal" id="jouer-jour"></button>
     </section>
 

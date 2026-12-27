@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lireNiveau } from '../js/engine.js';
 import { resoudre } from '../js/solver.js';
-import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps } from '../js/jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie } from '../js/jour.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const colis = JSON.parse(readFileSync(new URL('../levels-jour.json', import.meta.url)));
@@ -78,4 +78,19 @@ test('rattrapages sauvegardés, validés et fusionnés ; fait à l’heure quelq
   assert.deepEqual(fusionner(heure, tard).rattrapes, []);
   assert.deepEqual(fusionner(tard, heure).rattrapes, []);
   assert.throws(() => lire('{"v":1,"meilleurs":{},"rattrapes":["hier"]}'), /sauvegarde/i);
+});
+
+const jours = (...liste) => Object.fromEntries(liste.map((n) => [`2027-01-${String(n).padStart(2, '0')}`, 3]));
+
+test('joker : gagné tous les 7 jours d’affilée, 2 au plus, dépensé tout seul', () => {
+  const sept = jours(1, 2, 3, 4, 5, 6, 7);
+  assert.deepEqual(bilanSerie(sept, '2027-01-07'), { serie: 7, jokers: 1, record: 7, dernierJoker: '' });
+  // Le 8 est raté : le joker le couvre, sans compter comme un jour livré.
+  assert.deepEqual(bilanSerie({ ...sept, ...jours(9) }, '2027-01-09'), { serie: 8, jokers: 0, record: 8, dernierJoker: '2027-01-08' });
+  // Deux jours ratés pour un joker : la série repart.
+  assert.deepEqual(bilanSerie({ ...sept, ...jours(10) }, '2027-01-10'), { serie: 1, jokers: 0, record: 7, dernierJoker: '2027-01-08' });
+  const vingtEtUn = jours(...Array.from({ length: 21 }, (_, i) => i + 1));
+  assert.equal(bilanSerie(vingtEtUn, '2027-01-21').jokers, 2);
+  // Aujourd'hui pas encore fait : rien n'est dépensé.
+  assert.equal(bilanSerie(sept, '2027-01-08').jokers, 1);
 });
