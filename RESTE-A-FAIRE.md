@@ -1,6 +1,5 @@
 # Reste à faire
 
-- [ ] Moteur, solveur (parcours en largeur), tests, CI.
 - [ ] Générateur à graine fixe, `levels.json` de 100 niveaux, chaque niveau re-résolu par les tests.
 - [ ] Écran de jeu : glissement au doigt, annuler, recommencer, coups et minimum, liste des niveaux, victoire, sauvegarde.
 - [ ] Réglages : thème système/clair/sombre, export et import de la progression, effacement, À propos avec logo AM.31, mention et version.
