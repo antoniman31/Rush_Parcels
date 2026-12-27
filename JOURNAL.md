@@ -289,3 +289,7 @@ Collection et camion ne collent plus aux boutons de l’en-tête.
 ### « livré » au singulier — 27/12/2026
 
 À 0 et 1, l’appli écrit « livré » : listes, accueil et statistiques.
+
+### Règle des palettes sur la liste — 27/12/2026
+
+La liste des palettes affiche sa règle, comme le fragile et le double.

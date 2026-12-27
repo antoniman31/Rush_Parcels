@@ -1143,3 +1143,10 @@ test('accord : « livré » au singulier à 0 et 1, sur l’accueil et les stati
   assert.match(await page.locator('.compteurs').innerText(), /2 livrés/);
   await fermer();
 });
+
+test('palettes : la règle est écrite sur la liste, comme fragile et double', async () => {
+  const { page, fermer } = await ouvrir('#palettes');
+  await page.locator('#liste-palettes details').first().waitFor();
+  assert.match(await page.locator('#ecran-palettes').innerText(), /Les palettes ne bougent pas : contourne-les\./);
+  await fermer();
+});
