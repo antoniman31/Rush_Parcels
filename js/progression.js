@@ -1,7 +1,9 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, caisse, colis, ambiance }.
+import { CATEGORIES, defauts, connu } from './habillages.js';
+
 export const THEMES = ['systeme', 'clair', 'sombre'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts() });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -21,13 +23,15 @@ export function lire(texte) {
   const jour = o.jour ?? {};
   const son = o.son ?? true;
   const vibre = o.vibre ?? true;
+  const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
+  if (!CATEGORIES.every(({ cle }) => connu(cle, habits[cle]))) throw refus();
   const bons = (scores) =>
     Object.entries(scores).every(([n, c]) => /^[1-9]\d{0,3}$/.test(n) && Number.isInteger(c) && c > 0);
   if (!estObjet(palettes) || !bons(o.meilleurs) || !bons(palettes) || !THEMES.includes(theme)) throw refus();
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises, jour: { ...jour }, son, vibre };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises, jour: { ...jour }, son, vibre, ...habits };
 }
 
 export const ecrire = (p) => JSON.stringify(p);

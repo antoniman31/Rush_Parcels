@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CATEGORIES, actif } from '../js/habillages.js';
+import { vide, lire, ecrire } from '../js/progression.js';
+
+test('trois catégories de quatre : habillages à 0, 10, 25, 50 Express, thèmes à 0, 5, 10, 20', () => {
+  assert.deepEqual(CATEGORIES.map((c) => c.cle), ['caisse', 'colis', 'ambiance']);
+  assert.deepEqual(CATEGORIES.map((c) => c.choix.map((h) => h.seuil)), [[0, 10, 25, 50], [0, 10, 25, 50], [0, 5, 10, 20]]);
+});
+
+test('un choix pas encore débloqué retombe sur celui offert', () => {
+  const p = { ...vide(), caisse: 'frigo' };
+  assert.equal(actif(p, 'caisse', 24).id, 'carton');
+  assert.equal(actif(p, 'caisse', 25).id, 'frigo');
+});
+
+test('choix sauvegardés ; ancienne sauvegarde complétée ; valeur inconnue refusée', () => {
+  const ancienne = lire('{"v":1,"meilleurs":{}}');
+  assert.deepEqual([ancienne.caisse, ancienne.colis, ancienne.ambiance], ['carton', 'orange', 'entrepot']);
+  assert.equal(lire(ecrire({ ...vide(), colis: 'avion' })).colis, 'avion');
+  assert.throws(() => lire('{"v":1,"meilleurs":{},"ambiance":"x"}'), /sauvegarde/i);
+});

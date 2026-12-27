@@ -290,3 +290,21 @@ test('tutoriel : flèche au niveau 1, sans texte, partie au premier coup et jama
   }
   await fermer();
 });
+
+test('collection : verrouillée au départ, habillages appliqués après 10 Express', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#collection`);
+  const carte = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
+  assert.equal(await carte('Fragile').isDisabled(), true);
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m })), meilleurs);
+  await page.reload();
+  for (const nom of ['Fragile', 'Cadeau', 'Chambre froide']) await carte(nom).click();
+  assert.equal(await carte('Frigo').isDisabled(), true);
+  assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'froid');
+  await page.goto(`${url}#jeu/11`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('.piece.express.colis-cadeau').count(), 1);
+  assert.ok(await page.locator('.piece.caisse-fragile').count() > 0);
+  await fermer();
+});

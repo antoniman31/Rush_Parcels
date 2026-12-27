@@ -31,6 +31,39 @@
 :root[data-theme='clair'] { color-scheme: light; }
 :root[data-theme='sombre'] { color-scheme: dark; }
 
+/* Ambiances à débloquer : seuls les fonds et les traits changent, les caisses et l’accent restent. */
+:root[data-ambiance='froid'] {
+  --fond: light-dark(#e8f2f8, #05090c);
+  --sol: light-dark(#d3e5f0, #0a141b);
+  --cadre: light-dark(#35627f, #5f93b3);
+  --texte: light-dark(#10242f, #e1f0f8);
+  --carte: light-dark(#fafdff, #0f1b23);
+  --bord: light-dark(#a9c4d6, #23414f);
+  --trait: light-dark(#bad1e0, #173039);
+}
+:root[data-ambiance='chantier'] {
+  --fond: light-dark(#f4f2e9, #0b0b08);
+  --sol: light-dark(#e3e0d0, #14140e);
+  --cadre: light-dark(#54503f, #d4a017);
+  --texte: light-dark(#1c1a12, #f5f1df);
+  --carte: light-dark(#fffef8, #1a1a12);
+  --bord: light-dark(#bdb89f, #4a431c);
+  --trait: light-dark(#cbc6ae, #2e2b18);
+}
+:root[data-ambiance='foret'] {
+  --fond: light-dark(#eef2e6, #070a06);
+  --sol: light-dark(#dbe4cd, #0e150b);
+  --cadre: light-dark(#466038, #7ba35f);
+  --texte: light-dark(#17220f, #e6f0dc);
+  --carte: light-dark(#fbfdf6, #131b10);
+  --bord: light-dark(#b0c19c, #30442a);
+  --trait: light-dark(#c0ceae, #1f2e1a);
+}
+.habit[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #120e09); --cadre: light-dark(#6b5334, #a98556); }
+.habit[data-ambiance='froid'] { --sol: light-dark(#d3e5f0, #0a141b); --cadre: light-dark(#35627f, #5f93b3); }
+.habit[data-ambiance='chantier'] { --sol: light-dark(#e3e0d0, #14140e); --cadre: light-dark(#54503f, #d4a017); }
+.habit[data-ambiance='foret'] { --sol: light-dark(#dbe4cd, #0e150b); --cadre: light-dark(#466038, #7ba35f); }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--fond); color: var(--texte); font-family: system-ui, sans-serif; }
 body {
@@ -163,6 +196,44 @@ button.carton:active { transform: translateY(0.3rem); box-shadow: 0 0.3rem 0 var
 .am31 .c { background: var(--contour); -webkit-mask-image: url('../logo/am31-masque-contour.png'); mask-image: url('../logo/am31-masque-contour.png'); }
 .am31 .r { background: var(--remplissage); -webkit-mask-image: url('../logo/am31-masque-remplissage.png'); mask-image: url('../logo/am31-masque-remplissage.png'); }
 .am31 .l { background: color-mix(in srgb, var(--remplissage) 30%, white); -webkit-mask-image: url('../logo/am31-masque-reflets.png'); mask-image: url('../logo/am31-masque-reflets.png'); }
+
+/* Habillages. La classe est posée sur les pièces du plateau et sur les aperçus de la collection. */
+.habit { position: relative; border: 2px solid var(--caisse-bord); border-radius: var(--rayon); background: var(--caisse); }
+button.piece.caisse-fragile, .habit.caisse-fragile { background: #e9dfc6; border-color: #8a7b5c; }
+button.piece.caisse-fragile::after, .habit.caisse-fragile::after {
+  content: 'FRAGILE'; left: 0; right: 0; top: calc(50% - 0.55rem); height: 1.1rem; background: #c81e14; color: #fff;
+  font: 800 0.6875rem/1.1rem system-ui, sans-serif; letter-spacing: 0.15em; text-align: center; overflow: hidden;
+}
+button.piece.verticale.caisse-fragile::after { left: calc(50% - 0.55rem); right: auto; top: 0; bottom: 0; width: 1.1rem; height: auto; writing-mode: vertical-rl; }
+button.piece.caisse-frigo, .habit.caisse-frigo { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%232c5a80' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3 7l18 10M3 17l18-10'/%3E%3C/svg%3E") center / 1.5rem 1.5rem space no-repeat, #cfe6f5; border-color: #3f7ba6; }
+button.piece.caisse-frigo, .habit.caisse-frigo { background-repeat: space no-repeat; background-position: center; }
+button.piece.verticale.caisse-frigo { background-repeat: no-repeat space; }
+button.piece.caisse-bois, .habit.caisse-bois { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none' stroke='%238a6134' stroke-width='9' vector-effect='non-scaling-stroke'%3E%3Cpath d='M6 8l88 84M6 92l88-84'/%3E%3C/svg%3E") center / 100% 100% no-repeat, #b98d55; border-color: #5b3f1f; }
+button.piece.caisse-frigo::after, .habit.caisse-frigo::after, button.piece.caisse-bois::after, .habit.caisse-bois::after { content: none; }
+button.piece.express.colis-cadeau, .habit.colis-cadeau {
+  background: linear-gradient(90deg, #0000 12%, #ffd166 12% 20%, #0000 20%), linear-gradient(#0000 72%, #ffd166 72% 88%, #0000 88%), #c2185b;
+  border-color: #8c0f37; color: #fff;
+}
+button.piece.express.colis-avion, .habit.colis-avion {
+  background: linear-gradient(#fff 0 0) center / 100% 68% no-repeat,
+    repeating-linear-gradient(120deg, #dc2626 0 6px, #fff 6px 10px, #1d4ed8 10px 16px, #fff 16px 20px);
+  border-color: #1d4ed8; color: #1d4ed8;
+}
+button.piece.express.colis-lingot, .habit.colis-lingot {
+  background: linear-gradient(#0000 14%, #fff3b0 14% 20%, #0000 20% 80%, #fff3b0 80% 86%, #0000 86%), #f4c430;
+  border-color: #8a6a00; color: #3d2e00;
+}
+.habit.colis-orange { background: var(--accent); color: var(--sur-accent); }
+
+.collection { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); list-style: none; }
+.collection button { flex-direction: column; gap: var(--e2); width: 100%; min-height: 7rem; padding: var(--e3); }
+.collection button[aria-pressed='true'] { background: var(--carte); color: var(--texte); border: 3px solid var(--accent); }
+.collection .habit { display: grid; place-items: center; width: 6.5rem; height: 3rem; font: 800 0.75rem system-ui, sans-serif; }
+.collection .habit:not([class*='colis-'])::after { content: ''; position: absolute; left: 0.5rem; right: 0.5rem; top: calc(50% - 4px); height: 8px; background: var(--ruban); }
+.collection .habit.caisse-fragile::after { content: 'FRAGILE'; left: 0; right: 0; top: calc(50% - 0.55rem); height: 1.1rem; background: #c81e14; }
+.collection .habit.caisse-frigo::after, .collection .habit.caisse-bois::after, .collection .habit.ambiance::after { content: none; }
+.collection .habit.ambiance { border: 3px solid var(--cadre); background: var(--sol); }
+.collection button:disabled .habit { opacity: 0.5; }
 
 /* L'ombre reprend la taille d'une pièce, à la place visée. */
 .fantome {

@@ -4,6 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate } from './jour.js';
 import { effet } from './effets.js';
+import { CATEGORIES, actif } from './habillages.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
@@ -74,7 +75,55 @@ function appliquerTheme() {
   }
 }
 
+// L'habillage porte sur tout le document (ambiance) et sur les pièces (classes posées à leur création).
+function appliquerAmbiance() {
+  document.documentElement.dataset.ambiance = actif(progression, 'ambiance', compterExpress()).id;
+}
+
+function carteHabit(cle, h, express, choisi) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.disabled = express < h.seuil;
+  b.setAttribute('aria-pressed', String(h.id === choisi));
+  const apercu = document.createElement('span');
+  apercu.setAttribute('aria-hidden', 'true');
+  apercu.className = cle === 'ambiance' ? 'habit ambiance' : `habit ${cle}-${h.id}`;
+  // L'aperçu d'un thème prend ses jetons sur lui-même, pas sur le document.
+  if (cle === 'ambiance') apercu.dataset.ambiance = h.id;
+  apercu.textContent = h.texte;
+  const nom = document.createElement('b');
+  nom.textContent = h.nom;
+  const etat = document.createElement('small');
+  etat.textContent = h.id === choisi ? 'Choisi' : b.disabled ? `${h.seuil} Express` : 'Débloqué';
+  b.append(apercu, nom, etat);
+  b.addEventListener('click', () => {
+    progression = { ...progression, [cle]: h.id };
+    sauver();
+    appliquerAmbiance();
+    afficherCollection();
+  });
+  const li = document.createElement('li');
+  li.append(b);
+  return li;
+}
+
+function afficherCollection() {
+  const express = compterExpress();
+  $('bilan-collection').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
+  $('liste-collection').replaceChildren(...CATEGORIES.flatMap((c) => {
+    const titre = document.createElement('h2');
+    titre.textContent = c.titre;
+    const grille = document.createElement('ul');
+    grille.className = 'collection';
+    const choisi = actif(progression, c.cle, express).id;
+    grille.append(...c.choix.map((h) => carteHabit(c.cle, h, express, choisi)));
+    return [titre, grille];
+  }));
+}
+
 function afficherAccueil() {
+  const express = compterExpress();
+  $('mode-collection').querySelector('small').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
   const n = prog.courant(progression, niveaux.length);
   $('reprise').textContent = `Niveau ${n} · minimum ${niveaux[n - 1].m}`;
   $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
@@ -161,6 +210,8 @@ function commencer(n) {
   gagne = false;
   effacerIndice();
   for (const b of boutons) b.remove();
+  const caisse = actif(progression, 'caisse', compterExpress()).id;
+  const colisExpress = actif(progression, 'colis', compterExpress());
   boutons = pieces.map((p, i) => {
     if (p.fixe) {
       const mur = document.createElement('span');
@@ -174,9 +225,9 @@ function commencer(n) {
     }
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = `piece${p.vertical ? ' verticale' : ''}${i === 0 ? ' express' : ''}`;
+    b.className = `piece${p.vertical ? ' verticale' : ''} ${i === 0 ? `express colis-${colisExpress.id}` : `caisse-${caisse}`}`;
     b.style.setProperty('--l', p.long);
-    b.textContent = i === 0 ? 'EXPRESS' : '';
+    b.textContent = i === 0 ? colisExpress.texte : '';
     brancher(b, i);
     $('plateau').append(b);
     return b;
@@ -321,8 +372,8 @@ function naviguer() {
     && prog.debloque(progression, n, MODES[ecran].champ);
   const jeu = enListe || ecran === 'jour';
   if (jeu) mode = ecran;
-  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'palettes', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'collection', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'palettes', 'collection', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
@@ -330,11 +381,13 @@ function naviguer() {
   const cible = ecran === 'jour' ? dateParis(new Date()) : n;
   $('titre').textContent = jeu
     ? ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
-    : { tournees: 'Tournées', palettes: 'Palettes', reglages: 'Réglages', accueil: '' }[vue];
+    : { tournees: 'Tournées', palettes: 'Palettes', collection: 'Collection', reglages: 'Réglages', accueil: '' }[vue];
   scrollTo(0, 0);
+  appliquerAmbiance();
   if (jeu) commencer(cible);
   else if (vue === 'tournees') afficherTournees();
   else if (vue === 'palettes') afficherPalettes();
+  else if (vue === 'collection') afficherCollection();
   else if (vue === 'accueil') afficherAccueil();
 }
 
@@ -354,6 +407,7 @@ async function importer(e) {
     progression = prog.fusionner(progression, prog.lire(await fichier.text()));
     signaler('');
     sauver();
+    appliquerAmbiance();
   } catch (erreur) {
     signaler(erreur.message);
   }
@@ -373,6 +427,8 @@ function brancherCommandes() {
   $('mode-jour').addEventListener('click', () => { location.hash = 'jour'; });
   $('mode-palettes').innerHTML = carte('pallet', 'Palettes', '');
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
+  $('mode-collection').innerHTML = carte('inventory_2', 'Collection', '');
+  $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
@@ -401,8 +457,10 @@ function brancherCommandes() {
   $('effacer').addEventListener('click', () => {
     if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
     exporter();
-    progression = { ...prog.vide(), theme: progression.theme, son: progression.son, vibre: progression.vibre };
+    const { theme, son, vibre, caisse, colis: colisChoisi, ambiance } = progression;
+    progression = { ...prog.vide(), theme, son, vibre, caisse, colis: colisChoisi, ambiance };
     afficherEffets();
+    appliquerAmbiance();
     sauver();
   });
   const [avant, apres] = MENTION.split('AntoniMan31');

@@ -57,3 +57,7 @@ Un choc au déplacement, trois notes à la victoire (synthétisés, sans fichier
 ### Tutoriel du niveau 1 — 27/12/2026
 
 Une flèche et une cible qui pulse montrent le premier geste, sans texte ; elles partent au premier coup et ne reviennent plus une fois le niveau livré.
+
+### Collection — 27/12/2026
+
+Quatre habillages de caisses et de colis express (10, 25, 50 tampons Express), quatre thèmes clair et sombre (5, 10, 20). Contrastes des thèmes mesurés par `tools/contraste.mjs`. À vérifier sur le S26.
