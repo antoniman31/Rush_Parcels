@@ -29,3 +29,7 @@ Bouton « Indice » : la caisse à bouger clignote, une ombre et une consigne mo
 ### Palettes — 27/12/2026
 
 Mode « Palettes » : 20 niveaux (3 à 24 coups) avec 1 ou 2 cases-murs qui allongent réellement la solution, ouvert dès le départ. `levels.json` inchangé. Image de palette « planches larges ».
+
+### Indices en stock — 27/12/2026
+
+3 indices au départ, 1 de plus par tampon Express. Revoir l’indice d’une même position est gratuit ; un import ne rend pas les indices dépensés.

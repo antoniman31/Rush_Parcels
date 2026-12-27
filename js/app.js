@@ -1,7 +1,8 @@
 // Interface : elle n'ajoute aucune règle de jeu, tout vient de engine.js et progression.js.
 import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
+import { versTexte } from './engine.js';
 import * as prog from './progression.js';
-import { indice, scoreRetenu } from './indice.js';
+import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
 import { icone } from './icones.js';
@@ -25,6 +26,8 @@ let pieces = [];
 let historique = [];
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
+let gagne = false; // la victoire en cours a rapporté un indice
+let paye = ''; // dernière position dont l'indice a été payé : la revoir est gratuit
 
 function signaler(texte) {
   $('message').textContent = texte;
@@ -116,6 +119,7 @@ function commencer(n) {
   pieces = lireNiveau(MODES[mode].liste()[n - 1].g);
   historique = [];
   aide = false;
+  gagne = false;
   effacerIndice();
   for (const b of boutons) b.remove();
   boutons = pieces.map((p, i) => {
@@ -155,6 +159,7 @@ function dessiner() {
       `${i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${p.x + 1}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}`);
   });
   boutons[0].classList.toggle('sorti', fini);
+  libelleIndice();
   $('coups').textContent = historique.length;
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = historique.length === 0;
@@ -167,10 +172,18 @@ function dessiner() {
     $('tampon').textContent = note.nom;
     $('tampon').className = `tampon ${note.id}`;
     $('resultat').textContent = `${historique.length} coups, minimum ${min}`;
-    $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
+    $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = numero === MODES[mode].liste().length;
   }
 }
+
+const compterExpress = () =>
+  Object.values(MODES).reduce((total, { champ, liste }) =>
+    total + Object.entries(progression[champ]).filter(([n, c]) => liste()[n - 1] && c <= liste()[n - 1].m).length, 0);
+
+const resteIndices = () => stock(progression.utilises, compterExpress());
+
+const libelleIndice = () => { $('indice').innerHTML = `${icone('lightbulb')}Indice (${resteIndices()})`; };
 
 function effacerIndice() {
   $('consigne').textContent = '';
@@ -179,9 +192,20 @@ function effacerIndice() {
 }
 
 function montrerIndice() {
+  const position = `${mode}/${numero}/${versTexte(pieces)}`;
+  if (position !== paye && resteIndices() === 0) {
+    $('consigne').textContent = 'Plus d’indice : décroche un tampon Express pour en gagner un.';
+    return;
+  }
   const i = indice(pieces);
   if (!i) return;
   effacerIndice();
+  if (position !== paye) {
+    progression = { ...progression, utilises: progression.utilises + 1 };
+    paye = position;
+    sauver();
+    libelleIndice();
+  }
   aide = true;
   const ombre = document.createElement('span');
   ombre.className = `fantome${i.cible.vertical ? ' verticale' : ''}`;
@@ -199,8 +223,10 @@ function tenter(piece, delta) {
   historique.push(avant);
   effacerIndice();
   if (estResolu(pieces)) {
+    const avantExpress = compterExpress();
     progression = prog.reussir(progression, numero, scoreRetenu(historique.length, MODES[mode].liste()[numero - 1].m, aide), MODES[mode].champ);
     sauver();
+    gagne = compterExpress() > avantExpress;
   }
   dessiner();
 }
@@ -293,7 +319,6 @@ function brancherCommandes() {
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
   $('annuler').innerHTML = `${icone('undo')}Annuler`;
-  $('indice').innerHTML = `${icone('lightbulb')}Indice`;
   $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
   $('retour').addEventListener('click', () => { location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour; });

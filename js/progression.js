@@ -1,7 +1,7 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes : { numéro: coups }, theme }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes : { numéro: coups }, theme, utilises : indices dépensés }.
 export const THEMES = ['systeme', 'clair', 'sombre'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme' });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0 });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -17,10 +17,12 @@ export function lire(texte) {
   if (!estObjet(o) || o.v !== 1 || !estObjet(o.meilleurs)) throw refus();
   const theme = o.theme ?? 'systeme';
   const palettes = o.palettes ?? {};
+  const utilises = o.utilises ?? 0;
   const bons = (scores) =>
     Object.entries(scores).every(([n, c]) => /^[1-9]\d{0,3}$/.test(n) && Number.isInteger(c) && c > 0);
   if (!estObjet(palettes) || !bons(o.meilleurs) || !bons(palettes) || !THEMES.includes(theme)) throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme };
+  if (!Number.isInteger(utilises) || utilises < 0) throw refus();
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises };
 }
 
 export const ecrire = (p) => JSON.stringify(p);
@@ -42,5 +44,6 @@ export function courant(p, total, champ = 'meilleurs') {
 export const fusionner = (ici, fichier) =>
   ['meilleurs', 'palettes'].reduce(
     (acquis, champ) => Object.entries(fichier[champ]).reduce((p, [n, c]) => reussir(p, n, c, champ), acquis),
-    ici,
+    // Le plus grand des deux : importer ne doit pas rendre des indices déjà dépensés.
+    { ...ici, utilises: Math.max(ici.utilises, fichier.utilises) },
   );

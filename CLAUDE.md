@@ -42,7 +42,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Accueil : bouton « Jouer » en carton, puis les modes (Tournées, Colis du jour, Palettes).
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
-- Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai.
+- Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet.
 
