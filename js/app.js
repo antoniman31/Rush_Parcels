@@ -442,14 +442,27 @@ function afficherGroupes(liste, prefixe) {
   const { champ, niveau, total } = MODES[prefixe];
   const tous = Array.from({ length: total() }, (_, i) => niveau(i + 1));
   const actuel = prog.courant(progression, tous.length, champ);
+  const enCours = Math.ceil(actuel / PAR_TOURNEE);
   $(liste).replaceChildren(...tournees(tous, progression, champ).map((t) => {
-    const fiche = document.createElement('div');
+    const fiche = document.createElement('details');
     const fermee = !ouvertA(t.debut, champ);
     fiche.className = fermee ? 'fiche groupe-niveaux fermee' : 'fiche groupe-niveaux';
-    fiche.append(entete('h2', `${GROUPES[prefixe]} ${t.numero}`, `Niveaux ${t.debut} à ${t.fin}`));
+    fiche.name = prefixe; // un seul chapitre ouvert à la fois, comme les réglages
+    fiche.open = t.numero === enCours;
+    const titre = document.createElement('summary');
+    titre.className = 'entete';
+    const nom = document.createElement('h2');
+    nom.textContent = `${GROUPES[prefixe]} ${t.numero}`;
+    const compte = document.createElement('i');
+    compte.textContent = `${t.livres} / ${t.fin - t.debut + 1}`;
+    const chevron = document.createElement('span');
+    chevron.className = 'chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    titre.append(nom, compte, chevron);
+    fiche.append(titre);
     if (fermee) {
       const attente = document.createElement('p');
-      attente.textContent = 'En attente à l’entrepôt';
+      attente.textContent = `Niveaux ${t.debut} à ${t.fin} · En attente à l’entrepôt`;
       fiche.append(attente);
       return fiche;
     }

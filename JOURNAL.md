@@ -273,3 +273,7 @@ Le nombre maximum de coups n’est plus affiché, ni en jeu ni sur l’écran de
 ### Rideau de fin de chapitre — 27/12/2026
 
 Rideau de quai dans les quatre modes à niveaux, au passage au niveau suivant (après le tampon pour le dernier chapitre), une seule fois. Bouton d’essai en mode test.
+
+### Chapitres repliables — 27/12/2026
+
+Dans les quatre listes, chaque groupe de 20 se replie ; seul celui en cours est ouvert, un seul à la fois.
