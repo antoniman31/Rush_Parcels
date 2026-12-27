@@ -1,0 +1,9 @@
+{
+  "name": "rush-parcels",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "node tools/lint.mjs",
+    "test": "node --test"
+  }
+}

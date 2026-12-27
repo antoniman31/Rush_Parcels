@@ -43,4 +43,9 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 ### Commandes
 
-Aucune pour l'instant : lint et tests arrivent avec le moteur.
+- `npm run lint` : syntaxe de tous les fichiers JS.
+- `npm test` : tests avec `node --test`, sans dépendance.
+
+### Organisation
+
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups). Un niveau est un texte de 36 caractères.
