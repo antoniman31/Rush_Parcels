@@ -45,3 +45,7 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit ee8acc
 ### Colis du jour — 27/12/2026
 
 Un plateau par jour, à la date de Paris : 7 listes de 53 (3 coups le lundi, 15 le dimanche), série de jours sur l’accueil. `levels.json` inchangé.
+
+### 100 niveaux Palettes — 27/12/2026
+
+Le mode Palettes passe de 20 à 100 niveaux (3 à 31 coups), avec la même respiration que les tournées. `levels.json` inchangé.
