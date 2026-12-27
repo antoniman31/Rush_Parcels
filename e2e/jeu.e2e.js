@@ -448,7 +448,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 3], ['stats', 4], ['reglages', 5]]) {
+  for (const [hash, fiches] of [['collection', 3], ['stats', 4], ['reglages', 4]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -731,5 +731,21 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
   assert.equal(await page.locator('#stat-chrono').textContent(), '—');
   assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 4);
   assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
+  await fermer();
+});
+
+test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  assert.equal(await page.locator('#ecran-reglages .fiche').count(), 4);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 2);
+  assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
+  assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const bouton = page.getByRole('button', { name: 'Vérifier' });
+  await bouton.click();
+  await page.locator('#maj-etat', { hasText: 'dernière version' }).waitFor();
+  await page.context().setOffline(true);
+  await bouton.click();
+  await page.locator('#maj-etat', { hasText: 'Pas de réseau' }).waitFor();
   await fermer();
 });
