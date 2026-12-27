@@ -348,6 +348,7 @@ function montrerVue() {
   for (const b of document.querySelectorAll('[data-vue]')) b.setAttribute('aria-pressed', String(b.dataset.vue === vueAccueil));
   for (const nom of ['jouer', 'defis', 'suivi']) $(`vue-${nom}`).hidden = nom !== vueAccueil;
   $('carte-jour').hidden = vueAccueil === 'suivi';
+  $('ecran-accueil').dataset.onglet = vueAccueil;
 }
 
 function afficherAccueil() {
@@ -1083,7 +1084,8 @@ function naviguer() {
   if (jeu) mode = ecran;
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
-  $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
+  $('retour').hidden = vue === 'accueil';
+  $('onglets-accueil').hidden = vue !== 'accueil';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.

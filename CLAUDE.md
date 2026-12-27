@@ -52,6 +52,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Le camion part : un onglet par mode (Tournées, Palettes, Fragile, Double), 20 séries fixes de 5 niveaux existants, de plus en plus dures, les mêmes pour tous ; meilleur temps par série, ni tampon ni indice, pas de classement en ligne.
 - Calendrier du colis du jour : mois en cours, jours passés rejouables depuis le premier usage de l’appli (tous en mode test) ; un jour rattrapé rapporte son tampon sans réparer la série. Joker : 1 tous les 7 jours d’affilée, 2 au plus, dépensé tout seul.
 - Accueil : icône et titre, compteurs (livrés, Express, série), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques). L’accueil suit la hauteur de l’appareil, sans défiler ; la roue des réglages est à côté du titre.
+- Barre en bas, pour l’usage à une main : retour sur tous les écrans, onglets de l’accueil ; la roue des réglages reste en haut à droite. Sous 700 px de haut, le colis du jour n’est que dans « Défis ».
 - « Au hasard », à côté de « Livrer » : un niveau tiré parmi tous les niveaux ouverts des quatre modes à niveaux.
 - Habillage « Carton » (clair), version sombre douce, teintée comme le thème clair (pas presque noire), mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
