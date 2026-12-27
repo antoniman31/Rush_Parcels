@@ -243,7 +243,7 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   assert.equal(await page.locator('#suivant').isVisible(), false);
   // Retour mène au calendrier, puis à l'accueil.
   await page.getByRole('button', { name: 'Retour' }).click();
-  await page.locator('#bilan-jour', { hasText: 'Série : 1' }).waitFor({ timeout: 5000 });
+  await page.locator('#serie', { hasText: '1 jour' }).waitFor({ timeout: 5000 });
   await page.getByRole('button', { name: 'Retour' }).click();
   await page.locator('#mode-jour', { hasText: 'série : 1' }).waitFor({ timeout: 5000 });
   await fermer();

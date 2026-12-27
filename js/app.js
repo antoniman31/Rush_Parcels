@@ -2,7 +2,7 @@
 import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
-import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps } from './jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent } from './jour.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
@@ -143,7 +143,12 @@ function afficherCollection() {
 function afficherCalendrier() {
   const aujourdhui = dateParis(new Date());
   const premierFait = Object.keys(progression.jour).sort()[0] ?? aujourdhui;
-  $('bilan-jour').textContent = `Série : ${serie(aTemps(progression), aujourdhui)}`;
+  const bilan = bilanSerie(aTemps(progression), aujourdhui);
+  $('serie').textContent = `${bilan.serie} jour${bilan.serie > 1 ? 's' : ''}`;
+  $('jokers').textContent = `${bilan.jokers} sur 2`;
+  const annonce = bilan.serie > 0 && recent(bilan.dernierJoker, aujourdhui);
+  $('joker').hidden = !annonce;
+  $('joker').textContent = annonce ? `Joker utilisé : ${libelleDate(bilan.dernierJoker)} n’a pas été livré, ta série continue.` : '';
   $('mois').textContent = libelleMois(aujourdhui);
   const entetes = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => {
     const b = document.createElement('b');

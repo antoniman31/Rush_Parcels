@@ -17,14 +17,34 @@ export function libelleDate(date) {
   return `${noms[jourSemaine(date)]} ${date.slice(8)}/${date.slice(5, 7)}`;
 }
 
-// Jours d'affilée jusqu'à aujourd'hui ; tant que le colis du jour n'est pas fait, la série d'hier tient.
-export function serie(faits, aujourdhui) {
-  let jour = enJours(aujourdhui);
-  if (faits[enDate(jour)] === undefined) jour -= 1;
-  let n = 0;
-  while (faits[enDate(jour - n)] !== undefined) n += 1;
-  return n;
+// La série se rejoue depuis le premier jour : rien à sauvegarder. Un joker est gagné tous les 7 jours
+// d'affilée (2 au plus) et couvre tout seul un jour raté, sans compter comme livré.
+export function bilanSerie(faits, aujourdhui) {
+  const dates = Object.keys(faits).sort();
+  let [serie, jokers, record, dernierJoker] = [0, 0, 0, ''];
+  const fin = enJours(aujourdhui);
+  for (let j = dates.length ? enJours(dates[0]) : fin + 1; j <= fin; j++) {
+    const date = enDate(j);
+    if (faits[date] !== undefined) {
+      serie += 1;
+      if (serie % 7 === 0) jokers = Math.min(2, jokers + 1);
+      record = Math.max(record, serie);
+    } else if (j === fin) {
+      break; // aujourd'hui peut encore être fait
+    } else if (jokers > 0) {
+      jokers -= 1;
+      dernierJoker = date;
+    } else {
+      serie = 0;
+    }
+  }
+  return { serie, jokers, record, dernierJoker };
 }
+
+export const serie = (faits, aujourdhui) => bilanSerie(faits, aujourdhui).serie;
+
+// Vrai si la date tombe dans les 7 derniers jours : l'annonce du joker ne reste pas affichée pour toujours.
+export const recent = (date, aujourdhui) => date !== '' && enJours(aujourdhui) - enJours(date) < 7;
 
 // Les cases d'une grille de mois : null avant le premier jour, puis une date par jour.
 export function mois(date) {

@@ -271,3 +271,4 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .calendrier small.rate { color: var(--danger); }
 .calendrier button[aria-current='date'] { border: 3px solid var(--accent); }
 #jouer-jour { width: 100%; margin-top: var(--e3); }
+.joker { border: 2px dashed var(--accent); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
