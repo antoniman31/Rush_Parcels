@@ -110,6 +110,7 @@
         <button type="button" id="indice"></button>
         <button type="button" id="recommencer"></button>
       </div>
+      <p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p>
       <div class="victoire" id="victoire" role="status" hidden>
         <div class="fiche accuse">
           <p class="entete"><b>Accusé de livraison</b><i id="res-numero"></i></p>
@@ -118,7 +119,10 @@
           <dl class="lignes">
             <div><dt>Coups</dt><dd id="res-coups"></dd></div>
             <div><dt>Minimum</dt><dd id="res-min"></dd></div>
+            <div><dt>Ton record</dt><dd id="res-record"></dd></div>
+            <div id="res-ligne-tournee"><dt id="res-nom-tournee"></dt><dd id="res-tournee"></dd></div>
           </dl>
+          <div class="avancee" id="res-avancee" aria-hidden="true"></div>
           <p id="astuce"></p>
           <span class="codebarres" aria-hidden="true"></span>
         </div>

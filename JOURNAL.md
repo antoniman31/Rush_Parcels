@@ -157,3 +157,7 @@ L’aperçu de l’accueil reprend le quai en pointillés du plateau.
 ### Tutoriel pas à pas et consignes — 27/12/2026
 
 Niveau 1 guidé coup par coup (« Passer le tuto », « Revoir le tutoriel » dans Réglages) ; une consigne au premier passage en Palettes, Caisse fragile et Double livraison. La flèche sans texte disparaît.
+
+### Transition et victoire — 27/12/2026
+
+Le colis glisse dans le quai, le tampon tombe, le bordereau monte ; il montre aussi le record et l’avancement de la tournée.

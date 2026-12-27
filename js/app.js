@@ -45,6 +45,7 @@ let historique = [];
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
 let gagne = false; // la victoire en cours a rapporté un indice
+let recordAvant; // le record d'avant cette victoire, pour montrer « avant → maintenant »
 let course = null; // { tirage, rang, debut, montre, suite, fini }
 let paye = ''; // dernière position dont l'indice a été payé : la revoir est gratuit
 
@@ -503,6 +504,7 @@ function dessiner() {
   $('recommencer').disabled = historique.length === 0;
   $('actions').hidden = fini;
   $('victoire').hidden = !fini;
+  document.querySelector('.saute').hidden = !fini || mode === 'course';
   $('fiche-score').hidden = fini || mode === 'course';
   $('fiche-course').hidden = mode !== 'course';
   $('indice').hidden = mode === 'course';
@@ -523,6 +525,17 @@ function dessiner() {
     $('res-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
     $('res-coups').textContent = historique.length;
     $('res-min').textContent = min;
+    $('saute').textContent = note.nom;
+    $('saute').className = `tampon ${note.id}`;
+    const record = progression[MODES[mode].champ][numero];
+    $('res-record').textContent = recordAvant && record < recordAvant ? `${recordAvant} → ${record}` : String(record);
+    $('res-ligne-tournee').hidden = $('res-avancee').hidden = mode !== 'jeu';
+    if (mode === 'jeu') {
+      const tournee = tournees(niveaux, progression)[Math.ceil(numero / PAR_TOURNEE) - 1];
+      $('res-nom-tournee').textContent = `Tournée ${tournee.numero}`;
+      $('res-tournee').textContent = `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`;
+      $('res-avancee').replaceChildren(...casesTournee(tournee, numero));
+    }
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = mode === 'jour' || numero === MODES[mode].total();
   }
@@ -589,6 +602,7 @@ function tenter(piece, delta) {
   }
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
+    recordAvant = progression[MODES[mode].champ]?.[numero];
     const score = scoreRetenu(historique.length, actuel().m, aide);
     progression = mode === 'jour'
       ? livrer(progression, numero, score, dateParis(new Date()))

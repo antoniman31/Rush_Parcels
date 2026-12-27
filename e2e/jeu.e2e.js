@@ -60,6 +60,7 @@ test('résoudre au minimum : tampon Express, niveau suivant ouvert, progression 
   await resoudreNiveau(page, 1);
   await page.locator('#victoire').waitFor();
   // Tout le panneau tient à l'écran, et les caisses restent nettes.
+  await page.locator('#victoire').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
   const bas = await page.locator('#rejouer').boundingBox();
   assert.ok(bas.y + bas.height <= 740, `Rejouer sous l’écran : ${bas.y + bas.height}`);
   assert.equal(await page.locator('.piece').nth(1).evaluate((e) => getComputedStyle(e).opacity), '1');
@@ -582,5 +583,23 @@ test('aperçu de l’accueil : le même quai en pointillés que le plateau', asy
   const { page, fermer } = await ouvrir();
   await page.locator('#apercu svg').first().waitFor();
   assert.equal(await page.locator('#apercu').evaluate((e) => getComputedStyle(e, '::after').borderTopStyle), 'dashed');
+  await fermer();
+});
+
+test('victoire : le tampon tombe, le bordereau monte, avec record et tournée', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":5},"vus":["tuto"]}'));
+  await page.goto(`${url}#jeu/1`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 1);
+  await page.locator('#victoire').waitFor();
+  assert.equal(await page.locator('#victoire').evaluate((e) => getComputedStyle(e).animationName), 'monte');
+  assert.equal(await page.locator('#saute').textContent(), 'Express');
+  assert.equal(await page.locator('#res-record').textContent(), `5 → ${niveaux[0].m}`);
+  assert.equal(await page.locator('#res-tournee').textContent(), '1 / 20');
+  assert.equal(await page.locator('#res-avancee i.livre').count(), 1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await page.locator('.saute').isVisible(), false);
   await fermer();
 });
