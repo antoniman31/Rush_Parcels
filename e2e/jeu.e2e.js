@@ -455,6 +455,7 @@ test('écrans en bordereau : accueil, tournées et colis du jour', async () => {
   const { page, fermer } = await ouvrir();
   await page.locator('#jouer .entete', { hasText: 'Bordereau n° 0001' }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
+  await page.locator('#liste details').nth(1).locator('summary').click({ timeout: 5000 });
   await page.getByText('En attente à l’entrepôt').first().waitFor({ timeout: 5000 });
   await page.goto(`${url}#calendrier`);
   await page.locator('#seuils-jour li').first().waitFor({ timeout: 5000 });
@@ -668,7 +669,7 @@ test('chapitres : allées, cargaisons et convois de vingt, comme les tournées',
     await titres.first().waitFor();
     assert.equal(await titres.count(), 5);
     assert.match(await titres.first().innerText(), new RegExp(`${nom} 1`, 'i'));
-    assert.match(await titres.nth(1).innerText(), /niveaux 21 à 40/i);
+    assert.match(await page.locator(`#liste-${hash} summary`).nth(1).innerText(), /0 \/ 20/);
     await page.goto(`${url}#${court}/1`);
     await page.locator('.piece').first().waitFor();
     assert.equal(await page.locator('#sous-titre').textContent(), `${nom} 1 · 1/20`);
@@ -1082,5 +1083,22 @@ test('mode test : « Voir le rideau » dans les réglages, absent sinon', async 
   await voir.click({ timeout: 5000 });
   await page.locator('#rideau').click({ timeout: 2000 });
   assert.equal(await page.locator('#rideau').isVisible(), false);
+  await fermer();
+});
+
+test('chapitres repliables : seul le chapitre en cours est ouvert, un toucher ouvre un autre', async () => {
+  const { page, fermer } = await ouvrir();
+  const meilleurs = Object.fromEntries(Array.from({ length: 27 }, (_, i) => [i + 1, niveaux[i].m]));
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
+  await page.goto(`${url}#tournees`);
+  await page.reload();
+  const chapitres = page.locator('#liste details');
+  await chapitres.first().waitFor({ timeout: 5000 });
+  assert.deepEqual(await chapitres.evaluateAll((l) => l.map((d) => d.open)), [false, true, false, false, false]);
+  assert.match(await chapitres.nth(1).locator('summary').innerText(), /tournée 2\s+7 \/ 20/i);
+  assert.equal(await chapitres.nth(1).locator('.bordereau').isVisible(), true);
+  await chapitres.first().locator('summary').click();
+  assert.deepEqual(await chapitres.evaluateAll((l) => l.map((d) => d.open)), [true, false, false, false, false]);
+  assert.ok((await chapitres.first().locator('summary').boundingBox()).height >= 48);
   await fermer();
 });

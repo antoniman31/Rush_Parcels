@@ -291,8 +291,11 @@ summary.entete { align-items: center; min-height: var(--tactile); margin: 0; bor
 summary.entete::-webkit-details-marker { display: none; }
 details[open] > summary.entete { margin-bottom: var(--e2); border-bottom: 2px dashed var(--trait); }
 .chevron { flex: none; width: 0.6rem; height: 0.6rem; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
-#reg-colis { margin-left: auto; margin-right: var(--e3); }
-#reg-colis + .chevron { margin-left: 0; }
+summary.entete i { margin-left: auto; margin-right: var(--e3); }
+summary.entete i + .chevron { margin-left: 0; }
+summary.entete h2 { margin: 0; font: inherit; }
+/* Chapitre replié : le chevron pointe vers la droite. */
+.groupe-niveaux:not([open]) .chevron { rotate: -45deg; }
 button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: var(--e2); padding: var(--e3); margin: 0; border: 2px solid var(--cadre); }
 .prochain { display: flex; align-items: center; gap: var(--e3); text-align: left; }
 .prochain > span:last-child { display: grid; min-width: 0; }
