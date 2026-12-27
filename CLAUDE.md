@@ -39,6 +39,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20.
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
+- Caisse fragile : 100 niveaux où une caisse (minuscule dans le plateau) ne bouge qu’une fois, ouverts dès le départ, progression à part (`fragiles`).
 - Colis du jour : date de Paris ; une liste de 53 plateaux par jour de semaine, de 3 coups le lundi à 15 le dimanche ; série de jours.
 - Collection : caisses et colis express débloqués à 10, 25, 50 tampons Express ; thèmes à 5, 10, 20 (chacun clair et sombre).
 - Le camion part : 5 niveaux existants tirés au hasard (minimums 2-4, 5-7, 8-10, 11-13, 14-16), record du temps total, ni tampon ni indice.
@@ -57,7 +58,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - `npm run e2e` : essais dans Chromium avec Playwright (`npm ci` avant).
 - `node tools/contraste.mjs` : contrastes mesurés des deux thèmes.
 - `node tools/serveur.mjs` : sert le jeu en local.
-- `node tools/generate.mjs` : réécrit `levels.json`, `levels-palettes.json` et `levels-jour.json` (graines fixes, environ quinze minutes : à lancer en arrière-plan). Ils ne se retouchent jamais à la main.
+- `node tools/generate.mjs` : réécrit `levels.json`, `levels-palettes.json`, `levels-fragiles.json` et `levels-jour.json` (`node tools/generate.mjs fragiles` ne refait que les fragiles ; graines fixes, plusieurs dizaines de minutes : à lancer en arrière-plan). Ils ne se retouchent jamais à la main.
 
 ### Organisation
 

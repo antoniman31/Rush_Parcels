@@ -1,9 +1,9 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, caisse, colis, ambiance, rattrapes : dates livrées après coup }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes et fragiles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, caisse, colis, ambiance, rattrapes : dates livrées après coup }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0 });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -19,6 +19,7 @@ export function lire(texte) {
   if (!estObjet(o) || o.v !== 1 || !estObjet(o.meilleurs)) throw refus();
   const theme = o.theme ?? 'systeme';
   const palettes = o.palettes ?? {};
+  const fragiles = o.fragiles ?? {};
   const utilises = o.utilises ?? 0;
   const jour = o.jour ?? {};
   const son = o.son ?? true;
@@ -35,16 +36,16 @@ export function lire(texte) {
   if (!CATEGORIES.every(({ cle }) => connu(cle, habits[cle]))) throw refus();
   const bons = (scores) =>
     Object.entries(scores).every(([n, c]) => /^[1-9]\d{0,3}$/.test(n) && Number.isInteger(c) && c > 0);
-  if (!estObjet(palettes) || !bons(o.meilleurs) || !bons(palettes) || !THEMES.includes(theme)) throw refus();
+  if (!estObjet(palettes) || !estObjet(fragiles) || !bons(o.meilleurs) || !bons(palettes) || !bons(fragiles) || !THEMES.includes(theme)) throw refus();
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes], chrono };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes], chrono };
 }
 
 export const ecrire = (p) => JSON.stringify(p);
 
-// « champ » : meilleurs (tournées) ou palettes, deux progressions indépendantes.
+// « champ » : meilleurs (tournées), palettes ou fragiles, des progressions indépendantes.
 export function reussir(p, niveau, coups, champ = 'meilleurs') {
   const avant = p[champ][niveau] ?? Infinity;
   return { ...p, [champ]: { ...p[champ], [niveau]: Math.min(avant, coups) } };
@@ -65,7 +66,7 @@ function rattrapesCommuns(a, b) {
 
 // L'import complète la progression au lieu de l'écraser.
 export const fusionner = (ici, fichier) =>
-  ['meilleurs', 'palettes', 'jour'].reduce(
+  ['meilleurs', 'palettes', 'fragiles', 'jour'].reduce(
     (acquis, champ) => Object.entries(fichier[champ]).reduce((p, [n, c]) => reussir(p, n, c, champ), acquis),
     // Le plus grand des deux : importer ne doit pas rendre des indices déjà dépensés.
     {

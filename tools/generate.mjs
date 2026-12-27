@@ -1,4 +1,4 @@
-// Génère levels.json, levels-palettes.json et levels-jour.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
+// Génère levels.json, levels-palettes.json, levels-fragiles.json et levels-jour.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
 import { writeFileSync } from 'node:fs';
 import { resoudre } from '../js/solver.js';
 import { pathToFileURL } from 'node:url';
@@ -180,6 +180,50 @@ function generer({ nombre, tirages, graine, depart, murs }) {
   return niveaux.sort((a, b) => a.m - b.m);
 }
 
+// Caisse fragile : un coup n'est plus réversible, donc « distances » ne suffit pas. On part d'une position
+// ordinaire, on rend une caisse fragile, et on ne garde que les cas où cela allonge la solution.
+const FRAGILES = { nombre: 100, tirages: 6500, graine: 731, essais: 8 };
+
+function genererFragiles({ nombre, tirages, graine, essais }) {
+  const alea = hasard(graine);
+  const trouves = [];
+  for (const f of chercher(alea, tirages, false)) {
+    const famille = distances(f.depart, FAMILLE_MAX);
+    const cible = 1 + Math.floor(alea() ** 0.8 * f.max);
+    const choix = famille.filter((n) => n.d === cible);
+    for (let essai = 0; essai < essais && choix.length; essai++) {
+      const pieces = choix[Math.floor(alea() * choix.length)].pieces;
+      // Seules les caisses que la solution ordinaire déplace deux fois peuvent être gênées par la règle :
+      // en tirer une au hasard ne donnait presque jamais un niveau (14 sur 100 voulus).
+      const fois = new Map();
+      for (const c of resoudre(pieces)) if (c.piece > 0) fois.set(c.piece, (fois.get(c.piece) ?? 0) + 1);
+      const deux = [...fois].filter(([, n]) => n > 1).map(([piece]) => piece);
+      if (!deux.length) continue;
+      const i = deux[Math.floor(alea() * deux.length)];
+      const fragiles = pieces.map((p, k) => (k === i ? { ...p, id: p.id.toLowerCase(), fragile: true } : p));
+      const m = resoudre(fragiles)?.length;
+      if (m === undefined || m <= cible) continue;
+      trouves.push({ g: versTexte(fragiles), m, rang: trouves.length });
+      break;
+    }
+  }
+  if (trouves.length < nombre) throw new Error(`${trouves.length} niveaux fragiles seulement : augmenter les tirages.`);
+  // Courbe visée, comme pour les autres lots : du plus court au plus long, montée douce au début.
+  trouves.sort((a, b) => a.m - b.m || a.rang - b.rang);
+  const bas = trouves[0].m;
+  const haut = trouves.at(-1).m;
+  const libres = [...trouves];
+  const niveaux = [];
+  for (let i = nombre - 1; i >= 0; i--) {
+    const cible = Math.round(bas + (haut - bas) * (i / (nombre - 1)) ** 1.3);
+    let k = libres.findIndex((x) => x.m >= cible);
+    if (k < 0) k = libres.length - 1;
+    const [{ g, m }] = libres.splice(k, 1);
+    niveaux.push({ g, m });
+  }
+  return niveaux.sort((a, b) => a.m - b.m);
+}
+
 // Colis du jour : une liste par jour de la semaine, 53 semaines, un minimum fixe du lundi au dimanche.
 const JOUR = { minimums: [3, 5, 7, 9, 11, 13, 15], semaines: 53, tirages: 6000, graine: 409 };
 
@@ -206,6 +250,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     'levels.json': { nombre: NOMBRE, tirages: TIRAGES, graine: GRAINE, depart: 2, murs: false },
     'levels-palettes.json': PALETTES,
   };
+  const ecrireFragiles = () => {
+    const niveaux = respirer(genererFragiles(FRAGILES));
+    writeFileSync('levels-fragiles.json', `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
+    console.log(`levels-fragiles.json : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
+  };
+  // « node tools/generate.mjs fragiles » ne refait que ce lot.
+  if (process.argv[2] === 'fragiles') {
+    ecrireFragiles();
+    process.exit(0);
+  }
+  ecrireFragiles();
   for (const [fichier, reglages] of Object.entries(lots)) {
     const tries = generer(reglages);
     const niveaux = respirer(tries);

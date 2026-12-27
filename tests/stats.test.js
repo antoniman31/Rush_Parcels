@@ -10,6 +10,6 @@ test('totaux, tampons et express par mode', () => {
   const p = { ...vide(), meilleurs: { 1: 4, 2: 6 }, palettes: { 1: 9 }, jour: { '2027-01-01': 5, '2027-01-02': 5 }, utilises: 2 };
   assert.deepEqual(statistiques(p, { niveaux, palettes: niveaux, colis }, '2027-01-02'), {
     livres: 5, express: 3, standard: 1, differe: 1, record: 2, indices: 2,
-    modes: [['Tournées', 1, 3], ['Palettes', 0, 3], ['Colis du jour', 2, 2]],
+    modes: [['Tournées', 1, 3], ['Palettes', 0, 3], ['Caisse fragile', 0, 0], ['Colis du jour', 2, 2]],
   });
 });

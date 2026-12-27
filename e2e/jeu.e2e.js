@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { servir } from '../tools/serveur.mjs';
-import { lireNiveau, jouer } from '../js/engine.js';
+import { lireNiveau, coupsPossibles, jouer } from '../js/engine.js';
 import { tirer } from '../js/chrono.js';
 import { resoudre } from '../js/solver.js';
 import niveaux from '../levels.json' with { type: 'json' };
@@ -461,5 +461,28 @@ test('le camion part : cinq colis chronométrés, record gardé, partie normale 
   await page.locator('#chrono-resultat', { hasText: 'Nouveau record' }).waitFor({ timeout: 5000 });
   assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).chrono > 0);
   assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).meilleurs, {});
+  await fermer();
+});
+
+test('caisse fragile : un seul déplacement, rendu par Annuler', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.getByRole('button', { name: /Caisse fragile/ }).click();
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click();
+  await page.locator('.piece.unique').waitFor({ timeout: 5000 });
+  const g = JSON.parse(await (await page.request.get(`${url}levels-fragiles.json`)).text())[0].g;
+  let pieces = lireNiveau(g);
+  const i = pieces.findIndex((p) => p.fragile);
+  // La solution ne la déplace pas forcément : on avance jusqu'à ce qu'elle ait un coup libre, puis on le joue.
+  const solution = resoudre(pieces);
+  let k = 0;
+  while (!coupsPossibles(pieces).some((c) => c.piece === i)) {
+    await glisser(page, pieces, solution[k]);
+    pieces = jouer(pieces, solution[k]);
+    k += 1;
+  }
+  await glisser(page, pieces, coupsPossibles(pieces).find((c) => c.piece === i));
+  await page.locator('.piece.unique.usee').waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  assert.equal(await page.locator('.piece.unique.usee').count(), 0);
   await fermer();
 });

@@ -14,6 +14,7 @@
   --accent: light-dark(#b83c0a, #f97316);
   --sur-accent: light-dark(#ffffff, #1d1005);
   --danger: light-dark(#b91c1c, #ff9a8f);
+  --fragile: #d42015;
   --etiquette: light-dark(#fffaf0, #fffaf0);
   --encre: light-dark(#2b2014, #2b2014);
   --encre-accent: light-dark(#b83c0a, #b83c0a);
@@ -146,6 +147,12 @@ button.piece {
   width: calc(var(--case) - 4px); height: calc(var(--case) - 4px); background: url('../assets/palette.svg') center / 100% 100%;
 }
 button.piece.verticale { width: calc(var(--case) - 4px); height: calc(var(--case) * var(--l) - 4px); }
+/* Caisse fragile : cerclée et chiffrée, quel que soit l'habillage choisi ; éteinte une fois déplacée. */
+button.piece.unique::before { content: ''; position: absolute; inset: -1px; z-index: 1; border: 4px solid var(--fragile); border-radius: var(--rayon); pointer-events: none; }
+button.piece.unique::after { content: '1×'; position: absolute; top: -8px; right: -5px; z-index: 2; padding: 0 var(--e1); border-radius: 999px; background: var(--fragile); color: #fff; font-size: 0.8125rem; font-weight: 900; }
+button.piece.unique.usee { filter: saturate(0.35) brightness(0.8); }
+button.piece.unique.usee::before { border-color: var(--bord); border-style: dashed; }
+button.piece.unique.usee::after { content: '0×'; background: var(--bord); color: var(--texte); }
 button.piece svg, .habit svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 button.piece:disabled { opacity: 1; cursor: default; }
 button.piece.glisse { transition: none; cursor: grabbing; }

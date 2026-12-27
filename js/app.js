@@ -22,12 +22,14 @@ const $ = (id) => document.getElementById(id);
 
 let niveaux = [];
 let palettes = [];
+let fragiles = [];
 let colis = [];
 // Les modes partagent l'écran de jeu : seuls changent le plateau, la clé de sauvegarde et le retour.
 // Pour le colis du jour, le « numéro » est la date.
 const MODES = {
   jeu: { champ: 'meilleurs', niveau: (n) => niveaux[n - 1], total: () => niveaux.length, retour: 'tournees' },
   pal: { champ: 'palettes', niveau: (n) => palettes[n - 1], total: () => palettes.length, retour: 'palettes' },
+  fra: { champ: 'fragiles', niveau: (n) => fragiles[n - 1], total: () => fragiles.length, retour: 'fragiles' },
   jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: 'calendrier' },
   // La course ne note rien par niveau : son « numéro » est le rang dans le tirage.
   course: { niveau: (rang) => niveaux[course.tirage[rang] - 1], total: () => 0, retour: 'chrono' },
@@ -232,7 +234,7 @@ function barre(nom, valeur, total) {
 
 function afficherStats() {
   const aujourdhui = dateParis(new Date());
-  const s = statistiques(progression, { niveaux, palettes, colis }, aujourdhui);
+  const s = statistiques(progression, { niveaux, palettes, colis, fragiles }, aujourdhui);
   $('stat-date').textContent = `Au ${aujourdhui.slice(8)}/${aujourdhui.slice(5, 7)}`;
   for (const nom of ['livres', 'express', 'indices']) $(`stat-${nom}`).textContent = s[nom];
   $('stat-record').textContent = `${s.record} jour${s.record > 1 ? 's' : ''}`;
@@ -251,9 +253,18 @@ function afficherAccueil() {
   $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}, minimum ${niveaux[n - 1].m} coups`);
   $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
   $('mode-palettes').querySelector('small').textContent = bilanPalettes();
+  $('mode-fragiles').querySelector('small').textContent = bilanFragiles();
   $('mode-chrono').querySelector('small').textContent = `Record : ${record()}`;
   const date = dateParis(new Date());
   $('mode-jour').querySelector('small').textContent = `${libelleDate(date)} · série : ${serie(aTemps(progression), date)}`;
+}
+
+const bilanFragiles = () => `${Object.keys(progression.fragiles).length} livrés sur ${fragiles.length}`;
+
+function afficherFragiles() {
+  const actuel = prog.courant(progression, fragiles.length, 'fragiles');
+  $('bilan-fragiles').textContent = bilanFragiles();
+  $('liste-fragiles').replaceChildren(...fragiles.map((_, i) => boutonNiveau(i + 1, actuel, 'fra')));
 }
 
 function boutonNiveau(n, actuel, prefixe = 'jeu') {
@@ -367,6 +378,7 @@ function commencer(n) {
     b.type = 'button';
     b.className = `piece${p.vertical ? ' verticale' : ''} ${i === 0 ? `express colis-${colisExpress.id}` : `caisse-${caisse}`}`;
     b.style.setProperty('--l', p.long);
+    if (p.fragile) b.classList.add('unique');
     b.innerHTML = i === 0 ? dessinExpress(colisExpress.id) : dessinCaisse(caisse, p.long, choix[i], p.vertical);
     brancher(b, i);
     $('plateau').append(b);
@@ -387,8 +399,9 @@ function dessiner() {
     b.style.setProperty('--y', p.y);
     b.style.transform = '';
     b.disabled = false;
+    b.classList.toggle('usee', Boolean(p.use));
     b.setAttribute('aria-label',
-      `${i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${p.x + 1}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}`);
+      `${i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${p.x + 1}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}${p.fragile ? (p.use ? ', fragile déjà déplacée' : ', fragile, un seul déplacement') : ''}`);
   });
   boutons[0].classList.toggle('sorti', fini);
   libelleIndice();
@@ -443,7 +456,11 @@ function montrerIndice() {
     return;
   }
   const i = indice(pieces);
-  if (!i) return;
+  // Seule une caisse fragile mal jouée peut rendre le plateau sans issue ; l'indice n'est alors pas facturé.
+  if (!i) {
+    $('consigne').textContent = 'Plus de solution d’ici : annule ou recommence.';
+    return;
+  }
   effacerIndice();
   if (position !== paye) {
     progression = { ...progression, utilises: progression.utilises + 1 };
@@ -601,7 +618,7 @@ function afficherChrono() {
 function naviguer() {
   const [ecran, arg] = location.hash.slice(1).split('/');
   const n = Number(arg);
-  const enListe = ['jeu', 'pal'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
+  const enListe = ['jeu', 'pal', 'fra'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
     && prog.debloque(progression, n, MODES[ecran].champ);
   // Une date de l'avenir ou mal écrite dans l'adresse ramène à l'accueil.
   const aujourdhui = dateParis(new Date());
@@ -612,8 +629,8 @@ function naviguer() {
   if (!enCourse) arreterCourse();
   const jeu = enListe || dateOuverte || enCourse;
   if (jeu) mode = ecran;
-  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'palettes', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
@@ -621,12 +638,13 @@ function naviguer() {
   const cible = ecran === 'jour' ? arg : ecran === 'course' ? course.rang : n;
   const sous = !jeu || ecran === 'jour' || ecran === 'course' ? ''
     : ecran === 'pal' ? `Palettes · ${n}/${MODES.pal.total()}`
+    : ecran === 'fra' ? `Caisse fragile · ${n}/${MODES.fra.total()}`
     : `Tournée ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
   $('sous-titre').textContent = sous;
   $('sous-titre').hidden = !sous;
   $('titre').textContent = jeu
-    ? ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
-    : { tournees: 'Tournées', palettes: 'Palettes', chrono: 'Le camion part', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', reglages: 'Réglages', accueil: '' }[vue];
+    ? ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile' }[mode] ?? 'Niveau'} ${n}`
+    : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', chrono: 'Le camion part', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', reglages: 'Réglages', accueil: '' }[vue];
   scrollTo(0, 0);
   appliquerAmbiance();
   if (enCourse) {
@@ -641,6 +659,7 @@ function naviguer() {
   }
   else if (vue === 'tournees') afficherTournees();
   else if (vue === 'palettes') afficherPalettes();
+  else if (vue === 'fragiles') afficherFragiles();
   else if (vue === 'chrono') afficherChrono();
   else if (vue === 'collection') afficherCollection();
   else if (vue === 'calendrier') afficherCalendrier();
@@ -686,6 +705,8 @@ function brancherCommandes() {
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
   $('mode-palettes').innerHTML = carte('Palettes', 'Ouvert');
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
+  $('mode-fragiles').innerHTML = carte('Caisse fragile', 'Ouvert');
+  $('mode-fragiles').addEventListener('click', () => { location.hash = 'fragiles'; });
   $('mode-chrono').innerHTML = carte('Le camion part', 'Chrono');
   $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
   $('depart').addEventListener('click', partir);
@@ -753,7 +774,7 @@ async function demarrer() {
   afficherEffets();
   brancherCommandes();
   try {
-    [niveaux, palettes, colis] = await Promise.all(['levels.json', 'levels-palettes.json', 'levels-jour.json'].map(async (f) => {
+    [niveaux, palettes, fragiles, colis] = await Promise.all(['levels.json', 'levels-palettes.json', 'levels-fragiles.json', 'levels-jour.json'].map(async (f) => {
       const reponse = await fetch(f);
       if (!reponse.ok) throw new Error();
       return reponse.json();
