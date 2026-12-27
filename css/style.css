@@ -317,5 +317,23 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .joker { border: 2px dashed var(--accent); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
 /* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
-.barre { display: grid; grid-template-columns: 1fr auto; gap: var(--e1); margin: var(--e2) 0; }
-.barre i { grid-column: 1 / -1; height: 0.75rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), var(--sol) 0); }
+
+/* Statistiques : le registre. */
+.total strong { font-size: 3.5rem; font-weight: 900; line-height: 1; margin-right: var(--e1); }
+.total { font-weight: 700; }
+.jauge { display: block; height: 0.625rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), var(--sol) 0); }
+#stat-prochain { margin: var(--e3) 0 var(--e1); font-size: 0.875rem; }
+.jauge[hidden] { display: none; }
+.repartition { display: flex; gap: 2px; height: 1.25rem; border-radius: var(--e2); overflow: hidden; background: var(--sol); }
+.repartition i { flex-basis: 0; }
+.legende { display: flex; justify-content: space-between; gap: var(--e2); margin-top: var(--e2); }
+.legende div { display: flex; align-items: center; gap: var(--e1); }
+.legende div::before { content: ''; width: 0.75rem; height: 0.75rem; border-radius: 3px; }
+.legende dt { font-size: 0.8125rem; }
+.legende dd { font-weight: 900; margin: 0; }
+.repartition .express, .legende .express::before { background: var(--accent); }
+.repartition .standard, .legende .standard::before { background: var(--cadre); }
+.repartition .differe, .legende .differe::before { background: var(--bord); }
+.mode-stat { display: grid; grid-template-columns: auto 1fr auto; gap: var(--e1) var(--e2); align-items: center; padding: var(--e2) 0; }
+.mode-stat span { font-size: 0.8125rem; }
+.mode-stat .jauge { grid-column: 2 / -1; }

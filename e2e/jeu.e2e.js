@@ -448,7 +448,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 3], ['stats', 3], ['reglages', 5]]) {
+  for (const [hash, fiches] of [['collection', 3], ['stats', 4], ['reglages', 5]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -718,5 +718,17 @@ test('défaite : le plateau ne saute pas, le tampon frappe, puis l’écran appa
   assert.equal(await page.locator('#defaite').isVisible(), false);
   await page.locator('#defaite').waitFor();
   assert.equal(await page.locator('#defaite').evaluate((e) => getComputedStyle(e).animationName), 'fondu');
+  await fermer();
+});
+
+test('statistiques : registre avec total, prochain déblocage, tampons, modes et records', async () => {
+  const { page, fermer } = await ouvrir('#stats');
+  await page.locator('#stat-modes > div').first().waitFor();
+  assert.match(await page.locator('#ecran-stats').innerText(), /colis livrés sur 400/);
+  assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 tampons Express.*Chambre froide/);
+  assert.equal(await page.locator('#stat-modes > div').count(), 5);
+  assert.equal(await page.locator('#stat-modes .icone').count(), 5);
+  assert.equal(await page.locator('#stat-chrono').textContent(), '—');
+  assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
   await fermer();
 });
