@@ -28,20 +28,29 @@
       <p class="marque" aria-label="Rush Parcels"><em aria-hidden="true">RUSH</em><strong aria-hidden="true">PARCELS</strong></p>
       <button type="button" class="fiche depart" id="jouer">
         <span class="entete"><b id="numero-bordereau"></b><i id="tournee-bordereau"></i></span>
-        <span class="prochain"><span><small id="minimum-reprise"></small><strong id="reprise"></strong></span><span class="codebarres" aria-hidden="true"></span></span>
+        <span class="prochain">
+          <span class="apercu" id="apercu" aria-hidden="true"></span>
+          <span><small>Prochain colis</small><strong id="reprise"></strong><small id="minimum-reprise"></small><span class="codebarres" aria-hidden="true"></span></span>
+        </span>
+        <span class="avancee" id="avancee" aria-hidden="true"></span>
         <span class="action" aria-hidden="true">Livrer</span>
       </button>
+      <h2 class="groupe">Niveaux</h2>
       <div class="modes">
         <button type="button" id="mode-tournees"></button>
-        <button type="button" id="mode-jour"></button>
         <button type="button" id="mode-palettes"></button>
         <button type="button" id="mode-fragiles"></button>
         <button type="button" id="mode-doubles"></button>
+      </div>
+      <h2 class="groupe">Défis</h2>
+      <div class="modes">
+        <button type="button" id="mode-jour"></button>
         <button type="button" id="mode-chrono"></button>
-        <div class="duo">
-          <button type="button" id="mode-collection"></button>
-          <button type="button" id="mode-stats"></button>
-        </div>
+      </div>
+      <h2 class="groupe">Suivi</h2>
+      <div class="modes">
+        <button type="button" id="mode-collection"></button>
+        <button type="button" id="mode-stats"></button>
       </div>
     </section>
 
