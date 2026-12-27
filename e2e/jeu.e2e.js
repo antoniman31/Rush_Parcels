@@ -973,3 +973,14 @@ test('collection : essayer un thème change le fond, le cadre et le motif de l�
   assert.match(apres[2], /repeating-linear-gradient/);
   await fermer();
 });
+
+test('accueil : l’icône à côté du titre sur deux lignes', async () => {
+  const { page, fermer } = await ouvrir();
+  const icone = page.locator('.marque img');
+  await icone.waitFor({ timeout: 5000 });
+  assert.equal(await icone.evaluate((i) => i.complete && i.naturalWidth > 0), true);
+  assert.ok((await icone.boundingBox()).width >= 80);
+  const [rush, parcels] = [await page.locator('.marque em').boundingBox(), await page.locator('.marque strong').boundingBox()];
+  assert.ok(parcels.y > rush.y + rush.height / 2, 'PARCELS sous RUSH');
+  await fermer();
+});

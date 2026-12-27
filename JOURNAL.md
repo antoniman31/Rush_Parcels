@@ -253,3 +253,7 @@ L’aperçu ne changeait pas avec un thème à l’essai ; il montre maintenant 
 ### Thèmes sombres doux — 27/12/2026
 
 Fonds, sols et cadres sombres teintés comme le thème clair, à la place du presque noir (demande d’Antoni).
+
+### Accueil : icône et grand titre — 27/12/2026
+
+Retour d’un logo en tête d’accueil : icône de l’appli à côté de « Rush Parcels ».
