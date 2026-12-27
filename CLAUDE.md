@@ -34,11 +34,13 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 ### Décisions
 
+- Maquettes : toujours en HTML rendu en image, jamais en ASCII (demande d’Antoni).
 - Grille 6×6 ; colis express horizontal de 2 cases ; autres caisses de 2 ou 3 cases.
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, triés par nombre de coups minimum, débloqués un par un.
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
+- Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet.
 
@@ -53,7 +55,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
 
 ### Piège
 

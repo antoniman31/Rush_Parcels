@@ -1,6 +1,7 @@
 // Interface : elle n'ajoute aucune règle de jeu, tout vient de engine.js et progression.js.
 import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
 import * as prog from './progression.js';
+import { indice, scoreRetenu } from './indice.js';
 import { tampon } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
@@ -15,6 +16,7 @@ let numero = 1;
 let pieces = [];
 let historique = [];
 let boutons = [];
+let aide = false; // un indice a été demandé pendant cet essai
 
 function signaler(texte) {
   $('message').textContent = texte;
@@ -76,6 +78,8 @@ function commencer(n) {
   numero = n;
   pieces = lireNiveau(niveaux[n - 1].g);
   historique = [];
+  aide = false;
+  effacerIndice();
   for (const b of boutons) b.remove();
   boutons = pieces.map((p, i) => {
     const b = document.createElement('button');
@@ -111,13 +115,33 @@ function dessiner() {
   if (fini) {
     for (const b of boutons) b.disabled = true;
     const min = niveaux[numero - 1].m;
-    const note = tampon(historique.length, min);
+    const note = tampon(scoreRetenu(historique.length, min, aide), min);
     $('tampon').textContent = note.nom;
     $('tampon').className = `tampon ${note.id}`;
     $('resultat').textContent = `${historique.length} coups, minimum ${min}`;
-    $('astuce').textContent = note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
+    $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = numero === niveaux.length;
   }
+}
+
+function effacerIndice() {
+  $('consigne').textContent = '';
+  document.querySelector('.fantome')?.remove();
+  for (const b of boutons) b.classList.remove('indice');
+}
+
+function montrerIndice() {
+  const i = indice(pieces);
+  if (!i) return;
+  effacerIndice();
+  aide = true;
+  const ombre = document.createElement('span');
+  ombre.className = `fantome${i.cible.vertical ? ' verticale' : ''}`;
+  ombre.setAttribute('aria-hidden', 'true');
+  for (const [nom, v] of [['--x', i.cible.x], ['--y', i.cible.y], ['--l', i.cible.long]]) ombre.style.setProperty(nom, v);
+  $('plateau').append(ombre);
+  boutons[i.piece].classList.add('indice');
+  $('consigne').textContent = i.texte;
 }
 
 function tenter(piece, delta) {
@@ -125,8 +149,9 @@ function tenter(piece, delta) {
   const avant = pieces;
   pieces = jouer(pieces, { piece, delta });
   historique.push(avant);
+  effacerIndice();
   if (estResolu(pieces)) {
-    progression = prog.reussir(progression, numero, historique.length);
+    progression = prog.reussir(progression, numero, scoreRetenu(historique.length, niveaux[numero - 1].m, aide));
     sauver();
   }
   dessiner();
@@ -214,10 +239,12 @@ function brancherCommandes() {
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
   $('annuler').innerHTML = `${icone('undo')}Annuler`;
+  $('indice').innerHTML = `${icone('lightbulb')}Indice`;
+  $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
   $('retour').addEventListener('click', () => { location.hash = ''; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
-  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); dessiner(); } });
+  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); dessiner(); } });
   $('recommencer').addEventListener('click', () => commencer(numero));
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => { location.hash = `jeu/${numero + 1}`; });

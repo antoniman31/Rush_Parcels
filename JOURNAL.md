@@ -17,3 +17,7 @@ L'histoire du dépôt : chaque lot s'ajoute en fin de fichier, sous `### Titre �
 ### Écran de jeu — 27/12/2026
 
 Niveaux, jeu au doigt et au clavier, victoire avec tampon d'envoi, réglages (thème, export, import, effacement, À propos avec logo AM.31 repris de `Bricks_List`). Thème sombre presque noir ; orange du clair foncé pour atteindre 4,5:1. Essais Playwright et job CI « Navigateur ».
+
+### Indice — 27/12/2026
+
+Bouton « Indice » : la caisse à bouger clignote, une ombre et une consigne montrent où. Après un indice, pas de tampon Express pour cet essai (recommencer remet à zéro).

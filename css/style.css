@@ -88,8 +88,10 @@ button.piece:disabled { opacity: 1; cursor: default; }
 button.piece.glisse { transition: none; cursor: grabbing; }
 button.piece.sorti { transform: translateX(calc(var(--case) * 2)); opacity: 0; transition: transform 0.35s ease-in, opacity 0.35s ease-in; }
 
-.actions { display: flex; gap: var(--e2); margin-top: var(--e5); flex-wrap: wrap; }
-.actions > * { flex: 1; }
+.actions { display: flex; gap: var(--e2); margin-top: var(--e2); flex-wrap: wrap; }
+.consigne { min-height: 1.5rem; margin-top: var(--e3); text-align: center; font-weight: 600; }
+/* Trois commandes de front : icône au-dessus du libellé. */
+.actions > * { flex: 1; flex-direction: column; gap: var(--e1); }
 .choix { display: flex; gap: var(--e2); flex-wrap: wrap; }
 .choix > * { flex: 1; }
 .victoire { margin-top: var(--e4); text-align: center; display: grid; gap: var(--e2); background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e3); }
@@ -132,6 +134,16 @@ button[aria-current='true'] .tampon { color: inherit; }
 .am31 .c { background: var(--contour); -webkit-mask-image: url('../logo/am31-masque-contour.png'); mask-image: url('../logo/am31-masque-contour.png'); }
 .am31 .r { background: var(--remplissage); -webkit-mask-image: url('../logo/am31-masque-remplissage.png'); mask-image: url('../logo/am31-masque-remplissage.png'); }
 .am31 .l { background: color-mix(in srgb, var(--remplissage) 30%, white); -webkit-mask-image: url('../logo/am31-masque-reflets.png'); mask-image: url('../logo/am31-masque-reflets.png'); }
+
+/* L'ombre reprend la taille d'une pièce, à la place visée. */
+.fantome {
+  position: absolute; z-index: 2; pointer-events: none; border: 3px dashed var(--accent); border-radius: var(--rayon);
+  left: calc(var(--case) * var(--x) + 2px); top: calc(var(--case) * var(--y) + 2px);
+  width: calc(var(--case) * var(--l) - 4px); height: calc(var(--case) - 4px);
+}
+.fantome.verticale { width: calc(var(--case) - 4px); height: calc(var(--case) * var(--l) - 4px); }
+button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; animation: clignote 1s ease-in-out infinite alternate; }
+@keyframes clignote { to { filter: brightness(1.35); } }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

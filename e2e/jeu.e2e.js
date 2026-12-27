@@ -146,3 +146,19 @@ test('une sauvegarde abîmée se voit à l’écran et est mise de côté', asyn
   assert.equal(await page.evaluate(() => localStorage.getItem('rush-parcels-abimee')), '{oups');
   await fermer();
 });
+
+test('suivre les indices : ombre et consigne visibles, pas de tampon Express', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  let pieces = lireNiveau(niveaux[0].g);
+  for (let n = 0; n < niveaux[0].m; n++) {
+    await page.getByRole('button', { name: 'Indice' }).click();
+    await page.locator('.fantome').waitFor();
+    assert.match(await page.locator('#consigne').textContent(), /vers l/);
+    const coup = resoudre(pieces)[0];
+    await glisser(page, pieces, coup);
+    pieces = jouer(pieces, coup);
+    assert.equal(await page.locator('.fantome').count(), 0);
+  }
+  assert.equal(await page.locator('#tampon').textContent(), 'Standard');
+  await fermer();
+});
