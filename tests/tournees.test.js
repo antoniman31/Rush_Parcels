@@ -23,3 +23,9 @@ test('chaque tournée compte aussi ses Standard et Différé', () => {
   const [t] = tournees(niveaux, { meilleurs: { 1: 8, 2: 9, 3: 30 } });
   assert.deepEqual([t.express, t.standard, t.differe], [1, 1, 1]);
 });
+
+test('les autres modes se groupent sur leur propre progression', () => {
+  const p = reussir(reussir(vide(), 1, 4, 'palettes'), 2, 9);
+  const [a] = tournees(niveaux, p, 'palettes');
+  assert.deepEqual([a.livres, a.express], [1, 1]);
+});

@@ -187,7 +187,7 @@ button.piece.sorti { transform: translateX(var(--case)); opacity: 0; pointer-eve
 .accuse > strong { font-size: 1.75rem; }
 .accuse .codebarres { flex: none; justify-self: center; width: 12rem; height: 1.75rem; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
-#ecran-reglages .fiche + .fiche, #ecran-stats .fiche + .fiche, #liste-collection .fiche + .fiche, #liste > .fiche + .fiche { margin-top: var(--e3); }
+#ecran-reglages .fiche + .fiche, #ecran-stats .fiche + .fiche, #liste-collection .fiche + .fiche, .groupe-niveaux + .groupe-niveaux { margin-top: var(--e3); }
 
 /* Tampon d'envoi : encre de travers ; plein accent pour l'Express seulement. */
 .tampon {
@@ -244,8 +244,8 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .serree { padding: var(--e2) var(--e1); }
 .decompte { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); background: color-mix(in srgb, var(--fond) 55%, transparent); color: var(--texte); font-size: 6rem; font-weight: 900; text-shadow: 0 0 0.3em var(--fond), 0 0 0.15em var(--fond); }
 .resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }
-#liste .bordereau { margin: 0 0 var(--e2); }
-#liste .bordereau strong { font-size: 1rem; }
+.groupe-niveaux .bordereau { margin: 0 0 var(--e2); }
+.groupe-niveaux .bordereau strong { font-size: 1rem; }
 .bilan { margin: var(--e4) 0 var(--e2); font-weight: 700; }
 .niveaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: var(--e2); list-style: none; }
 .niveaux button { width: 100%; min-height: 4rem; flex-direction: column; gap: 0; }
