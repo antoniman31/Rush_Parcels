@@ -45,7 +45,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#e3cbc6, #24100f);
 }
-:root[data-ambiance='verrerie'] .plateau { --motif: repeating-conic-gradient(var(--motif-encre) 0 25%, transparent 0 50%) 0 0 / calc(var(--case) * 2) calc(var(--case) * 2); }
+:root[data-ambiance='verrerie'] .plateau, #essai[data-ambiance='verrerie'] #essai-plateau { --motif: repeating-conic-gradient(var(--motif-encre) 0 25%, transparent 0 50%) 0 0 / calc(var(--case) * 2) calc(var(--case) * 2); }
 :root[data-ambiance='froid'] {
   --fond: light-dark(#e8f2f8, #05090c);
   --sol: light-dark(#d3e5f0, #0a141b);
@@ -58,7 +58,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#bcd3e2, #17303f);
 }
-:root[data-ambiance='froid'] .plateau { --motif: radial-gradient(circle at 0 0, var(--motif-encre), transparent 45%), radial-gradient(circle at 100% 100%, var(--motif-encre), transparent 45%); }
+:root[data-ambiance='froid'] .plateau, #essai[data-ambiance='froid'] #essai-plateau { --motif: radial-gradient(circle at 0 0, var(--motif-encre), transparent 45%), radial-gradient(circle at 100% 100%, var(--motif-encre), transparent 45%); }
 :root[data-ambiance='menuiserie'] {
   --fond: light-dark(#f1e6d4, #0b0704);
   --sol: light-dark(#e0c9a3, #1a1108);
@@ -71,7 +71,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#b49567, #3d2b16);
 }
-:root[data-ambiance='menuiserie'] .plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
+:root[data-ambiance='menuiserie'] .plateau, #essai[data-ambiance='menuiserie'] #essai-plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
 :root[data-ambiance='port'] {
   --fond: light-dark(#e7eef0, #060b0d);
   --sol: light-dark(#d5e0e3, #0c161a);
@@ -84,7 +84,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#b2cbd0, #1a363d);
 }
-:root[data-ambiance='port'] .plateau { --motif: repeating-linear-gradient(90deg, transparent 0 calc(var(--case) / 3 - 3px), var(--motif-encre) 0 calc(var(--case) / 3)); }
+:root[data-ambiance='port'] .plateau, #essai[data-ambiance='port'] #essai-plateau { --motif: repeating-linear-gradient(90deg, transparent 0 calc(var(--case) / 3 - 3px), var(--motif-encre) 0 calc(var(--case) / 3)); }
 :root[data-ambiance='labo'] {
   --fond: light-dark(#eef1ea, #080a05);
   --sol: light-dark(#dfe5d6, #12160a);
@@ -97,7 +97,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#a9b783, #3d4a1d);
 }
-:root[data-ambiance='labo'] .plateau { --motif: radial-gradient(circle, var(--motif-encre) 3px, transparent 4px) 0 0 / var(--case) var(--case); }
+:root[data-ambiance='labo'] .plateau, #essai[data-ambiance='labo'] #essai-plateau { --motif: radial-gradient(circle, var(--motif-encre) 3px, transparent 4px) 0 0 / var(--case) var(--case); }
 :root[data-ambiance='tri'] {
   --fond: light-dark(#f4ecd2, #07090f);
   --sol: light-dark(#eadfb4, #0f1422);
@@ -110,7 +110,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#d5c68a, #1f2e50);
 }
-:root[data-ambiance='tri'] .plateau { --motif: repeating-linear-gradient(45deg, transparent 0 14px, var(--motif-encre) 0 18px); }
+:root[data-ambiance='tri'] .plateau, #essai[data-ambiance='tri'] #essai-plateau { --motif: repeating-linear-gradient(45deg, transparent 0 14px, var(--motif-encre) 0 18px); }
 :root[data-ambiance='aero'] {
   --fond: light-dark(#eef0f7, #07080f);
   --sol: light-dark(#dfe2ef, #10121f);
@@ -123,15 +123,15 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#c2c8e2, #232849);
 }
-:root[data-ambiance='aero'] .plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) / 2 - 4px), var(--motif-encre) 0 calc(var(--case) / 2)); }
-.habit[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #120e09); --cadre: light-dark(#6b5334, #a98556); }
-.habit[data-ambiance='verrerie'] { --sol: light-dark(#efe0dc, #160b0a); --cadre: light-dark(#a3211a, #d4463c); }
-.habit[data-ambiance='froid'] { --sol: light-dark(#d3e5f0, #0a141b); --cadre: light-dark(#35627f, #5f93b3); }
-.habit[data-ambiance='menuiserie'] { --sol: light-dark(#e0c9a3, #1a1108); --cadre: light-dark(#5b3f1f, #8a6134); }
-.habit[data-ambiance='port'] { --sol: light-dark(#d5e0e3, #0c161a); --cadre: light-dark(#1f5866, #4f97a6); }
-.habit[data-ambiance='labo'] { --sol: light-dark(#dfe5d6, #12160a); --cadre: light-dark(#5c6b1f, #8a9a3a); }
-.habit[data-ambiance='tri'] { --sol: light-dark(#eadfb4, #0f1422); --cadre: light-dark(#1e4a8c, #4a72b8); }
-.habit[data-ambiance='aero'] { --sol: light-dark(#dfe2ef, #10121f); --cadre: light-dark(#2b3f66, #6b7fb8); }
+:root[data-ambiance='aero'] .plateau, #essai[data-ambiance='aero'] #essai-plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) / 2 - 4px), var(--motif-encre) 0 calc(var(--case) / 2)); }
+.habit[data-ambiance='entrepot'], #essai[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #120e09); --cadre: light-dark(#6b5334, #a98556); }
+.habit[data-ambiance='verrerie'], #essai[data-ambiance='verrerie'] { --motif-encre: light-dark(#e3cbc6, #24100f); --sol: light-dark(#efe0dc, #160b0a); --cadre: light-dark(#a3211a, #d4463c); }
+.habit[data-ambiance='froid'], #essai[data-ambiance='froid'] { --motif-encre: light-dark(#bcd3e2, #17303f); --sol: light-dark(#d3e5f0, #0a141b); --cadre: light-dark(#35627f, #5f93b3); }
+.habit[data-ambiance='menuiserie'], #essai[data-ambiance='menuiserie'] { --motif-encre: light-dark(#b49567, #3d2b16); --sol: light-dark(#e0c9a3, #1a1108); --cadre: light-dark(#5b3f1f, #8a6134); }
+.habit[data-ambiance='port'], #essai[data-ambiance='port'] { --motif-encre: light-dark(#b2cbd0, #1a363d); --sol: light-dark(#d5e0e3, #0c161a); --cadre: light-dark(#1f5866, #4f97a6); }
+.habit[data-ambiance='labo'], #essai[data-ambiance='labo'] { --motif-encre: light-dark(#a9b783, #3d4a1d); --sol: light-dark(#dfe5d6, #12160a); --cadre: light-dark(#5c6b1f, #8a9a3a); }
+.habit[data-ambiance='tri'], #essai[data-ambiance='tri'] { --motif-encre: light-dark(#d5c68a, #1f2e50); --sol: light-dark(#eadfb4, #0f1422); --cadre: light-dark(#1e4a8c, #4a72b8); }
+.habit[data-ambiance='aero'], #essai[data-ambiance='aero'] { --motif-encre: light-dark(#c2c8e2, #232849); --sol: light-dark(#dfe2ef, #10121f); --cadre: light-dark(#2b3f66, #6b7fb8); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--fond); color: var(--texte); font-family: system-ui, sans-serif; }
@@ -352,7 +352,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 /* Aperçus de la collection. */
 .habit { position: relative; display: block; border-radius: var(--rayon); }
 #essai, #paliers { margin: 0 0 var(--e2); padding: var(--e2); }
-#essai-plateau { --case: 2rem; display: block; margin: 0 auto; }
+#essai-plateau { --case: 2rem; display: block; margin: 0 auto; background: var(--motif, none), var(--sol); }
 .aide { margin: var(--e2) 0 0; font-size: 0.8125rem; text-align: center; }
 #paliers p { margin: 0 0 var(--e2); }
 .collection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); list-style: none; }

@@ -245,3 +245,7 @@ Plateau d’aperçu où l’on essaie les articles, verrouillés compris (rien n
 ### Collection : cadenas sur les articles verrouillés — 27/12/2026
 
 Pastille cadenas en coin et seuil sur étiquette sombre : les pointillés seuls ne se voyaient pas.
+
+### Collection : essayage des thèmes — 27/12/2026
+
+L’aperçu ne changeait pas avec un thème à l’essai ; il montre maintenant son fond, son cadre et le motif du sol.
