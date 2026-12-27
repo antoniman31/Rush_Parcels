@@ -556,3 +556,10 @@ test('écran de jeu : record, avancement de la tournée et gros boutons', async 
   assert.equal(await page.locator('#tournee-jeu').isVisible(), false);
   await fermer();
 });
+
+test('aperçu de l’accueil : le même quai en pointillés que le plateau', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.locator('#apercu svg').first().waitFor();
+  assert.equal(await page.locator('#apercu').evaluate((e) => getComputedStyle(e, '::after').borderTopStyle), 'dashed');
+  await fermer();
+});
