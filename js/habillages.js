@@ -1,9 +1,9 @@
 // Habillages et ambiances débloqués par les tampons Express, sans DOM.
-const choix = (seuils, liste) => liste.map(([id, nom, texte = ''], i) => ({ id, nom, texte, seuil: seuils[i] }));
+const choix = (seuils, liste) => liste.map(([id, nom], i) => ({ id, nom, seuil: seuils[i] }));
 
 export const CATEGORIES = [
   { cle: 'caisse', titre: 'Caisses', choix: choix([0, 10, 25, 50], [['carton', 'Carton'], ['fragile', 'Fragile'], ['frigo', 'Frigo'], ['bois', 'Bois']]) },
-  { cle: 'colis', titre: 'Colis express', choix: choix([0, 10, 25, 50], [['orange', 'Orange', 'EXPRESS'], ['cadeau', 'Cadeau', 'EXPRESS'], ['avion', 'Avion', 'PAR AVION'], ['lingot', 'Lingot', '★ EXPRESS']]) },
+  { cle: 'colis', titre: 'Colis express', choix: choix([0, 10, 25, 50], [['orange', 'Orange'], ['cadeau', 'Cadeau'], ['avion', 'Avion'], ['lingot', 'Lingot']]) },
   // Les thèmes s'ouvrent plus tôt que les habillages (demande d'Antoni).
   { cle: 'ambiance', titre: 'Thèmes', choix: choix([0, 5, 10, 20], [['entrepot', 'Entrepôt'], ['froid', 'Chambre froide'], ['chantier', 'Chantier'], ['foret', 'Forêt']]) },
 ];

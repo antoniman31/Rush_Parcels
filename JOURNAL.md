@@ -81,3 +81,7 @@ Un joker tous les 7 jours livrés d’affilée (2 au plus) couvre un jour raté.
 ### Statistiques — 27/12/2026
 
 Écran depuis l’accueil : colis livrés, tampons, série record, indices, Express par mode.
+
+### Nouveaux colis — 27/12/2026
+
+Caisses et colis express redessinés en SVG (étiquettes, adhésifs, marquages), trois variantes par habillage et par taille.

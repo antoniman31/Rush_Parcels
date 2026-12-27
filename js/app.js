@@ -7,6 +7,7 @@ import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
+import { dessinCaisse, dessinExpress, variantes } from './dessins.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
@@ -109,7 +110,8 @@ function carteHabit(cle, h, express, choisi) {
   apercu.className = cle === 'ambiance' ? 'habit ambiance' : `habit ${cle}-${h.id}`;
   // L'aperçu d'un thème prend ses jetons sur lui-même, pas sur le document.
   if (cle === 'ambiance') apercu.dataset.ambiance = h.id;
-  apercu.textContent = h.texte;
+  if (cle === 'caisse') apercu.innerHTML = dessinCaisse(h.id, 2, 0, false);
+  if (cle === 'colis') apercu.innerHTML = dessinExpress(h.id);
   const nom = document.createElement('b');
   nom.textContent = h.nom;
   const etat = document.createElement('small');
@@ -298,6 +300,7 @@ function commencer(n) {
   for (const b of boutons) b.remove();
   const caisse = actif(progression, 'caisse', compterExpress()).id;
   const colisExpress = actif(progression, 'colis', compterExpress());
+  const choix = variantes(pieces);
   boutons = pieces.map((p, i) => {
     if (p.fixe) {
       const mur = document.createElement('span');
@@ -313,7 +316,7 @@ function commencer(n) {
     b.type = 'button';
     b.className = `piece${p.vertical ? ' verticale' : ''} ${i === 0 ? `express colis-${colisExpress.id}` : `caisse-${caisse}`}`;
     b.style.setProperty('--l', p.long);
-    b.textContent = i === 0 ? colisExpress.texte : '';
+    b.innerHTML = i === 0 ? dessinExpress(colisExpress.id) : dessinCaisse(caisse, p.long, choix[i], p.vertical);
     brancher(b, i);
     $('plateau').append(b);
     return b;
