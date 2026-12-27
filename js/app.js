@@ -5,6 +5,7 @@ import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate } from './jour.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
+import { noter, reprendre } from './partie.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
@@ -13,6 +14,7 @@ import { MENTION, versionTexte, estDoubleClic } from './mention.js';
 import { COMMIT, DATE_BUILD } from './version.js';
 
 const CLE = 'rush-parcels';
+const CLE_PARTIE = `${CLE}-partie`;
 const $ = (id) => document.getElementById(id);
 
 let niveaux = [];
@@ -61,6 +63,22 @@ function sauver() {
   } catch {
     signaler('Progression non enregistrée : libère du stockage ou quitte la navigation privée.');
   }
+}
+
+// Une seule partie en cours, la dernière jouée. La clé du colis du jour est sa date.
+function garderPartie() {
+  try {
+    if (historique.length === 0 && !aide) localStorage.removeItem(CLE_PARTIE);
+    else localStorage.setItem(CLE_PARTIE, noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye }));
+  } catch {
+    signaler('Partie en cours non enregistrée : libère du stockage ou quitte la navigation privée.');
+  }
+}
+
+function oublierPartie() {
+  try {
+    localStorage.removeItem(CLE_PARTIE);
+  } catch { /* rien à retirer si le stockage est refusé */ }
 }
 
 function afficherEffets() {
@@ -208,6 +226,11 @@ function commencer(n) {
   historique = [];
   aide = false;
   gagne = false;
+  let gardee = null;
+  try {
+    gardee = reprendre(localStorage.getItem(CLE_PARTIE), `${mode}/${n}`, actuel().g);
+  } catch { /* stockage refusé : on repart du début */ }
+  if (gardee) ({ pieces, historique, aide, paye } = gardee);
   effacerIndice();
   for (const b of boutons) b.remove();
   const caisse = actif(progression, 'caisse', compterExpress()).id;
@@ -234,7 +257,8 @@ function commencer(n) {
   });
   $('minimum').textContent = actuel().m;
   dessiner();
-  montrerTuto();
+  if (historique.length === 0) montrerTuto();
+  else effacerTuto();
 }
 
 function dessiner() {
@@ -303,6 +327,7 @@ function montrerIndice() {
   ombre.setAttribute('aria-hidden', 'true');
   for (const [nom, v] of [['--x', i.cible.x], ['--y', i.cible.y], ['--l', i.cible.long]]) ombre.style.setProperty(nom, v);
   $('plateau').append(ombre);
+  garderPartie();
   boutons[i.piece].classList.add('indice');
   $('consigne').textContent = i.texte;
 }
@@ -319,7 +344,8 @@ function tenter(piece, delta) {
     progression = prog.reussir(progression, numero, scoreRetenu(historique.length, actuel().m, aide), MODES[mode].champ);
     sauver();
     gagne = compterExpress() > avantExpress;
-  }
+    oublierPartie();
+  } else garderPartie();
   effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
   dessiner();
 }
@@ -432,8 +458,8 @@ function brancherCommandes() {
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
-  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); dessiner(); } });
-  $('recommencer').addEventListener('click', () => commencer(numero));
+  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); garderPartie(); dessiner(); } });
+  $('recommencer').addEventListener('click', () => { oublierPartie(); commencer(numero); });
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => { location.hash = `${mode}/${numero + 1}`; });
   for (const b of document.querySelectorAll('[data-choix]')) {
@@ -457,6 +483,7 @@ function brancherCommandes() {
   $('effacer').addEventListener('click', () => {
     if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
     exporter();
+    oublierPartie();
     const { theme, son, vibre, caisse, colis: colisChoisi, ambiance } = progression;
     progression = { ...prog.vide(), theme, son, vibre, caisse, colis: colisChoisi, ambiance };
     afficherEffets();
@@ -480,6 +507,8 @@ function brancherCommandes() {
 
 async function demarrer() {
   charger();
+  // Demande au navigateur de ne pas effacer la sauvegarde quand le stockage manque ; un refus ne change rien au jeu.
+  navigator.storage?.persist?.().catch(() => {});
   appliquerTheme();
   // Un échec laisse le jeu utilisable en ligne : pas de message.
   navigator.serviceWorker?.register('sw.js').catch(() => {});

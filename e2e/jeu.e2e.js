@@ -319,3 +319,19 @@ test('hors ligne : après une première visite, le jeu s’ouvre sans réseau', 
   await page.locator('.piece').first().waitFor();
   await fermer();
 });
+
+test('partie en cours : retrouvée après rechargement, oubliée après « Recommencer »', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  const depart = lireNiveau(niveaux[0].g);
+  await glisser(page, depart, resoudre(depart)[0]);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#coups').textContent(), '1');
+  await page.locator('#recommencer').click();
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#coups').textContent(), '0');
+  await fermer();
+});
