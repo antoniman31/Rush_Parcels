@@ -35,6 +35,7 @@
         <button type="button" id="mode-tournees"></button>
         <button type="button" id="mode-jour"></button>
         <button type="button" id="mode-palettes"></button>
+        <button type="button" id="mode-chrono"></button>
         <div class="duo">
           <button type="button" id="mode-collection"></button>
           <button type="button" id="mode-stats"></button>
@@ -54,8 +55,22 @@
       </div>
     </section>
 
-    <section id="ecran-jeu" hidden>
+    <section id="ecran-chrono" hidden>
       <div class="fiche">
+        <p class="entete"><b>Le camion part</b><i>5 colis</i></p>
+        <p>Livre cinq colis à la suite, du plus facile au plus dur. Seul le temps compte : ni tampon ni indice.</p>
+        <dl class="lignes"><div><dt>Record</dt><dd id="chrono-record"></dd></div></dl>
+        <p class="resultat" id="chrono-resultat" role="status" hidden></p>
+        <button type="button" class="principal" id="depart">Départ</button>
+      </div>
+    </section>
+
+    <section id="ecran-jeu" hidden>
+      <div class="fiche" id="fiche-course" hidden>
+        <p class="compte"><strong id="temps">0:00</strong> <span>record <span id="record-course"></span></span></p>
+        <ol class="bordereau" id="etapes" aria-label="Colis de la course"></ol>
+      </div>
+      <div class="fiche" id="fiche-score">
         <p class="compte"><strong id="coups">0</strong> coups <span>minimum <span id="minimum">0</span></span></p>
         <ol class="bordereau" id="bordereau" aria-label="Tampons possibles"></ol>
       </div>

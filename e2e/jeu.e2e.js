@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { servir } from '../tools/serveur.mjs';
 import { lireNiveau, jouer } from '../js/engine.js';
+import { tirer } from '../js/chrono.js';
 import { resoudre } from '../js/solver.js';
 import niveaux from '../levels.json' with { type: 'json' };
 
@@ -430,5 +431,27 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
   }
+  await fermer();
+});
+
+test('le camion part : cinq colis chronométrés, record gardé, partie normale intacte', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.addInitScript(() => { Math.random = () => 0; });
+  await page.reload();
+  await page.getByRole('button', { name: /Le camion part/ }).click();
+  await page.getByRole('button', { name: 'Départ' }).click();
+  for (const [i, n] of tirer(niveaux, () => 0).entries()) {
+    await page.locator('#etapes [aria-current]', { hasText: String(i + 1) }).waitFor({ timeout: 5000 });
+    assert.equal(await page.locator('#indice').isVisible(), false);
+    let pieces = lireNiveau(niveaux[n - 1].g);
+    await page.waitForTimeout(200);
+    for (const coup of resoudre(pieces)) {
+      await glisser(page, pieces, coup);
+      pieces = jouer(pieces, coup);
+    }
+  }
+  await page.locator('#chrono-resultat', { hasText: 'Nouveau record' }).waitFor({ timeout: 5000 });
+  assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).chrono > 0);
+  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).meilleurs, {});
   await fermer();
 });
