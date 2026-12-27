@@ -1087,7 +1087,7 @@ function naviguer() {
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').hidden = vue === 'accueil';
-  $('onglets-accueil').hidden = vue !== 'accueil';
+  $('barre').hidden = vue === 'accueil';
   if (!jeu) for (const id of ['actions', 'choix-victoire', 'choix-defaite']) $(id).hidden = true;
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.

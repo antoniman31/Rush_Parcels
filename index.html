@@ -27,6 +27,11 @@
     <section id="ecran-accueil" hidden>
       <p class="marque"><img src="icons/icone-192.png" width="84" height="84" alt=""><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
       <p class="fiche compteurs"><span><b id="cpt-livres"></b> <span id="cpt-livres-mot">livré</span></span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
+      <div class="onglets trois" id="onglets-accueil" role="group" aria-label="Accueil">
+        <button type="button" data-vue="jouer">Jouer</button>
+        <button type="button" data-vue="defis">Défis</button>
+        <button type="button" data-vue="suivi">Suivi</button>
+      </div>
       <div id="vue-jouer">
       <div class="depart-bloc">
       <button type="button" class="fiche depart" id="jouer">
@@ -262,13 +267,8 @@
     </section>
   </main>
   <!-- Tout ce qui sert à se déplacer est en bas, sous le pouce. -->
-  <nav class="barre">
+  <nav class="barre" id="barre">
     <button type="button" id="retour" aria-label="Retour"></button>
-    <div class="onglets trois" id="onglets-accueil" role="group" aria-label="Accueil">
-      <button type="button" data-vue="jouer">Jouer</button>
-      <button type="button" data-vue="defis">Défis</button>
-      <button type="button" data-vue="suivi">Suivi</button>
-    </div>
     <div class="actions" id="actions">
       <button type="button" id="annuler"></button>
       <button type="button" id="indice"></button>

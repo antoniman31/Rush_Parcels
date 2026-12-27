@@ -494,7 +494,7 @@ main { position: relative; }
    avec un texte agrandi, il défile comme avant plutôt que de couper. */
 body:has(#ecran-accueil:not([hidden])) {
   display: flex; flex-direction: column; min-height: 100dvh;
-  padding-bottom: calc(var(--barre) + var(--air));
+  padding-bottom: max(var(--air), env(safe-area-inset-bottom));
   --air: clamp(0.25rem, 1.1dvh, 0.75rem);
 }
 body:has(#ecran-accueil:not([hidden])) main { position: relative; display: flex; flex-direction: column; flex: 1; width: 100%; }
@@ -506,7 +506,7 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 .marque img { width: clamp(3rem, 20dvh - 4rem, 5.25rem); height: clamp(3rem, 20dvh - 4rem, 5.25rem); }
 .marque em { font-size: clamp(1rem, 2.6dvh, 1.5rem); }
 .marque strong { font-size: clamp(1.5rem, 3.8dvh, 2.125rem); }
-#ecran-accueil .compteurs, #ecran-accueil #deblocage { margin-bottom: var(--air); }
+#ecran-accueil .compteurs, #ecran-accueil .onglets.trois, #ecran-accueil #deblocage { margin-bottom: var(--air); }
 /* « Au hasard » est posé sur le bordereau, à côté de « Livrer » : un bouton ne peut pas en contenir un autre. */
 .depart-bloc { display: grid; flex: 3 0 auto; max-height: 28rem; }
 .depart-bloc > * { grid-area: 1 / 1; }
@@ -519,8 +519,6 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 #vue-jouer .modes button { min-height: var(--tactile); padding-block: var(--e1); }
 #ecran-accueil .carte-jour { margin: var(--air) 0 0; padding: var(--air); }
 #apercu { --case: clamp(0.9rem, 2.7dvh, 1.75rem); }
-/* Écran court : le colis du jour reste dans « Défis », où il est toujours. */
-@media (max-height: 699px) { #ecran-accueil[data-onglet='jouer'] #carte-jour { display: none; } }
 /* Très petit écran : l’intertitre cède sa place, les tuiles parlent d’elles-mêmes. */
 @media (max-height: 660px) {
   #vue-jouer .groupe { display: none; }
