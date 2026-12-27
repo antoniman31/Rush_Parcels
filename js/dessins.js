@@ -137,17 +137,3 @@ export function variantes(pieces) {
     return vues[p.long] % 3;
   });
 }
-
-// La scène de victoire : le colis choisi monte à l'arrière, la porte se ferme, le camion part.
-export function dessinCamion(habillage) {
-  const colis = dessinExpress(habillage).replace('<svg ', '<svg x="39" y="62" width="59" height="28" ');
-  const roue = (x) => `<circle cx="${x}" cy="112" r="17" fill="#141210"/><circle cx="${x}" cy="112" r="9" fill="#cfc8bd"/><circle cx="${x}" cy="112" r="3" fill="#57524b"/>`;
-  const nom = `<text x="132" y="70" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-style="italic" font-size="13" fill="#7c2d06">RUSH</text>`;
-  return `<svg viewBox="0 0 320 150" aria-hidden="true" focusable="false"><g transform="translate(56 0)"><g class="roule">
-<ellipse cx="135" cy="129" rx="118" ry="5" fill="#000" opacity=".45"/>${r(30, 96, 210, 10, '#2d2721', 'rx="3"')}
-${r(30, 26, 132, 72, '#c99b63', 'rx="8"')}${r(30, 26, 132, 12, '#dcb47e', 'rx="6"')}${r(30, 86, 132, 12, '#a87b47')}
-${r(36, 42, 66, 52, '#2b1d0e')}${r(36, 34, 66, 10, '#8a6134', 'rx="2"')}<g class="charge">${colis}</g>
-<g class="porte">${r(36, 34, 66, 60, '#c99b63')}<path d="M56 40v50M82 40v50" stroke="#a87b47" stroke-width="2"/></g>${nom}
-<path d="M168 44h38q8 0 13 7l20 28q3 5 3 11v10q0 6-6 6h-68z" fill="#f97316"/><path d="M178 52h26q5 0 8 4l13 20h-47z" fill="#bfe3f7"/>
-${r(172, 84, 12, 3, '#7c2d06')}${r(236, 88, 7, 9, '#fde68a', 'rx="2"')}${r(24, 90, 7, 8, '#dc2626', 'rx="2"')}${roue(66)}${roue(208)}</g></g></svg>`;
-}

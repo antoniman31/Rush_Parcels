@@ -377,7 +377,7 @@ test('colis : chaque pièce mobile porte son dessin', async () => {
   await fermer();
 });
 
-test('victoire : le camion passe sans gêner les boutons, et part avec « Rejouer »', async () => {
+test('victoire : aucune animation de camion sur le plateau', async () => {
   const { page, fermer } = await ouvrir();
   await page.goto(`${url}#jeu/1`);
   await page.locator('.piece').first().waitFor();
@@ -386,8 +386,7 @@ test('victoire : le camion passe sans gêner les boutons, et part avec « Rejoue
     await glisser(page, pieces, coup);
     pieces = jouer(pieces, coup);
   }
-  assert.equal(await page.locator('#plateau .livraison').count(), 1);
-  await page.locator('#rejouer').click();
+  assert.equal(await page.locator('#victoire').isVisible(), true);
   assert.equal(await page.locator('.livraison').count(), 0);
   await fermer();
 });
