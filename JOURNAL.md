@@ -269,3 +269,7 @@ Quatre sections repliables, une à la fois, toutes fermées en arrivant ; l’en
 ### Limite de coups cachée — 27/12/2026
 
 Le nombre maximum de coups n’est plus affiché, ni en jeu ni sur l’écran de défaite. La règle ne change pas.
+
+### Rideau de fin de chapitre — 27/12/2026
+
+Rideau de quai dans les quatre modes à niveaux, au passage au niveau suivant (après le tampon pour le dernier chapitre), une seule fois. Bouton d’essai en mode test.

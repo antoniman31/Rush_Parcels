@@ -1030,3 +1030,57 @@ test('réglages : accordéon, une section à la fois, tout replié en arrivant',
   assert.equal(await ouvertes(), 0);
   await fermer();
 });
+
+// Dix-neuf colis de la première tournée déjà livrés : le vingtième la termine.
+const presqueFinie = () => JSON.stringify({ v: 1, meilleurs: Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 1, niveaux[i].m])), vus: ['tuto'] });
+
+test('fin de chapitre : le rideau tombe au passage au niveau suivant, avec le bilan, puis s’ouvre', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate((s) => localStorage.setItem('rush-parcels', s), presqueFinie());
+  await page.goto(`${url}#jeu/20`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 20);
+  const rideau = page.locator('#rideau');
+  await page.locator('#suivant').click({ timeout: 10000 });
+  await rideau.waitFor({ timeout: 2000 });
+  assert.match(await rideau.innerText(), /tournée 1 livrée\s+20 sur 20 · \d+ express/i);
+  await page.locator('#rideau', { hasText: 'Niveaux 21 à 40' }).waitFor({ timeout: 4000 });
+  assert.match(await page.url(), /#jeu\/21$/);
+  await rideau.waitFor({ state: 'hidden', timeout: 4000 });
+  await fermer();
+});
+
+test('fin de chapitre : un toucher passe le rideau, et rejouer le niveau ne le redonne pas', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate((s) => localStorage.setItem('rush-parcels', s), presqueFinie());
+  await page.goto(`${url}#jeu/20`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 20);
+  await page.locator('#suivant').click({ timeout: 10000 });
+  await page.locator('#rideau').click({ timeout: 2000 });
+  assert.equal(await page.locator('#rideau').isVisible(), false);
+  await page.waitForURL(/#jeu\/21$/);
+  await page.goto(`${url}#jeu/20`);
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 20);
+  await page.locator('#suivant').click({ timeout: 10000 });
+  await page.waitForURL(/#jeu\/21$/);
+  assert.equal(await page.locator('#rideau').isVisible(), false);
+  await fermer();
+});
+
+test('mode test : « Voir le rideau » dans les réglages, absent sinon', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  await deplier(page, 'À propos');
+  const voir = page.getByRole('button', { name: 'Voir le rideau' });
+  assert.equal(await voir.isVisible(), false);
+  await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
+  await page.reload();
+  await deplier(page, 'À propos');
+  await voir.click({ timeout: 5000 });
+  await page.locator('#rideau').click({ timeout: 2000 });
+  assert.equal(await page.locator('#rideau').isVisible(), false);
+  await fermer();
+});
