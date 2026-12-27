@@ -25,11 +25,21 @@ test('les distances d’une famille de positions concordent avec le solveur', ()
 
 const niveaux = JSON.parse(readFileSync(new URL('../levels.json', import.meta.url)));
 
-test('100 niveaux distincts, du plus simple au plus dur', () => {
+test('100 niveaux distincts, montée avec un niveau de respiration tous les cinq', () => {
   assert.equal(niveaux.length, 100);
   assert.equal(new Set(niveaux.map((n) => n.g)).size, 100);
   assert.ok(niveaux[0].m <= 3, 'le premier niveau doit être basique');
-  for (let i = 1; i < niveaux.length; i++) assert.ok(niveaux[i].m >= niveaux[i - 1].m, `niveau ${i + 1}`);
+  const respire = (n) => n >= 10 && n <= 95 && n % 5 === 0;
+  let dernier = 0;
+  niveaux.forEach(({ m }, i) => {
+    if (respire(i + 1)) {
+      assert.ok(m < niveaux[i - 1].m && m < niveaux[i + 1].m, `niveau ${i + 1} devait être plus facile`);
+    } else {
+      assert.ok(m >= dernier, `niveau ${i + 1}`);
+      dernier = m;
+    }
+  });
+  assert.equal(niveaux.at(-1).m, Math.max(...niveaux.map((n) => n.m)));
 });
 
 test('le minimum annoncé de chaque niveau est exact', () => {
