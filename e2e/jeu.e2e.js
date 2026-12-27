@@ -144,7 +144,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tout effacer' }).click()]);
   const chemin = await telechargement.path();
   await page.goto(`${url}#tournees`);
-  assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
+  assert.equal(await page.locator('#bilan').textContent(), '0 livré sur 100');
   await page.goto(`${url}#reglages`);
   await deplier(page, 'Ma progression');
   // Lecture ralentie exprès : sans attendre la fin de l'import, le test échouait une fois de temps en temps.
@@ -156,7 +156,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   // Le champ est vidé quand l'import est fini.
   await page.waitForFunction(() => document.querySelector('#fichier').value === '');
   await page.goto(`${url}#tournees`);
-  assert.equal(await page.locator('#bilan').textContent(), '1 livrés sur 100');
+  assert.equal(await page.locator('#bilan').textContent(), '1 livré sur 100');
   await fermer();
 });
 
@@ -220,9 +220,9 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   await page.getByRole('button', { name: 'Retour' }).click();
   // La liste se redessine après le changement d'adresse : on attend le texte au lieu de le lire aussitôt.
-  await page.locator('#bilan-palettes', { hasText: '1 livrés sur 100' }).waitFor({ timeout: 5000 });
+  await page.locator('#bilan-palettes', { hasText: '1 livré sur 100' }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
-  assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
+  assert.equal(await page.locator('#bilan').textContent(), '0 livré sur 100');
   await fermer();
 });
 
@@ -755,7 +755,7 @@ test('défaite : le plateau ne saute pas, le tampon frappe, puis l’écran appa
 test('statistiques : registre avec total, prochain déblocage, tampons, modes et records', async () => {
   const { page, fermer } = await ouvrir('#stats');
   await page.locator('#stat-modes > div').first().waitFor();
-  assert.match(await page.locator('#ecran-stats').innerText(), /colis livrés sur 400/);
+  assert.match(await page.locator('#ecran-stats').innerText(), /colis livré sur 400/);
   assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 tampons Express.*Chambre froide/);
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
   assert.equal(await page.locator('#stat-modes .icone').count(), 5);
@@ -1126,5 +1126,20 @@ test('en-tête : collection et camion ne collent pas au bouton retour', async ()
     const haut = (await page.locator(bloc).boundingBox()).y;
     assert.ok(haut - bas >= 10, `${ecran} : ${haut - bas} px`);
   }
+  await fermer();
+});
+
+test('accord : « livré » au singulier à 0 et 1, sur l’accueil et les statistiques', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.locator('#apercu svg').first().waitFor();
+  assert.match(await page.locator('.compteurs').innerText(), /0 livré\s/);
+  await page.goto(`${url}#stats`);
+  await page.locator('#stat-livres', { hasText: '0' }).waitFor();
+  assert.match(await page.locator('#ecran-stats').innerText(), /colis livré sur 400/);
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":2,"2":9},"vus":["tuto"]}'));
+  await page.goto(`${url}#`);
+  await page.reload();
+  await page.locator('#cpt-livres', { hasText: '2' }).waitFor();
+  assert.match(await page.locator('.compteurs').innerText(), /2 livrés/);
   await fermer();
 });
