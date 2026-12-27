@@ -308,3 +308,14 @@ test('collection : verrouillée au départ, habillages appliqués après 10 Expr
   assert.ok(await page.locator('.piece.caisse-fragile').count() > 0);
   await fermer();
 });
+
+test('hors ligne : après une première visite, le jeu s’ouvre sans réseau', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(url);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.locator('#jouer').click();
+  await page.locator('.piece').first().waitFor();
+  await fermer();
+});
