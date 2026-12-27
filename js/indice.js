@@ -1,0 +1,17 @@
+// Indice : le premier coup d'une solution minimale depuis la position en cours.
+import { deplacer } from './engine.js';
+import { resoudre } from './solver.js';
+
+export function indice(pieces) {
+  const coup = resoudre(pieces)?.[0];
+  if (!coup) return null;
+  const { piece, delta } = coup;
+  const vertical = pieces[piece].vertical;
+  const n = Math.abs(delta);
+  const sens = vertical ? (delta < 0 ? 'le haut' : 'le bas') : delta < 0 ? 'la gauche' : 'la droite';
+  const nom = piece === 0 ? 'Colis express' : `Caisse ${piece}`;
+  return { piece, delta, cible: deplacer(pieces, coup)[piece], texte: `${nom} : ${n} case${n > 1 ? 's' : ''} vers ${sens}.` };
+}
+
+// La note se déduit du meilleur score enregistré : après un indice, on retient au moins un coup de trop.
+export const scoreRetenu = (coups, min, aide) => (aide ? Math.max(coups, min + 1) : coups);
