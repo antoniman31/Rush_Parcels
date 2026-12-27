@@ -30,6 +30,6 @@ test('bordereau : seuils affichés, case visée, cases perdues', () => {
   assert.deepEqual(bordereau(0, 3, true).map((c) => [c.vise, c.perdu]), [[false, true], [true, false], [false, false]]);
 });
 
-test('limite de coups : deux fois le minimum, au moins six', () => {
-  assert.deepEqual([2, 3, 8, 41].map(limite), [6, 6, 16, 82]);
+test('limite de coups : deux fois le minimum, plus six', () => {
+  assert.deepEqual([2, 3, 10, 41].map(limite), [10, 12, 26, 88]);
 });
