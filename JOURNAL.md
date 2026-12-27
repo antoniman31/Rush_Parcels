@@ -193,3 +193,7 @@ Total sur 400, prochain déblocage, tampons en une barre, livrés et Express par
 ### Icônes des records — 27/12/2026
 
 Oubliées dans la PR des statistiques.
+
+### Réglages en cartes et mise à jour — 27/12/2026
+
+Interrupteurs pour les sons et vibrations, tutoriels en grille, progression comptée, et « Vérifier » qui cherche la dernière version sans fermer l’appli.

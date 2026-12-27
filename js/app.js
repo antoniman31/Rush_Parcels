@@ -7,6 +7,7 @@ import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
+import { chercherMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.js';
 import { tirer, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
@@ -98,6 +99,7 @@ function oublierPartie() {
 }
 
 function afficherEffets() {
+  $('reg-colis').textContent = `${['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'].reduce((n, c) => n + Object.keys(progression[c]).length, 0)} colis`;
   for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
 }
 
@@ -878,7 +880,19 @@ function brancherCommandes() {
   for (const b of document.querySelectorAll('[data-revoir]')) {
     b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });
   }
-  for (const d of document.querySelectorAll('#ecran-stats [data-icone]')) d.insertAdjacentHTML('afterbegin', icone(d.dataset.icone));
+  for (const d of document.querySelectorAll('[data-icone]')) d.insertAdjacentHTML('afterbegin', icone(d.dataset.icone));
+  $('maj').addEventListener('click', async () => {
+    $('maj').disabled = true;
+    $('maj-etat').textContent = 'Recherche…';
+    const resultat = await chercherMaj(navigator.serviceWorker, navigator.onLine);
+    if (resultat === 'mise-a-jour') { location.reload(); return; }
+    $('maj-etat').textContent = {
+      'a-jour': 'Tu as la dernière version.',
+      'hors-ligne': 'Pas de réseau : reconnecte-toi puis réessaie.',
+      echec: 'Recherche impossible : ferme puis rouvre l’appli.',
+    }[resultat];
+    $('maj').disabled = false;
+  });
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
   for (const id of ['recommencer', 'reprendre']) $(id).addEventListener('click', () => { oublierPartie(); commencer(numero); });
   $('rejouer').addEventListener('click', () => commencer(numero));

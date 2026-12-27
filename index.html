@@ -195,36 +195,40 @@
 
     <section id="ecran-reglages" hidden>
       <div class="fiche">
-        <h2 class="entete">Thème</h2>
+        <h2 class="entete">Affichage et retours</h2>
         <div class="themes" role="group" aria-label="Thème">
           <button type="button" data-choix="systeme">Système</button>
           <button type="button" data-choix="clair">Clair</button>
           <button type="button" data-choix="sombre">Sombre</button>
         </div>
+        <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Glissement et victoire</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="vibre" data-icone="mobile_vibrate"><span><b>Vibrations</b><small>Au doigt</small></span><i class="interrupteur" aria-hidden="true"></i></button>
       </div>
       <div class="fiche">
-        <h2 class="entete">Retours</h2>
-        <div class="themes" role="group" aria-label="Retours">
-          <button type="button" data-effet="son">Sons</button>
-          <button type="button" data-effet="vibre">Vibrations</button>
+        <h2 class="entete">Revoir un tutoriel</h2>
+        <div class="grille">
+          <button type="button" data-revoir="jeu" data-icone="local_shipping">Tournées</button>
+          <button type="button" data-revoir="pal" data-icone="pallet">Palettes</button>
+          <button type="button" data-revoir="fra" data-icone="wine_bar" aria-label="Caisse fragile">Fragile</button>
+          <button type="button" data-revoir="dou" data-icone="move_group" aria-label="Double livraison">Double</button>
         </div>
       </div>
       <div class="fiche">
-        <h2 class="entete">Aide</h2>
-        <p>Revoir le tutoriel</p>
-        <div class="colonne"><button type="button" data-revoir="jeu">Tournées</button><button type="button" data-revoir="pal">Palettes</button><button type="button" data-revoir="fra">Caisse fragile</button><button type="button" data-revoir="dou">Double livraison</button></div>
-      </div>
-      <div class="fiche">
-        <h2 class="entete">Progression</h2>
-        <div class="colonne">
-          <button type="button" id="exporter">Exporter</button>
-          <button type="button" id="importer">Importer</button>
-          <input type="file" id="fichier" accept="application/json,.json" hidden>
-          <button type="button" class="danger" id="effacer">Tout effacer</button>
+        <p class="entete"><b>Ma progression</b><i id="reg-colis"></i></p>
+        <div class="grille">
+          <button type="button" id="exporter" data-icone="download">Exporter</button>
+          <button type="button" id="importer" data-icone="upload">Importer</button>
         </div>
+        <input type="file" id="fichier" accept="application/json,.json" hidden>
+        <p class="note">Exporte avant de changer de téléphone.</p>
+        <div class="colonne"><button type="button" class="danger" id="effacer">Tout effacer</button></div>
       </div>
       <div class="fiche">
         <h2 class="entete">À propos</h2>
+        <div class="maj">
+          <span><b>Mise à jour</b><small id="maj-etat" role="status">Chercher la dernière version</small></span>
+          <button type="button" id="maj">Vérifier</button>
+        </div>
         <div class="signature">
           <button type="button" class="am31" id="logo" aria-label="Logo AM.31. Double appui : alterner la couleur de l’appli et le bleu d’origine.">
             <span aria-hidden="true"><i class="c"></i><i class="r"></i><i class="l"></i></span>
