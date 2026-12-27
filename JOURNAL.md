@@ -65,3 +65,7 @@ Quatre habillages de caisses et de colis express (10, 25, 50 tampons Express), q
 ### PWA et déploiement — 27/12/2026
 
 Icône carton « RUSH », manifeste, service worker (jeu hors ligne), publication sur GitHub Pages avec commit et date du build. À vérifier sur le S26.
+
+### Partie en cours et sauvegarde protégée — 27/12/2026
+
+Les coups du dernier niveau joué sont gardés et rejoués à la réouverture ; le navigateur est prié de ne pas effacer la sauvegarde.
