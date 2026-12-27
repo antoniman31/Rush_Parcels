@@ -277,3 +277,7 @@ Rideau de quai dans les quatre modes à niveaux, au passage au niveau suivant (a
 ### Chapitres repliables — 27/12/2026
 
 Dans les quatre listes, chaque groupe de 20 se replie ; seul celui en cours est ouvert, un seul à la fois.
+
+### Accueil : remplir l’écran — 27/12/2026
+
+L’onglet Jouer s’étire à la hauteur de l’écran ; trop court, il défile comme avant.

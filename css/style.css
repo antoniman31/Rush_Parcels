@@ -463,3 +463,11 @@ button.version { min-height: 3rem; min-width: 3rem; border: 0; background: none;
   0% { transform: translateY(-102%); } 17% { transform: translateY(0); } 20% { transform: translateY(-3%); }
   23%, 82% { transform: translateY(0); } 100% { transform: translateY(-102%); }
 }
+
+/* Accueil : il remplit la hauteur de l'écran ; trop court, il défile comme avant. */
+body:has(#ecran-accueil:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; }
+body:has(#ecran-accueil:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
+#ecran-accueil, #vue-jouer { display: flex; flex-direction: column; flex: 1; }
+#vue-jouer > #jouer { flex: 3 0 auto; justify-content: space-evenly; max-height: 28rem; }
+#vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; }
+#apercu { --case: clamp(1.25rem, 2.7dvh, 1.75rem); }
