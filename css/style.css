@@ -212,6 +212,7 @@ button.depart, .modes button.depart { flex-direction: column; align-items: stret
 .niveaux + .fiche, .note { margin-top: var(--e3); }
 .note { font-size: 0.875rem; }
 .serree { padding: var(--e2) var(--e1); }
+.resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }
 #liste .bordereau { margin: 0 0 var(--e2); }
 #liste .bordereau strong { font-size: 1rem; }
 .bilan { margin: var(--e4) 0 var(--e2); font-weight: 700; }

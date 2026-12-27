@@ -3,7 +3,7 @@ import { CATEGORIES, defauts, connu } from './habillages.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [] });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0 });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -24,6 +24,9 @@ export function lire(texte) {
   const son = o.son ?? true;
   const vibre = o.vibre ?? true;
   const rattrapes = o.rattrapes ?? [];
+  // Meilleur temps de « Le camion part » en millisecondes, 0 tant qu'aucune course n'est finie.
+  const chrono = o.chrono ?? 0;
+  if (!Number.isInteger(chrono) || chrono < 0) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
   const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
   // Thèmes retirés au profit d'univers assortis aux caisses : une ancienne sauvegarde reste valable.
@@ -36,7 +39,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes] };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes], chrono };
 }
 
 export const ecrire = (p) => JSON.stringify(p);
@@ -65,5 +68,9 @@ export const fusionner = (ici, fichier) =>
   ['meilleurs', 'palettes', 'jour'].reduce(
     (acquis, champ) => Object.entries(fichier[champ]).reduce((p, [n, c]) => reussir(p, n, c, champ), acquis),
     // Le plus grand des deux : importer ne doit pas rendre des indices déjà dépensés.
-    { ...ici, utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier) },
+    {
+      ...ici, utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier),
+      // 0 veut dire « pas de record » : il ne doit pas gagner la comparaison (Infinity % Infinity donne NaN, rabattu sur 0).
+      chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
+    },
   );

@@ -121,3 +121,7 @@ Accueil, tournées, palettes et colis du jour présentés en fiches d’expédit
 ### Victoire, collection, statistiques et réglages en bordereau — 27/12/2026
 
 Accusé de livraison en plein écran à la victoire ; les trois autres écrans en fiches.
+
+### Le camion part — 27/12/2026
+
+Mode contre la montre : cinq niveaux existants à la suite, record gardé.

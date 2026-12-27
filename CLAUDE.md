@@ -41,6 +41,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
 - Colis du jour : date de Paris ; une liste de 53 plateaux par jour de semaine, de 3 coups le lundi à 15 le dimanche ; série de jours.
 - Collection : caisses et colis express débloqués à 10, 25, 50 tampons Express ; thèmes à 5, 10, 20 (chacun clair et sombre).
+- Le camion part : 5 niveaux existants tirés au hasard (minimums 2-4, 5-7, 8-10, 11-13, 14-16), record du temps total, ni tampon ni indice.
 - Calendrier du colis du jour : mois en cours, jours passés rejouables ; un jour rattrapé rapporte son tampon sans réparer la série. Joker : 1 tous les 7 jours d’affilée, 2 au plus, dépensé tout seul.
 - Accueil : bordereau du prochain colis (bouton « Livrer »), puis les modes (Tournées, Colis du jour, Palettes).
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
@@ -60,7 +61,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js`, `js/habillages.js`, `js/partie.js`, `js/stats.js`, `js/dessins.js` (colis en SVG) et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js`, `js/habillages.js`, `js/partie.js`, `js/stats.js`, `js/chrono.js`, `js/dessins.js` (colis en SVG) et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
 
 ### Piège
 

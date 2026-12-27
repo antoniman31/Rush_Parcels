@@ -12,6 +12,7 @@ const FICHIERS = [
   'index.html',
   'js/app.js',
   'js/dessins.js',
+  'js/chrono.js',
   'js/effets.js',
   'js/engine.js',
   'js/habillages.js',

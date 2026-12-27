@@ -8,6 +8,7 @@ import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { dessinCaisse, dessinExpress, variantes } from './dessins.js';
+import { tirer, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees, PAR_TOURNEE } from './tournees.js';
 import { tampon, bordereau } from './notes.js';
@@ -28,6 +29,8 @@ const MODES = {
   jeu: { champ: 'meilleurs', niveau: (n) => niveaux[n - 1], total: () => niveaux.length, retour: 'tournees' },
   pal: { champ: 'palettes', niveau: (n) => palettes[n - 1], total: () => palettes.length, retour: 'palettes' },
   jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: 'calendrier' },
+  // La course ne note rien par niveau : son « numéro » est le rang dans le tirage.
+  course: { niveau: (rang) => niveaux[course.tirage[rang] - 1], total: () => 0, retour: 'chrono' },
 };
 const actuel = () => MODES[mode].niveau(numero);
 let mode = 'jeu';
@@ -38,6 +41,7 @@ let historique = [];
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
 let gagne = false; // la victoire en cours a rapporté un indice
+let course = null; // { tirage, rang, debut, montre, suite, fini }
 let paye = ''; // dernière position dont l'indice a été payé : la revoir est gratuit
 
 function signaler(texte) {
@@ -69,6 +73,7 @@ function sauver() {
 
 // Une seule partie en cours, la dernière jouée. La clé du colis du jour est sa date.
 function garderPartie() {
+  if (mode === 'course') return; // une course ne se reprend pas, et n'écrase pas la partie en cours
   try {
     if (historique.length === 0 && !aide) localStorage.removeItem(CLE_PARTIE);
     else localStorage.setItem(CLE_PARTIE, noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye }));
@@ -78,6 +83,7 @@ function garderPartie() {
 }
 
 function oublierPartie() {
+  if (mode === 'course') return;
   try {
     localStorage.removeItem(CLE_PARTIE);
   } catch { /* rien à retirer si le stockage est refusé */ }
@@ -245,6 +251,7 @@ function afficherAccueil() {
   $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}, minimum ${niveaux[n - 1].m} coups`);
   $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
   $('mode-palettes').querySelector('small').textContent = bilanPalettes();
+  $('mode-chrono').querySelector('small').textContent = `Record : ${record()}`;
   const date = dateParis(new Date());
   $('mode-jour').querySelector('small').textContent = `${libelleDate(date)} · série : ${serie(aTemps(progression), date)}`;
 }
@@ -337,7 +344,7 @@ function commencer(n) {
   gagne = false;
   let gardee = null;
   try {
-    gardee = reprendre(localStorage.getItem(CLE_PARTIE), `${mode}/${n}`, actuel().g);
+    if (mode !== 'course') gardee = reprendre(localStorage.getItem(CLE_PARTIE), `${mode}/${n}`, actuel().g);
   } catch { /* stockage refusé : on repart du début */ }
   if (gardee) ({ pieces, historique, aide, paye } = gardee);
   effacerIndice();
@@ -391,6 +398,16 @@ function dessiner() {
   $('recommencer').disabled = historique.length === 0;
   $('actions').hidden = fini;
   $('victoire').hidden = !fini;
+  $('fiche-score').hidden = fini || mode === 'course';
+  $('fiche-course').hidden = mode !== 'course';
+  $('indice').hidden = mode === 'course';
+  if (mode === 'course') {
+    // Entre deux colis, ni victoire ni tampon : le suivant arrive seul.
+    $('actions').hidden = false;
+    $('victoire').hidden = true;
+    if (fini) for (const b of boutons) b.disabled = true;
+    return;
+  }
   if (fini) {
     for (const b of boutons) b.disabled = true;
     const min = actuel().m;
@@ -406,7 +423,7 @@ function dessiner() {
 }
 
 const compterExpress = () =>
-  Object.values(MODES).reduce((total, { champ, niveau }) =>
+  Object.values(MODES).filter((m) => m.champ).reduce((total, { champ, niveau }) =>
     total + Object.entries(progression[champ]).filter(([n, c]) => c <= (niveau(n)?.m ?? 0)).length, 0);
 
 const resteIndices = () => stock(progression.utilises, compterExpress());
@@ -454,6 +471,12 @@ function tenter(piece, delta) {
   historique.push(avant);
   effacerIndice();
   effacerTuto();
+  if (mode === 'course') {
+    effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
+    dessiner();
+    if (estResolu(pieces)) avancer();
+    return;
+  }
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
     const score = scoreRetenu(historique.length, actuel().m, aide);
@@ -509,6 +532,56 @@ function brancher(bouton, i) {
   });
 }
 
+function montrerEtapes() {
+  $('etapes').replaceChildren(...course.tirage.map((_, i) => {
+    const li = cases([{ nom: i + 1, texte: i < course.rang ? 'livré' : 'colis', vise: i === course.rang }])[0];
+    return li;
+  }));
+}
+
+const record = () => (progression.chrono ? duree(progression.chrono) : 'aucun');
+
+function arreterCourse() {
+  clearInterval(course?.montre);
+  clearTimeout(course?.suite);
+}
+
+function partir() {
+  arreterCourse();
+  course = { tirage: tirer(niveaux), rang: 0, debut: performance.now(), fini: null };
+  $('temps').textContent = duree(0);
+  $('record-course').textContent = record();
+  location.hash = 'course';
+}
+
+// Colis suivant après la sortie du précédent ; au cinquième, le temps est arrêté et comparé au record.
+function avancer() {
+  if (course.rang < course.tirage.length - 1) {
+    course.suite = setTimeout(() => {
+      course.rang += 1;
+      montrerEtapes();
+      commencer(course.rang);
+    }, 450);
+    return;
+  }
+  arreterCourse();
+  const temps = Math.round(performance.now() - course.debut);
+  const mieux = !progression.chrono || temps < progression.chrono;
+  if (mieux) {
+    progression = { ...progression, chrono: temps };
+    sauver();
+  }
+  course.fini = `${duree(temps)} · ${mieux ? 'Nouveau record' : 'record non battu'}`;
+  course.suite = setTimeout(() => { location.hash = 'chrono'; }, 450);
+}
+
+function afficherChrono() {
+  $('chrono-record').textContent = record();
+  $('chrono-resultat').textContent = course?.fini ?? '';
+  $('chrono-resultat').hidden = !course?.fini;
+  $('depart').textContent = course?.fini ? 'Repartir' : 'Départ';
+}
+
 function naviguer() {
   const [ecran, arg] = location.hash.slice(1).split('/');
   const n = Number(arg);
@@ -517,28 +590,38 @@ function naviguer() {
   // Une date de l'avenir ou mal écrite dans l'adresse ramène à l'accueil.
   const aujourdhui = dateParis(new Date());
   const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && arg <= aujourdhui;
-  const jeu = enListe || dateOuverte;
+  // Sans course lancée (page rechargée), l'adresse de la course ramène à son écran de départ.
+  const enCourse = ecran === 'course' && course !== null && course.fini === null;
+  if (ecran === 'course' && !enCourse) { location.hash = 'chrono'; return; }
+  if (!enCourse) arreterCourse();
+  const jeu = enListe || dateOuverte || enCourse;
   if (jeu) mode = ecran;
-  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'palettes', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'palettes', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.
-  const cible = ecran === 'jour' ? arg : n;
-  const sous = !jeu || ecran === 'jour' ? ''
+  const cible = ecran === 'jour' ? arg : ecran === 'course' ? course.rang : n;
+  const sous = !jeu || ecran === 'jour' || ecran === 'course' ? ''
     : ecran === 'pal' ? `Palettes · ${n}/${MODES.pal.total()}`
     : `Tournée ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
   $('sous-titre').textContent = sous;
   $('sous-titre').hidden = !sous;
   $('titre').textContent = jeu
-    ? ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
-    : { tournees: 'Tournées', palettes: 'Palettes', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', reglages: 'Réglages', accueil: '' }[vue];
+    ? ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
+    : { tournees: 'Tournées', palettes: 'Palettes', chrono: 'Le camion part', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', reglages: 'Réglages', accueil: '' }[vue];
   scrollTo(0, 0);
   appliquerAmbiance();
+  if (enCourse) {
+    montrerEtapes();
+    clearInterval(course.montre);
+    course.montre = setInterval(() => { $('temps').textContent = duree(performance.now() - course.debut); }, 250);
+  }
   if (jeu) commencer(cible);
   else if (vue === 'tournees') afficherTournees();
   else if (vue === 'palettes') afficherPalettes();
+  else if (vue === 'chrono') afficherChrono();
   else if (vue === 'collection') afficherCollection();
   else if (vue === 'calendrier') afficherCalendrier();
   else if (vue === 'stats') afficherStats();
@@ -583,6 +666,9 @@ function brancherCommandes() {
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
   $('mode-palettes').innerHTML = carte('Palettes', 'Ouvert');
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
+  $('mode-chrono').innerHTML = carte('Le camion part', 'Chrono');
+  $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
+  $('depart').addEventListener('click', partir);
   $('mode-collection').innerHTML = '<b>Collection</b><small></small>';
   $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
   $('mode-stats').innerHTML = '<b>Statistiques</b><small>Tampons et séries</small>';
