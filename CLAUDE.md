@@ -48,7 +48,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Accueil : icône et titre, compteurs (livrés, Express, série), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques).
 - Habillage « Carton » (clair), version sombre douce, teintée comme le thème clair (pas presque noire), mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
-- Limite de coups : le seuil du Différé + 10 (pas en course) ; « Annuler » ne rend pas le coup.
+- Limite de coups : le seuil du Différé + 10 (pas en course) ; « Annuler » ne rend pas le coup. Elle n’est affichée nulle part.
 - Mode test : 7 touches sur la version (Réglages › À propos) ouvrent tout sans toucher à la progression ; les niveaux livrés pendant le test restent notés.
 - Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.

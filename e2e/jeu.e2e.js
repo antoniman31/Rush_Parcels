@@ -633,7 +633,8 @@ test('victoire : le tampon tombe, le bordereau apparaît, avec record et tourné
 test('limite de coups : Annuler coûte le coup, défaite au dernier, Recommencer repart à zéro', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('#limite').textContent(), '/ 15');
+  // La limite n'est écrite nulle part, ni en jeu ni à la défaite.
+  assert.doesNotMatch(await page.locator('#fiche-score').innerText(), /\/\s*15/);
   const depart = lireNiveau(niveaux[0].g);
   const gagnant = resoudre(depart)[0];
   for (let i = 1; i <= 15; i++) {
@@ -649,6 +650,8 @@ test('limite de coups : Annuler coûte le coup, défaite au dernier, Recommencer
   }
   await page.locator('#defaite').waitFor();
   assert.match(await page.locator('#defaite').innerText(), /non livré/i);
+  assert.equal(await page.locator('#def-coups').textContent(), '15');
+  assert.doesNotMatch(await page.locator('#defaite').innerText(), /\/\s*15/);
   await page.reload();
   await page.locator('#defaite').waitFor();
   await page.locator('#defaite').getByRole('button', { name: 'Recommencer' }).click();

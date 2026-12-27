@@ -628,7 +628,6 @@ function dessiner() {
   });
   libelleIndice();
   $('coups').textContent = joues();
-  $('limite').textContent = `/ ${limite(actuel().m)}`;
   $('bordereau').replaceChildren(...cases(bordereau(joues(), actuel().m, aide)));
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = joues() === 0;
@@ -638,7 +637,7 @@ function dessiner() {
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
     $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
-    $('def-coups').textContent = `${joues()} / ${limite(actuel().m)}`;
+    $('def-coups').textContent = joues();
     $('def-min').textContent = actuel().m;
   }
   $('victoire').hidden = !fini;
