@@ -367,3 +367,12 @@ test('statistiques : depuis l’accueil, avec les totaux', async () => {
   assert.equal(await page.locator('#stat-express').textContent(), '1');
   await fermer();
 });
+
+test('colis : chaque pièce mobile porte son dessin', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('.piece > svg').count(), await page.locator('.piece').count());
+  assert.match(await page.locator('.piece.express').textContent(), /EXPRESS/);
+  await fermer();
+});

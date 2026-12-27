@@ -60,7 +60,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js`, `js/habillages.js`, `js/partie.js`, `js/stats.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js`, `js/habillages.js`, `js/partie.js`, `js/stats.js`, `js/dessins.js` (colis en SVG) et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
 
 ### Piège
 

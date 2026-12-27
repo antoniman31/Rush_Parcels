@@ -11,6 +11,7 @@ const FICHIERS = [
   'icons/icone-masque-512.png',
   'index.html',
   'js/app.js',
+  'js/dessins.js',
   'js/effets.js',
   'js/engine.js',
   'js/habillages.js',
