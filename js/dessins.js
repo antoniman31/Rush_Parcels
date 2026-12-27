@@ -110,19 +110,20 @@ const picto = {
   cadenas: (c) => r(-7, -1, 14, 10, c, 'rx="2"') + `<path d="M-4-1v-3a4 4 0 0 1 8 0v3" fill="none" stroke="${c}" stroke-width="2.4"/>`,
   croix: (c) => `<path d="M-3-8h6v5h5v6h-5v5h-6v-5h-5v-6h5z" fill="${c}"/>`,
 };
-const express = ({ fond, bord, adhesif, texte, taille, signe }) => (w) =>
-  boite(w, fond, bord) + r(4, 4, w - 8, 5, C.papier, 'rx="2.5" opacity=".28"') + r(12, 2, 14, HAUT - 4, adhesif) +
+const express = ({ fond, bord, adhesif, texte, taille, signe }, inverse = false) => (w) =>
+  // Inversé (second colis de la double livraison) : corps papier, couleur sur l'adhésif.
+  boite(w, inverse ? C.papier : fond, bord) + r(4, 4, w - 8, 5, C.papier, 'rx="2.5" opacity=".28"') + r(12, 2, 14, HAUT - 4, inverse ? fond : adhesif) +
   `<circle cx="19" cy="${milieu}" r="12" fill="${C.papier}" stroke="${bord}" stroke-width="1.5"/><g transform="translate(19 ${milieu})">${picto[signe](bord)}</g>` +
   r(37, 9, 74, 39, '#000', 'rx="4" opacity=".22"') + r(36, 7, 74, 39, C.papier, 'rx="4"') +
   `<path d="M36 11a4 4 0 0 1 4-4h66a4 4 0 0 1 4 4v13H36z" fill="${bord}"/>` +
   t(73, 19.5, texte, taille, C.papier, 'letter-spacing=".4"') + codeBarres(41, 28, 44, 11) +
   [[29, 15], [33, 11], [37, 15]].map(([y, l]) => r(90, y, l, 2, C.gris)).join('');
 
-const EXPRESS = {
-  orange: express({ fond: '#f97316', bord: '#9a3d0b', adhesif: '#ffd9b8', texte: 'EXPRESS', taille: 11, signe: 'chevrons' }),
-  confidentiel: express({ fond: '#374151', bord: '#111827', adhesif: '#ef4444', texte: 'CONFIDENTIEL', taille: 8.3, signe: 'cadenas' }),
-  avion: express({ fond: '#2563eb', bord: '#1e3a8a', adhesif: '#bfdbfe', texte: 'PAR AVION', taille: 10, signe: 'avion' }),
-  medical: express({ fond: '#059669', bord: '#065f46', adhesif: '#a7f3d0', texte: 'MÉDICAL', taille: 11, signe: 'croix' }),
+const HABITS_EXPRESS = {
+  orange: { fond: '#f97316', bord: '#9a3d0b', adhesif: '#ffd9b8', texte: 'EXPRESS', taille: 11, signe: 'chevrons' },
+  confidentiel: { fond: '#374151', bord: '#111827', adhesif: '#ef4444', texte: 'CONFIDENTIEL', taille: 8.3, signe: 'cadenas' },
+  avion: { fond: '#2563eb', bord: '#1e3a8a', adhesif: '#bfdbfe', texte: 'PAR AVION', taille: 10, signe: 'avion' },
+  medical: { fond: '#059669', bord: '#065f46', adhesif: '#a7f3d0', texte: 'MÉDICAL', taille: 11, signe: 'croix' },
 };
 
 function svg(dessin, long, debout) {
@@ -133,7 +134,8 @@ function svg(dessin, long, debout) {
 }
 
 export const dessinCaisse = (habillage, long, variante, debout) => svg(CAISSES[habillage][long][variante], long, debout);
-export const dessinExpress = (habillage, debout = false) => svg(EXPRESS[habillage], 2, debout);
+export const dessinExpress = (habillage, debout = false) => svg(express(HABITS_EXPRESS[habillage]), 2, debout);
+export const dessinSecond = (habillage) => svg(express(HABITS_EXPRESS[habillage], true), 2, false);
 
 // La variante dépend du rang de la pièce parmi celles de sa taille : stable pendant tout le niveau.
 export function variantes(pieces) {

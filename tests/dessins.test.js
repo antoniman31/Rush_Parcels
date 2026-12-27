@@ -29,3 +29,15 @@ test('dans un niveau, les caisses d’une même taille alternent leurs variantes
 test('carton : pas de pastille ronde rouge sur les adhésifs', () => {
   for (const variante of [0, 1, 2]) assert.doesNotMatch(dessinCaisse('carton', 2, variante, false), /<circle[^>]*fill="#c81e14"/);
 });
+
+test('second colis express : même habillage, couleurs inversées', async () => {
+  const { dessinExpress: d, dessinSecond } = await import('../js/dessins.js');
+  for (const id of ['orange', 'confidentiel', 'avion', 'medical']) {
+    const [un, deux] = [d(id), dessinSecond(id)];
+    assert.notEqual(deux, un, id);
+    // Corps couleur papier, et la couleur de l'habillage passe sur l'adhésif.
+    const fond = un.match(/fill="(#[0-9a-f]{6})"/)[1];
+    assert.ok(!deux.startsWith(un.slice(0, un.indexOf(fond))) || deux.match(/fill="(#[0-9a-f]{6})"/)[1] !== fond, id);
+    assert.ok(deux.includes(fond), id);
+  }
+});
