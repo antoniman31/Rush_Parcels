@@ -52,6 +52,13 @@ async function resoudreNiveau(page, n) {
   }
 }
 
+// Les réglages sont en accordéon : on ouvre la section avant de toucher à son contenu.
+async function deplier(page, titre) {
+  const s = page.locator('#ecran-reglages details', { hasText: titre });
+  await s.waitFor();
+  if (!(await s.evaluate((d) => d.open))) await s.locator('summary').click();
+}
+
 test('résoudre au minimum : tampon Express, niveau suivant ouvert, progression gardée', async () => {
   const { page, fermer } = await ouvrir('#tournees');
   const niveau2 = page.getByRole('button', { name: /^Niveau 2,/ });
@@ -113,11 +120,13 @@ test('thème, mention, version et double appui sur le logo', async () => {
   const { page, fermer } = await ouvrir('#reglages', { colorScheme: 'light' });
   const fond = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   assert.equal(await fond(), 'rgb(243, 234, 219)');
+  await deplier(page, 'Affichage');
   await page.getByRole('button', { name: 'Sombre' }).click();
   assert.equal(await fond(), 'rgb(31, 22, 11)');
   await page.reload();
   assert.equal(await fond(), 'rgb(31, 22, 11)');
   assert.equal(await page.locator('#mention').textContent(), 'Fait par AntoniMan31/Claude Code');
+  await deplier(page, 'À propos');
   assert.match(await page.locator('#version').textContent(), /^version \S+/);
   const logo = page.locator('#logo');
   await logo.click();
@@ -131,11 +140,13 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   await resoudreNiveau(page, 1);
   await page.goto(`${url}#reglages`);
   page.on('dialog', (d) => d.accept());
+  await deplier(page, 'Ma progression');
   const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tout effacer' }).click()]);
   const chemin = await telechargement.path();
   await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
   await page.goto(`${url}#reglages`);
+  await deplier(page, 'Ma progression');
   await page.locator('#fichier').setInputFiles(chemin);
   await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '1 livrés sur 100');
@@ -273,6 +284,7 @@ test('sons et vibrations : joués au coup, coupés par les réglages', async () 
   const avec = await jouerUnCoup();
   assert.ok(avec.son > 0 && avec.vibre > 0, JSON.stringify(avec));
   await page.goto(`${url}#reglages`);
+  await deplier(page, 'Affichage');
   await page.getByRole('button', { name: 'Sons' }).click();
   await page.getByRole('button', { name: 'Vibrations' }).click();
   assert.deepEqual(await jouerUnCoup(), { son: 0, vibre: 0 });
@@ -301,6 +313,8 @@ test('tutoriel : pas à pas au niveau 1, seul le coup montré est accepté, puis
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#guide').isVisible(), false);
   await page.goto(`${url}#reglages`);
+  await deplier(page, 'tutoriel');
+  await deplier(page, 'tutoriel');
   await page.getByRole('button', { name: 'Tournées', exact: true }).click();
   await page.locator('#guide').waitFor();
   await page.getByRole('button', { name: 'Passer le tuto' }).click();
@@ -684,6 +698,7 @@ test('tutoriels des modes : guidés en entier au niveau 1, puis plus jamais, et 
     assert.equal(await page.locator('#guide').isVisible(), false, court);
   }
   await page.goto(`${url}#reglages`);
+  await deplier(page, 'tutoriel');
   await page.getByRole('button', { name: 'Caisse fragile', exact: true }).click();
   await page.locator('#guide', { hasText: /étape 1/i }).waitFor();
   await fermer();
@@ -747,6 +762,7 @@ test('réglages : interrupteurs, tutoriels en grille, progression comptée et re
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
   const bouton = page.getByRole('button', { name: 'Vérifier' });
+  await deplier(page, 'À propos');
   await bouton.click();
   await page.locator('#maj-etat', { hasText: 'dernière version' }).waitFor();
   await page.context().setOffline(true);
@@ -759,10 +775,12 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
   const { page, fermer } = await ouvrir('#reglages');
   const lire = () => page.evaluate(() => localStorage.getItem('rush-parcels'));
   const sept = async () => {
+    await deplier(page, 'À propos');
     for (let i = 0; i < 7; i++) await page.locator('#version').click();
     await page.waitForLoadState();
   };
   const avant = await lire();
+  await deplier(page, 'À propos');
   for (let i = 0; i < 6; i++) await page.locator('#version').click();
   assert.equal(await page.locator('#bandeau-test').isVisible(), false);
   await page.waitForTimeout(1100);
@@ -982,5 +1000,23 @@ test('accueil : l’icône à côté du titre sur deux lignes', async () => {
   assert.ok((await icone.boundingBox()).width >= 80);
   const [rush, parcels] = [await page.locator('.marque em').boundingBox(), await page.locator('.marque strong').boundingBox()];
   assert.ok(parcels.y > rush.y + rush.height / 2, 'PARCELS sous RUSH');
+  await fermer();
+});
+
+test('réglages : accordéon, une section à la fois, tout replié en arrivant', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  const ouvertes = () => page.locator('#ecran-reglages details[open]').count();
+  await page.locator('#ecran-reglages summary').first().waitFor({ timeout: 5000 });
+  assert.equal(await ouvertes(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Sons' }).isVisible(), false);
+  await deplier(page, 'Affichage');
+  await deplier(page, 'À propos');
+  assert.equal(await ouvertes(), 1);
+  assert.ok((await page.locator('#ecran-reglages summary').first().boundingBox()).height >= 48);
+  await page.goto(`${url}#tournees`);
+  await page.locator('#liste .niveaux button').first().waitFor();
+  await page.goto(`${url}#reglages`);
+  await page.locator('#ecran-reglages summary').first().waitFor();
+  assert.equal(await ouvertes(), 0);
   await fermer();
 });

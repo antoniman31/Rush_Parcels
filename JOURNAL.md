@@ -257,3 +257,7 @@ Fonds, sols et cadres sombres teintés comme le thème clair, à la place du pre
 ### Accueil : icône et grand titre — 27/12/2026
 
 Retour d’un logo en tête d’accueil : icône de l’appli à côté de « Rush Parcels ».
+
+### Réglages en accordéon — 27/12/2026
+
+Quatre sections repliables, une à la fois, toutes fermées en arrivant ; l’en-tête garde son style.
