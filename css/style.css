@@ -1,13 +1,13 @@
 /* Habillage « Carton ». Chaque couleur : light-dark(clair, sombre) ; le thème choisi ne change que color-scheme. */
 :root {
   color-scheme: light dark;
-  --fond: light-dark(#f3eadb, #0a0806);
+  --fond: light-dark(#f3eadb, #1f160b);
   --texte: light-dark(#2b2014, #f3eadb);
-  --carte: light-dark(#fffaf0, #17120c);
-  --bord: light-dark(#cbb894, #43341f);
-  --sol: light-dark(#e4d5bb, #120e09);
-  --trait: light-dark(#cfbc9a, #2b2116);
-  --cadre: light-dark(#6b5334, #a98556);
+  --carte: light-dark(#fffaf0, #2d2213);
+  --bord: light-dark(#cbb894, #685032);
+  --sol: light-dark(#e4d5bb, #422f14);
+  --trait: light-dark(#cfbc9a, #46341d);
+  --cadre: light-dark(#6b5334, #d5a464);
   --caisse: light-dark(#c4955b, #a87b47);
   --caisse-bord: light-dark(#7a5a32, #5f4526);
   --ruban: light-dark(#e8d3a8, #d4b684);
@@ -34,104 +34,104 @@
 
 /* Ambiances à débloquer, assorties aux quatre caisses : fonds, traits, accent et motif du sol. */
 :root[data-ambiance='verrerie'] {
-  --fond: light-dark(#f8f0ee, #0c0606);
-  --sol: light-dark(#efe0dc, #160b0a);
-  --cadre: light-dark(#a3211a, #d4463c);
+  --fond: light-dark(#f8f0ee, #231412);
+  --sol: light-dark(#efe0dc, #492924);
+  --cadre: light-dark(#a3211a, #e6958a);
   --texte: light-dark(#2a1210, #fbeceb);
-  --carte: light-dark(#fffaf9, #1b0f0e);
-  --bord: light-dark(#dcb3ae, #4a201d);
-  --trait: light-dark(#dcc0bb, #31160f);
+  --carte: light-dark(#fffaf9, #311e1c);
+  --bord: light-dark(#dcb3ae, #714a44);
+  --trait: light-dark(#dcc0bb, #4d2f2b);
   --accent: light-dark(#b3170f, #ff6b5e);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#e3cbc6, #24100f);
+  --motif-encre: light-dark(#e3cbc6, #623c37);
 }
 :root[data-ambiance='verrerie'] .plateau, #essai[data-ambiance='verrerie'] #essai-plateau { --motif: repeating-conic-gradient(var(--motif-encre) 0 25%, transparent 0 50%) 0 0 / calc(var(--case) * 2) calc(var(--case) * 2); }
 :root[data-ambiance='froid'] {
-  --fond: light-dark(#e8f2f8, #05090c);
-  --sol: light-dark(#d3e5f0, #0a141b);
-  --cadre: light-dark(#35627f, #5f93b3);
+  --fond: light-dark(#e8f2f8, #0d1a23);
+  --sol: light-dark(#d3e5f0, #183649);
+  --cadre: light-dark(#35627f, #6eb7e6);
   --texte: light-dark(#10242f, #e1f0f8);
-  --carte: light-dark(#fafdff, #0f1b23);
-  --bord: light-dark(#a9c4d6, #23414f);
-  --trait: light-dark(#bad1e0, #173039);
+  --carte: light-dark(#fafdff, #162631);
+  --bord: light-dark(#a9c4d6, #375a71);
+  --trait: light-dark(#bad1e0, #203b4d);
   --accent: light-dark(#14628f, #6cc4f5);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#bcd3e2, #17303f);
+  --motif-encre: light-dark(#bcd3e2, #2a4c62);
 }
 :root[data-ambiance='froid'] .plateau, #essai[data-ambiance='froid'] #essai-plateau { --motif: radial-gradient(circle at 0 0, var(--motif-encre), transparent 45%), radial-gradient(circle at 100% 100%, var(--motif-encre), transparent 45%); }
 :root[data-ambiance='menuiserie'] {
-  --fond: light-dark(#f1e6d4, #0b0704);
-  --sol: light-dark(#e0c9a3, #1a1108);
-  --cadre: light-dark(#5b3f1f, #8a6134);
+  --fond: light-dark(#f1e6d4, #20160b);
+  --sol: light-dark(#e0c9a3, #442e15);
+  --cadre: light-dark(#5b3f1f, #d8a266);
   --texte: light-dark(#261808, #f2e3cc);
-  --carte: light-dark(#fbf4e8, #1a130b);
-  --bord: light-dark(#c5a878, #44301a);
-  --trait: light-dark(#cbb088, #2e2010);
+  --carte: light-dark(#fbf4e8, #2e2114);
+  --bord: light-dark(#c5a878, #6a5033);
+  --trait: light-dark(#cbb088, #47331d);
   --accent: light-dark(#7a4a12, #e0a45a);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#b49567, #3d2b16);
+  --motif-encre: light-dark(#b49567, #5b4226);
 }
 :root[data-ambiance='menuiserie'] .plateau, #essai[data-ambiance='menuiserie'] #essai-plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
 :root[data-ambiance='port'] {
-  --fond: light-dark(#e7eef0, #060b0d);
-  --sol: light-dark(#d5e0e3, #0c161a);
-  --cadre: light-dark(#1f5866, #4f97a6);
+  --fond: light-dark(#e7eef0, #0a1b20);
+  --sol: light-dark(#d5e0e3, #0c3943);
+  --cadre: light-dark(#1f5866, #59bed7);
   --texte: light-dark(#0e2229, #dcecf0);
-  --carte: light-dark(#f7fbfc, #101b1f);
-  --bord: light-dark(#a3c1c8, #1b333a);
-  --trait: light-dark(#b7ced3, #172b31);
+  --carte: light-dark(#f7fbfc, #12282d);
+  --bord: light-dark(#a3c1c8, #2e5d69);
+  --trait: light-dark(#b7ced3, #193e47);
   --accent: light-dark(#0f6b7a, #5fd0e0);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#b2cbd0, #1a363d);
+  --motif-encre: light-dark(#b2cbd0, #1f4f5b);
 }
 :root[data-ambiance='port'] .plateau, #essai[data-ambiance='port'] #essai-plateau { --motif: repeating-linear-gradient(90deg, transparent 0 calc(var(--case) / 3 - 3px), var(--motif-encre) 0 calc(var(--case) / 3)); }
 :root[data-ambiance='labo'] {
-  --fond: light-dark(#eef1ea, #080a05);
-  --sol: light-dark(#dfe5d6, #12160a);
-  --cadre: light-dark(#5c6b1f, #8a9a3a);
+  --fond: light-dark(#eef1ea, #171a0d);
+  --sol: light-dark(#dfe5d6, #303718);
+  --cadre: light-dark(#5c6b1f, #a6b76e);
   --texte: light-dark(#1c210c, #eaf0da);
-  --carte: light-dark(#fcfdf9, #161a0e);
-  --bord: light-dark(#aab58c, #333c1c);
-  --trait: light-dark(#bfc8a6, #272e15);
+  --carte: light-dark(#fcfdf9, #222615);
+  --bord: light-dark(#aab58c, #515a36);
+  --trait: light-dark(#bfc8a6, #353b20);
   --accent: light-dark(#56660b, #c6dc4a);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#a9b783, #3d4a1d);
+  --motif-encre: light-dark(#a9b783, #444c29);
 }
 :root[data-ambiance='labo'] .plateau, #essai[data-ambiance='labo'] #essai-plateau { --motif: radial-gradient(circle, var(--motif-encre) 3px, transparent 4px) 0 0 / var(--case) var(--case); }
 :root[data-ambiance='tri'] {
-  --fond: light-dark(#f4ecd2, #07090f);
-  --sol: light-dark(#eadfb4, #0f1422);
-  --cadre: light-dark(#1e4a8c, #4a72b8);
+  --fond: light-dark(#f4ecd2, #111924);
+  --sol: light-dark(#eadfb4, #23334c);
+  --cadre: light-dark(#1e4a8c, #87afed);
   --texte: light-dark(#14213a, #e8ecf7);
-  --carte: light-dark(#fffdf3, #131a2b);
-  --bord: light-dark(#c9b974, #26375c);
-  --trait: light-dark(#d8c98b, #1d2946);
+  --carte: light-dark(#fffdf3, #1b2433);
+  --bord: light-dark(#c9b974, #425674);
+  --trait: light-dark(#d8c98b, #2a384f);
   --accent: light-dark(#1d4f9c, #ffd23f);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#d5c68a, #1f2e50);
+  --motif-encre: light-dark(#d5c68a, #354865);
 }
 :root[data-ambiance='tri'] .plateau, #essai[data-ambiance='tri'] #essai-plateau { --motif: repeating-linear-gradient(45deg, transparent 0 14px, var(--motif-encre) 0 18px); }
 :root[data-ambiance='aero'] {
-  --fond: light-dark(#eef0f7, #07080f);
-  --sol: light-dark(#dfe2ef, #10121f);
-  --cadre: light-dark(#2b3f66, #6b7fb8);
+  --fond: light-dark(#eef0f7, #121824);
+  --sol: light-dark(#dfe2ef, #25334c);
+  --cadre: light-dark(#2b3f66, #8caeee);
   --texte: light-dark(#131a2e, #e9ebf7);
-  --carte: light-dark(#fcfcff, #151829);
-  --bord: light-dark(#b4bbd6, #2a2f52);
-  --trait: light-dark(#c5cbe1, #212541);
+  --carte: light-dark(#fcfcff, #1c2433);
+  --bord: light-dark(#b4bbd6, #455574);
+  --trait: light-dark(#c5cbe1, #2b384f);
   --accent: light-dark(#6d28d9, #c4b5fd);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#c2c8e2, #232849);
+  --motif-encre: light-dark(#c2c8e2, #384866);
 }
 :root[data-ambiance='aero'] .plateau, #essai[data-ambiance='aero'] #essai-plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) / 2 - 4px), var(--motif-encre) 0 calc(var(--case) / 2)); }
-.habit[data-ambiance='entrepot'], #essai[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #120e09); --cadre: light-dark(#6b5334, #a98556); }
-.habit[data-ambiance='verrerie'], #essai[data-ambiance='verrerie'] { --motif-encre: light-dark(#e3cbc6, #24100f); --sol: light-dark(#efe0dc, #160b0a); --cadre: light-dark(#a3211a, #d4463c); }
-.habit[data-ambiance='froid'], #essai[data-ambiance='froid'] { --motif-encre: light-dark(#bcd3e2, #17303f); --sol: light-dark(#d3e5f0, #0a141b); --cadre: light-dark(#35627f, #5f93b3); }
-.habit[data-ambiance='menuiserie'], #essai[data-ambiance='menuiserie'] { --motif-encre: light-dark(#b49567, #3d2b16); --sol: light-dark(#e0c9a3, #1a1108); --cadre: light-dark(#5b3f1f, #8a6134); }
-.habit[data-ambiance='port'], #essai[data-ambiance='port'] { --motif-encre: light-dark(#b2cbd0, #1a363d); --sol: light-dark(#d5e0e3, #0c161a); --cadre: light-dark(#1f5866, #4f97a6); }
-.habit[data-ambiance='labo'], #essai[data-ambiance='labo'] { --motif-encre: light-dark(#a9b783, #3d4a1d); --sol: light-dark(#dfe5d6, #12160a); --cadre: light-dark(#5c6b1f, #8a9a3a); }
-.habit[data-ambiance='tri'], #essai[data-ambiance='tri'] { --motif-encre: light-dark(#d5c68a, #1f2e50); --sol: light-dark(#eadfb4, #0f1422); --cadre: light-dark(#1e4a8c, #4a72b8); }
-.habit[data-ambiance='aero'], #essai[data-ambiance='aero'] { --motif-encre: light-dark(#c2c8e2, #232849); --sol: light-dark(#dfe2ef, #10121f); --cadre: light-dark(#2b3f66, #6b7fb8); }
+.habit[data-ambiance='entrepot'], #essai[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #422f14); --cadre: light-dark(#6b5334, #d5a464); }
+.habit[data-ambiance='verrerie'], #essai[data-ambiance='verrerie'] { --motif-encre: light-dark(#e3cbc6, #623c37); --sol: light-dark(#efe0dc, #492924); --cadre: light-dark(#a3211a, #e6958a); }
+.habit[data-ambiance='froid'], #essai[data-ambiance='froid'] { --motif-encre: light-dark(#bcd3e2, #2a4c62); --sol: light-dark(#d3e5f0, #183649); --cadre: light-dark(#35627f, #6eb7e6); }
+.habit[data-ambiance='menuiserie'], #essai[data-ambiance='menuiserie'] { --motif-encre: light-dark(#b49567, #5b4226); --sol: light-dark(#e0c9a3, #442e15); --cadre: light-dark(#5b3f1f, #d8a266); }
+.habit[data-ambiance='port'], #essai[data-ambiance='port'] { --motif-encre: light-dark(#b2cbd0, #1f4f5b); --sol: light-dark(#d5e0e3, #0c3943); --cadre: light-dark(#1f5866, #59bed7); }
+.habit[data-ambiance='labo'], #essai[data-ambiance='labo'] { --motif-encre: light-dark(#a9b783, #444c29); --sol: light-dark(#dfe5d6, #303718); --cadre: light-dark(#5c6b1f, #a6b76e); }
+.habit[data-ambiance='tri'], #essai[data-ambiance='tri'] { --motif-encre: light-dark(#d5c68a, #354865); --sol: light-dark(#eadfb4, #23334c); --cadre: light-dark(#1e4a8c, #87afed); }
+.habit[data-ambiance='aero'], #essai[data-ambiance='aero'] { --motif-encre: light-dark(#c2c8e2, #384866); --sol: light-dark(#dfe2ef, #25334c); --cadre: light-dark(#2b3f66, #8caeee); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--fond); color: var(--texte); font-family: system-ui, sans-serif; }

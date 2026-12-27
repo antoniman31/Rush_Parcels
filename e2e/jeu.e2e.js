@@ -114,9 +114,9 @@ test('thème, mention, version et double appui sur le logo', async () => {
   const fond = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   assert.equal(await fond(), 'rgb(243, 234, 219)');
   await page.getByRole('button', { name: 'Sombre' }).click();
-  assert.equal(await fond(), 'rgb(10, 8, 6)');
+  assert.equal(await fond(), 'rgb(31, 22, 11)');
   await page.reload();
-  assert.equal(await fond(), 'rgb(10, 8, 6)');
+  assert.equal(await fond(), 'rgb(31, 22, 11)');
   assert.equal(await page.locator('#mention').textContent(), 'Fait par AntoniMan31/Claude Code');
   assert.match(await page.locator('#version').textContent(), /^version \S+/);
   const logo = page.locator('#logo');
