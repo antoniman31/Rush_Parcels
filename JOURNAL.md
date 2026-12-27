@@ -89,3 +89,7 @@ Caisses et colis express redessinés en SVG (étiquettes, adhésifs, marquages),
 ### Camion de victoire — 27/12/2026
 
 À la victoire, le colis express choisi monte dans le camion, qui part ; scène absente si le système demande moins d’animations.
+
+### Thèmes assortis aux colis — 27/12/2026
+
+Chantier et Forêt remplacés par Verrerie et Menuiserie ; accent et motif de sol propres à chaque thème. Les anciens choix sont convertis. Caisses et thèmes restent des choix séparés.
