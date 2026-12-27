@@ -97,3 +97,7 @@ Chantier et Forêt remplacés par Verrerie et Menuiserie ; accent et motif de so
 ### Carton sans pastille — 27/12/2026
 
 Pastille rouge retirée de la troisième variante du carton à 2 cases (essai sur le S26).
+
+### Camion de victoire retiré — 27/12/2026
+
+Retiré à la demande d’Antoni.

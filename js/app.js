@@ -7,7 +7,7 @@ import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
-import { dessinCaisse, dessinExpress, variantes, dessinCamion } from './dessins.js';
+import { dessinCaisse, dessinExpress, variantes } from './dessins.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
@@ -340,13 +340,6 @@ function dessiner() {
       `${i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${p.x + 1}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}`);
   });
   boutons[0].classList.toggle('sorti', fini);
-  document.querySelector('.livraison')?.remove();
-  if (fini) {
-    const scene = document.createElement('div');
-    scene.className = 'livraison';
-    scene.innerHTML = dessinCamion(actif(progression, 'colis', compterExpress()).id);
-    $('plateau').append(scene);
-  }
   libelleIndice();
   $('coups').textContent = historique.length;
   $('annuler').disabled = historique.length === 0;

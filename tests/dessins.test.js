@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dessinCaisse, dessinExpress, variantes, dessinCamion } from '../js/dessins.js';
+import { dessinCaisse, dessinExpress, variantes } from '../js/dessins.js';
 import { CATEGORIES } from '../js/habillages.js';
 
 const ids = (cle) => CATEGORIES.find((c) => c.cle === cle).choix.map((h) => h.id);
@@ -25,10 +25,6 @@ test('dans un niveau, les caisses d’une même taille alternent leurs variantes
   assert.deepEqual(variantes(pieces), [null, 0, 0, 1, null, 2, 0]);
 });
 
-test('le camion emporte le colis express choisi', () => {
-  assert.match(dessinCamion('avion'), /PAR AVION/);
-  assert.notEqual(dessinCamion('cadeau'), dessinCamion('orange'));
-});
 
 test('carton : pas de pastille ronde rouge sur les adhésifs', () => {
   for (const variante of [0, 1, 2]) assert.doesNotMatch(dessinCaisse('carton', 2, variante, false), /<circle[^>]*fill="#c81e14"/);
