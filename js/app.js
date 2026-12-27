@@ -43,6 +43,11 @@ let progression = prog.vide();
 let numero = 1;
 let pieces = [];
 let historique = [];
+// Mode test (7 touches sur la version) : tout est ouvert. Gardé à part, pour ne jamais entrer dans la sauvegarde.
+const CLE_TEST = 'rush-parcels-test';
+const modeTest = localStorage.getItem(CLE_TEST) === '1';
+const ouvertA = (n, champ) => modeTest || prog.debloque(progression, n, champ);
+const acquis = () => (modeTest ? Infinity : compterExpress());
 let annules = 0; // coups repris par « Annuler » : ils restent comptés, sinon la limite ne servirait à rien
 const joues = () => historique.length + annules;
 const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= limite(actuel().m);
@@ -113,7 +118,7 @@ function appliquerTheme() {
 
 // L'habillage porte sur tout le document (ambiance) et sur les pièces (classes posées à leur création).
 function appliquerAmbiance() {
-  document.documentElement.dataset.ambiance = actif(progression, 'ambiance', compterExpress()).id;
+  document.documentElement.dataset.ambiance = actif(progression, 'ambiance', acquis()).id;
 }
 
 const cases = (liste) => liste.map((c) => {
@@ -172,11 +177,11 @@ function afficherCollection() {
   $('liste-collection').replaceChildren(...CATEGORIES.map((c) => {
     const fiche = document.createElement('div');
     fiche.className = 'fiche';
-    const ouverts = c.choix.filter((h) => express >= h.seuil).length;
+    const ouverts = c.choix.filter((h) => acquis() >= h.seuil).length;
     const grille = document.createElement('ul');
     grille.className = 'collection';
-    const choisi = actif(progression, c.cle, express).id;
-    grille.append(...c.choix.map((h) => carteHabit(c.cle, h, express, choisi)));
+    const choisi = actif(progression, c.cle, acquis()).id;
+    grille.append(...c.choix.map((h) => carteHabit(c.cle, h, acquis(), choisi)));
     fiche.append(entete('h2', c.titre, `${ouverts} sur ${c.choix.length}`), grille);
     return fiche;
   }));
@@ -268,9 +273,8 @@ function afficherStats() {
 // Le prochain plateau en petit, avec les caisses et le colis choisis dans la Collection (le décor suit le thème).
 function montrerApercu(n) {
   const plateau = lireNiveau(niveaux[n - 1].g);
-  const express = compterExpress();
-  const caisse = actif(progression, 'caisse', express).id;
-  const colisChoisi = actif(progression, 'colis', express).id;
+  const caisse = actif(progression, 'caisse', acquis()).id;
+  const colisChoisi = actif(progression, 'colis', acquis()).id;
   const choix = variantes(plateau);
   $('apercu').replaceChildren(...plateau.map((p, i) => {
     const s = document.createElement('span');
@@ -321,7 +325,7 @@ function afficherDoubles() {
 function boutonNiveau(n, actuel, prefixe = 'jeu') {
   const { champ, niveau } = MODES[prefixe];
   const fait = progression[champ][n] !== undefined;
-  const ouvert = prog.debloque(progression, n, champ);
+  const ouvert = ouvertA(n, champ);
   const b = document.createElement('button');
   b.type = 'button';
   b.disabled = !ouvert;
@@ -349,7 +353,7 @@ function afficherGroupes(liste, prefixe) {
   const actuel = prog.courant(progression, tous.length, champ);
   $(liste).replaceChildren(...tournees(tous, progression, champ).map((t) => {
     const fiche = document.createElement('div');
-    const fermee = !prog.debloque(progression, t.debut, champ);
+    const fermee = !ouvertA(t.debut, champ);
     fiche.className = fermee ? 'fiche groupe-niveaux fermee' : 'fiche groupe-niveaux';
     fiche.append(entete('h2', `${GROUPES[prefixe]} ${t.numero}`, `Niveaux ${t.debut} à ${t.fin}`));
     if (fermee) {
@@ -453,8 +457,8 @@ function commencer(n) {
   if (gardee) ({ pieces, historique, aide, paye, annules } = gardee);
   effacerIndice();
   for (const b of boutons) b.remove();
-  const caisse = actif(progression, 'caisse', compterExpress()).id;
-  const colisExpress = actif(progression, 'colis', compterExpress());
+  const caisse = actif(progression, 'caisse', acquis()).id;
+  const colisExpress = actif(progression, 'colis', acquis());
   const choix = variantes(pieces);
   boutons = pieces.map((p, i) => {
     if (p.fixe) {
@@ -595,9 +599,9 @@ const compterExpress = () =>
   Object.values(MODES).filter((m) => m.champ).reduce((total, { champ, niveau }) =>
     total + Object.entries(progression[champ]).filter(([n, c]) => c <= (niveau(n)?.m ?? 0)).length, 0);
 
-const resteIndices = () => stock(progression.utilises, compterExpress());
+const resteIndices = () => (modeTest ? Infinity : stock(progression.utilises, compterExpress()));
 
-const libelleIndice = () => { $('indice').innerHTML = `${icone('lightbulb')}Indice (${resteIndices()})`; };
+const libelleIndice = () => { $('indice').innerHTML = `${icone('lightbulb')}Indice (${modeTest ? '∞' : resteIndices()})`; };
 
 function effacerIndice() {
   $('consigne').textContent = '';
@@ -619,7 +623,7 @@ function montrerIndice() {
   }
   effacerIndice();
   if (position !== paye) {
-    progression = { ...progression, utilises: progression.utilises + 1 };
+    if (!modeTest) progression = { ...progression, utilises: progression.utilises + 1 };
     paye = position;
     sauver();
     libelleIndice();
@@ -779,7 +783,7 @@ function naviguer() {
   const [ecran, arg] = location.hash.slice(1).split('/');
   const n = Number(arg);
   const enListe = ['jeu', 'pal', 'fra', 'dou'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
-    && prog.debloque(progression, n, MODES[ecran].champ);
+    && ouvertA(n, MODES[ecran].champ);
   // Une date de l'avenir ou mal écrite dans l'adresse ramène à l'accueil.
   const aujourdhui = dateParis(new Date());
   const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && arg <= aujourdhui;
@@ -930,6 +934,17 @@ function brancherCommandes() {
   nom.textContent = `AntoniMan31${apres}`;
   $('mention').append(avant, nom);
   $('version').textContent = versionTexte(COMMIT, DATE_BUILD);
+  $('bandeau-test').hidden = !modeTest;
+  let [touches, touche] = [0, 0];
+  $('version').addEventListener('click', () => {
+    const maintenant = Date.now();
+    touches = maintenant - touche < 1000 ? touches + 1 : 1;
+    touche = maintenant;
+    if (touches < 7) return;
+    if (modeTest) localStorage.removeItem(CLE_TEST);
+    else localStorage.setItem(CLE_TEST, '1');
+    location.reload();
+  });
   let dernier = 0;
   $('logo').addEventListener('click', () => {
     const maintenant = Date.now();

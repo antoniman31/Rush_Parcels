@@ -197,3 +197,7 @@ Oubliées dans la PR des statistiques.
 ### Réglages en cartes et mise à jour — 27/12/2026
 
 Interrupteurs pour les sons et vibrations, tutoriels en grille, progression comptée, et « Vérifier » qui cherche la dernière version sans fermer l’appli.
+
+### Mode test caché — 27/12/2026
+
+7 touches sur la version dans les réglages : tous les niveaux, habillages et thèmes, indices illimités, bandeau « Mode test ».
