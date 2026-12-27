@@ -16,7 +16,10 @@
   <main>
     <header>
       <button type="button" id="retour" aria-label="Retour"></button>
-      <h1 id="titre">Rush_Parcels</h1>
+      <div class="titre">
+        <h1 id="titre">Rush_Parcels</h1>
+        <p id="sous-titre" hidden></p>
+      </div>
       <button type="button" id="ouvrir-reglages" aria-label="Réglages"></button>
     </header>
     <p class="message" id="message" role="alert" hidden></p>
@@ -46,10 +49,10 @@
     </section>
 
     <section id="ecran-jeu" hidden>
-      <dl class="scores">
-        <div><dt>Coups</dt><dd id="coups">0</dd></div>
-        <div><dt>Minimum</dt><dd id="minimum">0</dd></div>
-      </dl>
+      <div class="fiche">
+        <p class="compte"><strong id="coups">0</strong> coups <span>minimum <span id="minimum">0</span></span></p>
+        <ol class="bordereau" id="bordereau" aria-label="Tampons possibles"></ol>
+      </div>
       <div class="plateau" id="plateau"><span class="quai" aria-hidden="true">QUAI</span></div>
       <p class="consigne" id="consigne" role="status"></p>
       <div class="actions" id="actions">

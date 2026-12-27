@@ -390,3 +390,15 @@ test('victoire : aucune animation de camion sur le plateau', async () => {
   assert.equal(await page.locator('.livraison').count(), 0);
   await fermer();
 });
+
+test('écran de jeu : bordereau avec la case visée, et place du niveau dans sa tournée', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  const visee = page.locator('#bordereau [aria-current="true"]');
+  assert.match(await visee.textContent(), /Express/);
+  assert.equal(await page.locator('#sous-titre').textContent(), 'Tournée 1 · 1/20');
+  await page.locator('#indice').click();
+  assert.match(await visee.textContent(), /Standard/);
+  await fermer();
+});

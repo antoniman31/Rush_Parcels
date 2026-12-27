@@ -105,3 +105,7 @@ Retiré à la demande d’Antoni.
 ### Colis express refaits — 27/12/2026
 
 Même construction que les caisses. Confidentiel et Médical remplacent Cadeau et Lingot ; les anciens choix sont convertis.
+
+### Écran de jeu en bordereau — 27/12/2026
+
+Seuils des trois tampons visibles, case visée mise en avant, place dans la tournée, plateau centré et commandes en bas.
