@@ -28,6 +28,7 @@ export function lire(texte) {
   const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
   // Thèmes retirés au profit d'univers assortis aux caisses : une ancienne sauvegarde reste valable.
   habits.ambiance = { chantier: 'verrerie', foret: 'menuiserie' }[habits.ambiance] ?? habits.ambiance;
+  habits.colis = { cadeau: 'confidentiel', lingot: 'medical' }[habits.colis] ?? habits.colis;
   if (!CATEGORIES.every(({ cle }) => connu(cle, habits[cle]))) throw refus();
   const bons = (scores) =>
     Object.entries(scores).every(([n, c]) => /^[1-9]\d{0,3}$/.test(n) && Number.isInteger(c) && c > 0);

@@ -25,3 +25,9 @@ test('les anciens thèmes retirés sont convertis, pas refusés', () => {
   assert.equal(lire('{"v":1,"meilleurs":{},"ambiance":"chantier"}').ambiance, 'verrerie');
   assert.equal(lire('{"v":1,"meilleurs":{},"ambiance":"foret"}').ambiance, 'menuiserie');
 });
+
+test('les anciens colis express retirés sont convertis, pas refusés', () => {
+  assert.deepEqual(CATEGORIES[1].choix.map((h) => h.id), ['orange', 'confidentiel', 'avion', 'medical']);
+  assert.equal(lire('{"v":1,"meilleurs":{},"colis":"cadeau"}').colis, 'confidentiel');
+  assert.equal(lire('{"v":1,"meilleurs":{},"colis":"lingot"}').colis, 'medical');
+});

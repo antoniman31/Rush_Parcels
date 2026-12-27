@@ -303,12 +303,12 @@ test('collection : verrouillée au départ, habillages appliqués après 10 Expr
   const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m })), meilleurs);
   await page.reload();
-  for (const nom of ['Fragile', 'Cadeau', 'Chambre froide']) await carte(nom).click();
+  for (const nom of ['Fragile', 'Confidentiel', 'Chambre froide']) await carte(nom).click();
   assert.equal(await carte('Frigo').isDisabled(), true);
   assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'froid');
   await page.goto(`${url}#jeu/11`);
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('.piece.express.colis-cadeau').count(), 1);
+  assert.equal(await page.locator('.piece.express.colis-confidentiel').count(), 1);
   assert.ok(await page.locator('.piece.caisse-fragile').count() > 0);
   await fermer();
 });
