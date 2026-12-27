@@ -1,0 +1,148 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { servir } from '../tools/serveur.mjs';
+import { lireNiveau, jouer } from '../js/engine.js';
+import { resoudre } from '../js/solver.js';
+import niveaux from '../levels.json' with { type: 'json' };
+
+let serveur, navigateur, url;
+before(async () => {
+  serveur = await servir();
+  url = `http://127.0.0.1:${serveur.address().port}/`;
+  navigateur = await chromium.launch();
+});
+after(async () => {
+  await navigateur?.close();
+  serveur?.close();
+});
+
+// Largeur d'un téléphone étroit, au doigt ; toute erreur de page fait échouer le test.
+async function ouvrir(chemin = '', options = {}) {
+  const contexte = await navigateur.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, ...options });
+  const page = await contexte.newPage();
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  await page.goto(url + chemin);
+  return { page, erreurs, fermer: async () => { assert.deepEqual(erreurs, []); await contexte.close(); } };
+}
+
+async function glisser(page, pieces, { piece, delta }) {
+  const cible = page.locator('.piece').nth(piece);
+  const cadre = await cible.boundingBox();
+  const pas = (await page.locator('#plateau').evaluate((e) => e.clientWidth)) / 6;
+  const x = cadre.x + cadre.width / 2;
+  const y = cadre.y + cadre.height / 2;
+  const v = pieces[piece].vertical;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + (v ? 0 : delta * pas), y + (v ? delta * pas : 0), { steps: 4 });
+  await page.mouse.up();
+}
+
+async function resoudreNiveau(page, n) {
+  let pieces = lireNiveau(niveaux[n - 1].g);
+  for (const coup of resoudre(pieces)) {
+    await glisser(page, pieces, coup);
+    pieces = jouer(pieces, coup);
+  }
+}
+
+test('résoudre au minimum : tampon Express, niveau suivant ouvert, progression gardée', async () => {
+  const { page, fermer } = await ouvrir();
+  const niveau2 = page.getByRole('button', { name: /^Niveau 2,/ });
+  assert.equal(await niveau2.isDisabled(), true);
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click();
+  await resoudreNiveau(page, 1);
+  await page.locator('#victoire').waitFor();
+  // Tout le panneau tient à l'écran, et les caisses restent nettes.
+  const bas = await page.locator('#rejouer').boundingBox();
+  assert.ok(bas.y + bas.height <= 740, `Rejouer sous l’écran : ${bas.y + bas.height}`);
+  assert.equal(await page.locator('.piece').nth(1).evaluate((e) => getComputedStyle(e).opacity), '1');
+  assert.equal(await page.locator('#tampon').textContent(), 'Express');
+  await page.reload();
+  await page.getByRole('button', { name: 'Retour aux niveaux' }).click();
+  assert.equal(await niveau2.isDisabled(), false);
+  await page.getByRole('button', { name: 'Niveau 1, livré, tampon Express' }).waitFor();
+  await fermer();
+});
+
+test('annuler, recommencer et clavier', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click();
+  const depart = lireNiveau(niveaux[0].g);
+  const [coup] = resoudre(depart);
+  const piece = page.locator('.piece').nth(coup.piece);
+  const avant = await piece.boundingBox();
+  await glisser(page, depart, coup);
+  assert.equal(await page.locator('#coups').textContent(), '1');
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  assert.equal(await page.locator('#coups').textContent(), '0');
+  await page.waitForTimeout(200);
+  assert.deepEqual(await piece.boundingBox(), avant);
+  await piece.press(depart[coup.piece].vertical ? (coup.delta < 0 ? 'ArrowUp' : 'ArrowDown') : coup.delta < 0 ? 'ArrowLeft' : 'ArrowRight');
+  assert.equal(await page.locator('#coups').textContent(), '1');
+  await page.getByRole('button', { name: 'Recommencer' }).click();
+  assert.equal(await page.locator('#coups').textContent(), '0');
+  await fermer();
+});
+
+test('les cibles tactiles font au moins 48 px sur les trois écrans', async () => {
+  const { page, fermer } = await ouvrir();
+  for (const chemin of ['', '#jeu/1', '#reglages']) {
+    await page.goto(url + chemin);
+    await page.locator('section:not([hidden])').waitFor();
+    for (const b of await page.locator('button:visible:not(.piece)').all()) {
+      const c = await b.boundingBox();
+      assert.ok(c.width >= 47.9 && c.height >= 47.9, `${chemin} ${await b.innerHTML()} ${c.width}x${c.height}`);
+    }
+  }
+  // Une caisse fait une case moins son jeu de 4 px : la case, elle, doit atteindre 48 px.
+  await page.goto(`${url}#jeu/1`);
+  assert.ok((await page.locator('#plateau').evaluate((e) => e.clientWidth)) / 6 >= 48);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'défilement horizontal');
+  await fermer();
+});
+
+test('thème, mention, version et double appui sur le logo', async () => {
+  const { page, fermer } = await ouvrir('#reglages', { colorScheme: 'light' });
+  const fond = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  assert.equal(await fond(), 'rgb(243, 234, 219)');
+  await page.getByRole('button', { name: 'Sombre' }).click();
+  assert.equal(await fond(), 'rgb(10, 8, 6)');
+  await page.reload();
+  assert.equal(await fond(), 'rgb(10, 8, 6)');
+  assert.equal(await page.locator('#mention').textContent(), 'Fait par AntoniMan31/Claude Code');
+  assert.match(await page.locator('#version').textContent(), /^version \S+/);
+  const logo = page.locator('#logo');
+  await logo.click();
+  await logo.click();
+  assert.equal(await logo.getAttribute('data-couleur'), 'origine');
+  await fermer();
+});
+
+test('effacer télécharge d’abord une sauvegarde, que l’import restaure', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await resoudreNiveau(page, 1);
+  await page.goto(`${url}#reglages`);
+  page.on('dialog', (d) => d.accept());
+  const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tout effacer' }).click()]);
+  const chemin = await telechargement.path();
+  await page.goto(url);
+  assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
+  await page.goto(`${url}#reglages`);
+  await page.locator('#fichier').setInputFiles(chemin);
+  await page.goto(url);
+  assert.equal(await page.locator('#bilan').textContent(), '1 livrés sur 100');
+  await fermer();
+});
+
+test('une sauvegarde abîmée se voit à l’écran et est mise de côté', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{oups'));
+  await page.reload();
+  await page.getByRole('alert').waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('rush-parcels-abimee')), '{oups');
+  await fermer();
+});

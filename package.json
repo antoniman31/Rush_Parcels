@@ -4,6 +4,10 @@
   "type": "module",
   "scripts": {
     "lint": "node tools/lint.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "e2e": "node --test e2e/jeu.e2e.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }

@@ -1,0 +1,271 @@
+// Interface : elle n'ajoute aucune règle de jeu, tout vient de engine.js et progression.js.
+import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
+import * as prog from './progression.js';
+import { tampon } from './notes.js';
+import { icone } from './icones.js';
+import { MENTION, versionTexte, estDoubleClic } from './mention.js';
+import { COMMIT, DATE_BUILD } from './version.js';
+
+const CLE = 'rush-parcels';
+const $ = (id) => document.getElementById(id);
+
+let niveaux = [];
+let progression = prog.vide();
+let numero = 1;
+let pieces = [];
+let historique = [];
+let boutons = [];
+
+function signaler(texte) {
+  $('message').textContent = texte;
+  $('message').hidden = !texte;
+}
+
+function charger() {
+  let brut = null;
+  try {
+    brut = localStorage.getItem(CLE);
+    if (brut !== null) progression = prog.lire(brut);
+  } catch {
+    // La sauvegarde abîmée est mise de côté avant que la partie suivante ne l'écrase.
+    try {
+      if (brut !== null) localStorage.setItem(`${CLE}-abimee`, brut);
+    } catch { /* le message ci-dessous couvre aussi ce cas */ }
+    signaler('Progression illisible : importe un fichier exporté depuis Réglages.');
+  }
+}
+
+function sauver() {
+  try {
+    localStorage.setItem(CLE, prog.ecrire(progression));
+  } catch {
+    signaler('Progression non enregistrée : libère du stockage ou quitte la navigation privée.');
+  }
+}
+
+function appliquerTheme() {
+  if (progression.theme === 'systeme') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = progression.theme;
+  for (const b of document.querySelectorAll('[data-choix]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.choix === progression.theme));
+  }
+}
+
+function afficherNiveaux() {
+  const actuel = prog.courant(progression, niveaux.length);
+  $('bilan').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
+  $('liste').replaceChildren(...niveaux.map((_, i) => {
+    const n = i + 1;
+    const fait = progression.meilleurs[n] !== undefined;
+    const ouvert = prog.debloque(progression, n);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.disabled = !ouvert;
+    const note = fait ? tampon(progression.meilleurs[n], niveaux[i].m) : null;
+    b.innerHTML = `${n}${note ? `<span class="tampon mini ${note.id}">${note.nom}</span>` : ouvert ? '' : icone('lock')}`;
+    b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}` : ouvert ? 'à jouer' : 'verrouillé'}`);
+    if (n === actuel) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', () => { location.hash = `jeu/${n}`; });
+    const li = document.createElement('li');
+    li.append(b);
+    return li;
+  }));
+}
+
+function commencer(n) {
+  numero = n;
+  pieces = lireNiveau(niveaux[n - 1].g);
+  historique = [];
+  for (const b of boutons) b.remove();
+  boutons = pieces.map((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `piece${p.vertical ? ' verticale' : ''}${i === 0 ? ' express' : ''}`;
+    b.style.setProperty('--l', p.long);
+    b.textContent = i === 0 ? 'EXPRESS' : '';
+    brancher(b, i);
+    $('plateau').append(b);
+    return b;
+  });
+  $('minimum').textContent = niveaux[n - 1].m;
+  dessiner();
+}
+
+function dessiner() {
+  const fini = estResolu(pieces);
+  pieces.forEach((p, i) => {
+    const b = boutons[i];
+    b.style.setProperty('--x', p.x);
+    b.style.setProperty('--y', p.y);
+    b.style.transform = '';
+    b.disabled = false;
+    b.setAttribute('aria-label',
+      `${i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${p.x + 1}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}`);
+  });
+  boutons[0].classList.toggle('sorti', fini);
+  $('coups').textContent = historique.length;
+  $('annuler').disabled = historique.length === 0;
+  $('recommencer').disabled = historique.length === 0;
+  $('actions').hidden = fini;
+  $('victoire').hidden = !fini;
+  if (fini) {
+    for (const b of boutons) b.disabled = true;
+    const min = niveaux[numero - 1].m;
+    const note = tampon(historique.length, min);
+    $('tampon').textContent = note.nom;
+    $('tampon').className = `tampon ${note.id}`;
+    $('resultat').textContent = `${historique.length} coups, minimum ${min}`;
+    $('astuce').textContent = note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
+    $('suivant').hidden = numero === niveaux.length;
+  }
+}
+
+function tenter(piece, delta) {
+  if (!delta || estResolu(pieces)) return;
+  const avant = pieces;
+  pieces = jouer(pieces, { piece, delta });
+  historique.push(avant);
+  if (estResolu(pieces)) {
+    progression = prog.reussir(progression, numero, historique.length);
+    sauver();
+  }
+  dessiner();
+}
+
+// Le glissement suit le doigt entre les deux butées, puis la pièce se cale sur la case la plus proche.
+function brancher(bouton, i) {
+  let geste = null;
+  bouton.addEventListener('pointerdown', (e) => {
+    if (geste) return;
+    const deltas = coupsPossibles(pieces).filter((c) => c.piece === i).map((c) => c.delta);
+    geste = {
+      id: e.pointerId,
+      origine: pieces[i].vertical ? e.clientY : e.clientX,
+      min: Math.min(0, ...deltas),
+      max: Math.max(0, ...deltas),
+      pas: $('plateau').clientWidth / 6,
+      ecart: 0,
+    };
+    bouton.setPointerCapture(e.pointerId);
+    bouton.classList.add('glisse');
+  });
+  bouton.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== geste?.id) return;
+    const d = (pieces[i].vertical ? e.clientY : e.clientX) - geste.origine;
+    geste.ecart = Math.max(geste.min * geste.pas, Math.min(geste.max * geste.pas, d));
+    bouton.style.transform = pieces[i].vertical ? `translateY(${geste.ecart}px)` : `translateX(${geste.ecart}px)`;
+  });
+  const lacher = (e) => {
+    if (e.pointerId !== geste?.id) return;
+    const delta = e.type === 'pointerup' ? Math.round(geste.ecart / geste.pas) : 0;
+    geste = null;
+    bouton.classList.remove('glisse');
+    bouton.style.transform = '';
+    tenter(i, delta);
+  };
+  bouton.addEventListener('pointerup', lacher);
+  bouton.addEventListener('pointercancel', lacher);
+  bouton.addEventListener('keydown', (e) => {
+    const sens = (pieces[i].vertical ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 })[e.key];
+    if (!sens) return;
+    e.preventDefault();
+    if (coupsPossibles(pieces).some((c) => c.piece === i && c.delta === sens)) tenter(i, sens);
+  });
+}
+
+function naviguer() {
+  const [ecran, arg] = location.hash.slice(1).split('/');
+  const n = Number(arg);
+  const jeu = ecran === 'jeu' && Number.isInteger(n) && n >= 1 && n <= niveaux.length && prog.debloque(progression, n);
+  const reglages = ecran === 'reglages';
+  $('ecran-jeu').hidden = !jeu;
+  $('ecran-reglages').hidden = !reglages;
+  $('ecran-niveaux').hidden = jeu || reglages;
+  $('retour').style.visibility = jeu || reglages ? 'visible' : 'hidden';
+  $('ouvrir-reglages').style.visibility = reglages ? 'hidden' : 'visible';
+  $('titre').textContent = jeu ? `Niveau ${n}` : reglages ? 'Réglages' : 'Niveaux';
+  if (jeu) commencer(n);
+  else if (!reglages) afficherNiveaux();
+}
+
+function exporter() {
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(new Blob([prog.ecrire(progression)], { type: 'application/json' }));
+  lien.download = 'rush-parcels-progression.json';
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+}
+
+async function importer(e) {
+  const [fichier] = e.target.files;
+  if (!fichier) return;
+  try {
+    if (fichier.size > 100000) throw new Error('Fichier trop gros pour une sauvegarde de Rush_Parcels.');
+    progression = prog.fusionner(progression, prog.lire(await fichier.text()));
+    signaler('');
+    sauver();
+  } catch (erreur) {
+    signaler(erreur.message);
+  }
+  e.target.value = '';
+}
+
+function brancherCommandes() {
+  $('retour').innerHTML = icone('arrow_back');
+  $('ouvrir-reglages').innerHTML = icone('settings');
+  $('annuler').innerHTML = `${icone('undo')}Annuler`;
+  $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
+  $('retour').addEventListener('click', () => { location.hash = ''; });
+  $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
+  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); dessiner(); } });
+  $('recommencer').addEventListener('click', () => commencer(numero));
+  $('rejouer').addEventListener('click', () => commencer(numero));
+  $('suivant').addEventListener('click', () => { location.hash = `jeu/${numero + 1}`; });
+  for (const b of document.querySelectorAll('[data-choix]')) {
+    b.addEventListener('click', () => {
+      progression = { ...progression, theme: b.dataset.choix };
+      appliquerTheme();
+      sauver();
+    });
+  }
+  $('exporter').addEventListener('click', exporter);
+  $('importer').addEventListener('click', () => $('fichier').click());
+  $('fichier').addEventListener('change', importer);
+  $('effacer').addEventListener('click', () => {
+    if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
+    exporter();
+    progression = { ...prog.vide(), theme: progression.theme };
+    sauver();
+  });
+  const [avant, apres] = MENTION.split('AntoniMan31');
+  const nom = document.createElement('b');
+  nom.textContent = `AntoniMan31${apres}`;
+  $('mention').append(avant, nom);
+  $('version').textContent = versionTexte(COMMIT, DATE_BUILD);
+  let dernier = 0;
+  $('logo').addEventListener('click', () => {
+    const maintenant = Date.now();
+    if (estDoubleClic(dernier, maintenant)) {
+      $('logo').dataset.couleur = $('logo').dataset.couleur === 'origine' ? 'app' : 'origine';
+      dernier = 0;
+    } else dernier = maintenant;
+  });
+}
+
+async function demarrer() {
+  charger();
+  appliquerTheme();
+  brancherCommandes();
+  try {
+    const reponse = await fetch('levels.json');
+    if (!reponse.ok) throw new Error();
+    niveaux = await reponse.json();
+  } catch {
+    signaler('Niveaux non chargés : vérifie la connexion puis recharge la page.');
+    return;
+  }
+  addEventListener('hashchange', naviguer);
+  naviguer();
+}
+
+demarrer();

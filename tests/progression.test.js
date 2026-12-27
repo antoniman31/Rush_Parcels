@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { vide, lire, ecrire, reussir, debloque, courant, fusionner } from '../js/progression.js';
+
+test('au départ, seul le niveau 1 est ouvert', () => {
+  const p = vide();
+  assert.equal(debloque(p, 1), true);
+  assert.equal(debloque(p, 2), false);
+  assert.equal(courant(p, 100), 1);
+});
+
+test('réussir un niveau ouvre le suivant et garde le meilleur score', () => {
+  let p = reussir(vide(), 1, 5);
+  assert.equal(debloque(p, 2), true);
+  p = reussir(p, 1, 9);
+  assert.equal(p.meilleurs[1], 5);
+  p = reussir(p, 1, 2);
+  assert.equal(p.meilleurs[1], 2);
+  assert.equal(courant(p, 100), 2);
+});
+
+test('écrire puis lire rend la même progression', () => {
+  const p = { ...reussir(vide(), 1, 3), theme: 'sombre' };
+  assert.deepEqual(lire(ecrire(p)), p);
+});
+
+test('une sauvegarde abîmée ou étrangère est refusée', () => {
+  for (const t of ['', 'x', 'null', '[]', '{}', '{"v":2,"meilleurs":{}}', '{"v":1,"meilleurs":[]}',
+    '{"v":1,"meilleurs":{"0":3}}', '{"v":1,"meilleurs":{"1":-1}}', '{"v":1,"meilleurs":{"1":"3"}}',
+    '{"v":1,"meilleurs":{},"theme":"rose"}']) {
+    assert.throws(() => lire(t), /sauvegarde/i, t);
+  }
+});
+
+test('importer ne fait jamais perdre un résultat', () => {
+  const ici = reussir(reussir(vide(), 1, 4), 2, 8);
+  const fichier = reussir(reussir(vide(), 1, 3), 3, 6);
+  assert.deepEqual(fusionner(ici, fichier).meilleurs, { 1: 3, 2: 8, 3: 6 });
+});

@@ -37,7 +37,8 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Grille 6×6 ; colis express horizontal de 2 cases ; autres caisses de 2 ou 3 cases.
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, triés par nombre de coups minimum, débloqués un par un.
-- Habillage « Carton » (clair), version sombre aux mêmes couleurs carton et orange.
+- Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
+- Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet.
 
@@ -45,11 +46,14 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 - `npm run lint` : syntaxe de tous les fichiers JS.
 - `npm test` : tests avec `node --test`, sans dépendance.
+- `npm run e2e` : essais dans Chromium avec Playwright (`npm ci` avant).
+- `node tools/contraste.mjs` : contrastes mesurés des deux thèmes.
+- `node tools/serveur.mjs` : sert le jeu en local.
 - `node tools/generate.mjs` : réécrit `levels.json` (graine fixe, environ deux minutes). `levels.json` ne se retouche jamais à la main.
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups). Un niveau est un texte de 36 caractères ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
 
 ### Piège
 
