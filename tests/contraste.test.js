@@ -18,3 +18,12 @@ test('les deux thèmes respectent les seuils', () => {
   // Une ambiance doit vraiment changer le fond, sinon on mesurerait quatre fois la même.
   assert.equal(new Set(['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero'].map((a) => lireJetons(css, a).fond.clair)).size, 8);
 });
+
+// « Sombre doux » : le sol garde la couleur du thème au lieu de tomber au noir.
+test('thèmes sombres : sol teinté, pas presque noir, pour les huit ambiances', () => {
+  const css = readFileSync('css/style.css', 'utf8');
+  for (const a of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) {
+    const { sol } = lireJetons(css, a);
+    assert.ok(ratio(sol.sombre, '#000000') > 1.5, `${a} : sol sombre trop noir (${sol.sombre})`);
+  }
+});

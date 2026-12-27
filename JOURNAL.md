@@ -249,3 +249,7 @@ Pastille cadenas en coin et seuil sur étiquette sombre : les pointillés seuls 
 ### Collection : essayage des thèmes — 27/12/2026
 
 L’aperçu ne changeait pas avec un thème à l’essai ; il montre maintenant son fond, son cadre et le motif du sol.
+
+### Thèmes sombres doux — 27/12/2026
+
+Fonds, sols et cadres sombres teintés comme le thème clair, à la place du presque noir (demande d’Antoni).
