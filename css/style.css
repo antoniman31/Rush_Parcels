@@ -362,6 +362,8 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 /* Aperçus de la collection. */
 .habit { position: relative; display: block; border-radius: var(--rayon); }
 #essai, #paliers { margin: 0 0 var(--e2); padding: var(--e2); }
+/* Sans marge propre, ces deux blocs collaient aux boutons de l'en-tête. */
+#essai, #onglets { margin-top: var(--e3); }
 #essai-plateau { --case: 2rem; display: block; margin: 0 auto; background: var(--motif, none), var(--sol); }
 .aide { margin: var(--e2) 0 0; font-size: 0.8125rem; text-align: center; }
 #paliers p { margin: 0 0 var(--e2); }
