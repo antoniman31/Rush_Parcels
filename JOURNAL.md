@@ -77,3 +77,7 @@ Le mode ouvre un calendrier du mois ; les jours passés se rejouent, sans répar
 ### Joker de série — 27/12/2026
 
 Un joker tous les 7 jours livrés d’affilée (2 au plus) couvre un jour raté.
+
+### Statistiques — 27/12/2026
+
+Écran depuis l’accueil : colis livrés, tampons, série record, indices, Express par mode.

@@ -31,6 +31,7 @@
         <button type="button" id="mode-jour"></button>
         <button type="button" id="mode-palettes"></button>
         <button type="button" id="mode-collection"></button>
+        <button type="button" id="mode-stats"></button>
       </div>
     </section>
 
@@ -84,6 +85,19 @@
       <p>Un jour rattrapé rapporte son tampon, mais ne répare pas la série.</p>
       <p>Un joker est gagné tous les 7 jours livrés d’affilée, 2 au maximum. Il sert tout seul.</p>
       <button type="button" class="principal" id="jouer-jour"></button>
+    </section>
+
+    <section id="ecran-stats" hidden>
+      <dl class="scores">
+        <div><dt>Colis livrés</dt><dd id="stat-livres"></dd></div>
+        <div><dt>Tampons Express</dt><dd id="stat-express"></dd></div>
+        <div><dt>Série record</dt><dd id="stat-record"></dd></div>
+        <div><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
+      </dl>
+      <h2>Express par mode</h2>
+      <div id="stat-modes"></div>
+      <h2>Tampons</h2>
+      <div id="stat-tampons"></div>
     </section>
 
     <section id="ecran-reglages" hidden>

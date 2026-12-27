@@ -272,3 +272,7 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .calendrier button[aria-current='date'] { border: 3px solid var(--accent); }
 #jouer-jour { width: 100%; margin-top: var(--e3); }
 .joker { border: 2px dashed var(--accent); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
+
+/* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
+.barre { display: grid; grid-template-columns: 1fr auto; gap: var(--e1); margin: var(--e2) 0; }
+.barre i { grid-column: 1 / -1; height: 0.75rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), var(--sol) 0); }

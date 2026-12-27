@@ -22,6 +22,7 @@ const FICHIERS = [
   'js/partie.js',
   'js/progression.js',
   'js/solver.js',
+  'js/stats.js',
   'js/tournees.js',
   'js/version.js',
   'levels-jour.json',
