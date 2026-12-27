@@ -1111,10 +1111,9 @@ test('accueil : remplit la hauteur de l’écran sans défiler', async () => {
     const { page, fermer } = await ouvrir('', { viewport: { width: 412, height } });
     await page.locator('#apercu svg').first().waitFor();
     const bas = await page.locator('#carte-jour').evaluate((e) => e.getBoundingClientRect().bottom);
-    const barre = (await page.locator('.barre').boundingBox()).y;
     const defile = await page.evaluate(() => document.documentElement.scrollHeight);
     assert.ok(defile <= height, `défile à ${height} : ${defile}`);
-    assert.ok(barre - bas >= 0 && barre - bas <= 40, `vide au-dessus de la barre à ${height} : ${barre - bas}`);
+    assert.ok(height - bas <= 40, `vide en bas à ${height} : ${height - bas}`);
     await fermer();
   }
 });
@@ -1313,8 +1312,10 @@ test('barre du bas : retour et onglets sous le pouce, la roue reste en haut à d
     const b = await page.locator(q).boundingBox();
     assert.ok(b.y >= 640 - 80 && b.height >= 48, `${q} pas en bas : ${JSON.stringify(b)}`);
   };
-  await bas('[data-vue=jouer]');
-  await bas('[data-vue=suivi]');
+  // Accueil : onglets en haut, sous les compteurs, et aucune barre (demande d’Antoni).
+  assert.equal(await page.locator('.barre').isVisible(), false);
+  const onglets = await page.locator('[data-vue=jouer]').boundingBox();
+  assert.ok(onglets.y < 200 && onglets.height >= 48, `onglets : ${JSON.stringify(onglets)}`);
   assert.equal(await page.locator('#retour').isVisible(), false);
   for (const ecran of ['tournees', 'jeu/1', 'collection', 'stats', 'reglages', 'calendrier', 'chrono']) {
     await page.goto(`${url}#${ecran}`);

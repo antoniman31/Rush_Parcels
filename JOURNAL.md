@@ -333,3 +333,7 @@ La flèche retour et les onglets de l’accueil passent dans une barre en bas, s
 ### Écran de jeu sans défilement — 28/12/2026
 
 Annuler, Indice, Recommencer, la relecture et la suite après la fin passent dans la barre du bas ; le plateau prend la hauteur disponible. Vérifié de 320×568 à 412×891.
+
+### Accueil : onglets de nouveau en haut — 28/12/2026
+
+À la demande d’Antoni, l’accueil retrouve ses onglets en haut, sans barre en bas ; le colis du jour y est de nouveau affiché à toutes les tailles.
