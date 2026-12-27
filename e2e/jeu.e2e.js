@@ -440,6 +440,14 @@ test('le camion part : cinq colis chronométrés, record gardé, partie normale 
   await page.reload();
   await page.getByRole('button', { name: /Le camion part/ }).click();
   await page.getByRole('button', { name: 'Départ' }).click();
+  // Décompte : le premier plateau est déjà là, figé, et le chrono attend « GO ».
+  await page.locator('#decompte', { hasText: '3' }).waitFor({ timeout: 5000 });
+  assert.ok(await page.locator('.piece').count() > 1);
+  assert.equal(await page.locator('button.piece:enabled').count(), 0);
+  await page.locator('#decompte', { hasText: 'GO' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#temps').textContent(), '0:00');
+  await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 5000 });
+  assert.ok(await page.locator('button.piece:enabled').count() > 1);
   for (const [i, n] of tirer(niveaux, () => 0).entries()) {
     await page.locator('#etapes [aria-current]', { hasText: String(i + 1) }).waitFor({ timeout: 5000 });
     assert.equal(await page.locator('#indice').isVisible(), false);

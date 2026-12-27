@@ -465,7 +465,7 @@ function montrerIndice() {
 }
 
 function tenter(piece, delta) {
-  if (!delta || estResolu(pieces)) return;
+  if (!delta || estResolu(pieces) || (mode === 'course' && course.debut === null)) return;
   const avant = pieces;
   pieces = jouer(pieces, { piece, delta });
   historique.push(avant);
@@ -542,16 +542,32 @@ function montrerEtapes() {
 const record = () => (progression.chrono ? duree(progression.chrono) : 'aucun');
 
 function arreterCourse() {
+  $('decompte').hidden = true;
   clearInterval(course?.montre);
   clearTimeout(course?.suite);
 }
 
 function partir() {
   arreterCourse();
-  course = { tirage: tirer(niveaux), rang: 0, debut: performance.now(), fini: null };
+  course = { tirage: tirer(niveaux), rang: 0, debut: null, fini: null }; // debut : posé au « GO »
   $('temps').textContent = duree(0);
   $('record-course').textContent = record();
   location.hash = 'course';
+}
+
+// Le premier plateau se regarde pendant le décompte ; on ne peut rien bouger, et le temps part à « GO ».
+function decompter(reste = 3) {
+  if (reste < 0) {
+    $('decompte').hidden = true;
+    return;
+  }
+  $('decompte').textContent = reste || 'GO';
+  $('decompte').hidden = false;
+  if (reste === 0) {
+    course.debut = performance.now();
+    dessiner(); // rend la main sur les caisses
+  } else for (const b of boutons) b.disabled = true;
+  course.suite = setTimeout(() => decompter(reste - 1), reste === 0 ? 500 : 800);
 }
 
 // Colis suivant après la sortie du précédent ; au cinquième, le temps est arrêté et comparé au record.
@@ -616,9 +632,13 @@ function naviguer() {
   if (enCourse) {
     montrerEtapes();
     clearInterval(course.montre);
-    course.montre = setInterval(() => { $('temps').textContent = duree(performance.now() - course.debut); }, 250);
+    course.montre = setInterval(() => { $('temps').textContent = duree(course.debut === null ? 0 : performance.now() - course.debut); }, 250);
   }
   if (jeu) commencer(cible);
+  if (enCourse && course.debut === null) {
+    clearTimeout(course.suite);
+    decompter();
+  }
   else if (vue === 'tournees') afficherTournees();
   else if (vue === 'palettes') afficherPalettes();
   else if (vue === 'chrono') afficherChrono();
