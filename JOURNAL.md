@@ -21,3 +21,7 @@ Niveaux, jeu au doigt et au clavier, victoire avec tampon d'envoi, réglages (th
 ### Indice — 27/12/2026
 
 Bouton « Indice » : la caisse à bouger clignote, une ombre et une consigne montrent où. Après un indice, pas de tampon Express pour cet essai (recommencer remet à zéro).
+
+### Accueil et tournées — 27/12/2026
+
+Écran d'accueil (maquette B1 « carton géant ») et liste des niveaux en 5 tournées avec livraisons et Express. Palettes sera ouvert dès le départ.
