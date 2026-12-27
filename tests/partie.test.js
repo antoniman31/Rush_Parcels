@@ -24,3 +24,9 @@ test('refusée pour un autre niveau, un plateau changé ou un contenu abîmé', 
     assert.equal(reprendre(abime, 'jeu/10', g), null, abime);
   }
 });
+
+test('les coups annulés restent comptés après fermeture, et une valeur trafiquée repart de zéro', () => {
+  const texte = noter({ cle: 'jeu/10', g, historique: [], pieces: lireNiveau(g), aide: false, paye: '', annules: 4 });
+  assert.equal(reprendre(texte, 'jeu/10', g).annules, 4);
+  assert.equal(reprendre(JSON.stringify({ ...JSON.parse(texte), annules: -3 }), 'jeu/10', g), null);
+});

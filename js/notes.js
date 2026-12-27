@@ -1,6 +1,9 @@
 // Le tampon d'envoi note une réussite par rapport au minimum du niveau. Il se déduit du meilleur score : rien de plus à sauvegarder.
 export const seuilStandard = (min) => min + Math.max(2, Math.ceil(min / 4));
 
+// Au-delà, le camion part sans le colis. Le plancher de 6 laisse de la marge aux tout petits niveaux.
+export const limite = (min) => Math.max(6, 2 * min);
+
 export function tampon(coups, min) {
   const [id, nom] =
     coups <= min ? ['express', 'Express'] : coups <= seuilStandard(min) ? ['standard', 'Standard'] : ['differe', 'Différé'];

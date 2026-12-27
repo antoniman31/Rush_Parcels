@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bordereau, tampon, seuilStandard } from '../js/notes.js';
+import { bordereau, tampon, seuilStandard , limite } from '../js/notes.js';
 
 test('Express seulement au minimum', () => {
   assert.equal(tampon(9, 9).nom, 'Express');
@@ -28,4 +28,8 @@ test('bordereau : seuils affichés, case visée, cases perdues', () => {
   assert.deepEqual(bordereau(6, 3, false).map((c) => c.vise), [false, false, true]);
   // Après un indice, l'Express n'est plus atteignable pour cet essai.
   assert.deepEqual(bordereau(0, 3, true).map((c) => [c.vise, c.perdu]), [[false, true], [true, false], [false, false]]);
+});
+
+test('limite de coups : deux fois le minimum, au moins six', () => {
+  assert.deepEqual([2, 3, 8, 41].map(limite), [6, 6, 16, 82]);
 });

@@ -82,11 +82,11 @@ test('annuler, recommencer et clavier', async () => {
   await glisser(page, depart, coup);
   assert.equal(await page.locator('#coups').textContent(), '1');
   await page.getByRole('button', { name: 'Annuler' }).click();
-  assert.equal(await page.locator('#coups').textContent(), '0');
+  assert.equal(await page.locator('#coups').textContent(), '1'); // le plateau recule, le compteur non
   await page.waitForTimeout(200);
   assert.deepEqual(await piece.boundingBox(), avant);
   await piece.press(depart[coup.piece].vertical ? (coup.delta < 0 ? 'ArrowUp' : 'ArrowDown') : coup.delta < 0 ? 'ArrowLeft' : 'ArrowRight');
-  assert.equal(await page.locator('#coups').textContent(), '1');
+  assert.equal(await page.locator('#coups').textContent(), '2');
   await page.getByRole('button', { name: 'Recommencer' }).click();
   assert.equal(await page.locator('#coups').textContent(), '0');
   await fermer();
@@ -601,5 +601,32 @@ test('victoire : le tampon tombe, le bordereau monte, avec record et tournée', 
   assert.equal(await page.locator('#res-avancee i.livre').count(), 1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await page.locator('.saute').isVisible(), false);
+  await fermer();
+});
+
+test('limite de coups : Annuler coûte le coup, défaite au dernier, Recommencer repart à zéro', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#limite').textContent(), '/ 6');
+  const depart = lireNiveau(niveaux[0].g);
+  const gagnant = resoudre(depart)[0];
+  for (let i = 1; i <= 6; i++) {
+    await glisser(page, depart, gagnant);
+    assert.equal(await page.locator('#coups').textContent(), String(i));
+    if (i < 6) {
+      await page.getByRole('button', { name: 'Annuler' }).click();
+      assert.equal(await page.locator('#coups').textContent(), String(i));
+      await page.waitForTimeout(200);
+    }
+    if (i === 3) await page.reload();
+    await page.locator('.piece').first().waitFor();
+  }
+  await page.locator('#defaite').waitFor();
+  assert.match(await page.locator('#defaite').innerText(), /non livré/i);
+  await page.reload();
+  await page.locator('#defaite').waitFor();
+  await page.locator('#defaite').getByRole('button', { name: 'Recommencer' }).click();
+  assert.equal(await page.locator('#coups').textContent(), '0');
+  assert.equal(await page.locator('#defaite').isVisible(), false);
   await fermer();
 });
