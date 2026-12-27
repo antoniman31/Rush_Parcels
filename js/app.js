@@ -271,12 +271,7 @@ function afficherAccueil() {
   const tournee = tournees(niveaux, progression)[Math.ceil(n / PAR_TOURNEE) - 1];
   const taille = tournee.fin - tournee.debut + 1;
   $('tournee-bordereau').textContent = `Tournée ${tournee.numero} · ${tournee.livres}/${taille}`;
-  $('avancee').replaceChildren(...Array.from({ length: taille }, (_, i) => {
-    const c = document.createElement('i');
-    const niveau = tournee.debut + i;
-    c.className = progression.meilleurs[niveau] ? 'livre' : niveau === n ? 'suivant' : '';
-    return c;
-  }));
+  $('avancee').replaceChildren(...casesTournee(tournee, n));
   $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}, minimum ${niveaux[n - 1].m} coups`);
   const detail = (mode, texte) => { $(`mode-${mode}`).querySelector('small').textContent = texte; };
   const livres = (champ, total) => `${Object.keys(progression[champ]).length} / ${total}`;
@@ -428,9 +423,30 @@ function commencer(n) {
     quai.style.setProperty('--y', rangees[q] ?? 0);
   }
   $('minimum').textContent = actuel().m;
+  montrerRepere();
   dessiner();
   if (historique.length === 0) montrerTuto();
   else effacerTuto();
+}
+
+// Une case par niveau de la tournée : livrée, en cours ou à faire.
+function casesTournee(tournee, n) {
+  return Array.from({ length: tournee.fin - tournee.debut + 1 }, (_, i) => {
+    const c = document.createElement('i');
+    const niveau = tournee.debut + i;
+    c.className = progression.meilleurs[niveau] ? 'livre' : niveau === n ? 'suivant' : '';
+    return c;
+  });
+}
+
+// Sous le compte de coups : le record à battre, et pour les Tournées la place dans la tournée.
+function montrerRepere() {
+  const champ = MODES[mode].champ;
+  const record = champ ? progression[champ]?.[numero] : undefined;
+  $('record').hidden = !record;
+  $('record').textContent = record ? `ton record : ${record}` : '';
+  $('tournee-jeu').hidden = mode !== 'jeu';
+  if (mode === 'jeu') $('tournee-jeu').replaceChildren(...casesTournee(tournees(niveaux, progression)[Math.ceil(numero / PAR_TOURNEE) - 1], numero));
 }
 
 function dessiner() {

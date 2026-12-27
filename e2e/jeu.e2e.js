@@ -540,3 +540,19 @@ test('quai : une place en pointillés avec flèche, à droite du plateau et dans
   assert.ok(q.x >= p.x + p.width && q.x + q.width <= 360, JSON.stringify([q, p]));
   await fermer();
 });
+
+test('écran de jeu : record, avancement de la tournée et gros boutons', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs: { 1: 5 } }));
+  await page.goto(`${url}#jeu/1`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#record').innerText(), 'ton record : 5');
+  assert.equal(await page.locator('#tournee-jeu i').count(), 20);
+  assert.ok((await page.locator('#annuler').boundingBox()).height >= 72);
+  await page.goto(`${url}#dou/1`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#record').isVisible(), false);
+  assert.equal(await page.locator('#tournee-jeu').isVisible(), false);
+  await fermer();
+});

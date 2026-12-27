@@ -114,7 +114,10 @@ h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 .fiche { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e3); margin: var(--e3) 0; }
 .compte { display: flex; align-items: baseline; gap: var(--e2); font-weight: 700; font-size: 0.875rem; }
 .compte strong { font-size: 2.5rem; font-weight: 900; line-height: 1; }
-.compte > span { margin-left: auto; }
+.compte > span { margin-left: auto; text-align: right; }
+#record { display: block; }
+#record[hidden], #tournee-jeu[hidden] { display: none; }
+#tournee-jeu { margin-top: var(--e2); }
 .bordereau { display: flex; gap: var(--e2); margin-top: var(--e2); list-style: none; }
 .bordereau li { flex: 1; text-align: center; border: 2px dashed var(--bord); border-radius: var(--rayon); padding: var(--e1); font-size: 0.75rem; }
 .bordereau strong { display: block; font-size: 0.8125rem; text-transform: uppercase; }
@@ -162,7 +165,8 @@ button.piece.sorti { transform: translateX(calc(var(--case) * 2)); opacity: 0; p
 .actions { display: flex; gap: var(--e2); margin-top: var(--e2); flex-wrap: wrap; }
 .consigne { min-height: 1.5rem; margin-top: var(--e3); text-align: center; font-weight: 600; }
 /* Trois commandes de front : icône au-dessus du libellé. */
-.actions > * { flex: 1 1 0; min-width: 0; flex-direction: column; gap: var(--e1); padding: var(--e2) var(--e1); font-size: 0.8125rem; }
+.actions > * { flex: 1 1 0; min-width: 0; min-height: 5rem; flex-direction: column; gap: var(--e1); padding: var(--e2) var(--e1); font-size: 0.8125rem; }
+.actions .icone { width: 1.875rem; height: 1.875rem; }
 .choix { display: flex; gap: var(--e2); flex-wrap: wrap; }
 .choix > * { flex: 1; }
 .victoire {
