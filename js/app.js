@@ -154,10 +154,14 @@ function entete(balise, gauche, droite) {
   return e;
 }
 
+let rayon = 'caisse';
+let essai = {}; // articles à l'essai : jamais sauvegardés, oubliés en quittant l'écran
+
 function carteHabit(cle, h, express, choisi) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.disabled = express < h.seuil;
+  const verrou = express < h.seuil;
+  if (verrou) b.dataset.verrou = '';
   b.setAttribute('aria-pressed', String(h.id === choisi));
   const apercu = document.createElement('span');
   apercu.setAttribute('aria-hidden', 'true');
@@ -169,13 +173,20 @@ function carteHabit(cle, h, express, choisi) {
   const nom = document.createElement('b');
   nom.textContent = h.nom;
   const etat = document.createElement('small');
-  etat.textContent = h.id === choisi ? 'Choisi' : b.disabled ? `${h.seuil} Express` : 'Débloqué';
+  etat.textContent = h.id === choisi ? 'Choisi' : !verrou ? 'Débloqué'
+    : essai[cle] === h.id ? `À l’essai · ${h.seuil} Express` : `À ${h.seuil} Express`;
   b.append(apercu, nom, etat);
   b.addEventListener('click', () => {
-    progression = { ...progression, [cle]: h.id };
-    sauver();
-    appliquerAmbiance();
+    if (verrou) essai = { ...essai, [cle]: h.id };
+    else {
+      delete essai[cle];
+      progression = { ...progression, [cle]: h.id };
+      sauver();
+      appliquerAmbiance();
+    }
     afficherCollection();
+    // La liste est reconstruite : sans cela, le clavier perdrait sa place.
+    $('liste-collection').querySelectorAll('button')[CATEGORIES.find((c) => c.cle === cle).choix.indexOf(h)].focus();
   });
   const li = document.createElement('li');
   li.append(b);
@@ -184,18 +195,41 @@ function carteHabit(cle, h, express, choisi) {
 
 function afficherCollection() {
   const express = compterExpress();
+  const porte = Object.fromEntries(CATEGORIES.map((c) => [c.cle, c.choix.find((h) => h.id === essai[c.cle]) ?? actif(progression, c.cle, acquis())]));
+  $('essai').dataset.ambiance = porte.ambiance.id;
+  $('essai-noms').textContent = CATEGORIES.map((c) => porte[c.cle].nom).join(' · ');
+  montrerApercu(prog.courant(progression, niveaux.length), $('essai-plateau'), porte.caisse.id, porte.colis.id);
+
   $('bilan-collection').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
-  $('liste-collection').replaceChildren(...CATEGORIES.map((c) => {
-    const fiche = document.createElement('div');
-    fiche.className = 'fiche';
-    const ouverts = c.choix.filter((h) => acquis() >= h.seuil).length;
-    const grille = document.createElement('ul');
-    grille.className = 'collection';
-    const choisi = actif(progression, c.cle, acquis()).id;
-    grille.append(...c.choix.map((h) => carteHabit(c.cle, h, acquis(), choisi)));
-    fiche.append(entete('h2', c.titre, `${ouverts} sur ${c.choix.length}`), grille);
-    return fiche;
+  const seuil = Math.min(...CATEGORIES.flatMap((c) => c.choix).map((h) => h.seuil).filter((s) => s > acquis()));
+  const fini = seuil === Infinity;
+  const noms = { caisse: 'caisse', colis: 'colis', ambiance: 'thème' };
+  const attendus = CATEGORIES.flatMap((c) => c.choix.filter((h) => h.seuil === seuil).map((h) => `${noms[c.cle]} « ${h.nom} »`));
+  const reste = seuil - express;
+  $('suivant-collection').textContent = fini ? 'Toute la collection est débloquée.'
+    : `Encore ${reste} tampon${reste > 1 ? 's' : ''} Express pour : ${attendus.join(', ')}.`;
+  const jauge = $('paliers').querySelector('.jauge');
+  jauge.hidden = fini;
+  if (!fini) jauge.style.setProperty('--part', express / seuil);
+
+  $('rayons').replaceChildren(...CATEGORIES.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(c.cle === rayon));
+    b.textContent = `${c.titre.replace('Colis express', 'Express')} ${c.choix.filter((h) => acquis() >= h.seuil).length}/${c.choix.length}`;
+    b.addEventListener('click', () => {
+      rayon = c.cle;
+      afficherCollection();
+      $('rayons').querySelector('[aria-pressed="true"]').focus();
+    });
+    return b;
   }));
+  const c = CATEGORIES.find((x) => x.cle === rayon);
+  const grille = document.createElement('ul');
+  grille.className = 'collection';
+  const choisi = actif(progression, c.cle, acquis()).id;
+  grille.append(...c.choix.map((h) => carteHabit(c.cle, h, acquis(), choisi)));
+  $('liste-collection').replaceChildren(grille);
 }
 
 // Le mois en cours : chaque jour passé se rejoue, l'avenir est fermé.
@@ -282,12 +316,10 @@ function afficherStats() {
 }
 
 // Le prochain plateau en petit, avec les caisses et le colis choisis dans la Collection (le décor suit le thème).
-function montrerApercu(n) {
+function montrerApercu(n, cible = $('apercu'), caisse = actif(progression, 'caisse', acquis()).id, colisChoisi = actif(progression, 'colis', acquis()).id) {
   const plateau = lireNiveau(niveaux[n - 1].g);
-  const caisse = actif(progression, 'caisse', acquis()).id;
-  const colisChoisi = actif(progression, 'colis', acquis()).id;
   const choix = variantes(plateau);
-  $('apercu').replaceChildren(...plateau.map((p, i) => {
+  cible.replaceChildren(...plateau.map((p, i) => {
     const s = document.createElement('span');
     for (const [nom, v] of [['--x', p.x], ['--y', p.y], ['--l', p.long]]) s.style.setProperty(nom, v);
     if (p.vertical) s.className = 'verticale';
@@ -908,7 +940,7 @@ function naviguer() {
   else if (vue === 'fragiles') afficherFragiles();
   else if (vue === 'doubles') afficherDoubles();
   else if (vue === 'chrono') afficherChrono();
-  else if (vue === 'collection') afficherCollection();
+  else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') afficherCalendrier();
   else if (vue === 'stats') afficherStats();
   else if (vue === 'accueil') afficherAccueil();

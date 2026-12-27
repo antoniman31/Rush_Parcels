@@ -1,5 +1,5 @@
 # Reste à faire
 
-- [ ] À vérifier sur le S26 : accueil en trois onglets, installation sur l'écran d'accueil et icône, jeu en mode avion, glissement au doigt, sons et vibrations, tutoriel, habillages et thèmes, course contre la montre, caisse fragile, double livraison, export et import.
+- [ ] À vérifier sur le S26 : collection (essayage), accueil en trois onglets, installation sur l'écran d'accueil et icône, jeu en mode avion, glissement au doigt, sons et vibrations, tutoriel, habillages et thèmes, course contre la montre, caisse fragile, double livraison, export et import.
 - [ ] Lot du 27/12 à vérifier sur le S26 : quai étroit assez visible, écran de jeu sans défiler, « Revoir le tutoriel », rythme de la victoire, limite et défaite.
 - [ ] Sur le S26 aussi : allées, cargaisons et convois ; tutoriels des palettes, du fragile et du double ; cartes du colis du jour et du camion.

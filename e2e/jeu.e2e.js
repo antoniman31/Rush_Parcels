@@ -322,12 +322,14 @@ test('collection : verrouillée au départ, habillages appliqués après 10 Expr
   const { page, fermer } = await ouvrir();
   await page.goto(`${url}#collection`);
   const carte = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
-  assert.equal(await carte('Fragile').isDisabled(), true);
+  assert.match(await carte('Fragile').textContent(), /À 10 Express/);
   const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m })), meilleurs);
   await page.reload();
-  for (const nom of ['Fragile', 'Confidentiel', 'Chambre froide']) await carte(nom).click();
-  assert.equal(await carte('Frigo').isDisabled(), true);
+  const onglet = (nom) => page.locator('#rayons button', { hasText: nom }).click();
+  for (const [rayon, nom] of [['Caisses', 'Fragile'], ['Express', 'Confidentiel'], ['Thèmes', 'Chambre froide']]) { await onglet(rayon); await carte(nom).click(); }
+  await onglet('Caisses');
+  assert.match(await carte('Frigo').textContent(), /À 25 Express/);
   assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'froid');
   await page.goto(`${url}#jeu/11`);
   await page.locator('.piece').first().waitFor();
@@ -450,7 +452,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 3], ['stats', 4], ['reglages', 4]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 4], ['reglages', 4]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -773,7 +775,7 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
   assert.equal(await page.locator('#liste .niveaux button').count(), 100);
   await page.goto(`${url}#collection`);
   await page.locator('#liste-collection button').first().waitFor();
-  assert.equal(await page.locator('#liste-collection button:disabled').count(), 0);
+  assert.equal(await page.locator('#liste-collection button[data-verrou]').count(), 0);
   await page.goto(`${url}#jeu/90`);
   await page.getByRole('button', { name: 'Indice (∞)' }).click();
   await page.locator('.fantome').waitFor();
@@ -916,5 +918,33 @@ test('accueil : compteurs, onglets, colis du jour en un toucher et prochain déb
   await page.locator('#jouer-aujourdhui').click();
   await page.locator('#plateau .piece').first().waitFor();
   assert.match(page.url(), /#jour\/\d{4}-\d{2}-\d{2}$/);
+  await fermer();
+});
+
+test('collection : essayage sur le plateau, un article verrouillé n’est pas gardé', async () => {
+  const { page, fermer } = await ouvrir();
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 9).map((n, i) => [i + 1, n.m]));
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m })), meilleurs);
+  await page.reload();
+  await page.goto(`${url}#collection`);
+  await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
+  assert.match(await page.locator('#paliers').textContent(), /Encore 1 tampon Express.*caisse « Fragile ».*colis « Confidentiel ».*thème « Verrerie »/);
+  assert.equal(await page.locator('#liste-collection li').count(), 8);
+  const bois = page.getByRole('button', { name: /^Bois/ });
+  await bois.click();
+  assert.match(await page.locator('#essai-plateau').innerHTML(), /LOT/);
+  assert.match(await bois.textContent(), /À l’essai/);
+  assert.equal(await bois.getAttribute('aria-pressed'), 'false');
+  await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
+  await page.getByRole('button', { name: /^Port/ }).click();
+  assert.equal(await page.locator('#essai').getAttribute('data-ambiance'), 'port');
+  assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'entrepot');
+  assert.doesNotMatch(await page.evaluate(() => localStorage.getItem('rush-parcels')), /bois|port/);
+  // L'essai s'oublie en quittant l'écran.
+  await page.goto(`${url}#stats`);
+  await page.locator('#ecran-stats .fiche').first().waitFor();
+  await page.goto(`${url}#collection`);
+  await page.locator('#essai-plateau svg').first().waitFor();
+  assert.doesNotMatch(await page.locator('#essai-plateau').innerHTML(), /LOT/);
   await fermer();
 });
