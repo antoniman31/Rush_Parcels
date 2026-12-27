@@ -296,9 +296,16 @@ function montrerApercu(n) {
   }));
 }
 
+let vueAccueil = 'jouer'; // gardée tant que l'appli reste ouverte : on revient là d'où l'on est parti
+
+// La carte du colis du jour sert aux deux premiers onglets : en haut des défis, sous les niveaux sinon.
+function montrerVue() {
+  for (const b of document.querySelectorAll('[data-vue]')) b.setAttribute('aria-pressed', String(b.dataset.vue === vueAccueil));
+  for (const nom of ['jouer', 'defis', 'suivi']) $(`vue-${nom}`).hidden = nom !== vueAccueil;
+  $('carte-jour').hidden = vueAccueil === 'suivi';
+}
+
 function afficherAccueil() {
-  const express = compterExpress();
-  $('mode-collection').querySelector('small').textContent = `${express} tampon${express > 1 ? 's' : ''}`;
   const n = prog.courant(progression, niveaux.length);
   montrerApercu(n);
   $('reprise').textContent = `Niveau ${n}`;
@@ -309,14 +316,48 @@ function afficherAccueil() {
   $('tournee-bordereau').textContent = `Tournée ${tournee.numero} · ${tournee.livres}/${taille}`;
   $('avancee').replaceChildren(...casesTournee(tournee, n));
   $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}, minimum ${niveaux[n - 1].m} coups`);
-  const detail = (mode, texte) => { $(`mode-${mode}`).querySelector('small').textContent = texte; };
-  const livres = (champ, total) => `${Object.keys(progression[champ]).length} / ${total}`;
-  detail('tournees', livres('meilleurs', niveaux.length));
-  detail('palettes', livres('palettes', palettes.length));
-  detail('fragiles', livres('fragiles', fragiles.length));
-  detail('doubles', livres('doubles', doubles.length));
-  detail('chrono', `${courues()} / 80 séries`);
-  detail('jour', `série : ${serie(aTemps(progression), dateParis(new Date()))}`);
+  const aujourdhui = dateParis(new Date());
+  const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
+  $('cpt-livres').textContent = s.livres;
+  $('cpt-express').textContent = s.express;
+  $('cpt-serie').textContent = s.serie;
+  const jauge = (i, fait, total) => { i.style.setProperty('--part', total ? fait / total : 0); };
+  const detail = (mode, fait, total, texte = `${fait} / ${total}`) => {
+    $(`mode-${mode}`).querySelector('small').textContent = texte;
+    jauge($(`mode-${mode}`).querySelector('.jauge'), fait, total);
+  };
+  const livres = (mode, champ, total) => detail(mode, Object.keys(progression[champ]).length, total);
+  livres('tournees', 'meilleurs', niveaux.length);
+  livres('palettes', 'palettes', palettes.length);
+  livres('fragiles', 'fragiles', fragiles.length);
+  livres('doubles', 'doubles', doubles.length);
+
+  const min = colisDu(colis, aujourdhui).m;
+  const coups = progression.jour[aujourdhui];
+  const etat = coups === undefined ? `${min} coups` : `livré ${tampon(coups, min).nom}`;
+  $('mode-jour').querySelector('small').textContent = `${libelleDate(aujourdhui)} · ${etat} · série : ${s.serie}`;
+  $('jouer-aujourdhui').textContent = coups === undefined ? 'Jouer' : 'Rejouer';
+
+  $('bilan-camion').textContent = `${courues()} / 80 séries`;
+  $('barres-camion').replaceChildren(...ONGLETS.map(([id, nom]) => {
+    const faites = Object.keys(progression.series).filter((k) => k.startsWith(`${id}-`)).length;
+    const ligne = document.createElement('span');
+    ligne.innerHTML = `<span><b>${nom}</b><small>${faites} / 20</small></span><i class="jauge" aria-hidden="true"></i>`;
+    jauge(ligne.querySelector('.jauge'), faites, 20);
+    return ligne;
+  }));
+
+  const ouverts = CATEGORIES.flatMap((c) => c.choix).filter((h) => acquis() >= h.seuil).length;
+  const tous = CATEGORIES.flatMap((c) => c.choix).length;
+  detail('collection', ouverts, tous, `${ouverts} / ${tous} ouverts`);
+  detail('stats', s.livres, s.total);
+  const p = s.prochain;
+  $('deblocage').querySelector('span').textContent = p
+    ? `Prochain déblocage (${p.titre.toLowerCase()}) : « ${p.nom} » à ${p.seuil} tampons Express (${s.express} sur ${p.seuil}).`
+    : 'Toute la collection est débloquée.';
+  $('deblocage').querySelector('.jauge').hidden = !p;
+  if (p) jauge($('deblocage').querySelector('.jauge'), s.express, p.seuil);
+  montrerVue();
 }
 
 const bilanFragiles = () => `${Object.keys(progression.fragiles).length} livrés sur ${fragiles.length}`;
@@ -907,10 +948,11 @@ function brancherCommandes() {
   $('retour').addEventListener('click', () => { location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour; });
   for (const [mode, nom, dessin] of [
     ['tournees', 'Tournées', 'local_shipping'], ['palettes', 'Palettes', 'pallet'], ['fragiles', 'Caisse fragile', 'wine_bar'],
-    ['doubles', 'Double livraison', 'move_group'], ['jour', 'Colis du jour', 'calendar_today'], ['chrono', 'Le camion part', 'timer'],
-    ['collection', 'Collection', 'inventory_2'], ['stats', 'Statistiques', 'bar_chart'],
-  ]) $(`mode-${mode}`).innerHTML = `${icone(dessin)}<span><b>${nom}</b><small>${mode === 'stats' ? 'et séries' : ''}</small></span>`;
+    ['doubles', 'Double livraison', 'move_group'], ['jour', 'Colis du jour', 'calendar_today'], ['collection', 'Collection', 'inventory_2'], ['stats', 'Statistiques', 'bar_chart'],
+  ]) $(`mode-${mode}`).innerHTML = `${icone(dessin)}<span><b>${nom}</b><small></small>${mode === 'jour' ? '' : '<i class="jauge" aria-hidden="true"></i>'}</span>`;
   $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
+  $('jouer-aujourdhui').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
+  for (const b of document.querySelectorAll('[data-vue]')) b.addEventListener('click', () => { vueAccueil = b.dataset.vue; montrerVue(); });
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-fragiles').addEventListener('click', () => { location.hash = 'fragiles'; });

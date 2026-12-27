@@ -233,3 +233,7 @@ Les jours d’avant la première ouverture de l’appli ne se rattrapent plus (s
 ### Le camion part : des séries fixes — 27/12/2026
 
 20 séries de 5 par mode, à la place du tirage au hasard ; meilleur temps par série.
+
+### Accueil en trois onglets — 27/12/2026
+
+Titre sur une ligne, compteurs, onglets Jouer, Défis et Suivi ; colis du jour jouable depuis l’accueil, barres d’avancement et prochain déblocage.

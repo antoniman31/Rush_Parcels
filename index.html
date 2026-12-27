@@ -27,6 +27,13 @@
 
     <section id="ecran-accueil" hidden>
       <p class="marque" aria-label="Rush Parcels"><em aria-hidden="true">RUSH</em><strong aria-hidden="true">PARCELS</strong></p>
+      <p class="fiche compteurs"><span><b id="cpt-livres"></b> livrés</span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
+      <div class="onglets trois" role="group" aria-label="Accueil">
+        <button type="button" data-vue="jouer">Jouer</button>
+        <button type="button" data-vue="defis">Défis</button>
+        <button type="button" data-vue="suivi">Suivi</button>
+      </div>
+      <div id="vue-jouer">
       <button type="button" class="fiche depart" id="jouer">
         <span class="entete"><b id="numero-bordereau"></b><i id="tournee-bordereau"></i></span>
         <span class="prochain">
@@ -43,15 +50,24 @@
         <button type="button" id="mode-fragiles"></button>
         <button type="button" id="mode-doubles"></button>
       </div>
-      <h2 class="groupe">Défis</h2>
-      <div class="modes">
-        <button type="button" id="mode-jour"></button>
-        <button type="button" id="mode-chrono"></button>
       </div>
-      <h2 class="groupe">Suivi</h2>
-      <div class="modes">
-        <button type="button" id="mode-collection"></button>
-        <button type="button" id="mode-stats"></button>
+      <div class="fiche carte-jour" id="carte-jour">
+        <button type="button" id="mode-jour"></button>
+        <button type="button" class="principal" id="jouer-aujourdhui"></button>
+      </div>
+      <div id="vue-defis">
+        <button type="button" class="fiche carte-camion" id="mode-chrono">
+          <span class="entete"><b>Le camion part</b><i id="bilan-camion"></i></span>
+          <span id="barres-camion"></span>
+          <span class="action" aria-hidden="true">Choisir une série</span>
+        </button>
+      </div>
+      <div id="vue-suivi">
+        <p class="fiche" id="deblocage"><span></span><i class="jauge" aria-hidden="true"></i></p>
+        <div class="modes">
+          <button type="button" id="mode-collection"></button>
+          <button type="button" id="mode-stats"></button>
+        </div>
       </div>
     </section>
 

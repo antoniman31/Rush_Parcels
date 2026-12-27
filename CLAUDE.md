@@ -45,7 +45,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Collection : caisses et colis express débloqués à 10, 25, 50, 75, 100, 150, 200 tampons Express ; thèmes à 5, 10, 20, 30, 40, 60, 80 (chacun clair et sombre).
 - Le camion part : un onglet par mode (Tournées, Palettes, Fragile, Double), 20 séries fixes de 5 niveaux existants, de plus en plus dures, les mêmes pour tous ; meilleur temps par série, ni tampon ni indice, pas de classement en ligne.
 - Calendrier du colis du jour : mois en cours, jours passés rejouables depuis le premier usage de l’appli (tous en mode test) ; un jour rattrapé rapporte son tampon sans réparer la série. Joker : 1 tous les 7 jours d’affilée, 2 au plus, dépensé tout seul.
-- Accueil : bordereau du prochain colis (bouton « Livrer »), puis les modes (Tournées, Colis du jour, Palettes).
+- Accueil : titre sur une ligne, compteurs (livrés, Express, série), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques).
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
 - Limite de coups : le seuil du Différé + 10 (pas en course) ; « Annuler » ne rend pas le coup.
