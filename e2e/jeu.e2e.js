@@ -958,3 +958,18 @@ test('collection : un article verrouillé porte un cadenas et son seuil, pas un 
   assert.equal(await page.locator('#liste-collection button:not([data-verrou]) .cadenas').count(), 0);
   await fermer();
 });
+
+test('collection : essayer un thème change le fond, le cadre et le motif de l’aperçu', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#collection`);
+  await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
+  const rendu = () => page.locator('#essai-plateau').evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderTopColor, s.backgroundImage]; });
+  const avant = await rendu();
+  await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
+  await page.getByRole('button', { name: /^Port/ }).click(); // verrouillé
+  const apres = await rendu();
+  assert.notEqual(apres[0], avant[0]);
+  assert.notEqual(apres[1], avant[1]);
+  assert.match(apres[2], /repeating-linear-gradient/);
+  await fermer();
+});
