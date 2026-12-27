@@ -544,8 +544,8 @@ function dessiner() {
   $('bordereau').replaceChildren(...cases(bordereau(joues(), actuel().m, aide)));
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = joues() === 0;
-  $('actions').hidden = fini;
-  $('actions').style.visibility = perdu() ? 'hidden' : ''; // la place reste prise : le plateau ne saute pas
+  $('actions').hidden = false;
+  $('actions').style.visibility = fini || perdu() ? 'hidden' : ''; // la place reste prise : le plateau ne saute pas
   $('defaite').hidden = !perdu();
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
@@ -559,7 +559,7 @@ function dessiner() {
     $('saute').textContent = 'Non livré';
     $('saute').className = 'tampon non';
   }
-  $('fiche-score').hidden = fini || mode === 'course';
+  $('fiche-score').hidden = mode === 'course'; // gardé sous la victoire : le plateau ne saute pas
   $('fiche-course').hidden = mode !== 'course';
   $('indice').hidden = mode === 'course';
   montrerGuide();
@@ -741,6 +741,7 @@ function decompter(reste = 3) {
     return;
   }
   $('decompte').textContent = reste || 'GO';
+  $('decompte').classList.toggle('go', reste === 0); // le temps part : plus de voile
   $('decompte').hidden = false;
   if (reste === 0) {
     course.debut = performance.now();

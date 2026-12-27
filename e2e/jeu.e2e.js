@@ -409,7 +409,7 @@ test('victoire : aucune animation de camion sur le plateau', async () => {
     await glisser(page, pieces, coup);
     pieces = jouer(pieces, coup);
   }
-  assert.equal(await page.locator('#victoire').isVisible(), true);
+  await page.locator('#victoire').waitFor(); // fondu après le tampon
   assert.equal(await page.locator('.livraison').count(), 0);
   await fermer();
 });
@@ -586,7 +586,7 @@ test('aperçu de l’accueil : pas de quai, il mordait sur le texte', async () =
   await fermer();
 });
 
-test('victoire : le tampon tombe, le bordereau monte, avec record et tournée', async () => {
+test('victoire : le tampon tombe, le bordereau apparaît, avec record et tournée', async () => {
   const { page, fermer } = await ouvrir();
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":5},"vus":["tuto"]}'));
   await page.goto(`${url}#jeu/1`);
@@ -594,7 +594,7 @@ test('victoire : le tampon tombe, le bordereau monte, avec record et tournée', 
   await page.locator('.piece').first().waitFor();
   await resoudreNiveau(page, 1);
   await page.locator('#victoire').waitFor();
-  assert.equal(await page.locator('#victoire').evaluate((e) => getComputedStyle(e).animationName), 'monte');
+  assert.equal(await page.locator('#victoire').evaluate((e) => getComputedStyle(e).animationName), 'fondu');
   assert.equal(await page.locator('#saute').textContent(), 'Express');
   assert.equal(await page.locator('#res-record').textContent(), `5 → ${niveaux[0].m}`);
   assert.equal(await page.locator('#res-tournee').textContent(), '1 / 20');
@@ -797,5 +797,44 @@ test('mode test : le bandeau a un bouton Quitter', async () => {
   await page.locator('#liste .niveaux button').first().waitFor();
   assert.equal(await page.locator('#bandeau-test').isVisible(), false);
   assert.equal(await page.locator('#liste .niveaux button:not(:disabled)').count(), 1);
+  await fermer();
+});
+
+test('animations : victoire en fondu sans saut du plateau', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  let pieces = lireNiveau(niveaux[0].g);
+  const solution = resoudre(pieces);
+  let avant;
+  for (const coup of solution) {
+    avant = await page.locator('#plateau').boundingBox();
+    await glisser(page, pieces, coup);
+    pieces = deplacer(pieces, coup);
+    await page.waitForTimeout(200);
+  }
+  assert.deepEqual(await page.locator('#plateau').boundingBox(), avant);
+  await page.locator('#victoire').waitFor();
+  assert.equal(await page.locator('#victoire').evaluate((e) => getComputedStyle(e).animationName), 'fondu');
+  await fermer();
+});
+
+test('animations : la caisse pulse au tutoriel et à l’indice, sauf animations réduites', async () => {
+  const nom = (p, sel) => p.locator(sel).first().evaluate((e) => getComputedStyle(e).animationName);
+  for (const [reducedMotion, attendu] of [['no-preference', 'pulse'], ['reduce', 'none']]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { tuto: true, reducedMotion });
+    await page.locator('.piece.montree').waitFor();
+    assert.equal(await nom(page, '.piece.montree'), attendu);
+    await page.getByRole('button', { name: 'Passer le tuto' }).click();
+    await page.getByRole('button', { name: /Indice/ }).click();
+    assert.equal(await nom(page, '.piece.indice'), attendu);
+    await fermer();
+  }
+});
+
+test('camion : à « GO » le plateau n’est plus voilé', async () => {
+  const { page, fermer } = await ouvrir('#chrono');
+  await page.locator('#depart').click();
+  await page.locator('#decompte', { hasText: 'GO' }).waitFor();
+  assert.equal(await page.locator('#decompte').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
   await fermer();
 });
