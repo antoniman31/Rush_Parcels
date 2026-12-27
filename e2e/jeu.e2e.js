@@ -607,13 +607,13 @@ test('victoire : le tampon tombe, le bordereau monte, avec record et tournée', 
 test('limite de coups : Annuler coûte le coup, défaite au dernier, Recommencer repart à zéro', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('#limite').textContent(), '/ 10');
+  assert.equal(await page.locator('#limite').textContent(), '/ 15');
   const depart = lireNiveau(niveaux[0].g);
   const gagnant = resoudre(depart)[0];
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 15; i++) {
     await glisser(page, depart, gagnant);
     assert.equal(await page.locator('#coups').textContent(), String(i));
-    if (i < 10) {
+    if (i < 15) {
       await page.getByRole('button', { name: 'Annuler' }).click();
       assert.equal(await page.locator('#coups').textContent(), String(i));
       await page.waitForTimeout(200);
@@ -706,7 +706,7 @@ test('défaite : le plateau ne saute pas, le tampon frappe, puis l’écran appa
   await page.locator('.piece').first().waitFor();
   const depart = lireNiveau(niveaux[0].g);
   const coup = resoudre(depart)[0];
-  for (let i = 1; i <= 9; i++) {
+  for (let i = 1; i <= 14; i++) {
     await glisser(page, depart, coup);
     await page.getByRole('button', { name: 'Annuler' }).click();
     await page.waitForTimeout(200);

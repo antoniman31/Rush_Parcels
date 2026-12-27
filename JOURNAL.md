@@ -209,3 +209,7 @@ Bouton « Quitter » dans le bandeau ; les 7 touches restent possibles.
 ### Limite de coups élargie — 27/12/2026
 
 2 × le minimum + 6 (au lieu de 2 × le minimum, au moins 6), pour laisser de la place à « Annuler ».
+
+### Limite de coups : Différé + 10 — 27/12/2026
+
+À la place de 2 × le minimum + 6 : dix coups après le début du Différé.
