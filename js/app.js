@@ -153,14 +153,16 @@ function carteHabit(cle, h, express, choisi) {
 function afficherCollection() {
   const express = compterExpress();
   $('bilan-collection').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
-  $('liste-collection').replaceChildren(...CATEGORIES.flatMap((c) => {
-    const titre = document.createElement('h2');
-    titre.textContent = c.titre;
+  $('liste-collection').replaceChildren(...CATEGORIES.map((c) => {
+    const fiche = document.createElement('div');
+    fiche.className = 'fiche';
+    const ouverts = c.choix.filter((h) => express >= h.seuil).length;
     const grille = document.createElement('ul');
     grille.className = 'collection';
     const choisi = actif(progression, c.cle, express).id;
     grille.append(...c.choix.map((h) => carteHabit(c.cle, h, express, choisi)));
-    return [titre, grille];
+    fiche.append(entete('h2', c.titre, `${ouverts} sur ${c.choix.length}`), grille);
+    return fiche;
   }));
 }
 
@@ -223,7 +225,9 @@ function barre(nom, valeur, total) {
 }
 
 function afficherStats() {
-  const s = statistiques(progression, { niveaux, palettes, colis }, dateParis(new Date()));
+  const aujourdhui = dateParis(new Date());
+  const s = statistiques(progression, { niveaux, palettes, colis }, aujourdhui);
+  $('stat-date').textContent = `Au ${aujourdhui.slice(8)}/${aujourdhui.slice(5, 7)}`;
   for (const nom of ['livres', 'express', 'indices']) $(`stat-${nom}`).textContent = s[nom];
   $('stat-record').textContent = `${s.record} jour${s.record > 1 ? 's' : ''}`;
   $('stat-modes').replaceChildren(...s.modes.map((m) => barre(...m)));
@@ -386,7 +390,6 @@ function dessiner() {
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = historique.length === 0;
   $('actions').hidden = fini;
-  document.querySelector('#ecran-jeu .fiche').hidden = fini;
   $('victoire').hidden = !fini;
   if (fini) {
     for (const b of boutons) b.disabled = true;
@@ -394,7 +397,9 @@ function dessiner() {
     const note = tampon(scoreRetenu(historique.length, min, aide), min);
     $('tampon').textContent = note.nom;
     $('tampon').className = `tampon ${note.id}`;
-    $('resultat').textContent = `${historique.length} coups, minimum ${min}`;
+    $('res-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
+    $('res-coups').textContent = historique.length;
+    $('res-min').textContent = min;
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = mode === 'jour' || numero === MODES[mode].total();
   }

@@ -413,3 +413,22 @@ test('écrans en bordereau : accueil, tournées et colis du jour', async () => {
   assert.equal(await page.locator('#seuils-jour li').count(), 3);
   await fermer();
 });
+
+test('victoire, collection, statistiques et réglages en fiches', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  let pieces = lireNiveau(niveaux[0].g);
+  for (const coup of resoudre(pieces)) {
+    await glisser(page, pieces, coup);
+    pieces = jouer(pieces, coup);
+  }
+  await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
+  for (const [hash, fiches] of [['collection', 3], ['stats', 3], ['reglages', 4]]) {
+    await page.goto(`${url}#${hash}`);
+    await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
+    assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
+  }
+  await fermer();
+});

@@ -117,3 +117,7 @@ Nouvelle icône : un colis sur son bordereau.
 ### Accueil et listes en bordereau — 27/12/2026
 
 Accueil, tournées, palettes et colis du jour présentés en fiches d’expédition ; le bouton carton est remplacé par le bordereau du prochain colis.
+
+### Victoire, collection, statistiques et réglages en bordereau — 27/12/2026
+
+Accusé de livraison en plein écran à la victoire ; les trois autres écrans en fiches.
