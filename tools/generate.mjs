@@ -1,12 +1,14 @@
-// Génère levels.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
+// Génère levels.json et levels-palettes.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
 import { writeFileSync } from 'node:fs';
+import { resoudre } from '../js/solver.js';
 import { pathToFileURL } from 'node:url';
-import { TAILLE, RANGEE_SORTIE, versTexte } from '../js/engine.js';
+import { TAILLE, RANGEE_SORTIE, lireNiveau, versTexte } from '../js/engine.js';
 
 const NOMBRE = 100;
 const GRAINE = 2026;
 const TIRAGES = 6000;
 const FAMILLE_MAX = 60000;
+const PALETTES = { nombre: 20, tirages: 2500, graine: 1227, depart: 3, murs: true };
 
 // Générateur mulberry32 : Math.random ne se laisse pas semer.
 export function hasard(graine) {
@@ -20,7 +22,7 @@ export function hasard(graine) {
   };
 }
 
-export function plateauAuHasard(alea) {
+export function plateauAuHasard(alea, murs = false) {
   const entier = (n) => Math.floor(alea() * n);
   const occupees = new Set();
   const pieces = [{ id: 'A', x: entier(3), y: RANGEE_SORTIE, long: 2, vertical: false }];
@@ -28,6 +30,16 @@ export function plateauAuHasard(alea) {
     Array.from({ length: p.long }, (_, i) => (p.vertical ? (p.y + i) * TAILLE + p.x : p.y * TAILLE + p.x + i));
   casesDe(pieces[0]).forEach((c) => occupees.add(c));
   const voulues = 5 + entier(9);
+  const palettes = [];
+  // Tirage réservé aux palettes : sans elles, la suite de nombres (et donc levels.json) ne change pas.
+  for (let reste = murs ? 1 + entier(2) : 0; reste > 0; ) {
+    const x = entier(TAILLE);
+    const y = entier(TAILLE);
+    if (y === RANGEE_SORTIE || occupees.has(y * TAILLE + x)) continue;
+    occupees.add(y * TAILLE + x);
+    palettes.push({ id: '#', x, y, long: 1, vertical: false, fixe: true });
+    reste -= 1;
+  }
   for (let essai = 0; essai < 80 && pieces.length <= voulues; essai++) {
     const vertical = alea() < 0.55;
     const long = alea() < 0.25 ? 3 : 2;
@@ -40,7 +52,7 @@ export function plateauAuHasard(alea) {
     c.forEach((k) => occupees.add(k));
     pieces.push(p);
   }
-  return pieces;
+  return [...pieces, ...palettes];
 }
 
 // Toutes les positions atteignables, chacune avec son minimum de coups jusqu'au quai, de la plus proche à la plus loin.
@@ -66,6 +78,7 @@ export function distances(depart, max) {
       for (let j = 0; j < long[i]; j++) occupe[base[i] + (pos[i] + j) * pas[i]] = 1;
     }
     for (let i = 0; i < n; i++) {
+      if (depart[i].fixe) continue;
       for (const sens of [-1, 1]) {
         for (let d = 1; ; d++) {
           const bout = sens < 0 ? pos[i] - d : pos[i] + long[i] - 1 + d;
@@ -111,12 +124,15 @@ export function distances(depart, max) {
   }));
 }
 
-function generer() {
-  const alea = hasard(GRAINE);
+// Une palette qui ne change rien au minimum ne sert à rien : ces positions sont écartées.
+const gene = (g, m) => resoudre(lireNiveau(g.replaceAll('#', '.'))).length < m;
+
+function generer({ nombre, tirages, graine, depart, murs }) {
+  const alea = hasard(graine);
   const familles = [];
   const connues = new Set();
-  for (let i = 0; i < TIRAGES; i++) {
-    const famille = distances(plateauAuHasard(alea), FAMILLE_MAX);
+  for (let i = 0; i < tirages; i++) {
+    const famille = distances(plateauAuHasard(alea, murs), FAMILLE_MAX);
     if (!famille.length) continue;
     // La file est rangée par distance croissante : la dernière position est la plus dure de la famille.
     const max = famille.at(-1).d;
@@ -128,25 +144,36 @@ function generer() {
   }
   // Courbe visée : de 2 coups jusqu'au plus dur trouvé, montée douce au début.
   const sommet = Math.max(...familles.map((f) => f.max));
-  const cibles = Array.from({ length: NOMBRE }, (_, i) => Math.round(2 + (sommet - 2) * (i / (NOMBRE - 1)) ** 1.3));
+  const cibles = Array.from({ length: nombre }, (_, i) => Math.round(depart + (sommet - depart) * (i / (nombre - 1)) ** 1.3));
   // Une seule position par famille, sinon des niveaux se ressembleraient. Les plus durs sont servis en premier.
   const prises = new Set();
   const niveaux = [];
-  for (let i = NOMBRE - 1; i >= 0; i--) {
-    const f = familles
-      .filter((x) => !prises.has(x.rang) && x.max >= cibles[i])
-      .sort((a, b) => a.max - b.max || a.rang - b.rang)[0] ??
-      familles.filter((x) => !prises.has(x.rang)).sort((a, b) => b.max - a.max || a.rang - b.rang)[0];
+  for (let i = nombre - 1; i >= 0; ) {
+    const libres = familles.filter((x) => !prises.has(x.rang));
+    const f =
+      libres.filter((x) => x.max >= cibles[i]).sort((a, b) => a.max - b.max || a.rang - b.rang)[0] ??
+      libres.sort((a, b) => b.max - a.max || a.rang - b.rang)[0];
+    if (!f) throw new Error('Pas assez de familles : augmenter le nombre de tirages.');
     prises.add(f.rang);
     const m = Math.min(cibles[i], f.max);
     const choix = distances(f.depart, FAMILLE_MAX).filter((n) => n.d === m);
-    niveaux.push({ g: versTexte(choix[Math.floor(alea() * choix.length)].pieces), m });
+    let g = versTexte(choix[Math.floor(alea() * choix.length)].pieces);
+    for (let essai = 0; murs && !gene(g, m) && essai < 40; essai++) g = versTexte(choix[Math.floor(alea() * choix.length)].pieces);
+    if (murs && !gene(g, m)) continue; // famille sans position intéressante : on en prend une autre
+    niveaux.push({ g, m });
+    i--;
   }
   return niveaux.sort((a, b) => a.m - b.m);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const niveaux = generer();
-  writeFileSync('levels.json', `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
-  console.log(`${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
+  const lots = {
+    'levels.json': { nombre: NOMBRE, tirages: TIRAGES, graine: GRAINE, depart: 2, murs: false },
+    'levels-palettes.json': PALETTES,
+  };
+  for (const [fichier, reglages] of Object.entries(lots)) {
+    const niveaux = generer(reglages);
+    writeFileSync(fichier, `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
+    console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
+  }
 }

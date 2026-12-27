@@ -163,15 +163,44 @@ test('suivre les indices : ombre et consigne visibles, pas de tampon Express', a
   await fermer();
 });
 
-test('accueil : le carton reprend la partie, les modes à venir sont fermés', async () => {
+test('accueil : le carton reprend la partie, le mode à venir est fermé', async () => {
   const { page, fermer } = await ouvrir();
   assert.equal(await page.getByRole('button', { name: /Colis du jour/ }).isDisabled(), true);
-  assert.equal(await page.getByRole('button', { name: /Palettes/ }).isDisabled(), true);
   await page.getByRole('button', { name: /Tournées/ }).click();
   await page.getByRole('heading', { name: 'Tournée 5' }).waitFor();
   await page.getByRole('button', { name: 'Retour' }).click();
   await page.getByRole('button', { name: /^jouer/i }).click();
   await page.locator('#plateau .piece').first().waitFor();
   assert.equal(await page.locator('#titre').textContent(), 'Niveau 1');
+  await fermer();
+});
+
+test('palettes : ouvert dès le départ, progression à part', async () => {
+  const palettes = (await import('../levels-palettes.json', { with: { type: 'json' } })).default;
+  const { page, fermer } = await ouvrir();
+  await page.getByRole('button', { name: /Palettes/ }).click();
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click();
+  await page.locator('#plateau .palette').first().waitFor();
+  // Présent dans la page ne veut pas dire visible : l'image doit se charger.
+  await page.evaluate(async () => {
+    const image = new Image();
+    image.src = getComputedStyle(document.querySelector('.palette')).backgroundImage.slice(5, -2);
+    await image.decode();
+  });
+  // Aucun libellé ne dépasse de son bouton.
+  for (const b of await page.locator('#actions button').all()) {
+    assert.ok(await b.evaluate((e) => e.scrollWidth <= e.clientWidth), await b.textContent());
+  }
+  let pieces = lireNiveau(palettes[0].g);
+  for (const coup of resoudre(pieces)) {
+    await glisser(page, pieces, coup);
+    pieces = jouer(pieces, coup);
+  }
+  assert.equal(await page.locator('#tampon').textContent(), 'Express');
+  await page.getByRole('button', { name: 'Retour' }).click();
+  // La liste se redessine après le changement d'adresse : on attend le texte au lieu de le lire aussitôt.
+  await page.locator('#bilan-palettes', { hasText: '1 livrés sur 20' }).waitFor({ timeout: 5000 });
+  await page.goto(`${url}#tournees`);
+  assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
   await fermer();
 });
