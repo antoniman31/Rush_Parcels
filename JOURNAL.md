@@ -189,3 +189,7 @@ Vu sur le S26 : les pointillés mordaient sur « Niveau ». Le quai reste sur le
 ### Statistiques en registre — 27/12/2026
 
 Total sur 400, prochain déblocage, tampons en une barre, livrés et Express par mode, records (séries, camion, indices).
+
+### Icônes des records — 27/12/2026
+
+Oubliées dans la PR des statistiques.

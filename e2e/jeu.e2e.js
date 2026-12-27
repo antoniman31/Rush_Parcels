@@ -729,6 +729,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
   assert.equal(await page.locator('#stat-modes .icone').count(), 5);
   assert.equal(await page.locator('#stat-chrono').textContent(), '—');
+  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 4);
   assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
   await fermer();
 });
