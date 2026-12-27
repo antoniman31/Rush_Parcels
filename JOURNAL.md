@@ -101,3 +101,7 @@ Pastille rouge retirée de la troisième variante du carton à 2 cases (essai su
 ### Camion de victoire retiré — 27/12/2026
 
 Retiré à la demande d’Antoni.
+
+### Colis express refaits — 27/12/2026
+
+Même construction que les caisses. Confidentiel et Médical remplacent Cadeau et Lingot ; les anciens choix sont convertis.

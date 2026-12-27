@@ -1,4 +1,4 @@
-// Dessins des colis en SVG, sans DOM : les mêmes pour le plateau, la collection et le camion.
+// Dessins des colis en SVG, sans DOM : les mêmes pour le plateau et la collection.
 // Chaque dessin est fait couché (case de 62, marge de 3) puis tourné pour une pièce debout.
 const CASE = 62;
 const HAUT = CASE - 6;
@@ -103,19 +103,26 @@ const CAISSES = {
   },
 };
 
-const libelle = (w, texte, encre, fond = C.papier) =>
-  r(30, 10, w - 40, HAUT - 20, fond, 'rx="2"') + t(30 + (w - 40) / 2, milieu - 1, texte, 12, encre) + codeBarres(30 + (w - 40) / 2 - 24, milieu + 5, 50, 9);
+// Colis express : adhésif vertical, pastille à pictogramme et étiquette à bandeau ; la couleur pleine le désigne.
+const picto = {
+  chevrons: (c) => `<path d="M-7-6l7 6-7 6M1-6l7 6-7 6" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  avion: (c) => `<path d="M9 0L-9-8l4 8-4 8z" fill="${c}"/>`,
+  cadenas: (c) => r(-7, -1, 14, 10, c, 'rx="2"') + `<path d="M-4-1v-3a4 4 0 0 1 8 0v3" fill="none" stroke="${c}" stroke-width="2.4"/>`,
+  croix: (c) => `<path d="M-3-8h6v5h5v6h-5v5h-6v-5h-5v-6h5z" fill="${c}"/>`,
+};
+const express = ({ fond, bord, adhesif, texte, taille, signe }) => (w) =>
+  boite(w, fond, bord) + r(4, 4, w - 8, 5, C.papier, 'rx="2.5" opacity=".28"') + r(12, 2, 14, HAUT - 4, adhesif) +
+  `<circle cx="19" cy="${milieu}" r="12" fill="${C.papier}" stroke="${bord}" stroke-width="1.5"/><g transform="translate(19 ${milieu})">${picto[signe](bord)}</g>` +
+  r(37, 9, 74, 39, '#000', 'rx="4" opacity=".22"') + r(36, 7, 74, 39, C.papier, 'rx="4"') +
+  `<path d="M36 11a4 4 0 0 1 4-4h66a4 4 0 0 1 4 4v13H36z" fill="${bord}"/>` +
+  t(73, 19.5, texte, taille, C.papier, 'letter-spacing=".4"') + codeBarres(41, 28, 44, 11) +
+  [[29, 15], [33, 11], [37, 15]].map(([y, l]) => r(90, y, l, 2, C.gris)).join('');
 
 const EXPRESS = {
-  orange: (w) => boite(w, '#f97316', '#9a3d0b') + `<path d="M8 18h16M5 30h19M10 42h14" stroke="#ffd9b8" stroke-width="4" stroke-linecap="round"/>` +
-    libelle(w, 'EXPRESS', '#b83c0a'),
-  cadeau: (w) => boite(w, '#c2185b', '#8c0f37') + r(14, 2, 9, HAUT - 4, '#ffd166') + r(1, milieu - 4, 30, 8, '#ffd166') +
-    `<path d="M18.5 ${milieu}q-16-18 0-10q16-8 0 10" fill="#ffd166" stroke="#c99a2e"/>` + libelle(w, 'EXPRESS', '#8c0f37'),
-  avion: (w) => boite(w, '#ffffff', '#1d4ed8') + Array.from({ length: Math.floor((w - 14) / 10) }, (_, i) =>
-    [2, HAUT - 8].map((y) => `<path d="M${i * 10 + 6} ${y}h6l-4 6h-6z" fill="${i % 2 ? '#dc2626' : '#1d4ed8'}"/>`).join('')).join('') +
-    `<path d="M8 ${milieu}l20-9-4 9 4 9z" fill="#1d4ed8"/>` + libelle(w, 'PAR AVION', '#1d4ed8', '#eef3ff'),
-  lingot: (w) => boite(w, '#f4c430', '#8a6a00') + r(4, 5, w - 8, 5, '#fff3b0') + t(17, milieu + 7, '★', 20, '#8a6a00') +
-    libelle(w, 'EXPRESS', '#3d2e00', '#fff8d6'),
+  orange: express({ fond: '#f97316', bord: '#9a3d0b', adhesif: '#ffd9b8', texte: 'EXPRESS', taille: 11, signe: 'chevrons' }),
+  confidentiel: express({ fond: '#374151', bord: '#111827', adhesif: '#ef4444', texte: 'CONFIDENTIEL', taille: 8.3, signe: 'cadenas' }),
+  avion: express({ fond: '#2563eb', bord: '#1e3a8a', adhesif: '#bfdbfe', texte: 'PAR AVION', taille: 10, signe: 'avion' }),
+  medical: express({ fond: '#059669', bord: '#065f46', adhesif: '#a7f3d0', texte: 'MÉDICAL', taille: 11, signe: 'croix' }),
 };
 
 function svg(dessin, long, debout) {
