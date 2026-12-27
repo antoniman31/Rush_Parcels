@@ -129,3 +129,7 @@ Mode contre la montre : cinq niveaux existants à la suite, record gardé.
 ### Décompte du camion — 27/12/2026
 
 3, 2, 1, GO sur le premier plateau figé ; le chrono part à GO.
+
+### Caisse fragile — 27/12/2026
+
+100 niveaux où une caisse ne bouge qu’une fois ; générateur à part, les coups n’y étant plus réversibles.

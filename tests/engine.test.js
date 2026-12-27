@@ -26,7 +26,7 @@ test('les niveaux mal formés sont refusés', () => {
     L('BBBB..', VIDE, 'AA....', VIDE, VIDE, VIDE), // caisse de 4 cases
     L('B.B...', VIDE, 'AA....', VIDE, VIDE, VIDE), // caisse trouée
     L('BB....', 'B.....', 'AA....', VIDE, VIDE, VIDE), // caisse coudée
-    L('bb....', VIDE, 'AA....', VIDE, VIDE, VIDE), // lettre non admise
+    L('11....', VIDE, 'AA....', VIDE, VIDE, VIDE), // signe non admis (les minuscules sont les caisses fragiles)
     L(VIDE, VIDE, 'AACC..', VIDE, VIDE, VIDE), // caisse horizontale devant la sortie
   ];
   for (const t of mauvais) assert.throws(() => lireNiveau(t), /niveau/i, String(t));
