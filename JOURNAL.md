@@ -313,3 +313,7 @@ Un chapitre dont les vingt colis sont en Express porte la mention « Parfaite »
 ### Accueil adapté à l’appareil — 27/12/2026
 
 L’accueil suit la hauteur de l’écran (vérifié de 320×568 à 412×891, les trois onglets, sans défiler), la roue des réglages est à côté du titre et l’intertitre « Niveaux » devient « Modes de jeu ».
+
+### Au hasard — 27/12/2026
+
+À côté de « Livrer », « Au hasard » ouvre un niveau tiré parmi tous les niveaux déjà ouverts des quatre modes (ni colis du jour ni camion).
