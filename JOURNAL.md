@@ -213,3 +213,7 @@ Bouton « Quitter » dans le bandeau ; les 7 touches restent possibles.
 ### Limite de coups : Différé + 10 — 27/12/2026
 
 À la place de 2 × le minimum + 6 : dix coups après le début du Différé.
+
+### Animations revues — 27/12/2026
+
+Victoire en fondu sans saut du plateau ; la caisse du tutoriel et de l’indice pulse ; plus de voile au « GO » du camion.
