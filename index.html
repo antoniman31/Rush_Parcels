@@ -26,15 +26,19 @@
 
     <section id="ecran-accueil" hidden>
       <p class="marque" aria-label="Rush Parcels"><em aria-hidden="true">RUSH</em><strong aria-hidden="true">PARCELS</strong></p>
-      <button type="button" class="carton" id="jouer">
-        <span class="etiquette"><b>JOUER</b><small id="reprise"></small><i aria-hidden="true"></i></span>
+      <button type="button" class="fiche depart" id="jouer">
+        <span class="entete"><b id="numero-bordereau"></b><i id="tournee-bordereau"></i></span>
+        <span class="prochain"><span><small id="minimum-reprise"></small><strong id="reprise"></strong></span><span class="codebarres" aria-hidden="true"></span></span>
+        <span class="action" aria-hidden="true">Livrer</span>
       </button>
       <div class="modes">
         <button type="button" id="mode-tournees"></button>
         <button type="button" id="mode-jour"></button>
         <button type="button" id="mode-palettes"></button>
-        <button type="button" id="mode-collection"></button>
-        <button type="button" id="mode-stats"></button>
+        <div class="duo">
+          <button type="button" id="mode-collection"></button>
+          <button type="button" id="mode-stats"></button>
+        </div>
       </div>
     </section>
 
@@ -44,8 +48,10 @@
     </section>
 
     <section id="ecran-palettes" hidden>
-      <p class="bilan" id="bilan-palettes"></p>
-      <ol class="niveaux" id="liste-palettes"></ol>
+      <div class="fiche">
+        <p class="entete"><b>Palettes</b><i id="bilan-palettes"></i></p>
+        <ol class="niveaux" id="liste-palettes"></ol>
+      </div>
     </section>
 
     <section id="ecran-jeu" hidden>
@@ -78,16 +84,18 @@
     </section>
 
     <section id="ecran-calendrier" hidden>
-      <dl class="scores" id="bilan-jour">
-        <div><dt>Série</dt><dd id="serie"></dd></div>
-        <div><dt>Jokers</dt><dd id="jokers"></dd></div>
-      </dl>
+      <div class="fiche">
+        <p class="entete"><b id="date-jour"></b><i id="coups-jour"></i></p>
+        <ol class="bordereau" id="seuils-jour" aria-label="Tampons possibles"></ol>
+        <button type="button" class="principal" id="jouer-jour"></button>
+      </div>
       <p class="joker" id="joker" hidden></p>
-      <h2 class="mois" id="mois"></h2>
-      <div class="calendrier" id="calendrier"></div>
-      <p>Un jour rattrapé rapporte son tampon, mais ne répare pas la série.</p>
-      <p>Un joker est gagné tous les 7 jours livrés d’affilée, 2 au maximum. Il sert tout seul.</p>
-      <button type="button" class="principal" id="jouer-jour"></button>
+      <div class="fiche serree">
+        <h2 class="entete" id="mois"></h2>
+        <p class="entete"><b>Série : <span id="serie"></span></b><i>Jokers : <span id="jokers"></span></i></p>
+        <div class="calendrier" id="calendrier"></div>
+      </div>
+      <p class="note">Un jour rattrapé rapporte son tampon, mais ne répare pas la série. Un joker est gagné tous les 7 jours livrés d’affilée, 2 au maximum ; il sert tout seul.</p>
     </section>
 
     <section id="ecran-stats" hidden>

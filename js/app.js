@@ -100,6 +100,28 @@ function appliquerAmbiance() {
   document.documentElement.dataset.ambiance = actif(progression, 'ambiance', compterExpress()).id;
 }
 
+const cases = (liste) => liste.map((c) => {
+  const li = document.createElement('li');
+  const nom = document.createElement('strong');
+  nom.textContent = c.nom;
+  li.append(nom, ` ${c.texte}`);
+  if (c.vise) li.setAttribute('aria-current', 'true');
+  if (c.perdu) li.className = 'perdu';
+  return li;
+});
+
+// En-tête d'une fiche : deux mentions, comme sur un bordereau.
+function entete(balise, gauche, droite) {
+  const e = document.createElement(balise);
+  e.className = 'entete';
+  const b = document.createElement('b');
+  b.textContent = gauche;
+  const i = document.createElement('i');
+  i.textContent = droite;
+  e.append(b, ' ', i);
+  return e;
+}
+
 function carteHabit(cle, h, express, choisi) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -179,6 +201,10 @@ function afficherCalendrier() {
     b.addEventListener('click', () => { location.hash = `jour/${date}`; });
     return b;
   }));
+  const min = colisDu(colis, aujourdhui).m;
+  $('date-jour').textContent = libelleDate(aujourdhui);
+  $('coups-jour').textContent = `${min} coups`;
+  $('seuils-jour').replaceChildren(...cases(bordereau(0, min, false)));
   $('jouer-jour').textContent = `Jouer le ${Number(aujourdhui.slice(8))}`;
 }
 
@@ -208,7 +234,11 @@ function afficherAccueil() {
   const express = compterExpress();
   $('mode-collection').querySelector('small').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
   const n = prog.courant(progression, niveaux.length);
-  $('reprise').textContent = `Niveau ${n} · minimum ${niveaux[n - 1].m}`;
+  $('reprise').textContent = `Niveau ${n}`;
+  $('minimum-reprise').textContent = `Prochain colis · minimum ${niveaux[n - 1].m}`;
+  $('numero-bordereau').textContent = `Bordereau n° ${String(n).padStart(4, '0')}`;
+  $('tournee-bordereau').textContent = `Tournée ${Math.ceil(n / PAR_TOURNEE)}`;
+  $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}, minimum ${niveaux[n - 1].m} coups`);
   $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
   $('mode-palettes').querySelector('small').textContent = bilanPalettes();
   const date = dateParis(new Date());
@@ -243,16 +273,26 @@ function afficherPalettes() {
 function afficherTournees() {
   const actuel = prog.courant(progression, niveaux.length);
   $('bilan').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
-  $('liste').replaceChildren(...tournees(niveaux, progression).flatMap((t) => {
-    const titre = document.createElement('h2');
-    titre.textContent = `Tournée ${t.numero}`;
-    const bilan = document.createElement('p');
-    bilan.className = 'bilan-tournee';
-    bilan.textContent = `${t.livres}/${t.fin - t.debut + 1} livrés · ${t.express} Express`;
+  $('liste').replaceChildren(...tournees(niveaux, progression).map((t) => {
+    const fiche = document.createElement('div');
+    const fermee = !prog.debloque(progression, t.debut, 'meilleurs');
+    fiche.className = fermee ? 'fiche fermee' : 'fiche';
+    fiche.append(entete('h2', `Tournée ${t.numero}`, `Niveaux ${t.debut} à ${t.fin}`));
+    if (fermee) {
+      const attente = document.createElement('p');
+      attente.textContent = 'En attente à l’entrepôt';
+      fiche.append(attente);
+      return fiche;
+    }
+    const bilan = document.createElement('ul');
+    bilan.className = 'bordereau';
+    bilan.append(...[['express', 'Express'], ['standard', 'Standard'], ['differe', 'Différé']]
+      .map(([id, nom]) => cases([{ nom: t[id], texte: nom }])[0]));
     const grille = document.createElement('ol');
     grille.className = 'niveaux';
     grille.append(...Array.from({ length: t.fin - t.debut + 1 }, (_, i) => boutonNiveau(t.debut + i, actuel)));
-    return [titre, bilan, grille];
+    fiche.append(bilan, grille);
+    return fiche;
   }));
   // On arrive directement sur le niveau à jouer, pas en haut de la première tournée.
   $('liste').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
@@ -342,19 +382,11 @@ function dessiner() {
   boutons[0].classList.toggle('sorti', fini);
   libelleIndice();
   $('coups').textContent = historique.length;
-  $('bordereau').replaceChildren(...bordereau(historique.length, actuel().m, aide).map((c) => {
-    const li = document.createElement('li');
-    const nom = document.createElement('strong');
-    nom.textContent = c.nom;
-    li.append(nom, ` ${c.texte}`);
-    if (c.vise) li.setAttribute('aria-current', 'true');
-    if (c.perdu) li.className = 'perdu';
-    return li;
-  }));
+  $('bordereau').replaceChildren(...cases(bordereau(historique.length, actuel().m, aide)));
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = historique.length === 0;
   $('actions').hidden = fini;
-  document.querySelector('.fiche').hidden = fini;
+  document.querySelector('#ecran-jeu .fiche').hidden = fini;
   $('victoire').hidden = !fini;
   if (fini) {
     for (const b of boutons) b.disabled = true;
@@ -538,16 +570,17 @@ function brancherCommandes() {
   $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
   $('retour').addEventListener('click', () => { location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour; });
-  const carte = (nom, titre, detail) => `${icone(nom)}<span><b>${titre}</b><small>${detail}</small></span>`;
-  $('mode-tournees').innerHTML = carte('local_shipping', 'Tournées', '');
-  $('mode-jour').innerHTML = carte('calendar_today', 'Colis du jour', '');
+  const carte = (titre, repere, detail = '') =>
+    `<span class="entete"><b>${titre}</b><i>${repere}</i></span><span class="ligne"><small>${detail}</small><span aria-hidden="true">›</span></span>`;
+  $('mode-tournees').innerHTML = carte('Tournées', `${Math.ceil(100 / PAR_TOURNEE)} tournées`);
+  $('mode-jour').innerHTML = carte('Colis du jour', 'Chaque jour');
   $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
-  $('mode-palettes').innerHTML = carte('pallet', 'Palettes', '');
+  $('mode-palettes').innerHTML = carte('Palettes', 'Ouvert');
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
-  $('mode-collection').innerHTML = carte('inventory_2', 'Collection', '');
+  $('mode-collection').innerHTML = '<b>Collection</b><small></small>';
   $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
-  $('mode-stats').innerHTML = carte('bar_chart', 'Statistiques', 'Tampons et séries');
+  $('mode-stats').innerHTML = '<b>Statistiques</b><small>Tampons et séries</small>';
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });

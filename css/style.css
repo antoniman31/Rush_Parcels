@@ -169,30 +169,40 @@ button.piece.sorti { transform: translateX(calc(var(--case) * 2)); opacity: 0; t
 button[aria-current='true'] .tampon { color: inherit; }
 @keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
 
-/* Accueil : la marque, puis le bouton « Jouer » en carton scotché avec son étiquette. */
+/* Accueil : la marque, puis le bordereau du prochain colis. */
 .marque { text-align: center; line-height: 0.95; margin: calc(-1 * var(--e4)) 0 var(--e5); }
 .marque em { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.55em; margin-right: -0.55em; color: var(--accent); }
 .marque strong { font-size: 3rem; font-weight: 900; }
-button.carton {
-  display: flex; margin: 0 auto var(--e5); width: 15.625rem; max-width: 100%; min-height: 13rem; border-radius: 0.875rem;
-  border: 3px solid var(--caisse-bord); color: var(--encre);
-  background: linear-gradient(var(--ruban), var(--ruban)) center / 2.4rem 100% no-repeat,
-    linear-gradient(var(--caisse-bord) 0 0) 0 2.1rem / 100% 2px no-repeat, var(--caisse);
-  box-shadow: 0 0.6rem 0 var(--caisse-bord), 0 1.4rem 1.9rem #0006;
+.entete {
+  display: flex; justify-content: space-between; gap: var(--e2); width: 100%; margin: 0 0 var(--e2); padding-bottom: var(--e1);
+  border-bottom: 2px dashed var(--bord); font: 700 0.6875rem ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase;
 }
-button.carton:active { transform: translateY(0.3rem); box-shadow: 0 0.3rem 0 var(--caisse-bord); }
-.etiquette { display: grid; width: 100%; background: var(--etiquette); border-radius: var(--e2); padding: var(--e3); transform: rotate(-3deg); }
-.etiquette b { font-size: 2.4rem; letter-spacing: 0.06em; color: var(--encre-accent); }
-.etiquette i { height: 1.25rem; margin: var(--e2) var(--e2) 0; background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
+.entete b, .entete i { font-style: normal; }
+h2.entete { margin-top: 0; }
+button.depart, .modes button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: var(--e2); padding: var(--e3); margin: 0 0 var(--e3); border: 2px solid var(--cadre); }
+.prochain { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--e2); text-align: left; }
+.prochain > span:first-child { display: grid; }
+.prochain strong { font-size: 2.25rem; font-weight: 900; line-height: 1; }
+.codebarres { flex: 0 1 5rem; height: 1.5rem; background: repeating-linear-gradient(90deg, var(--texte) 0 2px, #0000 2px 5px, var(--texte) 5px 9px, #0000 9px 11px); }
+.action { background: var(--accent); color: var(--sur-accent); border-radius: var(--rayon); padding: var(--e3); font-size: 1.125rem; font-weight: 800; }
 .modes { display: grid; gap: var(--e2); }
-.modes button { justify-content: flex-start; gap: var(--e3); min-height: 4.25rem; padding: var(--e2) var(--e4); border-radius: 0.875rem; text-align: left; }
-.modes span { display: grid; }
+.modes > button { flex-direction: column; align-items: stretch; gap: 0; padding: var(--e2) var(--e3); text-align: left; }
+.ligne { display: flex; justify-content: space-between; align-items: center; }
+.ligne small { font-size: 0.9375rem; }
+.duo { display: flex; gap: var(--e2); }
+.duo button { flex: 1; flex-direction: column; gap: 0; }
 .modes small { font-weight: 400; }
-.modes .icone { width: 1.875rem; height: 1.875rem; color: var(--accent); }
 
-.bilan-tournee { margin-bottom: var(--e2); font-size: 0.875rem; }
+/* Les fiches des listes. */
+.fiche > .principal { width: 100%; margin-top: var(--e2); }
+.fermee { opacity: 0.6; }
+.niveaux + .fiche, .note { margin-top: var(--e3); }
+.note { font-size: 0.875rem; }
+.serree { padding: var(--e2) var(--e1); }
+#liste .bordereau { margin: 0 0 var(--e2); }
+#liste .bordereau strong { font-size: 1rem; }
 .bilan { margin: var(--e4) 0 var(--e2); font-weight: 700; }
-.niveaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: var(--e2); list-style: none; }
+.niveaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: var(--e2); list-style: none; }
 .niveaux button { width: 100%; min-height: 4rem; flex-direction: column; gap: 0; }
 
 .colonne { display: grid; gap: var(--e2); }
@@ -260,7 +270,6 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .calendrier small.express { color: var(--accent); }
 .calendrier small.rate { color: var(--danger); }
 .calendrier button[aria-current='date'] { border: 3px solid var(--accent); }
-#jouer-jour { width: 100%; margin-top: var(--e3); }
 .joker { border: 2px dashed var(--accent); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
 /* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
