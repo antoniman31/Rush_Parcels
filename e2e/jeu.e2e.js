@@ -601,7 +601,7 @@ test('écran de jeu : record, avancement de la tournée et gros boutons', async 
   assert.ok((await page.locator('#annuler').boundingBox()).height >= 72);
   await page.goto(`${url}#dou/1`);
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('#record').isVisible(), false);
+  assert.equal((await page.locator('#record').textContent()).trim(), '');
   assert.equal(await page.locator('#tournee-jeu i').count(), 20); // convois de vingt, comme les tournées
   await fermer();
 });
@@ -1148,5 +1148,18 @@ test('palettes : la règle est écrite sur la liste, comme fragile et double', a
   const { page, fermer } = await ouvrir('#palettes');
   await page.locator('#liste-palettes details').first().waitFor();
   assert.match(await page.locator('#ecran-palettes').innerText(), /Les palettes ne bougent pas : contourne-les\./);
+  await fermer();
+});
+
+test('jeu : le plateau ne bouge pas selon qu’il y a un record ou non', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":4},"vus":["tuto"]}'));
+  await page.goto(`${url}#jeu/1`);
+  await page.reload();
+  await page.locator('#record', { hasText: 'ton record' }).waitFor();
+  const avec = (await page.locator('#plateau').boundingBox()).y;
+  await page.goto(`${url}#jeu/2`);
+  await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
+  assert.equal((await page.locator('#plateau').boundingBox()).y, avec);
   await fermer();
 });

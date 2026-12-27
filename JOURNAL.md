@@ -293,3 +293,7 @@ Collection et camion ne collent plus aux boutons de l’en-tête.
 ### Règle des palettes sur la liste — 27/12/2026
 
 La liste des palettes affiche sa règle, comme le fragile et le double.
+
+### Plateau immobile — 27/12/2026
+
+La ligne « ton record » garde sa place même vide : le plateau ne saute plus d’un niveau à l’autre.
