@@ -172,7 +172,7 @@ h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 .compte strong { font-size: 2.5rem; font-weight: 900; line-height: 1; }
 .compte > span { margin-left: auto; text-align: right; }
 #record { display: block; }
-#record[hidden], #tournee-jeu[hidden] { display: none; }
+#tournee-jeu[hidden] { display: none; }
 #tournee-jeu { margin-top: var(--e2); }
 .bordereau { display: flex; gap: var(--e2); margin-top: var(--e2); list-style: none; }
 .bordereau li { flex: 1; text-align: center; border: 2px dashed var(--bord); border-radius: var(--rayon); padding: var(--e1); font-size: 0.75rem; }

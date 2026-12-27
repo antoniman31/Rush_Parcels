@@ -616,8 +616,8 @@ function casesTournee(tournee, n, champ = 'meilleurs') {
 function montrerRepere() {
   const champ = MODES[mode].champ;
   const record = champ ? progression[champ]?.[numero] : undefined;
-  $('record').hidden = !record;
-  $('record').textContent = record ? `ton record : ${record}` : '';
+  // Sans record, la ligne reste vide mais prend sa place : le plateau ne saute pas d'un niveau à l'autre.
+  $('record').textContent = record ? `ton record : ${record}` : '\u00a0';
   const groupe = GROUPES[mode] ? groupeDe(numero) : null;
   $('tournee-jeu').hidden = !groupe;
   if (groupe) $('tournee-jeu').replaceChildren(...casesTournee(groupe, numero, champ));
