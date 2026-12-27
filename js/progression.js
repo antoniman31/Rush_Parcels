@@ -5,7 +5,7 @@ export const THEMES = ['systeme', 'clair', 'sombre'];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0, vus: [] });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0, vus: [], depuis: '' });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -34,6 +34,9 @@ export function lire(texte) {
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
+  // Date du premier usage : le calendrier ne remonte pas avant. Vide tant qu'elle n'est pas posée.
+  const depuis = o.depuis ?? '';
+  if (depuis !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(depuis)) throw refus();
   const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
   // Thèmes retirés au profit d'univers assortis aux caisses : une ancienne sauvegarde reste valable.
   habits.ambiance = { chantier: 'verrerie', foret: 'menuiserie' }[habits.ambiance] ?? habits.ambiance;
@@ -45,10 +48,13 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes], chrono, vus: [...vus] };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes], chrono, vus: [...vus], depuis };
 }
 
 export const ecrire = (p) => JSON.stringify(p);
+
+// Une sauvegarde d'avant cette date part de son plus ancien colis du jour.
+export const dater = (p, aujourdhui) => (p.depuis ? p : { ...p, depuis: Object.keys(p.jour).sort()[0] ?? aujourdhui });
 
 // « champ » : meilleurs (tournées), palettes, fragiles ou doubles, des progressions indépendantes.
 export function reussir(p, niveau, coups, champ = 'meilleurs') {
@@ -79,5 +85,6 @@ export const fusionner = (ici, fichier) =>
       // 0 veut dire « pas de record » : il ne doit pas gagner la comparaison (Infinity % Infinity donne NaN, rabattu sur 0).
       chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
       vus: [...new Set([...ici.vus, ...fichier.vus])],
+      depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',
     },
   );

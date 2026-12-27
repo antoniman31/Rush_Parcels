@@ -225,3 +225,7 @@ Il apparaissait décalé sur le S26. Il est désormais posé dans le plateau, et
 ### Douze nouveaux habillages — 27/12/2026
 
 Caisses Conteneur, Chimie, Courrier, Bagages ; colis Douane, Danger, Recommandé, Prioritaire ; thèmes Port, Laboratoire, Bureau de tri, Aéroport.
+
+### Calendrier fermé avant le premier usage — 27/12/2026
+
+Les jours d’avant la première ouverture de l’appli ne se rattrapent plus (sauf en mode test).

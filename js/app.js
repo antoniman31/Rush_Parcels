@@ -47,6 +47,8 @@ let historique = [];
 const CLE_TEST = 'rush-parcels-test';
 const modeTest = localStorage.getItem(CLE_TEST) === '1';
 const ouvertA = (n, champ) => modeTest || prog.debloque(progression, n, champ);
+// Un jour déjà livré reste rejouable, même daté d'avant le premier usage (mode test).
+const jourOuvert = (date, aujourdhui) => date <= aujourdhui && (modeTest || date >= progression.depuis || progression.jour[date] !== undefined);
 const acquis = () => (modeTest ? Infinity : compterExpress());
 let annules = 0; // coups repris par « Annuler » : ils restent comptés, sinon la limite ne servirait à rien
 const joues = () => historique.length + annules;
@@ -68,6 +70,10 @@ function charger() {
   try {
     brut = localStorage.getItem(CLE);
     if (brut !== null) progression = prog.lire(brut);
+    if (!progression.depuis) {
+      progression = prog.dater(progression, dateParis(new Date()));
+      sauver();
+    }
   } catch {
     // La sauvegarde abîmée est mise de côté avant que la partie suivante ne l'écrase.
     try {
@@ -211,7 +217,7 @@ function afficherCalendrier() {
     const rate = !note && date < aujourdhui && date > premierFait;
     const b = document.createElement('button');
     b.type = 'button';
-    b.disabled = date > aujourdhui;
+    b.disabled = !jourOuvert(date, aujourdhui);
     b.textContent = Number(date.slice(8));
     if (note || rate) {
       const marque = document.createElement('small');
@@ -220,7 +226,7 @@ function afficherCalendrier() {
       b.append(marque);
     }
     if (date === aujourdhui) b.setAttribute('aria-current', 'date');
-    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}` : date > aujourdhui ? 'à venir' : rate ? 'raté' : 'à jouer'}`);
+    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}` : date > aujourdhui ? 'à venir' : b.disabled ? 'fermé' : rate ? 'raté' : 'à jouer'}`);
     b.addEventListener('click', () => { location.hash = `jour/${date}`; });
     return b;
   }));
@@ -785,9 +791,9 @@ function naviguer() {
   const n = Number(arg);
   const enListe = ['jeu', 'pal', 'fra', 'dou'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
     && ouvertA(n, MODES[ecran].champ);
-  // Une date de l'avenir ou mal écrite dans l'adresse ramène à l'accueil.
+  // Une date fermée ou mal écrite dans l'adresse ramène à l'accueil.
   const aujourdhui = dateParis(new Date());
-  const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && arg <= aujourdhui;
+  const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && jourOuvert(arg, aujourdhui);
   // Sans course lancée (page rechargée), l'adresse de la course ramène à son écran de départ.
   const enCourse = ecran === 'course' && course !== null && course.fini === null;
   if (ecran === 'course' && !enCourse) { location.hash = 'chrono'; return; }
@@ -925,7 +931,7 @@ function brancherCommandes() {
     exporter();
     oublierPartie();
     const { theme, son, vibre, caisse, colis: colisChoisi, ambiance } = progression;
-    progression = { ...prog.vide(), theme, son, vibre, caisse, colis: colisChoisi, ambiance };
+    progression = { ...prog.vide(), theme, son, vibre, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
     afficherEffets();
     appliquerAmbiance();
     sauver();
