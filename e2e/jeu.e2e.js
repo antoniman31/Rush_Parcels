@@ -1341,6 +1341,8 @@ test('jeu : ni défilement ni plateau caché, du tutoriel à la victoire, sur to
       assert.ok(m.large >= 180, `${width}×${height} ${ou} : plateau de ${m.large}px`);
     };
     const dansLaBarre = async (id) => {
+      // Police plus large que la mienne : d’autres appareils en ont une.
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
       const b = await page.locator(id).boundingBox();
       assert.ok(b.y >= height - 80 && b.y + b.height <= height && b.height >= 48 && b.width >= 48 && b.x + b.width <= width, `${width}×${height} ${id} : ${JSON.stringify(b)}`);
       // Le texte du bouton ne déborde pas de sa case.
