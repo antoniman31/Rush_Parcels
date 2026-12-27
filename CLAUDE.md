@@ -53,7 +53,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
 - Limite de coups : le seuil du Différé + 10 (pas en course) ; « Annuler » ne rend pas le coup. Elle n’est affichée nulle part.
 - Fin de chapitre : quand son dernier colis est livré, un rideau de quai (4 s, un toucher le passe) donne le bilan puis ouvre le chapitre suivant ; « Voir le rideau » dans les réglages en mode test.
-- Mode test : 7 touches sur la version (Réglages › À propos) ouvrent tout sans toucher à la progression ; les niveaux livrés pendant le test restent notés.
+- Mode test : 7 touches sur la version (Réglages › À propos) ouvrent tout sans toucher à la progression ; les niveaux livrés pendant le test restent notés. Une pastille « TEST » à côté des réglages, sans prendre de hauteur, le signale et permet de quitter après confirmation.
 - Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express.
 - Après une victoire, « Revoir la solution » rejoue la solution au minimum, sans toucher aux scores.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.

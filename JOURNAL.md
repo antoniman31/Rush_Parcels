@@ -317,3 +317,7 @@ L’accueil suit la hauteur de l’écran (vérifié de 320×568 à 412×891, le
 ### Au hasard — 27/12/2026
 
 À côté de « Livrer », « Au hasard » ouvre un niveau tiré parmi tous les niveaux déjà ouverts des quatre modes (ni colis du jour ni camion).
+
+### Pastille de test — 28/12/2026
+
+Le bandeau du mode test devient une pastille « TEST » à côté des réglages : aucune hauteur prise ; la toucher propose de quitter.
