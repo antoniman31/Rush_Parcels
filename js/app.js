@@ -11,6 +11,7 @@ import { chercherMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
+import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, GROUPES } from './tournees.js';
 import { tampon, bordereau, limite } from './notes.js';
 import { icone } from './icones.js';
@@ -553,7 +554,76 @@ function montrerGuide() {
   afficherGuide(`Étape ${historique.length + 1} sur ${actuel().m}`, regle + geste, 'Passer le tuto', cleTuto(mode));
 }
 
+// Relecture de la solution au minimum : elle ne touche ni à la partie ni aux scores.
+let relecture = null; // { etats, coups, rang, minuteur }
+
+function revoirSolution() {
+  const depart = lireNiveau(actuel().g);
+  const coups = resoudre(depart);
+  const etats = coups.reduce((liste, coup) => [...liste, jouer(liste.at(-1), coup)], [depart]);
+  relecture = { etats, coups, rang: 0, minuteur: 0 };
+  for (const id of ['victoire', 'fiche-score', 'actions']) $(id).hidden = true;
+  document.querySelector('.saute').hidden = true;
+  $('fiche-relecture').hidden = $('relecture').hidden = false;
+  montrerEtape(0);
+  // Animations réduites : rien ne bouge tant qu'on ne le demande pas.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) pauseRelecture();
+  else lireRelecture();
+}
+
+function montrerEtape(rang) {
+  const { etats, coups } = relecture;
+  relecture.rang = rang;
+  effacerIndice();
+  etats[rang].forEach((p, i) => {
+    if (p.fixe) return;
+    const b = boutons[i];
+    b.style.setProperty('--x', p.x);
+    b.style.setProperty('--y', p.y);
+    b.classList.toggle('usee', Boolean(p.use));
+    if (estExpress(p)) b.classList.toggle('sorti', Boolean(p.parti) || (rang === coups.length && estResolu(etats[rang])));
+  });
+  if (rang > 0) {
+    boutons[coups[rang - 1].piece].classList.add('indice');
+    $('consigne').textContent = 'Le colis surligné vient de bouger.';
+  }
+  $('relecture-compte').textContent = `${rang} sur ${coups.length}`;
+  $('piece-precedente').disabled = rang === 0;
+  $('piece-suivante').disabled = rang === coups.length;
+}
+
+function lireRelecture() {
+  if (relecture.rang === relecture.coups.length) montrerEtape(0);
+  $('relecture-lecture').textContent = 'Pause';
+  relecture.minuteur = setInterval(() => {
+    montrerEtape(relecture.rang + 1);
+    if (relecture.rang === relecture.coups.length) pauseRelecture();
+  }, 900);
+}
+
+function pauseRelecture() {
+  clearInterval(relecture.minuteur);
+  relecture.minuteur = 0;
+  $('relecture-lecture').textContent = relecture.rang === relecture.coups.length ? 'Rejouer' : 'Lecture';
+}
+
+function pasRelecture(pas) {
+  pauseRelecture();
+  montrerEtape(relecture.rang + pas);
+  pauseRelecture();
+}
+
+function arreterRelecture() {
+  if (!relecture) return;
+  clearInterval(relecture.minuteur);
+  relecture = null;
+  effacerIndice();
+  $('fiche-relecture').hidden = $('relecture').hidden = true;
+}
+
 function commencer(n) {
+  arreterRelecture();
+  $('ecran-jeu').classList.remove('revue');
   numero = n;
   pieces = lireNiveau(actuel().g);
   historique = [];
@@ -984,6 +1054,7 @@ function naviguer() {
   const enCourse = ecran === 'course' && course !== null && course.fini === null;
   if (ecran === 'course' && !enCourse) { location.hash = 'chrono'; return; }
   if (!enCourse) arreterCourse();
+  arreterRelecture();
   const jeu = enListe || dateOuverte || enCourse;
   if (jeu) mode = ecran;
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
@@ -1056,7 +1127,20 @@ function brancherCommandes() {
   $('annuler').innerHTML = `${icone('undo')}Annuler`;
   $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
-  $('retour').addEventListener('click', () => { location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour; });
+  $('retour').addEventListener('click', () => {
+    // Pendant la relecture, le retour ramène à l'accusé de livraison.
+    if (relecture) {
+      arreterRelecture();
+      $('ecran-jeu').classList.add('revue'); // déjà fêté : ni tampon ni attente une seconde fois
+      dessiner();
+      return;
+    }
+    location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour;
+  });
+  $('revoir').addEventListener('click', revoirSolution);
+  $('relecture-lecture').addEventListener('click', () => (relecture.minuteur ? pauseRelecture() : lireRelecture()));
+  $('piece-precedente').addEventListener('click', () => pasRelecture(-1));
+  $('piece-suivante').addEventListener('click', () => pasRelecture(1));
   for (const [mode, nom, dessin] of [
     ['tournees', 'Tournées', 'local_shipping'], ['palettes', 'Palettes', 'pallet'], ['fragiles', 'Caisse fragile', 'wine_bar'],
     ['doubles', 'Double livraison', 'move_group'], ['jour', 'Colis du jour', 'calendar_today'], ['collection', 'Collection', 'inventory_2'], ['stats', 'Statistiques', 'bar_chart'],

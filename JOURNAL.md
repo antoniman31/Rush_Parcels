@@ -297,3 +297,7 @@ La liste des palettes affiche sa règle, comme le fragile et le double.
 ### Plateau immobile — 27/12/2026
 
 La ligne « ton record » garde sa place même vide : le plateau ne saute plus d’un niveau à l’autre.
+
+### Revoir la solution — 27/12/2026
+
+Après une victoire, « Revoir la solution » rejoue les coups au minimum : lecture, pause, précédent, suivant ; le retour ramène à l’accusé.
