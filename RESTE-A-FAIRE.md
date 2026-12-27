@@ -1,3 +1,4 @@
 # Reste à faire
 
 - [ ] À vérifier sur le S26 : installation sur l'écran d'accueil et icône, jeu en mode avion, glissement au doigt, sons et vibrations, tutoriel, habillages et thèmes, course contre la montre, caisse fragile, double livraison, export et import.
+- [ ] Lot du 27/12 à vérifier sur le S26 : quai étroit assez visible, écran de jeu sans défiler, « Revoir le tutoriel », rythme de la victoire, limite et défaite.

@@ -161,3 +161,7 @@ Niveau 1 guidé coup par coup (« Passer le tuto », « Revoir le tutoriel » da
 ### Transition et victoire — 27/12/2026
 
 Le colis glisse dans le quai, le tampon tombe, le bordereau monte ; il montre aussi le record et l’avancement de la tournée.
+
+### Limite de coups et défaite — 27/12/2026
+
+Deux fois le minimum, au moins 6 ; « Annuler » recule le plateau sans rendre le coup. Au dernier coup sans livraison : écran « Non livré » et « Recommencer ». Pas de limite dans « Le camion part ».

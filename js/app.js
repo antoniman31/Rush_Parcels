@@ -11,7 +11,7 @@ import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.
 import { tirer, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees, PAR_TOURNEE } from './tournees.js';
-import { tampon, bordereau } from './notes.js';
+import { tampon, bordereau, limite } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
 import { COMMIT, DATE_BUILD } from './version.js';
@@ -42,6 +42,9 @@ let progression = prog.vide();
 let numero = 1;
 let pieces = [];
 let historique = [];
+let annules = 0; // coups repris par « Annuler » : ils restent comptés, sinon la limite ne servirait à rien
+const joues = () => historique.length + annules;
+const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= limite(actuel().m);
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
 let gagne = false; // la victoire en cours a rapporté un indice
@@ -80,8 +83,8 @@ function sauver() {
 function garderPartie() {
   if (mode === 'course') return; // une course ne se reprend pas, et n'écrase pas la partie en cours
   try {
-    if (historique.length === 0 && !aide) localStorage.removeItem(CLE_PARTIE);
-    else localStorage.setItem(CLE_PARTIE, noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye }));
+    if (joues() === 0 && !aide) localStorage.removeItem(CLE_PARTIE);
+    else localStorage.setItem(CLE_PARTIE, noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye, annules }));
   } catch {
     signaler('Partie en cours non enregistrée : libère du stockage ou quitte la navigation privée.');
   }
@@ -414,13 +417,14 @@ function commencer(n) {
   numero = n;
   pieces = lireNiveau(actuel().g);
   historique = [];
+  annules = 0;
   aide = false;
   gagne = false;
   let gardee = null;
   try {
     if (mode !== 'course') gardee = reprendre(localStorage.getItem(CLE_PARTIE), `${mode}/${n}`, actuel().g);
   } catch { /* stockage refusé : on repart du début */ }
-  if (gardee) ({ pieces, historique, aide, paye } = gardee);
+  if (gardee) ({ pieces, historique, aide, paye, annules } = gardee);
   effacerIndice();
   for (const b of boutons) b.remove();
   const caisse = actif(progression, 'caisse', compterExpress()).id;
@@ -498,14 +502,22 @@ function dessiner() {
     if (p.parti) boutons[i].disabled = true;
   });
   libelleIndice();
-  $('coups').textContent = historique.length;
-  $('bordereau').replaceChildren(...cases(bordereau(historique.length, actuel().m, aide)));
+  $('coups').textContent = joues();
+  $('limite').textContent = `/ ${limite(actuel().m)}`;
+  $('bordereau').replaceChildren(...cases(bordereau(joues(), actuel().m, aide)));
   $('annuler').disabled = historique.length === 0;
-  $('recommencer').disabled = historique.length === 0;
-  $('actions').hidden = fini;
+  $('recommencer').disabled = joues() === 0;
+  $('actions').hidden = fini || perdu();
+  $('defaite').hidden = !perdu();
+  if (perdu()) {
+    for (const b of boutons) b.disabled = true;
+    $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
+    $('def-coups').textContent = `${joues()} / ${limite(actuel().m)}`;
+    $('def-min').textContent = actuel().m;
+  }
   $('victoire').hidden = !fini;
   document.querySelector('.saute').hidden = !fini || mode === 'course';
-  $('fiche-score').hidden = fini || mode === 'course';
+  $('fiche-score').hidden = fini || perdu() || mode === 'course';
   $('fiche-course').hidden = mode !== 'course';
   $('indice').hidden = mode === 'course';
   montrerGuide();
@@ -519,11 +531,11 @@ function dessiner() {
   if (fini) {
     for (const b of boutons) b.disabled = true;
     const min = actuel().m;
-    const note = tampon(scoreRetenu(historique.length, min, aide), min);
+    const note = tampon(scoreRetenu(joues(), min, aide), min);
     $('tampon').textContent = note.nom;
     $('tampon').className = `tampon ${note.id}`;
     $('res-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
-    $('res-coups').textContent = historique.length;
+    $('res-coups').textContent = joues();
     $('res-min').textContent = min;
     $('saute').textContent = note.nom;
     $('saute').className = `tampon ${note.id}`;
@@ -588,7 +600,7 @@ function montrerIndice() {
 }
 
 function tenter(piece, delta) {
-  if (!delta || estResolu(pieces) || (mode === 'course' && course.debut === null)) return;
+  if (!delta || estResolu(pieces) || perdu() || (mode === 'course' && course.debut === null)) return;
   const avant = pieces;
   pieces = jouer(pieces, { piece, delta });
   historique.push(avant);
@@ -603,7 +615,7 @@ function tenter(piece, delta) {
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
     recordAvant = progression[MODES[mode].champ]?.[numero];
-    const score = scoreRetenu(historique.length, actuel().m, aide);
+    const score = scoreRetenu(joues(), actuel().m, aide);
     progression = mode === 'jour'
       ? livrer(progression, numero, score, dateParis(new Date()))
       : prog.reussir(progression, numero, score, MODES[mode].champ);
@@ -826,10 +838,10 @@ function brancherCommandes() {
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
-  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); garderPartie(); dessiner(); } });
+  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); if (mode !== 'course') annules += 1; effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
   $('revoir').addEventListener('click', () => { revoir = true; mode = 'jeu'; numero = 1; oublierPartie(); location.hash = 'jeu/1'; });
-  $('recommencer').addEventListener('click', () => { oublierPartie(); commencer(numero); });
+  for (const id of ['recommencer', 'reprendre']) $(id).addEventListener('click', () => { oublierPartie(); commencer(numero); });
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => { location.hash = `${mode}/${numero + 1}`; });
   for (const b of document.querySelectorAll('[data-choix]')) {
