@@ -39,6 +39,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20.
 - Palettes : 20 niveaux à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
+- Colis du jour : date de Paris ; une liste de 53 plateaux par jour de semaine, de 3 coups le lundi à 15 le dimanche ; série de jours.
 - Accueil : bouton « Jouer » en carton, puis les modes (Tournées, Colis du jour, Palettes).
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
@@ -53,11 +54,11 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - `npm run e2e` : essais dans Chromium avec Playwright (`npm ci` avant).
 - `node tools/contraste.mjs` : contrastes mesurés des deux thèmes.
 - `node tools/serveur.mjs` : sert le jeu en local.
-- `node tools/generate.mjs` : réécrit `levels.json` et `levels-palettes.json` (graines fixes, environ quatre minutes). Ils ne se retouchent jamais à la main.
+- `node tools/generate.mjs` : réécrit `levels.json`, `levels-palettes.json` et `levels-jour.json` (graines fixes, plusieurs minutes). Ils ne se retouchent jamais à la main.
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
 
 ### Piège
 

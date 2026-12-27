@@ -1,4 +1,4 @@
-// Génère levels.json et levels-palettes.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
+// Génère levels.json, levels-palettes.json et levels-jour.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
 import { writeFileSync } from 'node:fs';
 import { resoudre } from '../js/solver.js';
 import { pathToFileURL } from 'node:url';
@@ -136,8 +136,7 @@ export function respirer(tries) {
 // Une palette qui ne change rien au minimum ne sert à rien : ces positions sont écartées.
 const gene = (g, m) => resoudre(lireNiveau(g.replaceAll('#', '.'))).length < m;
 
-function generer({ nombre, tirages, graine, depart, murs }) {
-  const alea = hasard(graine);
+function chercher(alea, tirages, murs) {
   const familles = [];
   const connues = new Set();
   for (let i = 0; i < tirages; i++) {
@@ -151,6 +150,12 @@ function generer({ nombre, tirages, graine, depart, murs }) {
     connues.add(empreinte);
     if (max >= 2) familles.push({ depart: famille.at(-1).pieces, max, rang: familles.length });
   }
+  return familles;
+}
+
+function generer({ nombre, tirages, graine, depart, murs }) {
+  const alea = hasard(graine);
+  const familles = chercher(alea, tirages, murs);
   // Courbe visée : de 2 coups jusqu'au plus dur trouvé, montée douce au début.
   const sommet = Math.max(...familles.map((f) => f.max));
   const cibles = Array.from({ length: nombre }, (_, i) => Math.round(depart + (sommet - depart) * (i / (nombre - 1)) ** 1.3));
@@ -175,6 +180,27 @@ function generer({ nombre, tirages, graine, depart, murs }) {
   return niveaux.sort((a, b) => a.m - b.m);
 }
 
+// Colis du jour : une liste par jour de la semaine, 53 semaines, un minimum fixe du lundi au dimanche.
+const JOUR = { minimums: [3, 5, 7, 9, 11, 13, 15], semaines: 53, tirages: 6000, graine: 409 };
+
+function genererJour({ minimums, semaines, tirages, graine }) {
+  const alea = hasard(graine);
+  const familles = chercher(alea, tirages, false).sort((a, b) => a.max - b.max || a.rang - b.rang);
+  const prises = new Set();
+  const listes = [];
+  for (let j = minimums.length - 1; j >= 0; j--) {
+    const m = minimums[j];
+    const retenues = familles.filter((f) => !prises.has(f.rang) && f.max >= m).slice(0, semaines);
+    if (retenues.length < semaines) throw new Error(`Pas assez de familles à ${m} coups : augmenter les tirages.`);
+    listes[j] = retenues.map((f) => {
+      prises.add(f.rang);
+      const choix = distances(f.depart, FAMILLE_MAX).filter((n) => n.d === m);
+      return { g: versTexte(choix[Math.floor(alea() * choix.length)].pieces), m };
+    });
+  }
+  return listes;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const lots = {
     'levels.json': { nombre: NOMBRE, tirages: TIRAGES, graine: GRAINE, depart: 2, murs: false },
@@ -186,4 +212,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     writeFileSync(fichier, `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   }
+  const listes = genererJour(JOUR).map((l) => `[\n${l.map((n) => JSON.stringify(n)).join(',\n')}\n]`);
+  writeFileSync('levels-jour.json', `[\n${listes.join(',\n')}\n]\n`);
+  console.log(`levels-jour.json : ${listes.length} listes de ${JOUR.semaines}`);
 }

@@ -37,3 +37,7 @@ Mode « Palettes » : 20 niveaux (3 à 24 coups) avec 1 ou 2 cases-murs qui allo
 ### Niveaux de respiration — 27/12/2026
 
 Du niveau 10 au 95, un sur cinq est nettement plus facile (mêmes plateaux, autre ordre). Fait avant publication : la progression est rangée par numéro.
+
+### Colis du jour — 27/12/2026
+
+Un plateau par jour, à la date de Paris : 7 listes de 53 (3 coups le lundi, 15 le dimanche), série de jours sur l’accueil. `levels.json` inchangé.
