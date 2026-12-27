@@ -257,3 +257,7 @@ Fonds, sols et cadres sombres teintés comme le thème clair, à la place du pre
 ### Accueil : icône et grand titre — 27/12/2026
 
 Retour d’un logo en tête d’accueil : icône de l’appli à côté de « Rush Parcels ».
+
+### Test d’import stabilisé — 27/12/2026
+
+Le test « effacer puis importer » lisait le bilan avant la fin de l’import : il attend désormais que le champ soit vidé.
