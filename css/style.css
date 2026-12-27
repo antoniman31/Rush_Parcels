@@ -188,6 +188,7 @@ button.piece.sorti { transform: translateX(var(--case)); opacity: 0; pointer-eve
 .accuse .codebarres { flex: none; justify-self: center; width: 12rem; height: 1.75rem; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
 #ecran-reglages .fiche + .fiche, #ecran-stats .fiche + .fiche, #liste-collection .fiche + .fiche, .groupe-niveaux + .groupe-niveaux { margin-top: var(--e3); }
+.note + [id^='liste-'] { margin-top: var(--e3); }
 
 /* Tampon d'envoi : encre de travers ; plein accent pour l'Express seulement. */
 .tampon {
