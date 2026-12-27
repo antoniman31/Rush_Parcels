@@ -483,6 +483,22 @@ function afficherGroupes(liste, prefixe) {
     fiche.append(bilan, grille);
     return fiche;
   }));
+  // Les colis livrés sans Express : un accès direct au premier d'entre eux.
+  const aRefaire = tous.map((_, i) => i + 1).filter((n) => progression[champ][n] > tous[n - 1].m);
+  if (aRefaire.length) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fiche ameliorer';
+    const texte = document.createElement('span');
+    const titre = document.createElement('b');
+    titre.textContent = 'À améliorer';
+    texte.append(titre, ` · ${aRefaire.length} colis sans Express`);
+    const action = document.createElement('span');
+    action.textContent = `Rejouer le N° ${aRefaire[0]} ›`;
+    b.append(texte, action);
+    b.addEventListener('click', () => { location.hash = `${prefixe}/${aRefaire[0]}`; });
+    $(liste).prepend(b);
+  }
   // On arrive directement sur le niveau à jouer, pas en haut de la première liste.
   $(liste).querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }

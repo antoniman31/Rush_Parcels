@@ -38,6 +38,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Grille 6×6 ; colis express horizontal de 2 cases ; autres caisses de 2 ou 3 cases.
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20. Dans les listes, chaque groupe de 20 se replie ; seul celui en cours est ouvert.
+- En tête de chaque liste, « À améliorer » compte les colis livrés sans Express et rejoue le premier.
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
 - Caisse fragile : 100 niveaux où une caisse (minuscule dans le plateau) ne bouge qu’une fois, ouverts dès le départ, progression à part (`fragiles`).
 - Double livraison : 100 niveaux à deux colis express (« A » rangée 2, « 2 » rangée 5), deux quais ; le premier arrivé part. Ouverts dès le départ, progression à part (`doubles`).

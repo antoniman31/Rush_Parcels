@@ -301,3 +301,7 @@ La ligne « ton record » garde sa place même vide : le plateau ne saute plus d
 ### Revoir la solution — 27/12/2026
 
 Après une victoire, « Revoir la solution » rejoue les coups au minimum : lecture, pause, précédent, suivant ; le retour ramène à l’accusé.
+
+### À améliorer — 27/12/2026
+
+En tête de chaque liste, un bandeau compte les colis livrés sans Express et rejoue le premier.

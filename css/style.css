@@ -476,3 +476,7 @@ body:has(#ecran-accueil:not([hidden])) main { display: flex; flex-direction: col
 #vue-jouer > #jouer { flex: 3 0 auto; justify-content: space-evenly; max-height: 28rem; }
 #vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; }
 #apercu { --case: clamp(1.25rem, 2.7dvh, 1.75rem); }
+
+/* Bandeau « À améliorer » en tête de chaque liste. */
+button.ameliorer { width: 100%; justify-content: space-between; flex-wrap: wrap; margin: 0 0 var(--e3); border-color: var(--accent); text-align: left; }
+button.ameliorer > span:last-child { color: var(--accent); }
