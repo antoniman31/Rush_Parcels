@@ -153,3 +153,7 @@ Record à battre, avancement de la tournée et boutons plus grands.
 ### Quai de l’aperçu — 27/12/2026
 
 L’aperçu de l’accueil reprend le quai en pointillés du plateau.
+
+### Tutoriel pas à pas et consignes — 27/12/2026
+
+Niveau 1 guidé coup par coup (« Passer le tuto », « Revoir le tutoriel » dans Réglages) ; une consigne au premier passage en Palettes, Caisse fragile et Double livraison. La flèche sans texte disparaît.
