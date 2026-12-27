@@ -241,3 +241,7 @@ Titre sur une ligne, compteurs, onglets Jouer, Défis et Suivi ; colis du jour j
 ### Collection : essayage et onglets — 27/12/2026
 
 Plateau d’aperçu où l’on essaie les articles, verrouillés compris (rien n’est gardé), prochain palier, un onglet par catégorie, grandes cartes en couleurs.
+
+### Collection : cadenas sur les articles verrouillés — 27/12/2026
+
+Pastille cadenas en coin et seuil sur étiquette sombre : les pointillés seuls ne se voyaient pas.

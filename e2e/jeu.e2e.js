@@ -948,3 +948,13 @@ test('collection : essayage sur le plateau, un article verrouillé n’est pas g
   assert.doesNotMatch(await page.locator('#essai-plateau').innerHTML(), /LOT/);
   await fermer();
 });
+
+test('collection : un article verrouillé porte un cadenas et son seuil, pas un débloqué', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#collection`);
+  await page.locator('#liste-collection button').first().waitFor();
+  assert.equal(await page.locator('#liste-collection button[data-verrou] .cadenas svg').count(), 7);
+  assert.equal(await page.locator('#liste-collection button[data-verrou] small.seuil').count(), 7);
+  assert.equal(await page.locator('#liste-collection button:not([data-verrou]) .cadenas').count(), 0);
+  await fermer();
+});

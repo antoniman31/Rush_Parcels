@@ -176,6 +176,10 @@ function carteHabit(cle, h, express, choisi) {
   etat.textContent = h.id === choisi ? 'Choisi' : !verrou ? 'Débloqué'
     : essai[cle] === h.id ? `À l’essai · ${h.seuil} Express` : `À ${h.seuil} Express`;
   b.append(apercu, nom, etat);
+  if (verrou) { // cadenas en coin et seuil en étiquette : un cadre en pointillés seul se voyait à peine
+    etat.className = 'seuil';
+    b.insertAdjacentHTML('beforeend', `<span class="cadenas">${icone('lock')}</span>`);
+  }
   b.addEventListener('click', () => {
     if (verrou) essai = { ...essai, [cle]: h.id };
     else {
