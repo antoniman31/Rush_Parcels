@@ -40,6 +40,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20.
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
 - Colis du jour : date de Paris ; une liste de 53 plateaux par jour de semaine, de 3 coups le lundi à 15 le dimanche ; série de jours.
+- Collection : caisses et colis express débloqués à 10, 25, 50 tampons Express ; thèmes à 5, 10, 20 (chacun clair et sombre).
 - Accueil : bouton « Jouer » en carton, puis les modes (Tournées, Colis du jour, Palettes).
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
@@ -58,7 +59,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js`, `js/habillages.js` et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
 
 ### Piège
 

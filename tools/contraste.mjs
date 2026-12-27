@@ -14,9 +14,12 @@ export function ratio(a, b) {
   return (haut + 0.05) / (bas + 0.05);
 }
 
-export function lireJetons(css) {
+// Les jetons de base, puis ceux que l'ambiance remplace.
+export function lireJetons(css, ambiance = 'entrepot') {
+  const bloc = (selecteur) => css.split(`\n${selecteur} {`)[1]?.split('}')[0] ?? '';
+  const source = bloc(':root') + bloc(`:root[data-ambiance='${ambiance}']`);
   const jetons = {};
-  for (const [, nom, clair, sombre] of css.matchAll(/--([\w-]+):\s*light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/g)) {
+  for (const [, nom, clair, sombre] of source.matchAll(/--([\w-]+):\s*light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/g)) {
     jetons[nom] = { clair, sombre };
   }
   return jetons;
@@ -46,7 +49,10 @@ export function verifier(jetons) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  for (const r of verifier(lireJetons(readFileSync('css/style.css', 'utf8')))) {
-    console.log(`${r.theme}\t${r.paire}\t${r.ratio.toFixed(2)} (min ${r.seuil})`);
+  const css = readFileSync('css/style.css', 'utf8');
+  for (const ambiance of ['entrepot', 'froid', 'chantier', 'foret']) {
+    for (const r of verifier(lireJetons(css, ambiance))) {
+      console.log(`${ambiance}\t${r.theme}\t${r.paire}\t${r.ratio.toFixed(2)} (min ${r.seuil})`);
+    }
   }
 }
