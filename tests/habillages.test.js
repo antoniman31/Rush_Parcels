@@ -20,3 +20,8 @@ test('choix sauvegardés ; ancienne sauvegarde complétée ; valeur inconnue ref
   assert.equal(lire(ecrire({ ...vide(), colis: 'avion' })).colis, 'avion');
   assert.throws(() => lire('{"v":1,"meilleurs":{},"ambiance":"x"}'), /sauvegarde/i);
 });
+
+test('les anciens thèmes retirés sont convertis, pas refusés', () => {
+  assert.equal(lire('{"v":1,"meilleurs":{},"ambiance":"chantier"}').ambiance, 'verrerie');
+  assert.equal(lire('{"v":1,"meilleurs":{},"ambiance":"foret"}').ambiance, 'menuiserie');
+});

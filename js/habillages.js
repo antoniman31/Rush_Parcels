@@ -5,7 +5,7 @@ export const CATEGORIES = [
   { cle: 'caisse', titre: 'Caisses', choix: choix([0, 10, 25, 50], [['carton', 'Carton'], ['fragile', 'Fragile'], ['frigo', 'Frigo'], ['bois', 'Bois']]) },
   { cle: 'colis', titre: 'Colis express', choix: choix([0, 10, 25, 50], [['orange', 'Orange'], ['cadeau', 'Cadeau'], ['avion', 'Avion'], ['lingot', 'Lingot']]) },
   // Les thèmes s'ouvrent plus tôt que les habillages (demande d'Antoni).
-  { cle: 'ambiance', titre: 'Thèmes', choix: choix([0, 5, 10, 20], [['entrepot', 'Entrepôt'], ['froid', 'Chambre froide'], ['chantier', 'Chantier'], ['foret', 'Forêt']]) },
+  { cle: 'ambiance', titre: 'Thèmes', choix: choix([0, 5, 10, 20], [['entrepot', 'Entrepôt'], ['froid', 'Chambre froide'], ['verrerie', 'Verrerie'], ['menuiserie', 'Menuiserie']]) },
 ];
 
 const categorie = (cle) => CATEGORIES.find((c) => c.cle === cle);
