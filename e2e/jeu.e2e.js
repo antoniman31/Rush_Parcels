@@ -232,6 +232,7 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   const { page, fermer } = await ouvrir();
   const n = colisDu(colis, dateParis(new Date()));
   await page.getByRole('button', { name: /Colis du jour/ }).click();
+  await page.getByRole('button', { name: /^Jouer le/ }).click();
   await page.locator('#plateau .piece').first().waitFor();
   let pieces = lireNiveau(n.g);
   for (const coup of resoudre(pieces)) {
@@ -240,6 +241,9 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   }
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   assert.equal(await page.locator('#suivant').isVisible(), false);
+  // Retour mène au calendrier, puis à l'accueil.
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#bilan-jour', { hasText: 'Série : 1' }).waitFor({ timeout: 5000 });
   await page.getByRole('button', { name: 'Retour' }).click();
   await page.locator('#mode-jour', { hasText: 'série : 1' }).waitFor({ timeout: 5000 });
   await fermer();
@@ -333,5 +337,23 @@ test('partie en cours : retrouvée après rechargement, oubliée après « Recom
   await page.reload();
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#coups').textContent(), '0');
+  await fermer();
+});
+
+test('calendrier : un jour passé se rejoue, l’avenir est fermé', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+  await page.goto(`${url}#calendrier`);
+  await page.reload();
+  await page.locator('#calendrier button').first().waitFor();
+  assert.equal(await page.locator('#calendrier button').count(), 31);
+  assert.equal(await page.getByRole('button', { name: /^Lundi 28\/12/ }).isDisabled(), true);
+  await page.getByRole('button', { name: /^Samedi 26\/12/ }).click();
+  await page.locator('#plateau .piece').first().waitFor();
+  assert.equal(await page.locator('#titre').textContent(), 'Samedi 26/12');
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#calendrier').waitFor();
+  await page.goto(`${url}#jour/2026-12-28`);
+  await page.locator('#jouer').waitFor();
   await fermer();
 });

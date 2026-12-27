@@ -261,3 +261,13 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Calendrier du colis du jour. */
+.mois { text-align: center; }
+.calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-bottom: var(--e3); text-align: center; }
+.calendrier button { flex-direction: column; gap: 0; min-width: 0; padding: 0; }
+.calendrier small { font-size: 0.625rem; font-weight: 800; }
+.calendrier small.express { color: var(--accent); }
+.calendrier small.rate { color: var(--danger); }
+.calendrier button[aria-current='date'] { border: 3px solid var(--accent); }
+#jouer-jour { width: 100%; margin-top: var(--e3); }

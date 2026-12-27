@@ -25,3 +25,26 @@ export function serie(faits, aujourdhui) {
   while (faits[enDate(jour - n)] !== undefined) n += 1;
   return n;
 }
+
+// Les cases d'une grille de mois : null avant le premier jour, puis une date par jour.
+export function mois(date) {
+  const premier = enJours(`${date.slice(0, 7)}-01`);
+  const cases = Array(jourSemaine(enDate(premier))).fill(null);
+  for (let j = premier; enDate(j).startsWith(date.slice(0, 7)); j++) cases.push(enDate(j));
+  return cases;
+}
+
+const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+export const libelleMois = (date) => `${MOIS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+
+// Un jour livré après coup est noté à part : il rapporte son tampon, sans réparer la série.
+export function livrer(p, date, coups, aujourdhui) {
+  const tard = date !== aujourdhui && p.jour[date] === undefined;
+  return {
+    ...p,
+    jour: { ...p.jour, [date]: Math.min(p.jour[date] ?? Infinity, coups) },
+    rattrapes: tard ? [...p.rattrapes, date] : p.rattrapes,
+  };
+}
+
+export const aTemps = (p) => Object.fromEntries(Object.entries(p.jour).filter(([d]) => !p.rattrapes.includes(d)));
