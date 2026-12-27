@@ -163,9 +163,8 @@ test('suivre les indices : ombre et consigne visibles, pas de tampon Express', a
   await fermer();
 });
 
-test('accueil : le carton reprend la partie, le mode à venir est fermé', async () => {
+test('accueil : le carton reprend la partie', async () => {
   const { page, fermer } = await ouvrir();
-  assert.equal(await page.getByRole('button', { name: /Colis du jour/ }).isDisabled(), true);
   await page.getByRole('button', { name: /Tournées/ }).click();
   await page.getByRole('heading', { name: 'Tournée 5' }).waitFor();
   await page.getByRole('button', { name: 'Retour' }).click();
@@ -224,5 +223,24 @@ test('indices limités : le compteur baisse, l’Express en rend un, à zéro ri
   await bouton.click();
   assert.equal(await page.locator('.fantome').count(), 0);
   assert.match(await page.locator('#consigne').textContent(), /Plus d’indice/);
+  await fermer();
+});
+
+test('colis du jour : depuis l’accueil, à la date de Paris, avec série', async () => {
+  const colis = (await import('../levels-jour.json', { with: { type: 'json' } })).default;
+  const { colisDu, dateParis } = await import('../js/jour.js');
+  const { page, fermer } = await ouvrir();
+  const n = colisDu(colis, dateParis(new Date()));
+  await page.getByRole('button', { name: /Colis du jour/ }).click();
+  await page.locator('#plateau .piece').first().waitFor();
+  let pieces = lireNiveau(n.g);
+  for (const coup of resoudre(pieces)) {
+    await glisser(page, pieces, coup);
+    pieces = jouer(pieces, coup);
+  }
+  assert.equal(await page.locator('#tampon').textContent(), 'Express');
+  assert.equal(await page.locator('#suivant').isVisible(), false);
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#mode-jour', { hasText: 'série : 1' }).waitFor({ timeout: 5000 });
   await fermer();
 });

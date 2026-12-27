@@ -41,3 +41,7 @@ Du niveau 10 au 95, un sur cinq est nettement plus facile (mêmes plateaux, autr
 ### Règles communes mises à jour — 27/12/2026
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit ee8accc), par la propagation automatique.
+
+### Colis du jour — 27/12/2026
+
+Un plateau par jour, à la date de Paris : 7 listes de 53 (3 coups le lundi, 15 le dimanche), série de jours sur l’accueil. `levels.json` inchangé.

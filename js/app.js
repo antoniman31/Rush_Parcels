@@ -2,6 +2,7 @@
 import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
+import { dateParis, colisDu, serie, libelleDate } from './jour.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
@@ -14,11 +15,15 @@ const $ = (id) => document.getElementById(id);
 
 let niveaux = [];
 let palettes = [];
-// Les deux modes partagent l'écran de jeu : seuls changent la liste, la progression et le retour.
+let colis = [];
+// Les modes partagent l'écran de jeu : seuls changent le plateau, la clé de sauvegarde et le retour.
+// Pour le colis du jour, le « numéro » est la date.
 const MODES = {
-  jeu: { champ: 'meilleurs', liste: () => niveaux, retour: 'tournees' },
-  pal: { champ: 'palettes', liste: () => palettes, retour: 'palettes' },
+  jeu: { champ: 'meilleurs', niveau: (n) => niveaux[n - 1], total: () => niveaux.length, retour: 'tournees' },
+  pal: { champ: 'palettes', niveau: (n) => palettes[n - 1], total: () => palettes.length, retour: 'palettes' },
+  jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: '' },
 };
+const actuel = () => MODES[mode].niveau(numero);
 let mode = 'jeu';
 let progression = prog.vide();
 let numero = 1;
@@ -69,16 +74,18 @@ function afficherAccueil() {
   $('reprise').textContent = `Niveau ${n} · minimum ${niveaux[n - 1].m}`;
   $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
   $('mode-palettes').querySelector('small').textContent = bilanPalettes();
+  const date = dateParis(new Date());
+  $('mode-jour').querySelector('small').textContent = `${libelleDate(date)} · série : ${serie(progression.jour, date)}`;
 }
 
 function boutonNiveau(n, actuel, prefixe = 'jeu') {
-  const { champ, liste } = MODES[prefixe];
+  const { champ, niveau } = MODES[prefixe];
   const fait = progression[champ][n] !== undefined;
   const ouvert = prog.debloque(progression, n, champ);
   const b = document.createElement('button');
   b.type = 'button';
   b.disabled = !ouvert;
-  const note = fait ? tampon(progression[champ][n], liste()[n - 1].m) : null;
+  const note = fait ? tampon(progression[champ][n], niveau(n).m) : null;
   b.innerHTML = `${n}${note ? `<span class="tampon mini ${note.id}">${note.nom}</span>` : ouvert ? '' : icone('lock')}`;
   b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}` : ouvert ? 'à jouer' : 'verrouillé'}`);
   if (n === actuel) b.setAttribute('aria-current', 'true');
@@ -116,7 +123,7 @@ function afficherTournees() {
 
 function commencer(n) {
   numero = n;
-  pieces = lireNiveau(MODES[mode].liste()[n - 1].g);
+  pieces = lireNiveau(actuel().g);
   historique = [];
   aide = false;
   gagne = false;
@@ -142,7 +149,7 @@ function commencer(n) {
     $('plateau').append(b);
     return b;
   });
-  $('minimum').textContent = MODES[mode].liste()[n - 1].m;
+  $('minimum').textContent = actuel().m;
   dessiner();
 }
 
@@ -167,19 +174,19 @@ function dessiner() {
   $('victoire').hidden = !fini;
   if (fini) {
     for (const b of boutons) b.disabled = true;
-    const min = MODES[mode].liste()[numero - 1].m;
+    const min = actuel().m;
     const note = tampon(scoreRetenu(historique.length, min, aide), min);
     $('tampon').textContent = note.nom;
     $('tampon').className = `tampon ${note.id}`;
     $('resultat').textContent = `${historique.length} coups, minimum ${min}`;
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
-    $('suivant').hidden = numero === MODES[mode].liste().length;
+    $('suivant').hidden = mode === 'jour' || numero === MODES[mode].total();
   }
 }
 
 const compterExpress = () =>
-  Object.values(MODES).reduce((total, { champ, liste }) =>
-    total + Object.entries(progression[champ]).filter(([n, c]) => liste()[n - 1] && c <= liste()[n - 1].m).length, 0);
+  Object.values(MODES).reduce((total, { champ, niveau }) =>
+    total + Object.entries(progression[champ]).filter(([n, c]) => c <= (niveau(n)?.m ?? 0)).length, 0);
 
 const resteIndices = () => stock(progression.utilises, compterExpress());
 
@@ -224,7 +231,7 @@ function tenter(piece, delta) {
   effacerIndice();
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
-    progression = prog.reussir(progression, numero, scoreRetenu(historique.length, MODES[mode].liste()[numero - 1].m, aide), MODES[mode].champ);
+    progression = prog.reussir(progression, numero, scoreRetenu(historique.length, actuel().m, aide), MODES[mode].champ);
     sauver();
     gagne = compterExpress() > avantExpress;
   }
@@ -275,19 +282,22 @@ function brancher(bouton, i) {
 function naviguer() {
   const [ecran, arg] = location.hash.slice(1).split('/');
   const n = Number(arg);
-  const liste = MODES[ecran]?.liste() ?? [];
-  const jeu = Number.isInteger(n) && n >= 1 && n <= liste.length && prog.debloque(progression, n, MODES[ecran].champ);
+  const enListe = ['jeu', 'pal'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
+    && prog.debloque(progression, n, MODES[ecran].champ);
+  const jeu = enListe || ecran === 'jour';
   if (jeu) mode = ecran;
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
+  // La date est figée à l'ouverture : passer minuit en jouant ne change pas de colis.
+  const cible = ecran === 'jour' ? dateParis(new Date()) : n;
   $('titre').textContent = jeu
-    ? `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
+    ? ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
     : { tournees: 'Tournées', palettes: 'Palettes', reglages: 'Réglages', accueil: '' }[vue];
   scrollTo(0, 0);
-  if (jeu) commencer(n);
+  if (jeu) commencer(cible);
   else if (vue === 'tournees') afficherTournees();
   else if (vue === 'palettes') afficherPalettes();
   else if (vue === 'accueil') afficherAccueil();
@@ -324,7 +334,8 @@ function brancherCommandes() {
   $('retour').addEventListener('click', () => { location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour; });
   const carte = (nom, titre, detail) => `${icone(nom)}<span><b>${titre}</b><small>${detail}</small></span>`;
   $('mode-tournees').innerHTML = carte('local_shipping', 'Tournées', '');
-  $('mode-jour').innerHTML = carte('calendar_today', 'Colis du jour', 'Bientôt');
+  $('mode-jour').innerHTML = carte('calendar_today', 'Colis du jour', '');
+  $('mode-jour').addEventListener('click', () => { location.hash = 'jour'; });
   $('mode-palettes').innerHTML = carte('pallet', 'Palettes', '');
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
@@ -370,7 +381,7 @@ async function demarrer() {
   appliquerTheme();
   brancherCommandes();
   try {
-    [niveaux, palettes] = await Promise.all(['levels.json', 'levels-palettes.json'].map(async (f) => {
+    [niveaux, palettes, colis] = await Promise.all(['levels.json', 'levels-palettes.json', 'levels-jour.json'].map(async (f) => {
       const reponse = await fetch(f);
       if (!reponse.ok) throw new Error();
       return reponse.json();
