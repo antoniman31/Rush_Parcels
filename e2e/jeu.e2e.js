@@ -838,3 +838,22 @@ test('camion : à « GO » le plateau n’est plus voilé', async () => {
   assert.equal(await page.locator('#decompte').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
   await fermer();
 });
+
+test('tampon de fin : au milieu du plateau, sans jamais en déborder', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  let pieces = lireNiveau(niveaux[0].g);
+  for (const coup of resoudre(pieces)) {
+    await glisser(page, pieces, coup);
+    pieces = jouer(pieces, coup);
+  }
+  const boite = (s) => page.locator(s).boundingBox();
+  const plateau = await boite('#plateau');
+  const calque = await boite('.saute'); // mesuré pendant la chute du tampon
+  assert.ok(calque.width <= plateau.width && calque.height <= plateau.height, `calque ${calque.width}×${calque.height}`);
+  await page.waitForTimeout(800);
+  const tampon = await boite('#saute');
+  assert.ok(Math.abs(tampon.x + tampon.width / 2 - (plateau.x + plateau.width / 2)) <= 2);
+  assert.ok(Math.abs(tampon.y + tampon.height / 2 - (plateau.y + plateau.height / 2)) <= 2);
+  await fermer();
+});
