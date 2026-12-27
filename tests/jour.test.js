@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lireNiveau } from '../js/engine.js';
 import { resoudre } from '../js/solver.js';
-import { dateParis, colisDu, serie, libelleDate } from '../js/jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps } from '../js/jour.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const colis = JSON.parse(readFileSync(new URL('../levels-jour.json', import.meta.url)));
@@ -51,4 +51,31 @@ test('les colis du jour sont sauvegardés et fusionnés', () => {
   assert.deepEqual(fusionner(vide(), p).jour, { '2026-12-27': 7 });
   assert.deepEqual(lire('{"v":1,"meilleurs":{}}').jour, {});
   assert.throws(() => lire('{"v":1,"meilleurs":{},"jour":{"hier":3}}'), /sauvegarde/i);
+});
+
+test('mois : cases vides jusqu’au premier jour, puis toutes les dates', () => {
+  assert.deepEqual(mois('2026-12-27').slice(0, 3), [null, '2026-12-01', '2026-12-02']); // le 1er est un mardi
+  assert.equal(mois('2026-12-27').length, 32);
+  assert.equal(mois('2027-02-10').filter(Boolean).length, 28);
+  assert.equal(libelleMois('2026-12-27'), 'Décembre 2026');
+});
+
+test('un jour rattrapé garde son score mais ne compte pas dans la série', () => {
+  let p = livrer(vide(), '2026-12-27', 3, '2026-12-27');
+  p = livrer(p, '2026-12-26', 4, '2026-12-27');
+  assert.deepEqual(p.rattrapes, ['2026-12-26']);
+  assert.equal(p.jour['2026-12-26'], 4);
+  assert.equal(serie(aTemps(p), '2026-12-27'), 1);
+  // Rejouer un jour fait à l'heure ne le transforme pas en rattrapage.
+  assert.deepEqual(livrer(p, '2026-12-27', 3, '2026-12-29').rattrapes, ['2026-12-26']);
+});
+
+test('rattrapages sauvegardés, validés et fusionnés ; fait à l’heure quelque part, il le reste', () => {
+  const tard = livrer(vide(), '2026-12-26', 4, '2026-12-27');
+  const heure = livrer(vide(), '2026-12-26', 6, '2026-12-26');
+  assert.deepEqual(lire(ecrire(tard)), tard);
+  assert.deepEqual(fusionner(vide(), tard).rattrapes, ['2026-12-26']);
+  assert.deepEqual(fusionner(heure, tard).rattrapes, []);
+  assert.deepEqual(fusionner(tard, heure).rattrapes, []);
+  assert.throws(() => lire('{"v":1,"meilleurs":{},"rattrapes":["hier"]}'), /sauvegarde/i);
 });

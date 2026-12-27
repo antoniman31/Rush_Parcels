@@ -1,9 +1,9 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, caisse, colis, ambiance }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, caisse, colis, ambiance, rattrapes : dates livrées après coup }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts() });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [] });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -23,6 +23,8 @@ export function lire(texte) {
   const jour = o.jour ?? {};
   const son = o.son ?? true;
   const vibre = o.vibre ?? true;
+  const rattrapes = o.rattrapes ?? [];
+  if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
   const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
   if (!CATEGORIES.every(({ cle }) => connu(cle, habits[cle]))) throw refus();
   const bons = (scores) =>
@@ -31,7 +33,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises, jour: { ...jour }, son, vibre, ...habits };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, theme, utilises, jour: { ...jour }, son, vibre, ...habits, rattrapes: [...rattrapes] };
 }
 
 export const ecrire = (p) => JSON.stringify(p);
@@ -49,10 +51,16 @@ export function courant(p, total, champ = 'meilleurs') {
   return total;
 }
 
+// Rattrapé seulement si aucune des deux sauvegardes ne l'a livré le jour même.
+function rattrapesCommuns(a, b) {
+  const aLHeure = (p, d) => p.jour[d] !== undefined && !p.rattrapes.includes(d);
+  return [...new Set([...a.rattrapes, ...b.rattrapes])].filter((d) => !aLHeure(a, d) && !aLHeure(b, d));
+}
+
 // L'import complète la progression au lieu de l'écraser.
 export const fusionner = (ici, fichier) =>
   ['meilleurs', 'palettes', 'jour'].reduce(
     (acquis, champ) => Object.entries(fichier[champ]).reduce((p, [n, c]) => reussir(p, n, c, champ), acquis),
     // Le plus grand des deux : importer ne doit pas rendre des indices déjà dépensés.
-    { ...ici, utilises: Math.max(ici.utilises, fichier.utilises) },
+    { ...ici, utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier) },
   );

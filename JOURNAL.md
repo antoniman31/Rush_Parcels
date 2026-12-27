@@ -69,3 +69,7 @@ Icône carton « RUSH », manifeste, service worker (jeu hors ligne), publicatio
 ### Partie en cours et sauvegarde protégée — 27/12/2026
 
 Les coups du dernier niveau joué sont gardés et rejoués à la réouverture ; le navigateur est prié de ne pas effacer la sauvegarde.
+
+### Calendrier du colis du jour — 27/12/2026
+
+Le mode ouvre un calendrier du mois ; les jours passés se rejouent, sans réparer la série.

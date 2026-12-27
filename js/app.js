@@ -2,7 +2,7 @@
 import { lireNiveau, coupsPossibles, jouer, estResolu } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
-import { dateParis, colisDu, serie, libelleDate } from './jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps } from './jour.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
@@ -25,7 +25,7 @@ let colis = [];
 const MODES = {
   jeu: { champ: 'meilleurs', niveau: (n) => niveaux[n - 1], total: () => niveaux.length, retour: 'tournees' },
   pal: { champ: 'palettes', niveau: (n) => palettes[n - 1], total: () => palettes.length, retour: 'palettes' },
-  jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: '' },
+  jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: 'calendrier' },
 };
 const actuel = () => MODES[mode].niveau(numero);
 let mode = 'jeu';
@@ -139,6 +139,41 @@ function afficherCollection() {
   }));
 }
 
+// Le mois en cours : chaque jour passé se rejoue, l'avenir est fermé.
+function afficherCalendrier() {
+  const aujourdhui = dateParis(new Date());
+  const premierFait = Object.keys(progression.jour).sort()[0] ?? aujourdhui;
+  $('bilan-jour').textContent = `Série : ${serie(aTemps(progression), aujourdhui)}`;
+  $('mois').textContent = libelleMois(aujourdhui);
+  const entetes = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => {
+    const b = document.createElement('b');
+    b.textContent = l;
+    b.setAttribute('aria-hidden', 'true');
+    return b;
+  });
+  $('calendrier').replaceChildren(...entetes, ...mois(aujourdhui).map((date) => {
+    if (!date) return document.createElement('span');
+    const coups = progression.jour[date];
+    const note = coups === undefined ? null : tampon(coups, colisDu(colis, date).m);
+    const rate = !note && date < aujourdhui && date > premierFait;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.disabled = date > aujourdhui;
+    b.textContent = Number(date.slice(8));
+    if (note || rate) {
+      const marque = document.createElement('small');
+      marque.className = note ? note.id : 'rate';
+      marque.textContent = note ? { express: 'EXP', standard: 'STD', differe: 'DIF' }[note.id] : 'raté';
+      b.append(marque);
+    }
+    if (date === aujourdhui) b.setAttribute('aria-current', 'date');
+    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}` : date > aujourdhui ? 'à venir' : rate ? 'raté' : 'à jouer'}`);
+    b.addEventListener('click', () => { location.hash = `jour/${date}`; });
+    return b;
+  }));
+  $('jouer-jour').textContent = `Jouer le ${Number(aujourdhui.slice(8))}`;
+}
+
 function afficherAccueil() {
   const express = compterExpress();
   $('mode-collection').querySelector('small').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
@@ -147,7 +182,7 @@ function afficherAccueil() {
   $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
   $('mode-palettes').querySelector('small').textContent = bilanPalettes();
   const date = dateParis(new Date());
-  $('mode-jour').querySelector('small').textContent = `${libelleDate(date)} · série : ${serie(progression.jour, date)}`;
+  $('mode-jour').querySelector('small').textContent = `${libelleDate(date)} · série : ${serie(aTemps(progression), date)}`;
 }
 
 function boutonNiveau(n, actuel, prefixe = 'jeu') {
@@ -341,7 +376,10 @@ function tenter(piece, delta) {
   effacerTuto();
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
-    progression = prog.reussir(progression, numero, scoreRetenu(historique.length, actuel().m, aide), MODES[mode].champ);
+    const score = scoreRetenu(historique.length, actuel().m, aide);
+    progression = mode === 'jour'
+      ? livrer(progression, numero, score, dateParis(new Date()))
+      : prog.reussir(progression, numero, score, MODES[mode].champ);
     sauver();
     gagne = compterExpress() > avantExpress;
     oublierPartie();
@@ -396,24 +434,28 @@ function naviguer() {
   const n = Number(arg);
   const enListe = ['jeu', 'pal'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
     && prog.debloque(progression, n, MODES[ecran].champ);
-  const jeu = enListe || ecran === 'jour';
+  // Une date de l'avenir ou mal écrite dans l'adresse ramène à l'accueil.
+  const aujourdhui = dateParis(new Date());
+  const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && arg <= aujourdhui;
+  const jeu = enListe || dateOuverte;
   if (jeu) mode = ecran;
-  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'collection', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'palettes', 'collection', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'collection', 'calendrier', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'palettes', 'collection', 'calendrier', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
-  // La date est figée à l'ouverture : passer minuit en jouant ne change pas de colis.
-  const cible = ecran === 'jour' ? dateParis(new Date()) : n;
+  // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.
+  const cible = ecran === 'jour' ? arg : n;
   $('titre').textContent = jeu
     ? ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
-    : { tournees: 'Tournées', palettes: 'Palettes', collection: 'Collection', reglages: 'Réglages', accueil: '' }[vue];
+    : { tournees: 'Tournées', palettes: 'Palettes', collection: 'Collection', calendrier: 'Colis du jour', reglages: 'Réglages', accueil: '' }[vue];
   scrollTo(0, 0);
   appliquerAmbiance();
   if (jeu) commencer(cible);
   else if (vue === 'tournees') afficherTournees();
   else if (vue === 'palettes') afficherPalettes();
   else if (vue === 'collection') afficherCollection();
+  else if (vue === 'calendrier') afficherCalendrier();
   else if (vue === 'accueil') afficherAccueil();
 }
 
@@ -450,7 +492,8 @@ function brancherCommandes() {
   const carte = (nom, titre, detail) => `${icone(nom)}<span><b>${titre}</b><small>${detail}</small></span>`;
   $('mode-tournees').innerHTML = carte('local_shipping', 'Tournées', '');
   $('mode-jour').innerHTML = carte('calendar_today', 'Colis du jour', '');
-  $('mode-jour').addEventListener('click', () => { location.hash = 'jour'; });
+  $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
+  $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
   $('mode-palettes').innerHTML = carte('pallet', 'Palettes', '');
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-collection').innerHTML = carte('inventory_2', 'Collection', '');

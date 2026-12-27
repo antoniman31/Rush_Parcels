@@ -41,6 +41,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
 - Colis du jour : date de Paris ; une liste de 53 plateaux par jour de semaine, de 3 coups le lundi à 15 le dimanche ; série de jours.
 - Collection : caisses et colis express débloqués à 10, 25, 50 tampons Express ; thèmes à 5, 10, 20 (chacun clair et sombre).
+- Calendrier du colis du jour : mois en cours, jours passés rejouables ; un jour rattrapé rapporte son tampon sans réparer la série.
 - Accueil : bouton « Jouer » en carton, puis les modes (Tournées, Colis du jour, Palettes).
 - Habillage « Carton » (clair), version sombre sur fond presque noir, mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
