@@ -357,3 +357,13 @@ test('calendrier : un jour passé se rejoue, l’avenir est fermé', async () =>
   await page.locator('#jouer').waitFor();
   await fermer();
 });
+
+test('statistiques : depuis l’accueil, avec les totaux', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: { 1: m } })), niveaux[0].m);
+  await page.reload();
+  await page.getByRole('button', { name: /Statistiques/ }).click();
+  await page.locator('#stat-livres', { hasText: '1' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#stat-express').textContent(), '1');
+  await fermer();
+});

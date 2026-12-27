@@ -6,6 +6,7 @@ import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTem
 import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
+import { statistiques } from './stats.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { tournees } from './tournees.js';
 import { tampon } from './notes.js';
@@ -177,6 +178,28 @@ function afficherCalendrier() {
     return b;
   }));
   $('jouer-jour').textContent = `Jouer le ${Number(aujourdhui.slice(8))}`;
+}
+
+function barre(nom, valeur, total) {
+  const ligne = document.createElement('div');
+  ligne.className = 'barre';
+  const libelle = document.createElement('span');
+  libelle.textContent = nom;
+  const chiffre = document.createElement('b');
+  chiffre.textContent = `${valeur}/${total}`;
+  const jauge = document.createElement('i');
+  jauge.setAttribute('aria-hidden', 'true');
+  jauge.style.setProperty('--part', total ? valeur / total : 0);
+  ligne.append(libelle, chiffre, jauge);
+  return ligne;
+}
+
+function afficherStats() {
+  const s = statistiques(progression, { niveaux, palettes, colis }, dateParis(new Date()));
+  for (const nom of ['livres', 'express', 'indices']) $(`stat-${nom}`).textContent = s[nom];
+  $('stat-record').textContent = `${s.record} jour${s.record > 1 ? 's' : ''}`;
+  $('stat-modes').replaceChildren(...s.modes.map((m) => barre(...m)));
+  $('stat-tampons').replaceChildren(barre('Express', s.express, s.livres), barre('Standard', s.standard, s.livres), barre('Différé', s.differe, s.livres));
 }
 
 function afficherAccueil() {
@@ -444,8 +467,8 @@ function naviguer() {
   const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && arg <= aujourdhui;
   const jeu = enListe || dateOuverte;
   if (jeu) mode = ecran;
-  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'collection', 'calendrier', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'palettes', 'collection', 'calendrier', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'palettes', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').style.visibility = vue === 'accueil' ? 'hidden' : 'visible';
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
@@ -453,7 +476,7 @@ function naviguer() {
   const cible = ecran === 'jour' ? arg : n;
   $('titre').textContent = jeu
     ? ecran === 'jour' ? libelleDate(cible) : `${mode === 'pal' ? 'Palettes' : 'Niveau'} ${n}`
-    : { tournees: 'Tournées', palettes: 'Palettes', collection: 'Collection', calendrier: 'Colis du jour', reglages: 'Réglages', accueil: '' }[vue];
+    : { tournees: 'Tournées', palettes: 'Palettes', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', reglages: 'Réglages', accueil: '' }[vue];
   scrollTo(0, 0);
   appliquerAmbiance();
   if (jeu) commencer(cible);
@@ -461,6 +484,7 @@ function naviguer() {
   else if (vue === 'palettes') afficherPalettes();
   else if (vue === 'collection') afficherCollection();
   else if (vue === 'calendrier') afficherCalendrier();
+  else if (vue === 'stats') afficherStats();
   else if (vue === 'accueil') afficherAccueil();
 }
 
@@ -503,6 +527,8 @@ function brancherCommandes() {
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-collection').innerHTML = carte('inventory_2', 'Collection', '');
   $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
+  $('mode-stats').innerHTML = carte('bar_chart', 'Statistiques', 'Tampons et séries');
+  $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
