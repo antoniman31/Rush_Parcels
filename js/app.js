@@ -365,14 +365,18 @@ const TEXTES = {
   pal: 'Les palettes en bois ne bougent pas : contourne-les.',
   fra: 'La caisse cerclée de rouge ne bouge qu’une fois.',
   dou: 'Deux colis, deux quais : le premier arrivé part.',
+  jour: 'Un colis par jour : ta série monte, et un joker couvre un jour raté.',
+  chrono: 'Cinq colis à la suite : seul le temps compte.',
 };
-let revoir = false;
+// Le mode dont on a demandé à revoir le tutoriel depuis les Réglages.
+let revoir = '';
+const cleTuto = (m) => (m === 'jeu' ? 'tuto' : `tuto-${m}`);
 
-const enTuto = () => mode === 'jeu' && numero === 1 && !estResolu(pieces)
-  && (revoir || (progression.meilleurs[1] === undefined && !progression.vus.includes('tuto')));
+const enTuto = () => Boolean(GROUPES[mode]) && numero === 1 && !estResolu(pieces)
+  && (revoir === mode || (progression[MODES[mode].champ][1] === undefined && !progression.vus.includes(cleTuto(mode))));
 
 function marquerVu(cle) {
-  if (cle === 'tuto') revoir = false;
+  if (cle.startsWith('tuto')) revoir = '';
   if (progression.vus.includes(cle)) return;
   progression = { ...progression, vus: [...progression.vus, cle] };
   sauver();
@@ -413,8 +417,9 @@ function montrerGuide() {
   ombre.setAttribute('aria-hidden', 'true');
   for (const [nom, v] of [['--x', i.cible.x], ['--y', i.cible.y], ['--l', i.cible.long]]) ombre.style.setProperty(nom, v);
   $('plateau').append(ombre);
-  afficherGuide(`Étape ${historique.length + 1} sur ${actuel().m}`,
-    i.piece === 0 ? 'Amène ton colis au quai.' : 'Glisse cette caisse jusqu’aux pointillés.', 'Passer le tuto', 'tuto');
+  const geste = estExpress(pieces[i.piece]) ? 'Amène le colis à son quai.' : 'Glisse cette caisse jusqu’aux pointillés.';
+  const regle = historique.length === 0 && TEXTES[mode] ? `${TEXTES[mode]} ` : '';
+  afficherGuide(`Étape ${historique.length + 1} sur ${actuel().m}`, regle + geste, 'Passer le tuto', cleTuto(mode));
 }
 
 function commencer(n) {
@@ -617,7 +622,6 @@ function tenter(piece, delta) {
   historique.push(avant);
   effacerIndice();
   if (mode === 'course') {
-    if (estResolu(pieces) && mode === 'jeu' && numero === 1) marquerVu('tuto');
     effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
     dessiner();
     if (estResolu(pieces)) avancer();
@@ -633,6 +637,7 @@ function tenter(piece, delta) {
     sauver();
     gagne = compterExpress() > avantExpress;
     oublierPartie();
+    if (GROUPES[mode] && numero === 1) { marquerVu(cleTuto(mode)); if (TEXTES[mode]) marquerVu(mode); }
   } else garderPartie();
   effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
   dessiner();
@@ -740,6 +745,8 @@ function avancer() {
 }
 
 function afficherChrono() {
+  $('guide-chrono').hidden = progression.vus.includes('chrono');
+  $('texte-chrono').textContent = TEXTES.chrono;
   $('chrono-record').textContent = record();
   $('chrono-resultat').textContent = course?.fini ?? '';
   $('chrono-resultat').hidden = !course?.fini;
@@ -848,7 +855,10 @@ function brancherCommandes() {
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); if (mode !== 'course') annules += 1; effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
-  $('revoir').addEventListener('click', () => { revoir = true; mode = 'jeu'; numero = 1; oublierPartie(); location.hash = 'jeu/1'; });
+  for (const b of document.querySelectorAll('[data-revoir]')) {
+    b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });
+  }
+  $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
   for (const id of ['recommencer', 'reprendre']) $(id).addEventListener('click', () => { oublierPartie(); commencer(numero); });
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => { location.hash = `${mode}/${numero + 1}`; });

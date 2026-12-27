@@ -3,7 +3,7 @@ import { CATEGORIES, defauts, connu } from './habillages.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
-export const CONSIGNES = ['tuto', 'pal', 'fra', 'dou'];
+export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono'];
 
 export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, ...defauts(), rattrapes: [], chrono: 0, vus: [] });
 
