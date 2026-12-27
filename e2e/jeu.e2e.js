@@ -700,3 +700,23 @@ test('consignes des défis : au premier passage seulement', async () => {
   assert.equal(await page.locator('#guide').isVisible(), false);
   await fermer();
 });
+
+test('défaite : le plateau ne saute pas, le tampon frappe, puis l’écran apparaît en fondu', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  const depart = lireNiveau(niveaux[0].g);
+  const coup = resoudre(depart)[0];
+  for (let i = 1; i <= 5; i++) {
+    await glisser(page, depart, coup);
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await page.waitForTimeout(200);
+  }
+  const avant = await page.locator('#plateau').boundingBox();
+  await glisser(page, depart, coup);
+  assert.deepEqual(await page.locator('#plateau').boundingBox(), avant);
+  assert.equal(await page.locator('#saute').textContent(), 'Non livré');
+  assert.equal(await page.locator('#defaite').isVisible(), false);
+  await page.locator('#defaite').waitFor();
+  assert.equal(await page.locator('#defaite').evaluate((e) => getComputedStyle(e).animationName), 'fondu');
+  await fermer();
+});

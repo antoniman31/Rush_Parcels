@@ -177,3 +177,7 @@ Les allées, cargaisons et convois ne sont plus enfermés dans une carte de plus
 ### Un tutoriel par mode — 27/12/2026
 
 Niveau 1 guidé en entier en Palettes, Caisse fragile et Double livraison (revoir depuis Réglages) ; une carte au premier passage pour le Colis du jour et Le camion part.
+
+### Transition vers la défaite — 27/12/2026
+
+Vue sur le S26 : le plateau sautait et la feuille arrivait par le bas. Désormais rien ne bouge, le tampon « Non livré » frappe, puis l’écran apparaît en fondu.
