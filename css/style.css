@@ -213,7 +213,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .apercu > span { position: absolute; left: calc(var(--case) * var(--x) + 1px); top: calc(var(--case) * var(--y) + 1px); width: calc(var(--case) * var(--l) - 2px); height: calc(var(--case) - 2px); }
 .apercu > span.verticale { width: calc(var(--case) - 2px); height: calc(var(--case) * var(--l) - 2px); }
 .apercu svg { display: block; width: 100%; height: 100%; }
-.apercu::after { content: ''; position: absolute; right: -7px; top: calc(var(--case) * 2); width: 6px; height: var(--case); border-radius: 0 4px 4px 0; background: var(--accent); }
+.apercu::after { content: ''; position: absolute; left: calc(100% + 4px); top: calc(var(--case) * 2); width: 0.625rem; height: var(--case); box-sizing: border-box; border: 2px dashed var(--accent); border-radius: var(--e1); }
 .avancee { display: flex; gap: 2px; }
 .avancee i { flex: 1; height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
 .avancee i.livre { border: 0; background: var(--accent); }

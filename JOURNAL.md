@@ -149,3 +149,7 @@ Le quai devient une case vide en pointillés avec une flèche, à droite du plat
 ### Écran de jeu enrichi — 27/12/2026
 
 Record à battre, avancement de la tournée et boutons plus grands.
+
+### Quai de l’aperçu — 27/12/2026
+
+L’aperçu de l’accueil reprend le quai en pointillés du plateau.
