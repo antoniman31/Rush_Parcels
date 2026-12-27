@@ -1,0 +1,152 @@
+// Génère levels.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
+import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { TAILLE, RANGEE_SORTIE, versTexte } from '../js/engine.js';
+
+const NOMBRE = 100;
+const GRAINE = 2026;
+const TIRAGES = 6000;
+const FAMILLE_MAX = 60000;
+
+// Générateur mulberry32 : Math.random ne se laisse pas semer.
+export function hasard(graine) {
+  let a = graine >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function plateauAuHasard(alea) {
+  const entier = (n) => Math.floor(alea() * n);
+  const occupees = new Set();
+  const pieces = [{ id: 'A', x: entier(3), y: RANGEE_SORTIE, long: 2, vertical: false }];
+  const casesDe = (p) =>
+    Array.from({ length: p.long }, (_, i) => (p.vertical ? (p.y + i) * TAILLE + p.x : p.y * TAILLE + p.x + i));
+  casesDe(pieces[0]).forEach((c) => occupees.add(c));
+  const voulues = 5 + entier(9);
+  for (let essai = 0; essai < 80 && pieces.length <= voulues; essai++) {
+    const vertical = alea() < 0.55;
+    const long = alea() < 0.25 ? 3 : 2;
+    const x = entier(vertical ? TAILLE : TAILLE - long + 1);
+    const y = entier(vertical ? TAILLE - long + 1 : TAILLE);
+    if (!vertical && y === RANGEE_SORTIE) continue;
+    const p = { id: String.fromCharCode(65 + pieces.length), x, y, long, vertical };
+    const c = casesDe(p);
+    if (c.some((k) => occupees.has(k))) continue;
+    c.forEach((k) => occupees.add(k));
+    pieces.push(p);
+  }
+  return pieces;
+}
+
+// Toutes les positions atteignables, chacune avec son minimum de coups jusqu'au quai, de la plus proche à la plus loin.
+// Les coups étant réversibles, un seul parcours parti de toutes les positions résolues suffit.
+// Une position est codée en un nombre (un chiffre de base 6 par pièce) : des textes seraient bien trop lents ici.
+export function distances(depart, max) {
+  const n = depart.length; // 14 pièces au plus : 6^14 reste un entier exact
+  const poids = depart.map((_, i) => TAILLE ** i);
+  const pas = depart.map((p) => (p.vertical ? TAILLE : 1));
+  const base = depart.map((p) => (p.vertical ? p.x : p.y * TAILLE));
+  const long = depart.map((p) => p.long);
+  const codes = [depart.reduce((s, p, i) => s + (p.vertical ? p.y : p.x) * poids[i], 0)];
+  const index = new Map([[codes[0], 0]]);
+  const aretes = [];
+  const debuts = [0];
+  const occupe = new Uint8Array(TAILLE * TAILLE);
+  const pos = new Array(n);
+  for (let k = 0; k < codes.length; k++) {
+    const code = codes[k];
+    occupe.fill(0);
+    for (let i = 0; i < n; i++) {
+      pos[i] = Math.floor(code / poids[i]) % TAILLE;
+      for (let j = 0; j < long[i]; j++) occupe[base[i] + (pos[i] + j) * pas[i]] = 1;
+    }
+    for (let i = 0; i < n; i++) {
+      for (const sens of [-1, 1]) {
+        for (let d = 1; ; d++) {
+          const bout = sens < 0 ? pos[i] - d : pos[i] + long[i] - 1 + d;
+          if (bout < 0 || bout >= TAILLE || occupe[base[i] + bout * pas[i]]) break;
+          const voisin = code + sens * d * poids[i];
+          let v = index.get(voisin);
+          if (v === undefined) {
+            if (codes.length >= max) return []; // famille trop grosse : on l'abandonne
+            v = codes.push(voisin) - 1;
+            index.set(voisin, v);
+          }
+          aretes.push(v);
+        }
+      }
+    }
+    debuts.push(aretes.length);
+  }
+  const dist = new Int32Array(codes.length).fill(-1);
+  const sortie = TAILLE - long[0];
+  const file = [];
+  codes.forEach((c, k) => {
+    if (c % TAILLE === sortie) file.push(k);
+  });
+  file.forEach((k) => (dist[k] = 0));
+  for (let i = 0; i < file.length; i++) {
+    for (let a = debuts[file[i]]; a < debuts[file[i] + 1]; a++) {
+      const v = aretes[a];
+      if (dist[v] >= 0) continue;
+      dist[v] = dist[file[i]] + 1;
+      file.push(v);
+    }
+  }
+  const pieces = (code) =>
+    depart.map((p, i) => {
+      const q = Math.floor(code / poids[i]) % TAILLE;
+      return p.vertical ? { ...p, y: q } : { ...p, x: q };
+    });
+  return file.map((k) => ({
+    d: dist[k],
+    get pieces() {
+      return pieces(codes[k]);
+    },
+  }));
+}
+
+function generer() {
+  const alea = hasard(GRAINE);
+  const familles = [];
+  const connues = new Set();
+  for (let i = 0; i < TIRAGES; i++) {
+    const famille = distances(plateauAuHasard(alea), FAMILLE_MAX);
+    if (!famille.length) continue;
+    // La file est rangée par distance croissante : la dernière position est la plus dure de la famille.
+    const max = famille.at(-1).d;
+    // Les familles ne sont pas gardées en mémoire : on les recalcule pour les seuls plateaux retenus.
+    const empreinte = `${famille.length}:${max}:${famille.at(-1).pieces.map((p) => `${p.x}${p.y}`).sort()}`;
+    if (connues.has(empreinte)) continue;
+    connues.add(empreinte);
+    if (max >= 2) familles.push({ depart: famille.at(-1).pieces, max, rang: familles.length });
+  }
+  // Courbe visée : de 2 coups jusqu'au plus dur trouvé, montée douce au début.
+  const sommet = Math.max(...familles.map((f) => f.max));
+  const cibles = Array.from({ length: NOMBRE }, (_, i) => Math.round(2 + (sommet - 2) * (i / (NOMBRE - 1)) ** 1.3));
+  // Une seule position par famille, sinon des niveaux se ressembleraient. Les plus durs sont servis en premier.
+  const prises = new Set();
+  const niveaux = [];
+  for (let i = NOMBRE - 1; i >= 0; i--) {
+    const f = familles
+      .filter((x) => !prises.has(x.rang) && x.max >= cibles[i])
+      .sort((a, b) => a.max - b.max || a.rang - b.rang)[0] ??
+      familles.filter((x) => !prises.has(x.rang)).sort((a, b) => b.max - a.max || a.rang - b.rang)[0];
+    prises.add(f.rang);
+    const m = Math.min(cibles[i], f.max);
+    const choix = distances(f.depart, FAMILLE_MAX).filter((n) => n.d === m);
+    niveaux.push({ g: versTexte(choix[Math.floor(alea() * choix.length)].pieces), m });
+  }
+  return niveaux.sort((a, b) => a.m - b.m);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const niveaux = generer();
+  writeFileSync('levels.json', `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
+  console.log(`${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
+}

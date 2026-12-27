@@ -45,7 +45,12 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 - `npm run lint` : syntaxe de tous les fichiers JS.
 - `npm test` : tests avec `node --test`, sans dépendance.
+- `node tools/generate.mjs` : réécrit `levels.json` (graine fixe, environ deux minutes). `levels.json` ne se retouche jamais à la main.
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups). Un niveau est un texte de 36 caractères.
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups). Un niveau est un texte de 36 caractères ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+
+### Piège
+
+Régénérer change les plateaux : la progression sauvegardée d’un joueur, rangée par numéro de niveau, ne leur correspondrait plus.

@@ -9,3 +9,7 @@ L'histoire du dépôt : chaque lot s'ajoute en fin de fichier, sous `### Titre �
 ### Moteur, solveur et CI — 27/12/2026
 
 `js/engine.js` et `js/solver.js` (parcours en largeur), tests dont une contre-épreuve naïve, lint par `node --check`, CI sur Node 26.
+
+### Générateur et niveaux — 27/12/2026
+
+`tools/generate.mjs` (graine 2026, 6000 tirages) et `levels.json` : 100 niveaux de 2 à 41 coups, chacun re-résolu par les tests.
