@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { CATEGORIES, actif } from '../js/habillages.js';
 import { vide, lire, ecrire } from '../js/progression.js';
 
-test('trois catégories de quatre : habillages à 0, 10, 25, 50 Express, thèmes à 0, 5, 10, 20', () => {
+test('trois catégories de huit : habillages de 0 à 200 Express, thèmes de 0 à 80', () => {
   assert.deepEqual(CATEGORIES.map((c) => c.cle), ['caisse', 'colis', 'ambiance']);
-  assert.deepEqual(CATEGORIES.map((c) => c.choix.map((h) => h.seuil)), [[0, 10, 25, 50], [0, 10, 25, 50], [0, 5, 10, 20]]);
+  assert.deepEqual(CATEGORIES.map((c) => c.choix.map((h) => h.seuil)), [[0, 10, 25, 50, 75, 100, 150, 200], [0, 10, 25, 50, 75, 100, 150, 200], [0, 5, 10, 20, 30, 40, 60, 80]]);
 });
 
 test('un choix pas encore débloqué retombe sur celui offert', () => {
@@ -27,7 +27,7 @@ test('les anciens thèmes retirés sont convertis, pas refusés', () => {
 });
 
 test('les anciens colis express retirés sont convertis, pas refusés', () => {
-  assert.deepEqual(CATEGORIES[1].choix.map((h) => h.id), ['orange', 'confidentiel', 'avion', 'medical']);
+  assert.deepEqual(CATEGORIES[1].choix.map((h) => h.id), ['orange', 'confidentiel', 'avion', 'medical', 'douane', 'danger', 'recommande', 'prioritaire']);
   assert.equal(lire('{"v":1,"meilleurs":{},"colis":"cadeau"}').colis, 'confidentiel');
   assert.equal(lire('{"v":1,"meilleurs":{},"colis":"lingot"}').colis, 'medical');
 });
