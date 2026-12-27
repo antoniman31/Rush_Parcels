@@ -37,3 +37,7 @@ Mode « Palettes » : 20 niveaux (3 à 24 coups) avec 1 ou 2 cases-murs qui allo
 ### Niveaux de respiration — 27/12/2026
 
 Du niveau 10 au 95, un sur cinq est nettement plus facile (mêmes plateaux, autre ordre). Fait avant publication : la progression est rangée par numéro.
+
+### Règles communes mises à jour — 27/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit ee8accc), par la propagation automatique.
