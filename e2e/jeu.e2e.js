@@ -1188,3 +1188,19 @@ test('victoire : revoir la solution, coup par coup, puis retour à l’accusé',
   assert.equal(await page.locator('#fiche-score').isVisible(), true);
   await fermer();
 });
+
+test('à améliorer : le bandeau compte les colis sans Express et rejoue le premier', async () => {
+  const { page, fermer } = await ouvrir('#tournees');
+  await page.locator('#liste details').first().waitFor();
+  assert.equal(await page.locator('.ameliorer').count(), 0);
+  const meilleurs = { 1: niveaux[0].m, 2: niveaux[1].m + 1, 3: niveaux[2].m, 4: niveaux[3].m + 2 };
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
+  await page.reload();
+  const bandeau = page.locator('.ameliorer');
+  await bandeau.waitFor({ timeout: 5000 });
+  assert.match(await bandeau.innerText(), /2 colis sans Express/);
+  assert.ok((await bandeau.boundingBox()).height >= 48);
+  await bandeau.click();
+  await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
+  await fermer();
+});
