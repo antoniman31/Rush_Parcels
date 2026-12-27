@@ -113,3 +113,7 @@ Seuils des trois tampons visibles, case visée mise en avant, place dans la tour
 ### Icône en bordereau — 27/12/2026
 
 Nouvelle icône : un colis sur son bordereau.
+
+### Accueil et listes en bordereau — 27/12/2026
+
+Accueil, tournées, palettes et colis du jour présentés en fiches d’expédition ; le bouton carton est remplacé par le bordereau du prochain colis.

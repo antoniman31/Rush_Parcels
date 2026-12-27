@@ -17,3 +17,9 @@ test('chaque tournée compte ses livraisons et ses Express', () => {
   assert.deepEqual([a.livres, a.express], [2, 1]);
   assert.deepEqual([b.livres, b.express], [1, 1]);
 });
+
+test('chaque tournée compte aussi ses Standard et Différé', () => {
+  const niveaux = Array.from({ length: 3 }, () => ({ m: 8 }));
+  const [t] = tournees(niveaux, { meilleurs: { 1: 8, 2: 9, 3: 30 } });
+  assert.deepEqual([t.express, t.standard, t.differe], [1, 1, 1]);
+});

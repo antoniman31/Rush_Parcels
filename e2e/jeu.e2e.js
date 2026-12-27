@@ -168,7 +168,7 @@ test('accueil : le carton reprend la partie', async () => {
   await page.getByRole('button', { name: /Tournées/ }).click();
   await page.getByRole('heading', { name: 'Tournée 5' }).waitFor();
   await page.getByRole('button', { name: 'Retour' }).click();
-  await page.getByRole('button', { name: /^jouer/i }).click();
+  await page.getByRole('button', { name: /^livrer le niveau/i }).click();
   await page.locator('#plateau .piece').first().waitFor();
   assert.equal(await page.locator('#titre').textContent(), 'Niveau 1');
   await fermer();
@@ -400,5 +400,16 @@ test('écran de jeu : bordereau avec la case visée, et place du niveau dans sa 
   assert.equal(await page.locator('#sous-titre').textContent(), 'Tournée 1 · 1/20');
   await page.locator('#indice').click();
   assert.match(await visee.textContent(), /Standard/);
+  await fermer();
+});
+
+test('écrans en bordereau : accueil, tournées et colis du jour', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.locator('#jouer .entete', { hasText: 'Bordereau n° 0001' }).waitFor({ timeout: 5000 });
+  await page.goto(`${url}#tournees`);
+  await page.getByText('En attente à l’entrepôt').first().waitFor({ timeout: 5000 });
+  await page.goto(`${url}#calendrier`);
+  await page.locator('#seuils-jour li').first().waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#seuils-jour li').count(), 3);
   await fermer();
 });
