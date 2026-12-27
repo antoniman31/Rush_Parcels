@@ -263,9 +263,10 @@ button[aria-current='true'] .tampon { color: inherit; }
 @keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
 
 /* Accueil : la marque, puis le bordereau du prochain colis. */
-.marque { font-size: 1.625rem; line-height: 1.2; margin: 0 0 var(--e2); text-transform: uppercase; }
-.marque em { font-weight: 900; color: var(--accent); margin-right: var(--e2); }
-.marque strong { font-weight: 900; }
+.marque { display: flex; gap: var(--e3); align-items: center; justify-content: center; line-height: 1; margin: 0 0 var(--e2); text-transform: uppercase; }
+.marque img { width: 5.25rem; height: 5.25rem; }
+.marque em { display: block; font-size: 1.5rem; font-weight: 900; color: var(--accent); }
+.marque strong { display: block; font-size: 2.125rem; font-weight: 900; }
 .compteurs { display: flex; justify-content: space-around; flex-wrap: wrap; margin: 0 0 var(--e2); padding: var(--e1) var(--e2); font-size: 0.8125rem; }
 .compteurs b { font-size: 1.125rem; }
 .onglets.trois { grid-template-columns: repeat(3, 1fr); margin-bottom: var(--e2); }
