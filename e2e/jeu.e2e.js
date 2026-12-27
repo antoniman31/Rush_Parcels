@@ -514,3 +514,19 @@ test('double livraison : deux quais, le premier colis part, Annuler le ramène',
   assert.equal(await page.locator('#plateau .quai:visible').count(), 1);
   await fermer();
 });
+
+test('accueil : trois groupes, icônes, aperçu du niveau aux habillages choisis', async () => {
+  const { page, fermer } = await ouvrir();
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 60).map((n, i) => [i + 1, n.m]));
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs, caisse: 'bois', colis: 'avion' }));
+  await page.reload();
+  await page.locator('#apercu svg').first().waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#apercu > span').count(), lireNiveau(niveaux[60].g).length);
+  assert.match(await page.locator('#apercu').innerHTML(), /PAR AVION/);
+  assert.match(await page.locator('#apercu').innerHTML(), /LOT/);
+  assert.equal(await page.locator('#jouer .codebarres').isVisible(), true);
+  assert.equal(await page.locator('#avancee i').count(), 20);
+  assert.equal(await page.locator('#ecran-accueil h2').count(), 3);
+  assert.equal(await page.locator('#ecran-accueil .modes button .icone').count(), 8);
+  await fermer();
+});

@@ -244,22 +244,48 @@ function afficherStats() {
   $('stat-tampons').replaceChildren(barre('Express', s.express, s.livres), barre('Standard', s.standard, s.livres), barre('Différé', s.differe, s.livres));
 }
 
+// Le prochain plateau en petit, avec les caisses et le colis choisis dans la Collection (le décor suit le thème).
+function montrerApercu(n) {
+  const plateau = lireNiveau(niveaux[n - 1].g);
+  const express = compterExpress();
+  const caisse = actif(progression, 'caisse', express).id;
+  const colisChoisi = actif(progression, 'colis', express).id;
+  const choix = variantes(plateau);
+  $('apercu').replaceChildren(...plateau.map((p, i) => {
+    const s = document.createElement('span');
+    for (const [nom, v] of [['--x', p.x], ['--y', p.y], ['--l', p.long]]) s.style.setProperty(nom, v);
+    if (p.vertical) s.className = 'verticale';
+    s.innerHTML = i === 0 ? dessinExpress(colisChoisi) : dessinCaisse(caisse, p.long, choix[i], p.vertical);
+    return s;
+  }));
+}
+
 function afficherAccueil() {
   const express = compterExpress();
-  $('mode-collection').querySelector('small').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
+  $('mode-collection').querySelector('small').textContent = `${express} tampon${express > 1 ? 's' : ''}`;
   const n = prog.courant(progression, niveaux.length);
+  montrerApercu(n);
   $('reprise').textContent = `Niveau ${n}`;
-  $('minimum-reprise').textContent = `Prochain colis · minimum ${niveaux[n - 1].m}`;
+  $('minimum-reprise').textContent = `minimum ${niveaux[n - 1].m}`;
   $('numero-bordereau').textContent = `Bordereau n° ${String(n).padStart(4, '0')}`;
-  $('tournee-bordereau').textContent = `Tournée ${Math.ceil(n / PAR_TOURNEE)}`;
+  const tournee = tournees(niveaux, progression)[Math.ceil(n / PAR_TOURNEE) - 1];
+  const taille = tournee.fin - tournee.debut + 1;
+  $('tournee-bordereau').textContent = `Tournée ${tournee.numero} · ${tournee.livres}/${taille}`;
+  $('avancee').replaceChildren(...Array.from({ length: taille }, (_, i) => {
+    const c = document.createElement('i');
+    const niveau = tournee.debut + i;
+    c.className = progression.meilleurs[niveau] ? 'livre' : niveau === n ? 'suivant' : '';
+    return c;
+  }));
   $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}, minimum ${niveaux[n - 1].m} coups`);
-  $('mode-tournees').querySelector('small').textContent = `${Object.keys(progression.meilleurs).length} livrés sur ${niveaux.length}`;
-  $('mode-palettes').querySelector('small').textContent = bilanPalettes();
-  $('mode-fragiles').querySelector('small').textContent = bilanFragiles();
-  $('mode-doubles').querySelector('small').textContent = bilanDoubles();
-  $('mode-chrono').querySelector('small').textContent = `Record : ${record()}`;
-  const date = dateParis(new Date());
-  $('mode-jour').querySelector('small').textContent = `${libelleDate(date)} · série : ${serie(aTemps(progression), date)}`;
+  const detail = (mode, texte) => { $(`mode-${mode}`).querySelector('small').textContent = texte; };
+  const livres = (champ, total) => `${Object.keys(progression[champ]).length} / ${total}`;
+  detail('tournees', livres('meilleurs', niveaux.length));
+  detail('palettes', livres('palettes', palettes.length));
+  detail('fragiles', livres('fragiles', fragiles.length));
+  detail('doubles', livres('doubles', doubles.length));
+  detail('chrono', `record : ${record()}`);
+  detail('jour', `série : ${serie(aTemps(progression), dateParis(new Date()))}`);
 }
 
 const bilanFragiles = () => `${Object.keys(progression.fragiles).length} livrés sur ${fragiles.length}`;
@@ -721,24 +747,19 @@ function brancherCommandes() {
   $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
   $('retour').addEventListener('click', () => { location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour; });
-  const carte = (titre, repere, detail = '') =>
-    `<span class="entete"><b>${titre}</b><i>${repere}</i></span><span class="ligne"><small>${detail}</small><span aria-hidden="true">›</span></span>`;
-  $('mode-tournees').innerHTML = carte('Tournées', `${Math.ceil(100 / PAR_TOURNEE)} tournées`);
-  $('mode-jour').innerHTML = carte('Colis du jour', 'Chaque jour');
+  for (const [mode, nom, dessin] of [
+    ['tournees', 'Tournées', 'local_shipping'], ['palettes', 'Palettes', 'pallet'], ['fragiles', 'Caisse fragile', 'wine_bar'],
+    ['doubles', 'Double livraison', 'move_group'], ['jour', 'Colis du jour', 'calendar_today'], ['chrono', 'Le camion part', 'timer'],
+    ['collection', 'Collection', 'inventory_2'], ['stats', 'Statistiques', 'bar_chart'],
+  ]) $(`mode-${mode}`).innerHTML = `${icone(dessin)}<span><b>${nom}</b><small>${mode === 'stats' ? 'et séries' : ''}</small></span>`;
   $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
-  $('mode-palettes').innerHTML = carte('Palettes', 'Ouvert');
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
-  $('mode-fragiles').innerHTML = carte('Caisse fragile', 'Ouvert');
   $('mode-fragiles').addEventListener('click', () => { location.hash = 'fragiles'; });
-  $('mode-doubles').innerHTML = carte('Double livraison', '2 colis');
   $('mode-doubles').addEventListener('click', () => { location.hash = 'doubles'; });
-  $('mode-chrono').innerHTML = carte('Le camion part', 'Chrono');
   $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
   $('depart').addEventListener('click', partir);
-  $('mode-collection').innerHTML = '<b>Collection</b><small></small>';
   $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
-  $('mode-stats').innerHTML = '<b>Statistiques</b><small>Tampons et séries</small>';
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
