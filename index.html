@@ -119,18 +119,10 @@
       </div>
       <div class="fiche" id="fiche-relecture" hidden><p class="compte"><strong id="relecture-compte"></strong> <span>Solution au minimum</span></p></div>
       <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><b id="guide-titre"></b></p><p id="guide-texte"></p><button type="button" id="guide-bouton"></button></div>
-      <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"></span><span class="quai" aria-hidden="true" hidden></span></div>
+      <div class="zone-plateau">
+        <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"></span><span class="quai" aria-hidden="true" hidden></span></div>
+      </div>
       <p class="consigne" id="consigne" role="status"></p>
-      <div class="actions" id="actions">
-        <button type="button" id="annuler"></button>
-        <button type="button" id="indice"></button>
-        <button type="button" id="recommencer"></button>
-      </div>
-      <div class="actions" id="relecture" hidden>
-        <button type="button" id="piece-precedente">Précédent</button>
-        <button type="button" class="principal" id="relecture-lecture"></button>
-        <button type="button" id="piece-suivante">Suivant</button>
-      </div>
       <div class="victoire defaite" id="defaite" role="status" hidden>
         <div class="fiche accuse">
           <p class="entete"><b>Accusé de livraison</b><i id="def-numero"></i></p>
@@ -142,7 +134,6 @@
           </dl>
           <span class="codebarres" aria-hidden="true"></span>
         </div>
-        <div class="choix"><button type="button" class="principal" id="reprendre">Recommencer</button></div>
       </div>
       <div class="victoire" id="victoire" role="status" hidden>
         <div class="fiche accuse">
@@ -158,11 +149,6 @@
           <div class="avancee" id="res-avancee" aria-hidden="true"></div>
           <p id="astuce"></p>
           <span class="codebarres" aria-hidden="true"></span>
-        </div>
-        <div class="choix">
-          <button type="button" id="revoir">Revoir la solution</button>
-          <button type="button" id="rejouer">Rejouer</button>
-          <button type="button" class="principal" id="suivant">Niveau suivant</button>
         </div>
       </div>
     </section>
@@ -283,6 +269,22 @@
       <button type="button" data-vue="defis">Défis</button>
       <button type="button" data-vue="suivi">Suivi</button>
     </div>
+    <div class="actions" id="actions">
+      <button type="button" id="annuler"></button>
+      <button type="button" id="indice"></button>
+      <button type="button" id="recommencer"></button>
+    </div>
+    <div class="actions" id="relecture" hidden>
+      <button type="button" id="piece-precedente">Précédent</button>
+      <button type="button" class="principal" id="relecture-lecture"></button>
+      <button type="button" id="piece-suivante">Suivant</button>
+    </div>
+    <div class="actions" id="choix-defaite" hidden><button type="button" class="principal" id="reprendre">Recommencer</button></div>
+      <div class="actions" id="choix-victoire" hidden>
+        <button type="button" id="revoir">Revoir la solution</button>
+        <button type="button" id="rejouer">Rejouer</button>
+        <button type="button" class="principal" id="suivant">Niveau suivant</button>
+      </div>
   </nav>
   <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><b id="rideau-titre"></b><span id="rideau-texte"></span></span></button>
 </body>

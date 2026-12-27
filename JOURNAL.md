@@ -329,3 +329,7 @@ Règle propre au dépôt ajoutée dans CLAUDE.md, demandée par Antoni.
 ### Barre du bas — 28/12/2026
 
 La flèche retour et les onglets de l’accueil passent dans une barre en bas, sous le pouce ; la roue reste en haut à droite. Sur un écran court (moins de 700 px de haut), le colis du jour reste dans « Défis ».
+
+### Écran de jeu sans défilement — 28/12/2026
+
+Annuler, Indice, Recommencer, la relecture et la suite après la fin passent dans la barre du bas ; le plateau prend la hauteur disponible. Vérifié de 320×568 à 412×891.

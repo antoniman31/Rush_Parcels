@@ -587,7 +587,7 @@ function revoirSolution() {
   const coups = resoudre(depart);
   const etats = coups.reduce((liste, coup) => [...liste, jouer(liste.at(-1), coup)], [depart]);
   relecture = { etats, coups, rang: 0, minuteur: 0 };
-  for (const id of ['victoire', 'fiche-score', 'actions']) $(id).hidden = true;
+  for (const id of ['victoire', 'choix-victoire', 'fiche-score', 'actions']) $(id).hidden = true;
   document.querySelector('.saute').hidden = true;
   $('fiche-relecture').hidden = $('relecture').hidden = false;
   montrerEtape(0);
@@ -748,8 +748,10 @@ function dessiner() {
   $('bordereau').replaceChildren(...cases(bordereau(joues(), actuel().m, aide)));
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = joues() === 0;
-  $('actions').hidden = false;
-  $('actions').style.visibility = fini || perdu() ? 'hidden' : ''; // la place reste prise : le plateau ne saute pas
+  // La barre du bas propose soit les gestes de la partie, soit la suite après la fin.
+  $('actions').hidden = mode !== 'course' && (fini || perdu());
+  $('choix-defaite').hidden = !perdu();
+  $('choix-victoire').hidden = !fini || mode === 'course';
   $('defaite').hidden = !perdu();
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
@@ -1086,6 +1088,7 @@ function naviguer() {
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').hidden = vue === 'accueil';
   $('onglets-accueil').hidden = vue !== 'accueil';
+  if (!jeu) for (const id of ['actions', 'choix-victoire', 'choix-defaite']) $(id).hidden = true;
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.

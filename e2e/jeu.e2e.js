@@ -598,7 +598,9 @@ test('écran de jeu : record, avancement de la tournée et gros boutons', async 
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#record').innerText(), 'ton record : 5');
   assert.equal(await page.locator('#tournee-jeu i').count(), 20);
-  assert.ok((await page.locator('#annuler').boundingBox()).height >= 72);
+  // 48 px et non plus 72 : les gestes sont passés dans la barre du bas (demande d’Antoni, aucun défilement) ;
+  // 48 reste le seuil tactile du dépôt.
+  assert.ok((await page.locator('#annuler').boundingBox()).height >= 48);
   await page.goto(`${url}#dou/1`);
   await page.locator('.piece').first().waitFor();
   assert.equal((await page.locator('#record').textContent()).trim(), '');
@@ -655,7 +657,7 @@ test('limite de coups : Annuler coûte le coup, défaite au dernier, Recommencer
   assert.doesNotMatch(await page.locator('#defaite').innerText(), /\/\s*15/);
   await page.reload();
   await page.locator('#defaite').waitFor();
-  await page.locator('#defaite').getByRole('button', { name: 'Recommencer' }).click();
+  await page.locator('#reprendre').click(); // « Recommencer » de la défaite, dans la barre du bas
   assert.equal(await page.locator('#coups').textContent(), '0');
   assert.equal(await page.locator('#defaite').isVisible(), false);
   await fermer();
@@ -1324,4 +1326,55 @@ test('barre du bas : retour et onglets sous le pouce, la roue reste en haut à d
   }
   await page.locator('#retour').click();
   await fermer();
+});
+
+test('jeu : ni défilement ni plateau caché, du tutoriel à la victoire, sur toutes les tailles', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    const tient = async (ou) => {
+      const m = await page.evaluate(() => {
+        const r = (q) => document.querySelector(q).getBoundingClientRect();
+        return { haut: document.documentElement.scrollHeight, barre: r('.barre').top, plateau: r('#plateau').bottom, plateauHaut: r('#plateau').top, entete: r('header').bottom, large: r('#plateau').width };
+      });
+      assert.ok(m.haut <= height, `${width}×${height} ${ou} défile : ${m.haut}`);
+      assert.ok(m.plateau <= m.barre && m.plateauHaut >= m.entete, `${width}×${height} ${ou} : plateau caché ${JSON.stringify(m)}`);
+      assert.ok(m.large >= 180, `${width}×${height} ${ou} : plateau de ${m.large}px`);
+    };
+    const dansLaBarre = async (id) => {
+      const b = await page.locator(id).boundingBox();
+      assert.ok(b.y >= height - 80 && b.y + b.height <= height && b.height >= 48 && b.width >= 48 && b.x + b.width <= width, `${width}×${height} ${id} : ${JSON.stringify(b)}`);
+      // Le texte du bouton ne déborde pas de sa case.
+      assert.ok(await page.locator(id).evaluate((e) => e.scrollWidth <= e.clientWidth + 1), `${width}×${height} ${id} : texte qui déborde`);
+    };
+    await page.goto(`${url}#jeu/1`);
+    await page.locator('.piece').first().waitFor();
+    await tient('tutoriel');
+    await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto","pal","fra","dou","tuto-pal","tuto-fra","tuto-dou"]}'));
+    for (const ecran of ['jeu/1', 'pal/1', 'fra/1', 'dou/1']) {
+      await page.goto(`${url}#${ecran}`);
+      await page.reload();
+      await page.locator('.piece').first().waitFor();
+      await tient(ecran);
+    }
+    await page.goto(`${url}#jeu/1`);
+    await page.locator('.piece').first().waitFor();
+    for (const id of ['#annuler', '#indice', '#recommencer']) await dansLaBarre(id);
+    await page.locator('#indice').click();
+    await tient('indice');
+    await page.locator('#recommencer').isEnabled();
+    await resoudreNiveau(page, 1);
+    await page.locator('#suivant').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(1600);
+    for (const id of ['#revoir', '#rejouer', '#suivant']) await dansLaBarre(id);
+    const fiche = await page.locator('#victoire .accuse').boundingBox();
+    const barre = (await page.locator('.barre').boundingBox()).y;
+    assert.ok(fiche.y >= 0 && fiche.y + fiche.height <= barre, `${width}×${height} accusé caché : ${fiche.y + fiche.height} > ${barre}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${width}×${height} victoire défile`);
+    await page.locator('#revoir').click();
+    for (const id of ['#piece-precedente', '#relecture-lecture', '#piece-suivante']) await dansLaBarre(id);
+    await tient('relecture');
+    await page.goto(`${url}#collection`);
+    assert.equal(await page.locator('#piece-suivante').isVisible(), false);
+    await fermer();
+  }
 });
