@@ -126,6 +126,33 @@ function afficherTournees() {
   $('liste').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
 
+function effacerTuto() {
+  for (const e of document.querySelectorAll('.tuto')) e.remove();
+}
+
+// Niveau 1 jamais livré : une flèche et une cible montrent le premier geste, sans texte.
+function montrerTuto() {
+  effacerTuto();
+  if (mode !== 'jeu' || numero !== 1 || progression.meilleurs[1] !== undefined) return;
+  const i = indice(pieces);
+  const depart = pieces[i.piece];
+  const centre = (p) => [p.x + (p.vertical ? 0.5 : p.long / 2), p.y + (p.vertical ? p.long / 2 : 0.5)];
+  const [x, y] = centre(depart);
+  const [cx, cy] = centre(i.cible);
+  const fleche = document.createElement('span');
+  fleche.className = 'tuto fleche';
+  const cible = document.createElement('span');
+  cible.className = 'tuto cible';
+  for (const [e, [ex, ey]] of [[fleche, [x, y]], [cible, [cx, cy]]]) {
+    e.setAttribute('aria-hidden', 'true');
+    e.style.setProperty('--cx', ex);
+    e.style.setProperty('--cy', ey);
+    $('plateau').append(e);
+  }
+  fleche.style.setProperty('--long', Math.hypot(cx - x, cy - y));
+  fleche.style.setProperty('--angle', `${Math.atan2(cy - y, cx - x)}rad`);
+}
+
 function commencer(n) {
   numero = n;
   pieces = lireNiveau(actuel().g);
@@ -156,6 +183,7 @@ function commencer(n) {
   });
   $('minimum').textContent = actuel().m;
   dessiner();
+  montrerTuto();
 }
 
 function dessiner() {
@@ -234,6 +262,7 @@ function tenter(piece, delta) {
   pieces = jouer(pieces, { piece, delta });
   historique.push(avant);
   effacerIndice();
+  effacerTuto();
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
     progression = prog.reussir(progression, numero, scoreRetenu(historique.length, actuel().m, aide), MODES[mode].champ);

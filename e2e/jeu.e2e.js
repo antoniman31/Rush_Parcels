@@ -270,3 +270,23 @@ test('sons et vibrations : joués au coup, coupés par les réglages', async () 
   assert.deepEqual(await jouerUnCoup(), { son: 0, vibre: 0 });
   await fermer();
 });
+
+test('tutoriel : flèche au niveau 1, sans texte, partie au premier coup et jamais ailleurs', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('.tuto').count(), 2);
+  assert.equal(await page.locator('#plateau .tuto').allTextContents().then((t) => t.join('')), '');
+  const depart = lireNiveau(niveaux[0].g);
+  await glisser(page, depart, resoudre(depart)[0]);
+  assert.equal(await page.locator('.tuto').count(), 0);
+  // Le niveau livré ou un autre niveau ne le remontre pas.
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":2}}'));
+  for (const n of [1, 2]) {
+    await page.goto(`${url}#jeu/${n}`);
+    await page.reload();
+    await page.locator('.piece').first().waitFor();
+    assert.equal(await page.locator('.tuto').count(), 0, `niveau ${n}`);
+  }
+  await fermer();
+});
