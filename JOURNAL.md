@@ -169,3 +169,7 @@ Deux fois le minimum, au moins 6 ; « Annuler » recule le plateau sans rendre l
 ### Groupes de vingt dans tous les modes à niveaux — 27/12/2026
 
 Allées (palettes), Cargaisons (fragile) et Convois (double), comme les Tournées : bilan par groupe, avancement en jeu et à la victoire.
+
+### Listes sans double cadre — 27/12/2026
+
+Les allées, cargaisons et convois ne sont plus enfermés dans une carte de plus.

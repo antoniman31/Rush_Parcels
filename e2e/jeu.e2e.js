@@ -647,3 +647,13 @@ test('chapitres : allées, cargaisons et convois de vingt, comme les tournées',
   }
   await fermer();
 });
+
+test('chapitres : pas de cadre autour des cadres, comme les tournées', async () => {
+  const { page, fermer } = await ouvrir('#palettes');
+  for (const hash of ['palettes', 'fragiles', 'doubles']) {
+    await page.goto(`${url}#${hash}`);
+    await page.locator(`#liste-${hash} h2`).first().waitFor();
+    assert.equal(await page.locator(`.fiche #liste-${hash}`).count(), 0, hash);
+  }
+  await fermer();
+});
