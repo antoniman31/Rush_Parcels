@@ -1,8 +1,8 @@
 // Le tampon d'envoi note une réussite par rapport au minimum du niveau. Il se déduit du meilleur score : rien de plus à sauvegarder.
 export const seuilStandard = (min) => min + Math.max(2, Math.ceil(min / 4));
 
-// Au-delà, le camion part sans le colis. « Annuler » coûte le coup : les six de marge laissent tâtonner, surtout sur les petits niveaux.
-export const limite = (min) => 2 * min + 6;
+// Au-delà, le camion part sans le colis : dix coups après le début du Différé, qui commence juste après le Standard.
+export const limite = (min) => seuilStandard(min) + 1 + 10;
 
 export function tampon(coups, min) {
   const [id, nom] =
