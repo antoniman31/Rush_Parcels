@@ -15,3 +15,6 @@ export function indice(pieces) {
 
 // La note se déduit du meilleur score enregistré : après un indice, on retient au moins un coup de trop.
 export const scoreRetenu = (coups, min, aide) => (aide ? Math.max(coups, min + 1) : coups);
+
+// 3 indices au départ, puis 1 par tampon Express obtenu : seuls les indices dépensés sont sauvegardés.
+export const stock = (utilises, express) => Math.max(0, 3 + express - utilises);

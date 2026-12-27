@@ -204,3 +204,25 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
   assert.equal(await page.locator('#bilan').textContent(), '0 livrés sur 100');
   await fermer();
 });
+
+test('indices limités : le compteur baisse, l’Express en rend un, à zéro rien n’est montré', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  const bouton = page.locator('#indice');
+  assert.equal(await bouton.textContent(), 'Indice (3)');
+  await bouton.click();
+  await bouton.click(); // même position : déjà payé
+  assert.equal(await bouton.textContent(), 'Indice (2)');
+  await page.getByRole('button', { name: 'Recommencer' }).isDisabled();
+  await resoudreNiveau(page, 1);
+  await page.reload();
+  // L'essai aidé n'a pas donné d'Express ; on le rejoue sans indice.
+  await resoudreNiveau(page, 1);
+  assert.match(await page.locator('#astuce').textContent(), /Indice gagné/);
+  assert.equal(await bouton.textContent(), 'Indice (3)');
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"utilises":3}'));
+  await page.reload();
+  await bouton.click();
+  assert.equal(await page.locator('.fantome').count(), 0);
+  assert.match(await page.locator('#consigne').textContent(), /Plus d’indice/);
+  await fermer();
+});
