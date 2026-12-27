@@ -133,3 +133,7 @@ Mode contre la montre : cinq niveaux existants à la suite, record gardé.
 ### Caisse fragile — 27/12/2026
 
 100 niveaux où une caisse ne bouge qu’une fois ; générateur à part, les coups n’y étant plus réversibles.
+
+### Double livraison — 27/12/2026
+
+100 niveaux à deux colis express et deux quais ; le premier arrivé part.

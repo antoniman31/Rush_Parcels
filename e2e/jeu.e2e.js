@@ -486,3 +486,31 @@ test('caisse fragile : un seul déplacement, rendu par Annuler', async () => {
   assert.equal(await page.locator('.piece.unique.usee').count(), 0);
   await fermer();
 });
+
+test('double livraison : deux quais, le premier colis part, Annuler le ramène', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.getByRole('button', { name: /Double livraison/ }).click();
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click();
+  await page.locator('button.express').nth(1).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#plateau .quai:visible').count(), 2);
+  let pieces = lireNiveau(JSON.parse(await (await page.request.get(`${url}levels-doubles.json`)).text())[0].g);
+  let annule = false;
+  for (const c of resoudre(pieces)) {
+    await glisser(page, pieces, c);
+    const avant = pieces;
+    pieces = jouer(pieces, c);
+    if (!annule && pieces.some((p) => p.parti) && !pieces.every((p, i) => i > 1 || p.parti)) {
+      await page.locator('button.express.sorti').waitFor({ timeout: 5000 });
+      await page.getByRole('button', { name: 'Annuler' }).click();
+      assert.equal(await page.locator('button.express.sorti').count(), 0);
+      await page.waitForTimeout(500); // le colis revient en glissant : attendre qu'il soit en place
+      await glisser(page, avant, c);
+      annule = true;
+    }
+  }
+  await page.locator('#victoire').waitFor({ timeout: 5000 });
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#plateau .quai:visible').count(), 1);
+  await fermer();
+});

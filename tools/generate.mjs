@@ -1,13 +1,14 @@
-// Génère levels.json, levels-palettes.json, levels-fragiles.json et levels-jour.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
+// Génère levels.json, levels-palettes.json, levels-fragiles.json, levels-doubles.json et levels-jour.json. Graine fixe : relancer le script redonne exactement les mêmes niveaux.
 import { writeFileSync } from 'node:fs';
 import { resoudre } from '../js/solver.js';
 import { pathToFileURL } from 'node:url';
-import { TAILLE, RANGEE_SORTIE, lireNiveau, versTexte } from '../js/engine.js';
+import { TAILLE, RANGEE_SORTIE, RANGEES_DOUBLE, lireNiveau, versTexte } from '../js/engine.js';
 
 const NOMBRE = 100;
 const GRAINE = 2026;
 const TIRAGES = 6000;
 const FAMILLE_MAX = 60000;
+const DOUBLES = { nombre: 100, tirages: 6000, graine: 514, depart: 3, murs: false, double: true };
 const PALETTES = { nombre: 100, tirages: 9000, graine: 1227, depart: 3, murs: true };
 
 // Générateur mulberry32 : Math.random ne se laisse pas semer.
@@ -22,13 +23,14 @@ export function hasard(graine) {
   };
 }
 
-export function plateauAuHasard(alea, murs = false) {
+export function plateauAuHasard(alea, murs = false, double = false) {
   const entier = (n) => Math.floor(alea() * n);
   const occupees = new Set();
-  const pieces = [{ id: 'A', x: entier(3), y: RANGEE_SORTIE, long: 2, vertical: false }];
+  const rangees = double ? RANGEES_DOUBLE : [RANGEE_SORTIE];
+  const pieces = rangees.map((y, i) => ({ id: i ? '2' : 'A', x: entier(3), y, long: 2, vertical: false }));
   const casesDe = (p) =>
     Array.from({ length: p.long }, (_, i) => (p.vertical ? (p.y + i) * TAILLE + p.x : p.y * TAILLE + p.x + i));
-  casesDe(pieces[0]).forEach((c) => occupees.add(c));
+  pieces.forEach((p) => casesDe(p).forEach((c) => occupees.add(c)));
   const voulues = 5 + entier(9);
   const palettes = [];
   // Tirage réservé aux palettes : sans elles, la suite de nombres (et donc levels.json) ne change pas.
@@ -45,8 +47,8 @@ export function plateauAuHasard(alea, murs = false) {
     const long = alea() < 0.25 ? 3 : 2;
     const x = entier(vertical ? TAILLE : TAILLE - long + 1);
     const y = entier(vertical ? TAILLE - long + 1 : TAILLE);
-    if (!vertical && y === RANGEE_SORTIE) continue;
-    const p = { id: String.fromCharCode(65 + pieces.length), x, y, long, vertical };
+    if (!vertical && rangees.includes(y)) continue;
+    const p = { id: String.fromCharCode(66 + pieces.length - rangees.length), x, y, long, vertical };
     const c = casesDe(p);
     if (c.some((k) => occupees.has(k))) continue;
     c.forEach((k) => occupees.add(k));
@@ -64,6 +66,10 @@ export function distances(depart, max) {
   const pas = depart.map((p) => (p.vertical ? TAILLE : 1));
   const base = depart.map((p) => (p.vertical ? p.x : p.y * TAILLE));
   const long = depart.map((p) => p.long);
+  // Double livraison : la position 4 d'un express veut dire « parti » (cases libres, plus aucun coup).
+  const double = depart[1]?.id === '2';
+  const express = depart.map((_, i) => double && i < 2);
+  const parti = TAILLE - 2;
   const codes = [depart.reduce((s, p, i) => s + (p.vertical ? p.y : p.x) * poids[i], 0)];
   const index = new Map([[codes[0], 0]]);
   const aretes = [];
@@ -75,10 +81,11 @@ export function distances(depart, max) {
     occupe.fill(0);
     for (let i = 0; i < n; i++) {
       pos[i] = Math.floor(code / poids[i]) % TAILLE;
+      if (express[i] && pos[i] === parti) continue;
       for (let j = 0; j < long[i]; j++) occupe[base[i] + (pos[i] + j) * pas[i]] = 1;
     }
     for (let i = 0; i < n; i++) {
-      if (depart[i].fixe) continue;
+      if (depart[i].fixe || (express[i] && pos[i] === parti)) continue;
       for (const sens of [-1, 1]) {
         for (let d = 1; ; d++) {
           const bout = sens < 0 ? pos[i] - d : pos[i] + long[i] - 1 + d;
@@ -100,12 +107,17 @@ export function distances(depart, max) {
   const sortie = TAILLE - long[0];
   const file = [];
   codes.forEach((c, k) => {
-    if (c % TAILLE === sortie) file.push(k);
+    if (c % TAILLE === sortie && (!double || Math.floor(c / TAILLE) % TAILLE === parti)) file.push(k);
   });
+  // Un départ ne s'annule pas : on remonte alors les arêtes à l'envers. Sinon les coups sont réversibles.
+  let antecedents = null;
+  if (double) {
+    antecedents = codes.map(() => []);
+    for (let k = 0; k < codes.length; k++) for (let a = debuts[k]; a < debuts[k + 1]; a++) antecedents[aretes[a]].push(k);
+  }
   file.forEach((k) => (dist[k] = 0));
   for (let i = 0; i < file.length; i++) {
-    for (let a = debuts[file[i]]; a < debuts[file[i] + 1]; a++) {
-      const v = aretes[a];
+    for (const v of antecedents ? antecedents[file[i]] : aretes.slice(debuts[file[i]], debuts[file[i] + 1])) {
       if (dist[v] >= 0) continue;
       dist[v] = dist[file[i]] + 1;
       file.push(v);
@@ -116,7 +128,9 @@ export function distances(depart, max) {
       const q = Math.floor(code / poids[i]) % TAILLE;
       return p.vertical ? { ...p, y: q } : { ...p, x: q };
     });
-  return file.map((k) => ({
+  // Une position où un colis est déjà parti ne peut pas être un niveau.
+  const entiere = (k) => !double || (codes[k] % TAILLE !== parti && Math.floor(codes[k] / TAILLE) % TAILLE !== parti);
+  return file.filter(entiere).map((k) => ({
     d: dist[k],
     get pieces() {
       return pieces(codes[k]);
@@ -136,11 +150,11 @@ export function respirer(tries) {
 // Une palette qui ne change rien au minimum ne sert à rien : ces positions sont écartées.
 const gene = (g, m) => resoudre(lireNiveau(g.replaceAll('#', '.'))).length < m;
 
-function chercher(alea, tirages, murs) {
+function chercher(alea, tirages, murs, double) {
   const familles = [];
   const connues = new Set();
   for (let i = 0; i < tirages; i++) {
-    const famille = distances(plateauAuHasard(alea, murs), FAMILLE_MAX);
+    const famille = distances(plateauAuHasard(alea, murs, double), FAMILLE_MAX);
     if (!famille.length) continue;
     // La file est rangée par distance croissante : la dernière position est la plus dure de la famille.
     const max = famille.at(-1).d;
@@ -153,9 +167,9 @@ function chercher(alea, tirages, murs) {
   return familles;
 }
 
-function generer({ nombre, tirages, graine, depart, murs }) {
+function generer({ nombre, tirages, graine, depart, murs, double }) {
   const alea = hasard(graine);
-  const familles = chercher(alea, tirages, murs);
+  const familles = chercher(alea, tirages, murs, double);
   // Courbe visée : de 2 coups jusqu'au plus dur trouvé, montée douce au début.
   const sommet = Math.max(...familles.map((f) => f.max));
   const cibles = Array.from({ length: nombre }, (_, i) => Math.round(depart + (sommet - depart) * (i / (nombre - 1)) ** 1.3));
@@ -249,24 +263,29 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const lots = {
     'levels.json': { nombre: NOMBRE, tirages: TIRAGES, graine: GRAINE, depart: 2, murs: false },
     'levels-palettes.json': PALETTES,
+    'levels-doubles.json': DOUBLES,
+  };
+  const ecrireLot = (fichier, reglages) => {
+    const niveaux = respirer(generer(reglages));
+    writeFileSync(fichier, `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
+    console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   };
   const ecrireFragiles = () => {
     const niveaux = respirer(genererFragiles(FRAGILES));
     writeFileSync('levels-fragiles.json', `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`levels-fragiles.json : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   };
-  // « node tools/generate.mjs fragiles » ne refait que ce lot.
+  // « node tools/generate.mjs doubles » ou « fragiles » ne refait que ce lot.
+  if (process.argv[2] === 'doubles') {
+    ecrireLot('levels-doubles.json', DOUBLES);
+    process.exit(0);
+  }
   if (process.argv[2] === 'fragiles') {
     ecrireFragiles();
     process.exit(0);
   }
   ecrireFragiles();
-  for (const [fichier, reglages] of Object.entries(lots)) {
-    const tries = generer(reglages);
-    const niveaux = respirer(tries);
-    writeFileSync(fichier, `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
-    console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
-  }
+  for (const [fichier, reglages] of Object.entries(lots)) ecrireLot(fichier, reglages);
   const listes = genererJour(JOUR).map((l) => `[\n${l.map((n) => JSON.stringify(n)).join(',\n')}\n]`);
   writeFileSync('levels-jour.json', `[\n${listes.join(',\n')}\n]\n`);
   console.log(`levels-jour.json : ${listes.length} listes de ${JOUR.semaines}`);

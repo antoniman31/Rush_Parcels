@@ -30,6 +30,7 @@ const FICHIERS = [
   'levels-jour.json',
   'levels-palettes.json',
   'levels-fragiles.json',
+  'levels-doubles.json',
   'levels.json',
   'logo/am31-masque-contour.png',
   'logo/am31-masque-reflets.png',
