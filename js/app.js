@@ -1181,6 +1181,12 @@ function brancherCommandes() {
   $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
+  // Au hasard : un niveau déjà ouvert, tous modes à niveaux confondus.
+  $('hasard').addEventListener('click', () => {
+    const ouverts = Object.entries(MODES).filter(([, m]) => m.champ).flatMap(([prefixe, { champ, total }]) =>
+      Array.from({ length: total() }, (_, i) => i + 1).filter((n) => ouvertA(n, champ)).map((n) => `${prefixe}/${n}`));
+    location.hash = ouverts[Math.floor(Math.random() * ouverts.length)];
+  });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); if (mode !== 'course') annules += 1; effacerIndice(); garderPartie(); dessiner(); } });

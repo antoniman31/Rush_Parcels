@@ -1239,3 +1239,32 @@ test('accueil : tout tient sans défiler, du petit au grand téléphone, réglag
     await fermer();
   }
 });
+
+test('au hasard : à côté de « Livrer », il ouvre un niveau déjà ouvert, tous modes', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: { 1: 9 }, vus: ['tuto', 'pal', 'fra', 'dou', 'tuto-pal', 'tuto-fra', 'tuto-dou'] })));
+  await page.reload();
+  await page.locator('#apercu svg').first().waitFor();
+  const bouton = page.locator('#hasard');
+  const [b, livrer] = [await bouton.boundingBox(), await page.locator('#jouer .action').boundingBox()];
+  assert.ok(b.height >= 48 && b.x >= livrer.x + livrer.width && Math.abs(b.y - livrer.y) <= 2, 'à côté de Livrer');
+  // Une police plus large (autre appareil) ne doit pas le faire passer à la ligne.
+  const style = await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+  const [b2, l2] = [await bouton.boundingBox(), await page.locator('#jouer .action').boundingBox()];
+  assert.ok(Math.abs(b2.y - l2.y) <= 2 && b2.x >= l2.x + l2.width, `police large : ${JSON.stringify([b2, l2])}`);
+  await style.evaluate((s) => s.remove());
+  // Ouverts : tournées 1 et 2, puis le premier niveau de chacun des trois autres modes.
+  const permis = ['#jeu/1', '#jeu/2', '#pal/1', '#fra/1', '#dou/1'];
+  const vus = new Set();
+  for (let i = 0; i < 12; i++) {
+    await bouton.click();
+    await page.locator('#plateau .piece').first().waitFor();
+    const h = await page.evaluate(() => location.hash);
+    assert.ok(permis.includes(h), h);
+    vus.add(h);
+    await page.evaluate(() => { location.hash = ''; });
+    await bouton.waitFor();
+  }
+  assert.ok(vus.size > 1, 'toujours le même niveau');
+  await fermer();
+});

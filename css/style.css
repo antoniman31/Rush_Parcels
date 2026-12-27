@@ -486,7 +486,12 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 .marque em { font-size: clamp(1rem, 2.6dvh, 1.5rem); }
 .marque strong { font-size: clamp(1.5rem, 3.8dvh, 2.125rem); }
 #ecran-accueil .compteurs, #ecran-accueil .onglets.trois, #ecran-accueil #deblocage { margin-bottom: var(--air); }
-#vue-jouer > #jouer { flex: 3 0 auto; justify-content: space-evenly; max-height: 28rem; gap: var(--air); padding-block: var(--air); }
+/* « Au hasard » est posé sur le bordereau, à côté de « Livrer » : un bouton ne peut pas en contenir un autre. */
+.depart-bloc { display: grid; flex: 3 0 auto; max-height: 28rem; }
+.depart-bloc > * { grid-area: 1 / 1; }
+#vue-jouer #jouer { justify-content: space-between; gap: var(--air); padding-block: var(--air); }
+#jouer .action { margin-right: calc(7rem + var(--e2)); min-height: var(--tactile); display: grid; place-content: center; }
+#hasard { align-self: end; justify-self: end; width: 7rem; white-space: nowrap; padding-inline: var(--e1); margin: 0 calc(var(--e3) + 2px) calc(var(--air) + 2px) 0; border: 2px solid var(--accent); font-weight: 800; z-index: 1; }
 #vue-jouer .action { padding-block: clamp(0.5rem, 1.5dvh, 1rem); }
 #vue-jouer .groupe { margin: var(--air) 0 var(--e1); }
 #vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; gap: var(--air) var(--e2); }
@@ -496,7 +501,10 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 /* Très petit écran : l’intertitre cède sa place, les tuiles parlent d’elles-mêmes. */
 @media (max-height: 660px) {
   #vue-jouer .groupe { display: none; }
-  #vue-jouer > #jouer { padding-block: var(--e1); }
+  #vue-jouer #jouer { padding-block: var(--e1); }
+  #hasard { margin-bottom: calc(var(--e1) + 2px); }
+  #apercu { --case: 0.875rem; }
+  #jouer .codebarres { display: none; }
   #vue-jouer > .modes { margin-top: var(--air); }
   #vue-jouer .modes .jauge, #ecran-accueil #mode-jour .icone { display: none; }
   #vue-jouer .modes button, #ecran-accueil #mode-jour { padding-inline: var(--e1); gap: var(--e1); line-height: 1.15; }
