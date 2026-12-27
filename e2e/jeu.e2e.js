@@ -1109,21 +1109,23 @@ test('accueil : remplit la hauteur de l’écran sans défiler', async () => {
     const { page, fermer } = await ouvrir('', { viewport: { width: 412, height } });
     await page.locator('#apercu svg').first().waitFor();
     const bas = await page.locator('#carte-jour').evaluate((e) => e.getBoundingClientRect().bottom);
+    const barre = (await page.locator('.barre').boundingBox()).y;
     const defile = await page.evaluate(() => document.documentElement.scrollHeight);
     assert.ok(defile <= height, `défile à ${height} : ${defile}`);
-    assert.ok(height - bas <= 40, `vide en bas à ${height} : ${height - bas}`);
+    assert.ok(barre - bas >= 0 && barre - bas <= 40, `vide au-dessus de la barre à ${height} : ${barre - bas}`);
     await fermer();
   }
 });
 
-test('en-tête : collection et camion ne collent pas au bouton retour', async () => {
+test('en-tête : collection et camion ne collent pas aux boutons du haut', async () => {
   const { page, fermer } = await ouvrir();
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["chrono"]}'));
   await page.reload();
   for (const [ecran, bloc] of [['collection', '#essai'], ['chrono', '#onglets']]) {
     await page.goto(`${url}#${ecran}`);
     await page.locator(`${bloc} > *`).first().waitFor();
-    const bas = (await page.locator('#retour').boundingBox()).height + (await page.locator('#retour').boundingBox()).y;
+    const roue = await page.locator('#ouvrir-reglages').boundingBox();
+    const bas = roue.y + roue.height;
     const haut = (await page.locator(bloc).boundingBox()).y;
     assert.ok(haut - bas >= 10, `${ecran} : ${haut - bas} px`);
   }
@@ -1300,4 +1302,26 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
     }
     await fermer();
   }
+});
+
+test('barre du bas : retour et onglets sous le pouce, la roue reste en haut à droite', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 640 } });
+  await page.locator('#apercu svg').first().waitFor();
+  const bas = async (q) => {
+    const b = await page.locator(q).boundingBox();
+    assert.ok(b.y >= 640 - 80 && b.height >= 48, `${q} pas en bas : ${JSON.stringify(b)}`);
+  };
+  await bas('[data-vue=jouer]');
+  await bas('[data-vue=suivi]');
+  assert.equal(await page.locator('#retour').isVisible(), false);
+  for (const ecran of ['tournees', 'jeu/1', 'collection', 'stats', 'reglages', 'calendrier', 'chrono']) {
+    await page.goto(`${url}#${ecran}`);
+    await bas('#retour');
+    assert.equal(await page.locator('[data-vue=jouer]').isVisible(), false, ecran);
+    if (ecran === 'reglages') continue;
+    const roue = await page.locator('#ouvrir-reglages').boundingBox();
+    assert.ok(roue.y < 100 && roue.x + roue.width >= 320 - 24, `${ecran} : roue`);
+  }
+  await page.locator('#retour').click();
+  await fermer();
 });

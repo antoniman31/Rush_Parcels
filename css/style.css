@@ -27,6 +27,7 @@
   --e5: 1.5rem;
   --rayon: 0.625rem;
   --tactile: 48px;
+  --barre: calc(var(--tactile) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom));
   --largeur: 26.25rem;
 }
 :root[data-theme='clair'] { color-scheme: light; }
@@ -137,7 +138,7 @@
 html { background: var(--fond); color: var(--texte); font-family: system-ui, sans-serif; }
 body {
   padding: max(var(--e2), env(safe-area-inset-top)) max(var(--e3), env(safe-area-inset-right))
-    max(var(--e4), env(safe-area-inset-bottom)) max(var(--e3), env(safe-area-inset-left));
+    calc(var(--barre) + var(--e2)) max(var(--e3), env(safe-area-inset-left));
 }
 main { max-width: var(--largeur); margin: 0 auto; }
 [hidden] { display: none !important; }
@@ -153,7 +154,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 .principal, button[aria-pressed='true'], button[aria-current='true'] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
 .icone { width: 1.5rem; height: 1.5rem; fill: currentColor; flex: none; }
 
-header { display: grid; grid-template-columns: var(--tactile) 1fr var(--tactile); align-items: center; gap: var(--e2); }
+header { display: grid; grid-template-columns: var(--tactile) 1fr var(--tactile); align-items: center; gap: var(--e2); min-height: var(--tactile); }
+header .titre { grid-column: 2; }
+header #ouvrir-reglages { grid-column: 3; }
+.barre { position: fixed; inset: auto 0 0; z-index: 20; display: flex; justify-content: center; gap: var(--e1); padding: var(--e2) var(--e2) max(var(--e2), env(safe-area-inset-bottom)); background: var(--carte); border-top: 2px solid var(--bord); }
+.barre #retour { flex: none; width: var(--tactile); }
+.barre .onglets { flex: 1; max-width: var(--largeur); }
 h1 { font-size: 1.25rem; text-align: center; }
 h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 .message { margin-top: var(--e3); color: var(--danger); }
@@ -479,7 +485,7 @@ main { position: relative; }
    avec un texte agrandi, il défile comme avant plutôt que de couper. */
 body:has(#ecran-accueil:not([hidden])) {
   display: flex; flex-direction: column; min-height: 100dvh;
-  padding-bottom: max(var(--air), env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--barre) + var(--air));
   --air: clamp(0.25rem, 1.1dvh, 0.75rem);
 }
 body:has(#ecran-accueil:not([hidden])) main { position: relative; display: flex; flex-direction: column; flex: 1; width: 100%; }
@@ -491,7 +497,7 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 .marque img { width: clamp(3rem, 20dvh - 4rem, 5.25rem); height: clamp(3rem, 20dvh - 4rem, 5.25rem); }
 .marque em { font-size: clamp(1rem, 2.6dvh, 1.5rem); }
 .marque strong { font-size: clamp(1.5rem, 3.8dvh, 2.125rem); }
-#ecran-accueil .compteurs, #ecran-accueil .onglets.trois, #ecran-accueil #deblocage { margin-bottom: var(--air); }
+#ecran-accueil .compteurs, #ecran-accueil #deblocage { margin-bottom: var(--air); }
 /* « Au hasard » est posé sur le bordereau, à côté de « Livrer » : un bouton ne peut pas en contenir un autre. */
 .depart-bloc { display: grid; flex: 3 0 auto; max-height: 28rem; }
 .depart-bloc > * { grid-area: 1 / 1; }
@@ -504,6 +510,8 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 #vue-jouer .modes button { min-height: var(--tactile); padding-block: var(--e1); }
 #ecran-accueil .carte-jour { margin: var(--air) 0 0; padding: var(--air); }
 #apercu { --case: clamp(0.9rem, 2.7dvh, 1.75rem); }
+/* Écran court : le colis du jour reste dans « Défis », où il est toujours. */
+@media (max-height: 699px) { #ecran-accueil[data-onglet='jouer'] #carte-jour { display: none; } }
 /* Très petit écran : l’intertitre cède sa place, les tuiles parlent d’elles-mêmes. */
 @media (max-height: 660px) {
   #vue-jouer .groupe { display: none; }
