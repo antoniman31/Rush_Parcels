@@ -1102,3 +1102,15 @@ test('chapitres repliables : seul le chapitre en cours est ouvert, un toucher ou
   assert.ok((await chapitres.first().locator('summary').boundingBox()).height >= 48);
   await fermer();
 });
+
+test('accueil : remplit la hauteur de l’écran sans défiler', async () => {
+  for (const height of [800, 890, 960]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width: 412, height } });
+    await page.locator('#apercu svg').first().waitFor();
+    const bas = await page.locator('#carte-jour').evaluate((e) => e.getBoundingClientRect().bottom);
+    const defile = await page.evaluate(() => document.documentElement.scrollHeight);
+    assert.ok(defile <= height, `défile à ${height} : ${defile}`);
+    assert.ok(height - bas <= 40, `vide en bas à ${height} : ${height - bas}`);
+    await fermer();
+  }
+});
