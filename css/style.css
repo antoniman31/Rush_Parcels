@@ -469,13 +469,39 @@ button.version { min-height: 3rem; min-width: 3rem; border: 0; background: none;
   23%, 82% { transform: translateY(0); } 100% { transform: translateY(-102%); }
 }
 
-/* Accueil : il remplit la hauteur de l'écran ; trop court, il défile comme avant. */
-body:has(#ecran-accueil:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; }
-body:has(#ecran-accueil:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
+/* Accueil : il suit la hauteur de l’appareil. Espaces, logo et aperçu rétrécissent avec elle, les cibles gardent 48 px ;
+   avec un texte agrandi, il défile comme avant plutôt que de couper. */
+body:has(#ecran-accueil:not([hidden])) {
+  display: flex; flex-direction: column; min-height: 100dvh;
+  padding-bottom: max(var(--air), env(safe-area-inset-bottom));
+  --air: clamp(0.25rem, 1.1dvh, 0.75rem);
+}
+body:has(#ecran-accueil:not([hidden])) main { position: relative; display: flex; flex-direction: column; flex: 1; width: 100%; }
+/* La roue des réglages passe sur la ligne du titre. */
+body:has(#ecran-accueil:not([hidden])) header { position: absolute; right: 0; display: block; z-index: 1; }
+body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display: none; }
 #ecran-accueil, #vue-jouer { display: flex; flex-direction: column; flex: 1; }
-#vue-jouer > #jouer { flex: 3 0 auto; justify-content: space-evenly; max-height: 28rem; }
-#vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; }
-#apercu { --case: clamp(1.25rem, 2.7dvh, 1.75rem); }
+#ecran-accueil .marque { justify-content: flex-start; min-height: var(--tactile); margin-bottom: var(--air); padding-right: calc(var(--tactile) + var(--e2)); }
+.marque img { width: clamp(3rem, 20dvh - 4rem, 5.25rem); height: clamp(3rem, 20dvh - 4rem, 5.25rem); }
+.marque em { font-size: clamp(1rem, 2.6dvh, 1.5rem); }
+.marque strong { font-size: clamp(1.5rem, 3.8dvh, 2.125rem); }
+#ecran-accueil .compteurs, #ecran-accueil .onglets.trois, #ecran-accueil #deblocage { margin-bottom: var(--air); }
+#vue-jouer > #jouer { flex: 3 0 auto; justify-content: space-evenly; max-height: 28rem; gap: var(--air); padding-block: var(--air); }
+#vue-jouer .action { padding-block: clamp(0.5rem, 1.5dvh, 1rem); }
+#vue-jouer .groupe { margin: var(--air) 0 var(--e1); }
+#vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; gap: var(--air) var(--e2); }
+#vue-jouer .modes button { min-height: var(--tactile); padding-block: var(--e1); }
+#ecran-accueil .carte-jour { margin: var(--air) 0 0; padding: var(--air); }
+#apercu { --case: clamp(0.9rem, 2.7dvh, 1.75rem); }
+/* Très petit écran : l’intertitre cède sa place, les tuiles parlent d’elles-mêmes. */
+@media (max-height: 660px) {
+  #vue-jouer .groupe { display: none; }
+  #vue-jouer > #jouer { padding-block: var(--e1); }
+  #vue-jouer > .modes { margin-top: var(--air); }
+  #vue-jouer .modes .jauge, #ecran-accueil #mode-jour .icone { display: none; }
+  #vue-jouer .modes button, #ecran-accueil #mode-jour { padding-inline: var(--e1); gap: var(--e1); line-height: 1.15; }
+  #ecran-accueil #mode-jour small { font-size: 0.75rem; }
+}
 
 /* Bandeau « À améliorer » en tête de chaque liste. */
 button.ameliorer { width: 100%; justify-content: space-between; flex-wrap: wrap; margin: 0 0 var(--e3); border-color: var(--accent); text-align: left; }
