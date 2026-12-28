@@ -446,42 +446,57 @@ function afficherPalettes() {
 }
 
 // Les niveaux d'un mode, rangés par groupes de vingt avec leur bilan.
+// Chapitre affiché par la liste ouverte ; 0 : celui en cours.
+let chapitre = 0;
+
 function afficherGroupes(liste, prefixe) {
   const { champ, niveau, total } = MODES[prefixe];
   const tous = Array.from({ length: total() }, (_, i) => niveau(i + 1));
   const actuel = prog.courant(progression, tous.length, champ);
-  const enCours = Math.ceil(actuel / PAR_TOURNEE);
-  $(liste).replaceChildren(...tournees(tous, progression, champ).map((t) => {
-    const fiche = document.createElement('details');
-    const fermee = !ouvertA(t.debut, champ);
-    fiche.className = fermee ? 'fiche groupe-niveaux fermee' : 'fiche groupe-niveaux';
-    fiche.name = prefixe; // un seul chapitre ouvert à la fois, comme les réglages
-    fiche.open = t.numero === enCours;
-    const titre = document.createElement('summary');
-    titre.className = 'entete';
-    const nom = document.createElement('h2');
-    nom.textContent = `${GROUPES[prefixe]} ${t.numero}`;
-    const compte = document.createElement('i');
-    compte.textContent = `${t.livres} / ${t.fin - t.debut + 1}`;
-    const chevron = document.createElement('span');
-    chevron.className = 'chevron';
-    chevron.setAttribute('aria-hidden', 'true');
-    titre.append(nom, compte, chevron);
-    // Tous les colis du chapitre au minimum : il est marqué, même replié.
-    if (t.express === t.fin - t.debut + 1) {
-      const mention = document.createElement('span');
-      mention.className = 'tampon express mini';
-      mention.textContent = prefixe === 'dou' ? 'Parfait' : 'Parfaite';
-      nom.append(mention);
-      fiche.classList.add('parfait');
-    }
-    fiche.append(titre);
-    if (fermee) {
-      const attente = document.createElement('p');
-      attente.textContent = `Niveaux ${t.debut} à ${t.fin} · En attente à l’entrepôt`;
-      fiche.append(attente);
-      return fiche;
-    }
+  const groupes = tournees(tous, progression, champ);
+  const vu = chapitre || Math.ceil(actuel / PAR_TOURNEE);
+  const parfait = (t) => t.express === t.fin - t.debut + 1;
+  // Une page par chapitre ; on en change par la barre du bas ou d'un glissement.
+  const voir = (numeroVoulu) => {
+    chapitre = Math.min(Math.max(numeroVoulu, 1), groupes.length);
+    afficherGroupes(liste, prefixe);
+    $('chapitres').querySelector('[aria-pressed="true"]').focus();
+  };
+  $('chapitres').replaceChildren(...groupes.map((t) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = String(t.numero);
+    b.setAttribute('aria-label', `${GROUPES[prefixe]} ${t.numero}${parfait(t) ? ', parfaite' : ''}`);
+    b.setAttribute('aria-pressed', String(t.numero === vu));
+    b.classList.toggle('parfait', parfait(t));
+    b.addEventListener('click', () => voir(t.numero));
+    return b;
+  }));
+  const t = groupes[vu - 1];
+  const fiche = document.createElement('div');
+  const fermee = !ouvertA(t.debut, champ);
+  fiche.className = fermee ? 'fiche groupe-niveaux fermee' : 'fiche groupe-niveaux';
+  const titre = document.createElement('p');
+  titre.className = 'entete';
+  const nom = document.createElement('h2');
+  nom.textContent = `${GROUPES[prefixe]} ${t.numero}`;
+  const compte = document.createElement('i');
+  compte.textContent = `${t.livres} / ${t.fin - t.debut + 1}`;
+  titre.append(nom, compte);
+  // Tous les colis du chapitre au minimum : il est marqué.
+  if (parfait(t)) {
+    const mention = document.createElement('span');
+    mention.className = 'tampon express mini';
+    mention.textContent = prefixe === 'dou' ? 'Parfait' : 'Parfaite';
+    nom.append(mention);
+    fiche.classList.add('parfait');
+  }
+  fiche.append(titre);
+  if (fermee) {
+    const attente = document.createElement('p');
+    attente.textContent = `Niveaux ${t.debut} à ${t.fin} · En attente à l’entrepôt`;
+    fiche.append(attente);
+  } else {
     const bilan = document.createElement('ul');
     bilan.className = 'bordereau';
     bilan.append(...[['express', 'Express'], ['standard', 'Standard'], ['differe', 'Différé']]
@@ -490,8 +505,15 @@ function afficherGroupes(liste, prefixe) {
     grille.className = 'niveaux';
     grille.append(...Array.from({ length: t.fin - t.debut + 1 }, (_, i) => boutonNiveau(t.debut + i, actuel, prefixe)));
     fiche.append(bilan, grille);
-    return fiche;
-  }));
+  }
+  let depart = null;
+  fiche.addEventListener('pointerdown', (e) => { depart = [e.clientX, e.clientY]; });
+  fiche.addEventListener('pointerup', (e) => {
+    const [dx, dy] = depart ? [e.clientX - depart[0], e.clientY - depart[1]] : [0, 0];
+    depart = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu - Math.sign(dx));
+  });
+  $(liste).replaceChildren(fiche);
   // Les colis livrés sans Express : un accès direct au premier d'entre eux.
   const aRefaire = tous.map((_, i) => i + 1).filter((n) => progression[champ][n] > tous[n - 1].m);
   if (aRefaire.length) {
@@ -508,8 +530,6 @@ function afficherGroupes(liste, prefixe) {
     b.addEventListener('click', () => { location.hash = `${prefixe}/${aRefaire[0]}`; });
     $(liste).prepend(b);
   }
-  // On arrive directement sur le niveau à jouer, pas en haut de la première liste.
-  $(liste).querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
 
 function afficherTournees() {
@@ -1088,6 +1108,8 @@ function naviguer() {
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').hidden = vue === 'accueil';
   $('barre').hidden = vue === 'accueil';
+  $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
+  chapitre = 0;
   if (!jeu) for (const id of ['actions', 'choix-victoire', 'choix-defaite']) $(id).hidden = true;
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.

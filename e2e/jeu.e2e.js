@@ -188,6 +188,8 @@ test('suivre les indices : ombre et consigne visibles, pas de tampon Express', a
 test('accueil : le carton reprend la partie', async () => {
   const { page, fermer } = await ouvrir();
   await page.getByRole('button', { name: /Tournées/ }).click();
+  // Une page par chapitre : le cinquième s’atteint par la barre du bas.
+  await page.locator('#chapitres button').nth(4).click();
   await page.getByRole('heading', { name: 'Tournée 5' }).waitFor();
   await page.getByRole('button', { name: 'Retour' }).click();
   await page.getByRole('button', { name: /^livrer le niveau/i }).click();
@@ -455,7 +457,7 @@ test('écrans en bordereau : accueil, tournées et colis du jour', async () => {
   const { page, fermer } = await ouvrir();
   await page.locator('#jouer .entete', { hasText: 'Bordereau n° 0001' }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
-  await page.locator('#liste details').nth(1).locator('summary').click({ timeout: 5000 });
+  await page.locator('#chapitres button').nth(1).click({ timeout: 5000 });
   await page.getByText('En attente à l’entrepôt').first().waitFor({ timeout: 5000 });
   await page.goto(`${url}#calendrier`);
   await page.locator('#seuils-jour li').first().waitFor({ timeout: 5000 });
@@ -669,9 +671,10 @@ test('chapitres : allées, cargaisons et convois de vingt, comme les tournées',
     await page.goto(`${url}#${hash}`);
     const titres = page.locator(`#liste-${hash} h2`);
     await titres.first().waitFor();
-    assert.equal(await titres.count(), 5);
+    assert.equal(await page.locator('#chapitres button').count(), 5);
     assert.match(await titres.first().innerText(), new RegExp(`${nom} 1`, 'i'));
-    assert.match(await page.locator(`#liste-${hash} summary`).nth(1).innerText(), /0 \/ 20/);
+    await page.locator('#chapitres button').nth(1).click();
+    assert.match(await page.locator(`#liste-${hash} .entete`).innerText(), /0 \/ 20/);
     await page.goto(`${url}#${court}/1`);
     await page.locator('.piece').first().waitFor();
     assert.equal(await page.locator('#sous-titre').textContent(), `${nom} 1 · 1/20`);
@@ -802,8 +805,11 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
 
   await page.goto(`${url}#tournees`);
   await page.locator('#liste .niveaux button').first().waitFor();
-  assert.equal(await page.locator('#liste .niveaux button:disabled').count(), 0);
-  assert.equal(await page.locator('#liste .niveaux button').count(), 100);
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#chapitres button').nth(i).click();
+    assert.equal(await page.locator('#liste .niveaux button:disabled').count(), 0);
+    assert.equal(await page.locator('#liste .niveaux button').count(), 20);
+  }
   await page.goto(`${url}#collection`);
   await page.locator('#liste-collection button').first().waitFor();
   assert.equal(await page.locator('#liste-collection button[data-verrou]').count(), 0);
@@ -1089,20 +1095,25 @@ test('mode test : « Voir le rideau » dans les réglages, absent sinon', async 
   await fermer();
 });
 
-test('chapitres repliables : seul le chapitre en cours est ouvert, un toucher ouvre un autre', async () => {
+test('chapitres en pages : on arrive sur celui en cours, un bouton ou un glissement en change', async () => {
   const { page, fermer } = await ouvrir();
   const meilleurs = Object.fromEntries(Array.from({ length: 27 }, (_, i) => [i + 1, niveaux[i].m]));
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
   await page.goto(`${url}#tournees`);
   await page.reload();
-  const chapitres = page.locator('#liste details');
-  await chapitres.first().waitFor({ timeout: 5000 });
-  assert.deepEqual(await chapitres.evaluateAll((l) => l.map((d) => d.open)), [false, true, false, false, false]);
-  assert.match(await chapitres.nth(1).locator('summary').innerText(), /tournée 2\s+7 \/ 20/i);
-  assert.equal(await chapitres.nth(1).locator('.bordereau').isVisible(), true);
-  await chapitres.first().locator('summary').click();
-  assert.deepEqual(await chapitres.evaluateAll((l) => l.map((d) => d.open)), [true, false, false, false, false]);
-  assert.ok((await chapitres.first().locator('summary').boundingBox()).height >= 48);
+  const fiche = page.locator('#liste .groupe-niveaux');
+  await fiche.waitFor({ timeout: 5000 });
+  assert.match(await fiche.locator('.entete').innerText(), /tournée 2\s+7 \/ 20/i);
+  assert.equal(await fiche.locator('.bordereau').isVisible(), true);
+  await page.locator('#chapitres button').first().click();
+  assert.match(await fiche.locator('.entete').innerText(), /tournée 1[\s\S]*20 \/ 20/i);
+  // Un glissement vers la gauche passe au chapitre suivant.
+  const boite = await fiche.locator('.entete').boundingBox();
+  await page.mouse.move(boite.x + boite.width - 20, boite.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(boite.x + 20, boite.y + 10, { steps: 5 });
+  await page.mouse.up();
+  assert.match(await fiche.locator('.entete').innerText(), /tournée 2/i);
   await fermer();
 });
 
@@ -1150,7 +1161,7 @@ test('accord : « livré » au singulier à 0 et 1, sur l’accueil et les stati
 
 test('palettes : la règle est écrite sur la liste, comme fragile et double', async () => {
   const { page, fermer } = await ouvrir('#palettes');
-  await page.locator('#liste-palettes details').first().waitFor();
+  await page.locator('#liste-palettes .groupe-niveaux').waitFor();
   assert.match(await page.locator('#ecran-palettes').innerText(), /Les palettes ne bougent pas : contourne-les\./);
   await fermer();
 });
@@ -1195,7 +1206,7 @@ test('victoire : revoir la solution, coup par coup, puis retour à l’accusé',
 
 test('à améliorer : le bandeau compte les colis sans Express et rejoue le premier', async () => {
   const { page, fermer } = await ouvrir('#tournees');
-  await page.locator('#liste details').first().waitFor();
+  await page.locator('#liste .groupe-niveaux').waitFor();
   assert.equal(await page.locator('.ameliorer').count(), 0);
   const meilleurs = { 1: niveaux[0].m, 2: niveaux[1].m + 1, 3: niveaux[2].m, 4: niveaux[3].m + 2 };
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
@@ -1215,11 +1226,13 @@ test('tournée parfaite : la mention apparaît quand les vingt colis sont en Exp
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
   await page.goto(`${url}#tournees`);
   await page.reload();
-  const chapitres = page.locator('#liste details');
-  await chapitres.first().waitFor();
-  assert.equal(await page.locator('#liste .parfait').count(), 1);
-  assert.match(await chapitres.first().locator('summary').innerText(), /parfaite/i);
-  assert.doesNotMatch(await chapitres.nth(1).locator('summary').innerText(), /parfaite/i);
+  const boutons = page.locator('#chapitres button');
+  await boutons.first().waitFor();
+  assert.equal(await page.locator('#chapitres .parfait').count(), 1);
+  await boutons.first().click();
+  assert.match(await page.locator('#liste .entete').innerText(), /parfaite/i);
+  await boutons.nth(1).click();
+  assert.doesNotMatch(await page.locator('#liste .entete').innerText(), /parfaite/i);
   await fermer();
 });
 
@@ -1378,6 +1391,44 @@ test('jeu : ni défilement ni plateau caché, du tutoriel à la victoire, sur to
     await tient('relecture');
     await page.goto(`${url}#collection`);
     assert.equal(await page.locator('#piece-suivante').isVisible(), false);
+    await fermer();
+  }
+});
+
+test('listes : un chapitre par page, les cinq chapitres en bas, sans défilement', async () => {
+  const meilleurs = Object.fromEntries(Array.from({ length: 27 }, (_, i) => [i + 1, 30]));
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
+    for (const [ecran, liste] of [['tournees', 'liste'], ['palettes', 'liste-palettes'], ['fragiles', 'liste-fragiles'], ['doubles', 'liste-doubles']]) {
+      await page.goto(`${url}#${ecran}`);
+      await page.reload();
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+      const boutons = page.locator('#chapitres button');
+      await boutons.first().waitFor();
+      assert.equal(await boutons.count(), 5);
+      for (let i = 0; i < 5; i++) {
+        const b = await boutons.nth(i).boundingBox();
+        assert.ok(b.y >= height - 80 && b.width >= 48 && b.height >= 48 && b.x + b.width <= width, `${width}×${height} ${ecran} chapitre ${i + 1} : ${JSON.stringify(b)}`);
+        await boutons.nth(i).click();
+        const ou = `${width}×${height} ${ecran} page ${i + 1}`;
+        const haut = await page.evaluate(() => document.documentElement.scrollHeight);
+        assert.ok(haut <= height, `${ou} défile : ${haut}`);
+        const tuiles = page.locator(`#${liste} .niveaux button`);
+        if (await tuiles.count()) {
+          assert.equal(await tuiles.count(), 20, ou);
+          const [premiere, derniere] = [await tuiles.first().boundingBox(), await tuiles.last().boundingBox()];
+          const barre = (await page.locator('.barre').boundingBox()).y;
+          assert.ok(premiere.height >= 48 && derniere.y + derniere.height <= barre, `${ou} : tuiles ${premiere.height}, bas ${derniere.y + derniere.height} > ${barre}`);
+        }
+      }
+    }
+    // Il s’ouvre sur le chapitre en cours.
+    await page.goto(`${url}#tournees`);
+    await page.reload();
+    assert.equal(await page.locator('#chapitres button[aria-pressed=true]').textContent(), '2');
+    await page.goto(`${url}#collection`);
+    assert.equal(await page.locator('#chapitres').isVisible(), false);
     await fermer();
   }
 });

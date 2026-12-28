@@ -73,24 +73,24 @@
       </div>
     </section>
 
-    <section id="ecran-tournees" hidden>
+    <section id="ecran-tournees" class="liste-niveaux" hidden>
       <p class="bilan" id="bilan"></p>
       <div id="liste"></div>
     </section>
 
-    <section id="ecran-palettes" hidden>
+    <section id="ecran-palettes" class="liste-niveaux" hidden>
       <p class="bilan" id="bilan-palettes"></p>
       <p class="note">Les palettes ne bougent pas : contourne-les.</p>
       <div id="liste-palettes"></div>
     </section>
 
-    <section id="ecran-fragiles" hidden>
+    <section id="ecran-fragiles" class="liste-niveaux" hidden>
       <p class="bilan" id="bilan-fragiles"></p>
       <p class="note">La caisse cerclée de rouge ne peut bouger qu’une seule fois.</p>
       <div id="liste-fragiles"></div>
     </section>
 
-    <section id="ecran-doubles" hidden>
+    <section id="ecran-doubles" class="liste-niveaux" hidden>
       <p class="bilan" id="bilan-doubles"></p>
       <p class="note">Deux colis express, chacun vers son quai. Le premier arrivé part et libère la place.</p>
       <div id="liste-doubles"></div>
@@ -269,6 +269,7 @@
   <!-- Tout ce qui sert à se déplacer est en bas, sous le pouce. -->
   <nav class="barre" id="barre">
     <button type="button" id="retour" aria-label="Retour"></button>
+    <div class="chapitres" id="chapitres" role="group" aria-label="Chapitre" hidden></div>
     <div class="actions" id="actions">
       <button type="button" id="annuler"></button>
       <button type="button" id="indice"></button>
