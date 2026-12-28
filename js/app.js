@@ -880,17 +880,30 @@ function effacerIndice() {
   for (const b of boutons) b.classList.remove('indice');
 }
 
-function montrerIndice() {
+async function montrerIndice() {
+  const fiche = { image: 'lightbulb', sujet: 'Indice' };
   const position = `${mode}/${numero}/${versTexte(pieces)}`;
   if (position !== paye && resteIndices() === 0) {
-    $('consigne').textContent = 'Plus d’indice : décroche un tampon Express pour en gagner un.';
+    demander({ ...fiche, titre: 'Plus d’indice', texte: 'Décroche un tampon Express pour en gagner un.', oui: 'Compris' });
     return;
   }
   const i = indice(pieces);
   // Seule une caisse fragile mal jouée peut rendre le plateau sans issue ; l'indice n'est alors pas facturé.
   if (!i) {
-    $('consigne').textContent = 'Plus de solution d’ici : annule ou recommence.';
+    demander({ ...fiche, titre: 'Plus de solution d’ici', texte: 'Annule ou recommence. Aucun indice n’est dépensé.', oui: 'Compris' });
     return;
+  }
+  // Déjà payé et Express déjà perdu : le revoir ne coûte plus rien, donc pas de question.
+  if (position !== paye || !aide) {
+    const n = resteIndices();
+    const reste = modeTest ? '' : position === paye ? ' Il est déjà payé.' : ` Il te reste ${n} indice${n > 1 ? 's' : ''}.`;
+    const accord = await demander({
+      ...fiche,
+      titre: aide ? 'Encore un indice ?' : position === paye ? 'Revoir cet indice ?' : 'Utiliser un indice ?',
+      texte: `${aide ? 'L’Express est déjà perdu pour cet essai.' : 'Pas de tampon Express pour cet essai.'}${reste}`,
+      non: 'Annuler', oui: 'Voir l’indice',
+    });
+    if (!accord) return;
   }
   effacerIndice();
   if (position !== paye) {
@@ -1002,7 +1015,8 @@ function demander({ image, sujet, titre, texte, non, oui, danger = false }) {
   $('question-sujet').textContent = sujet;
   $('question-titre').textContent = titre;
   $('question-texte').textContent = texte;
-  $('question-non').textContent = non;
+  $('question-non').textContent = non ?? '';
+  $('question-non').hidden = !non; // simple message : un seul bouton
   $('question-oui').textContent = oui;
   $('question-oui').className = danger ? 'efface' : 'principal';
   d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire

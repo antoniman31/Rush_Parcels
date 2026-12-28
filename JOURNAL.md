@@ -441,3 +441,7 @@ Décision d’Antoni. Restent les médailles et le défi de la semaine.
 ### Questions dans le style du jeu — 28/12/2026
 
 À la demande d’Antoni, les trois fenêtres du système (recommencer, tout effacer, quitter le mode test) deviennent une fiche du jeu en bas de l’écran. Toucher à côté ou revenir en arrière annule.
+
+### Indices : un message par cas — 28/12/2026
+
+À la demande d’Antoni, l’indice demande avant de se dépenser : un message pour le premier (l’Express est perdu), un autre pour les suivants. « Plus d’indice » et « Plus de solution d’ici » passent aussi dans la fiche du jeu. Revoir, après « Recommencer », un indice déjà payé prévient que l’Express sera perdu.
