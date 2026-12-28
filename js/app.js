@@ -457,11 +457,11 @@ function montrerVue() {
   $('ecran-accueil').dataset.onglet = vueAccueil;
 }
 
-// Une pastille vide, entamée ou pleine.
-function pastille(part) {
+// Une case d'avancée, au dessin de la barre du bordereau : livrée, en cours (remplie à mesure) ou vide.
+function caseAvancee(classe, part = 0) {
   const i = document.createElement('i');
-  i.style.setProperty('--part', part);
-  if (part >= 1) i.className = 'pleine';
+  i.className = classe;
+  if (part) i.style.setProperty('--part', part);
   return i;
 }
 
@@ -495,13 +495,17 @@ function afficherAccueil() {
   $('cpt-livres-mot').textContent = motLivre(s.livres);
   $('cpt-express').textContent = s.express;
   $('cpt-serie').textContent = s.serie;
-  // Cinq pastilles, une par chapitre de vingt, remplies à mesure.
+  // Cinq cases, une par chapitre de vingt.
   for (const [nom, champ, lot] of [['tournees', 'meilleurs', niveaux], ['palettes', 'palettes', palettes], ['fragiles', 'fragiles', fragiles], ['doubles', 'doubles', doubles]]) {
     const fait = Object.keys(progression[champ]).length;
+    const suivant = prog.courant(progression, lot.length, champ);
     const b = $(`mode-${nom}`);
     b.querySelector('.etiquette b').textContent = fait;
-    b.querySelector('small').textContent = `sur ${lot.length} · chap. ${Math.ceil(prog.courant(progression, lot.length, champ) / PAR_TOURNEE)}`;
-    b.querySelector('.pastilles').replaceChildren(...tournees(lot, progression, champ).map((t) => pastille(t.livres / (t.fin - t.debut + 1))));
+    b.querySelector('small').textContent = `sur ${lot.length} · chap. ${Math.ceil(suivant / PAR_TOURNEE)}`;
+    b.querySelector('.avancee').replaceChildren(...tournees(lot, progression, champ).map((t) => {
+      const part = t.livres / (t.fin - t.debut + 1);
+      return part === 1 ? caseAvancee('livre') : caseAvancee(suivant >= t.debut && suivant <= t.fin ? 'suivant' : '', part);
+    }));
   }
 
   const min = colisDu(colis, aujourdhui).m;
@@ -514,7 +518,10 @@ function afficherAccueil() {
   // Les sept derniers jours, aujourd'hui à droite.
   const sept = [aujourdhui];
   while (sept.length < 7) sept.unshift(voisin(sept[0], -1));
-  $('mode-jour').querySelector('.pastilles').replaceChildren(...sept.map((d) => pastille(progression.jour[d] === undefined ? 0 : 1)));
+  $('mode-jour').querySelector('.avancee').replaceChildren(...sept.map((d) => {
+    const fait = progression.jour[d];
+    return caseAvancee(fait !== undefined ? `livre ${tampon(fait, colisDu(colis, d).m).id}` : d === aujourdhui ? 'suivant' : '');
+  }));
   $('jouer-aujourdhui').textContent = coups === undefined ? 'Jouer' : 'Calendrier';
 
   const lignes = (id, l) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part]) => {
@@ -892,10 +899,12 @@ function commencer(n) {
 
 // Une case par niveau de la tournée : livrée, en cours ou à faire.
 function casesTournee(tournee, n, champ = 'meilleurs') {
+  const lot = { meilleurs: niveaux, palettes, fragiles, doubles }[champ];
   return Array.from({ length: tournee.fin - tournee.debut + 1 }, (_, i) => {
     const c = document.createElement('i');
     const niveau = tournee.debut + i;
-    c.className = progression[champ][niveau] ? 'livre' : niveau === n ? 'suivant' : '';
+    const coups = progression[champ][niveau];
+    c.className = coups ? `livre ${tampon(coups, lot[niveau - 1].m).id}` : niveau === n ? 'suivant' : '';
     return c;
   });
 }
@@ -1558,9 +1567,9 @@ function brancherCommandes() {
   $('piece-precedente').addEventListener('click', () => pasRelecture(-1));
   $('piece-suivante').addEventListener('click', () => pasRelecture(1));
   for (const [mode, nom, dessin] of [['tournees', 'Tournées', 'local_shipping'], ['palettes', 'Palettes', 'pallet'], ['fragiles', 'Caisse fragile', 'wine_bar'], ['doubles', 'Double livraison', 'move_group']]) {
-    $(`mode-${mode}`).innerHTML = `<span class="etiquette">${icone(dessin)}<b></b></span><span class="texte"><b>${nom}</b><small></small><span class="pastilles" aria-hidden="true"></span></span>`;
+    $(`mode-${mode}`).innerHTML = `<span class="etiquette">${icone(dessin)}<b></b></span><span class="texte"><b>${nom}</b><small></small><span class="avancee" aria-hidden="true"></span></span>`;
   }
-  $('mode-jour').innerHTML = '<span class="etiquette"></span><span><b>Colis du jour</b><small class="texte"></small><span class="pastilles" aria-hidden="true"></span></span>';
+  $('mode-jour').innerHTML = '<span class="etiquette"></span><span><b>Colis du jour</b><small class="texte"></small><span class="avancee" aria-hidden="true"></span></span>';
   $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
   $('jouer-aujourdhui').addEventListener('click', () => { const d = dateParis(new Date()); location.hash = progression.jour[d] === undefined ? `jour/${d}` : 'calendrier'; });
   for (const b of document.querySelectorAll('[data-vue]')) b.addEventListener('click', () => { vueAccueil = b.dataset.vue; montrerVue(); });

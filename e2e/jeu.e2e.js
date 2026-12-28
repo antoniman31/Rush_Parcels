@@ -3067,15 +3067,15 @@ test('étiquettes de l’accueil : icône et compte des quatre modes, même band
       const b = page.locator(`#mode-${id}`);
       assert.equal(await b.locator('.etiquette > .icone').count(), 1);
       assert.equal(await b.locator('.etiquette b').textContent(), n, id);
-      assert.equal(await b.locator('.pastilles i').count(), 5);
+      assert.equal(await b.locator('.avancee i').count(), 5);
     }
     assert.match(await page.locator('#mode-tournees').innerText(), /sur 100 · chap\. 3/);
-    assert.equal(await page.locator('#mode-tournees .pleine').count(), 2);
+    assert.equal(await page.locator('#mode-tournees .livre').count(), 2);
     assert.deepEqual(await coupes(page, '.modes button, .modes .texte, #carte-jour, #mode-jour, #mode-jour > span'), [], ou);
     const bandeau = async () => ({ h: (await page.locator('#carte-jour').boundingBox()).height, html: await page.locator('#carte-jour').innerHTML() });
     const jouer = await bandeau();
     assert.match(await page.locator('#mode-jour').innerText(), /lun\.\s+28\s+Colis du jour\s+3 coups · série : 2/i);
-    assert.deepEqual(await page.locator('#mode-jour .pastilles i').evaluateAll((l) => l.map((i) => i.className)), ['', '', '', '', 'pleine', 'pleine', '']);
+    assert.deepEqual(await page.locator('#mode-jour .avancee i').evaluateAll((l) => l.map((i) => i.className.split(' ')[0])), ['', '', '', '', 'livre', 'livre', 'suivant']);
     await page.locator('[data-vue=defis]').click();
     assert.deepEqual(await bandeau(), jouer, `${ou} : le même bandeau`);
     assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis span'), [], ou);
@@ -3304,5 +3304,43 @@ test('collection : ce qui était ouvert avant le nouvel ordre le reste, après r
   await page.locator('#fichier').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(ancienne) });
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).gardes.length === 3);
   await verifier();
+  await fermer();
+});
+
+test('barres d’avancée : Express, Standard et Différé se distinguent à l’accueil, en partie, sur l’accusé et au colis du jour', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 412, height: 860 } });
+  // Niveau 1 Express, 2 Standard, 3 Différé ; de même pour les trois derniers jours.
+  const meilleurs = { 1: niveaux[0].m, 2: niveaux[1].m + 1, 3: niveaux[2].m + 40 };
+  await page.evaluate(async (m) => {
+    const { dateParis, voisin, colisDu } = await import('./js/jour.js');
+    const colis = await (await fetch('levels-jour.json')).json();
+    const jours = [dateParis(new Date())];
+    while (jours.length < 3) jours.push(voisin(jours.at(-1), -1));
+    const jour = Object.fromEntries(jours.map((d, i) => [d, colisDu(colis, d).m + [0, 1, 40][i]]));
+    localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, jour, gardes: [], vus: ['tuto'] }));
+  }, meilleurs);
+  await page.reload();
+  const notes = (sel) => page.locator(sel).evaluateAll((l) => l.map((i) => ['express', 'standard', 'differe'].find((c) => i.classList.contains(c)) ?? ''));
+  const fonds = (sel, combien) => page.locator(sel).evaluateAll((l, n) => new Set(l.slice(...n).map((i) => { const c = getComputedStyle(i); return c.backgroundImage + c.backgroundColor; })).size, combien);
+  await page.locator('#avancee i').first().waitFor();
+  assert.deepEqual((await notes('#avancee i')).slice(0, 4), ['express', 'standard', 'differe', '']);
+  assert.equal(await fonds('#avancee i', [0, 4]), 4);
+  assert.deepEqual(await notes('#mode-jour .avancee i'), ['', '', '', '', 'differe', 'standard', 'express']);
+  assert.equal(await fonds('#mode-jour .avancee i', [3, 7]), 4);
+  // Même dessin partout : forme, contour et cases vides de la barre du haut, à l'accueil entier.
+  const forme = (sel) => page.locator(sel).evaluate((i) => { const c = getComputedStyle(i); return [c.borderRadius, c.borderStyle, c.borderColor, c.borderWidth].join(' '); });
+  for (const [haut, bas] of [['#avancee i.suivant', '#mode-tournees i.suivant'], ['#avancee i:last-child', '#mode-tournees i:last-child'], ['#avancee i.express', '#mode-jour i.express'], ['#avancee i:last-child', '#mode-jour i:first-child']]) {
+    assert.equal(await forme(bas), await forme(haut), bas);
+  }
+  assert.equal(await page.locator('#mode-tournees i.suivant').evaluate((i) => i.style.getPropertyValue('--part')), '0.15');
+  await page.goto(`${url}#jeu/2`);
+  await page.locator('#tournee-jeu i').first().waitFor();
+  assert.deepEqual((await notes('#tournee-jeu i')).slice(0, 4), ['express', 'standard', 'differe', '']);
+  assert.equal(await fonds('#tournee-jeu i', [0, 4]), 4);
+  // L'accusé de livraison, après une vraie partie.
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  await finirNiveau1(page);
+  assert.deepEqual((await notes('#res-avancee i')).slice(0, 4), ['express', 'standard', 'differe', '']);
   await fermer();
 });

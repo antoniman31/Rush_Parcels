@@ -521,3 +521,7 @@ Express et Standard se confondaient dans presque tous les thèmes (contraste mes
 Les huit colis express étaient le même dessin recoloré. Chacun devient un objet de son thème, construit comme les caisses qui l’entourent : carton fléché, glacière, vitrine, rondin, conteneur, cuve, enveloppe et valise. La collection prend ces noms ; les identifiants sauvegardés ne changent pas, un colis déjà choisi le reste sous son nouveau dessin.
 
 Caisses et colis s’ouvrent maintenant dans l’ordre des thèmes, aux mêmes paliers. Trois articles ont reculé (caisse Fragile, colis Rondin et Valise) : un joueur qui les avait les garde, champ `gardes` de la sauvegarde, calculé une fois pour une ancienne sauvegarde ou un ancien fichier importé.
+
+### Barres d’avancée : tampons visibles, même dessin partout — 28/12/2026
+
+La barre des vingt colis remplissait chaque case de la même façon, quel que soit le tampon. Elle reprend les repères des statistiques : Express plein, Standard en rayures, Différé pâle. Cela vaut pour l’accueil, l’écran de jeu, l’accusé de livraison et les sept jours du colis du jour. Les barres des quatre modes gardent cinq cases, une par chapitre, mais prennent le dessin de celle du bordereau.

@@ -358,6 +358,8 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .avancee i { flex: 1; height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
 .avancee i.livre { border: 0; background: var(--accent); }
 .avancee i.suivant { border: 2px solid var(--accent); }
+/* Un chapitre entamé se remplit à mesure. */
+.avancee i[style] { background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), transparent 0); }
 .codebarres { flex: 0 1 5rem; height: 1.5rem; background: repeating-linear-gradient(90deg, var(--texte) 0 2px, #0000 2px 5px, var(--texte) 5px 9px, #0000 9px 11px); }
 .action { background: var(--accent); color: var(--sur-accent); border-radius: var(--rayon); padding: var(--e3); font-size: 1.125rem; font-weight: 800; }
 .groupe { margin: var(--e3) 0 var(--e1); font: 700 0.6875rem ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -471,9 +473,12 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .legende dd { font-weight: 900; margin: 0; }
 .repartition .express, .legende .express::before { background: var(--accent); }
 /* Rayures : Standard se reconnaît au motif, sans dépendre de la couleur du thème. */
-.repartition .standard, .legende .standard::before { background: repeating-linear-gradient(135deg, var(--accent) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
+.repartition .standard, .legende .standard::before, .avancee .livre.standard { background: repeating-linear-gradient(135deg, var(--accent) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
 .legende .standard::before { --raie: 2px; box-shadow: inset 0 0 0 1px var(--accent); }
-.repartition .differe, .legende .differe::before { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+/* Petites cases : le contour garde leur forme quand le motif est clair. */
+.avancee .livre.standard { --raie: 3px; box-shadow: inset 0 0 0 1px var(--accent); }
+.avancee .livre.differe { box-shadow: inset 0 0 0 1px var(--accent); }
+.repartition .differe, .legende .differe::before, .avancee .livre.differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
 .mode-stat { display: grid; grid-template-columns: auto 1fr auto; gap: var(--e1) var(--e2); align-items: center; padding: var(--e2) 0; }
 .mode-stat span { font-size: 0.8125rem; }
 .mode-stat .jauge { grid-column: 2 / -1; }
@@ -809,9 +814,8 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 /* Étiquette de colis : la bande claire des cartes de l’accueil, avec l’icône et le chiffre à retenir. Teintée à la couleur du thème en clair, sinon elle se confond avec la carte (demande d’Antoni). */
 .etiquette { display: flex; align-items: center; justify-content: center; gap: var(--e2); background: var(--bande); color: var(--encre); font-weight: 900; line-height: 1; }
 .etiquette .icone { flex: none; color: var(--bande-accent); }
-.pastilles { display: flex; gap: 3px; margin-top: 3px; }
-.pastilles i { flex: 1; height: 0.4375rem; border: 1.5px dashed var(--accent); border-radius: 4px; background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), transparent 0); }
-.pastilles .pleine { border-style: solid; }
+.modes .avancee, #mode-jour .avancee { margin-top: 4px; }
+.modes .avancee i, #mode-jour .avancee i { height: 0.625rem; }
 .modes button { justify-content: flex-start; align-items: stretch; gap: var(--e2); min-width: 0; padding: 0 var(--e2) 0 0; overflow: hidden; text-align: left; font-size: 0.875rem; }
 .modes .etiquette { flex: none; flex-direction: column; gap: 1px; width: 2.875rem; border-right: 2px dashed var(--bande-accent); font-size: 1rem; }
 .modes .etiquette .icone { width: 1.75rem; height: 1.75rem; }
@@ -824,7 +828,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #mode-jour .etiquette small { color: var(--bande-accent); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
 #mode-jour > span:last-child { align-self: center; min-width: 0; line-height: 1.2; }
 #mode-jour .texte { display: block; font-size: 0.8125rem; font-weight: 400; }
-#mode-jour .pastilles i { flex: 0 1 0.875rem; }
+#mode-jour .avancee i { flex: 0 1 1.375rem; }
 #jouer-aujourdhui { flex: none; width: auto; min-width: 5.25rem; margin: 0; padding-inline: var(--e2); }
 
 /* Cartes de Défis et de Suivi : l’étiquette en haut, le détail dessous, un faux bouton qui dit où l’on va (toute la carte se touche). */
@@ -903,8 +907,8 @@ button.carte.large { flex-direction: row; text-align: left; }
   .modes .etiquette .icone { width: 1.375rem; height: 1.375rem; }
   .modes small { font-size: 0.6875rem; white-space: nowrap; }
   .modes .texte { line-height: 1.1; }
-  .modes .pastilles { margin-top: 1px; }
-  .modes .pastilles i { height: 0.375rem; }
+  .modes .avancee, #mode-jour .avancee { margin-top: 1px; }
+  .modes .avancee i, #mode-jour .avancee i { height: 0.5rem; }
   #ecran-stats .mode-stat { padding-block: 1px; margin-block: 1px; font-size: 0.875rem; }
   #ecran-stats .entete { margin-bottom: var(--e1); }
   #ecran-stats .scores { gap: var(--e1); }
