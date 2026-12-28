@@ -1,0 +1,98 @@
+// Les médailles se déduisent de la progression : rien de plus à sauvegarder, et l'historique du joueur compte d'office.
+import { statistiques } from './stats.js';
+import { tournees, PAR_TOURNEE } from './tournees.js';
+import { ONGLETS } from './chrono.js';
+import { colisDu } from './jour.js';
+
+export const PAGES = [['livraisons', 'Livraisons', 'local_shipping'], ['express', 'Express', 'bolt'], ['defis', 'Défis', 'flag']];
+
+// Ce qu'il faut faire, en entier : la case n'en montre qu'un résumé.
+const DETAILS = {
+  'colis-1': 'Livre ton premier colis, dans n’importe quel mode.',
+  'colis-50': 'Livre 50 colis, tous modes confondus. Les colis du jour comptent.',
+  'colis-100': 'Livre 100 colis, tous modes confondus. Les colis du jour comptent.',
+  'colis-200': 'Livre 200 colis, tous modes confondus. Les colis du jour comptent.',
+  'colis-300': 'Livre 300 colis, tous modes confondus. Les colis du jour comptent.',
+  'tournees': 'Livre les 100 niveaux des Tournées, quel que soit le tampon.',
+  'palettes': 'Livre les 100 niveaux des Palettes, quel que soit le tampon.',
+  'fragiles': 'Livre les 100 niveaux de Caisse fragile, quel que soit le tampon.',
+  'doubles': 'Livre les 100 niveaux de Double livraison, quel que soit le tampon.',
+  'niveaux': 'Livre les 400 niveaux des quatre modes. Les colis du jour ne comptent pas.',
+  'express-1': 'Livre un colis au minimum de coups, sans indice.',
+  'express-50': 'Obtiens 50 tampons Express, tous modes confondus. Les colis du jour comptent.',
+  'express-150': 'Obtiens 150 tampons Express, tous modes confondus. Les colis du jour comptent.',
+  'express-300': 'Obtiens 300 tampons Express, tous modes confondus. Les colis du jour comptent.',
+  'polyvalent': 'Obtiens un tampon Express dans chacun des quatre modes à niveaux.',
+  'parfaite': 'Obtiens l’Express sur les 20 colis d’un même chapitre. L’avancée montre ton meilleur chapitre.',
+  'parfaites': 'Termine un chapitre tout en Express dans chacun des quatre modes.',
+  'casse-tete': 'Obtiens l’Express sur un niveau dont le minimum est d’au moins 20 coups.',
+  'genie': 'Obtiens l’Express sur un niveau dont le minimum est d’au moins 30 coups.',
+  'perfection': 'Obtiens l’Express sur les 400 niveaux des quatre modes.',
+  'jour-1': 'Livre un colis du jour, dans l’onglet Défis.',
+  'jours-7': 'Livre le colis du jour 7 jours d’affilée. L’avancée montre ta meilleure série ; un jour rattrapé ne compte pas.',
+  'jours-30': 'Livre le colis du jour 30 jours d’affilée. L’avancée montre ta meilleure série ; un jour rattrapé ne compte pas.',
+  'jours-100': 'Livre le colis du jour 100 jours d’affilée. L’avancée montre ta meilleure série ; un jour rattrapé ne compte pas.',
+  'dimanche': 'Obtiens l’Express sur un colis du jour du dimanche, le plus dur de la semaine.',
+  'camion-1': 'Termine une série de 5 colis dans « Le camion part ».',
+  'chauffeur': 'Termine une série du camion dans chacun des quatre modes.',
+  'camion-20': 'Termine 20 séries différentes dans « Le camion part ».',
+  'camion-80': 'Termine les 80 séries du camion, dans les quatre modes.',
+  'sans-faute': 'Boucle les 100 colis d’un parcours « Sans faute », dans le mode de ton choix. L’avancée montre ton meilleur record.',
+};
+
+export function medailles(p, lots, aujourdhui) {
+  const s = statistiques(p, lots, aujourdhui);
+  const niveaux = s.modes.filter((m) => m.total !== null); // sans le colis du jour
+  const champs = [['meilleurs', lots.niveaux], ['palettes', lots.palettes], ['fragiles', lots.fragiles], ['doubles', lots.doubles]];
+  // Le chapitre le plus avancé en Express, mode par mode.
+  const chapitres = champs.map(([champ, lot]) => Math.max(0, ...tournees(lot, p, champ).map((t) => t.express)));
+  // Le plus long minimum atteint en Express.
+  const dur = Math.max(0, ...champs.flatMap(([champ, lot]) => Object.entries(p[champ]).map(([n, c]) => { const m = lot[n - 1]?.m ?? 0; return c <= m ? m : 0; })));
+  const dimanche = Object.entries(p.jour).some(([d, c]) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0 && c <= colisDu(lots.colis, d).m);
+  const series = Object.keys(p.series);
+  const camions = ONGLETS.filter(([id]) => series.some((k) => k.startsWith(`${id}-`))).length;
+  const oui = (v) => (v ? 1 : 0);
+  const [tou, pal, fra, dou] = niveaux.map((m) => m.livres);
+  return [
+    ['livraisons', 'colis-1', 'package_2', 'Premier colis', '1 colis livré', s.livres, 1],
+    ['livraisons', 'colis-50', 'inventory_2', 'Cinquante colis', '50 colis livrés', s.livres, 50],
+    ['livraisons', 'colis-100', 'warehouse', 'Cent colis', '100 colis livrés', s.livres, 100],
+    ['livraisons', 'colis-200', 'conveyor_belt', 'Deux cents colis', '200 colis livrés', s.livres, 200],
+    ['livraisons', 'colis-300', 'forklift', 'Trois cents colis', '300 colis livrés', s.livres, 300],
+    ['livraisons', 'tournees', 'route', 'Tournées bouclées', 'Les 100 Tournées', tou, 100],
+    ['livraisons', 'palettes', 'pallet', 'Palettes bouclées', 'Les 100 Palettes', pal, 100],
+    ['livraisons', 'fragiles', 'wine_bar', 'Rien de cassé', 'Les 100 Caisses fragiles', fra, 100],
+    ['livraisons', 'doubles', 'move_group', 'Doublé', 'Les 100 Doubles', dou, 100],
+    ['livraisons', 'niveaux', 'trophy', 'Entrepôt vide', 'Les 400 niveaux', s.niveaux, 400],
+    ['express', 'express-1', 'bolt', 'Premier Express', '1 tampon Express', s.express, 1],
+    ['express', 'express-50', 'approval', 'Cinquante Express', '50 tampons Express', s.express, 50],
+    ['express', 'express-150', 'stars', 'Cent cinquante', '150 tampons Express', s.express, 150],
+    ['express', 'express-300', 'military_tech', 'Trois cents', '300 tampons Express', s.express, 300],
+    ['express', 'polyvalent', 'category', 'Polyvalent', 'Un Express par mode', niveaux.filter((m) => m.express).length, 4],
+    ['express', 'parfaite', 'verified', 'Parfaite', 'Un chapitre tout en Express', Math.max(...chapitres), PAR_TOURNEE],
+    ['express', 'parfaites', 'workspace_premium', 'Quatre Parfaites', 'Une par mode', chapitres.filter((n) => n >= PAR_TOURNEE).length, 4],
+    ['express', 'casse-tete', 'psychology', 'Casse-tête', 'Express à 20 coups ou plus', oui(dur >= 20), 1],
+    ['express', 'genie', 'neurology', 'Génie du quai', 'Express à 30 coups ou plus', oui(dur >= 30), 1],
+    ['express', 'perfection', 'diamond', 'Perfection', 'Les 400 en Express', niveaux.reduce((n, m) => n + m.express, 0), 400],
+    ['defis', 'jour-1', 'today', 'Premier jour', 'Un colis du jour', oui(Object.keys(p.jour).length), 1],
+    ['defis', 'jours-7', 'date_range', 'Semaine pleine', '7 jours d’affilée', s.record, 7],
+    ['defis', 'jours-30', 'calendar_month', 'Mois plein', '30 jours d’affilée', s.record, 30],
+    ['defis', 'jours-100', 'event_available', 'Cent jours', '100 jours d’affilée', s.record, 100],
+    ['defis', 'dimanche', 'wb_sunny', 'Dimanche Express', 'Colis du dimanche en Express', oui(dimanche), 1],
+    ['defis', 'camion-1', 'timer', 'Premier départ', 'Une série du camion', oui(series.length), 1],
+    ['defis', 'chauffeur', 'swap_horiz', 'Chauffeur', 'Une série par mode', camions, 4],
+    ['defis', 'camion-20', 'speed', 'Longue route', '20 séries du camion', series.length, 20],
+    ['defis', 'camion-80', 'sports_score', 'Terminus', 'Les 80 séries', series.length, 80],
+    ['defis', 'sans-faute', 'local_fire_department', 'Sans faute', 'Un parcours de 100 colis', Math.max(0, ...Object.values(p.sans)), 100],
+  ].map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but }));
+}
+
+// Les médailles déjà annoncées, ou null si le jeu n'en a jamais tenu la liste (elles sont alors acquises en silence).
+export function lireAnnoncees(texte) {
+  try {
+    const l = JSON.parse(texte);
+    return Array.isArray(l) && l.every((id) => typeof id === 'string') ? l : null;
+  } catch {
+    return null;
+  }
+}

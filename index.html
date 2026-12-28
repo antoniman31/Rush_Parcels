@@ -67,12 +67,14 @@
           <span id="barres-camion"></span>
           <span class="action" aria-hidden="true">Choisir une série</span>
         </button>
+        <button type="button" class="fiche carte-sans" id="mode-sans" data-icone="local_fire_department"><span><b>Sans faute</b> <i id="bilan-sans"></i><small>Cent colis par mode, que des Express, trois vies.</small></span></button>
       </div>
       <div id="vue-suivi">
         <p class="fiche" id="deblocage"><span></span><i class="jauge" aria-hidden="true"></i></p>
         <div class="modes">
           <button type="button" id="mode-collection"></button>
           <button type="button" id="mode-stats"></button>
+          <button type="button" id="mode-medailles"></button>
         </div>
       </div>
     </section>
@@ -134,7 +136,7 @@
       <div class="victoire defaite" id="defaite" role="status" hidden>
         <div class="fiche accuse">
           <p class="entete"><b>Accusé de livraison</b><i id="def-numero"></i></p>
-          <strong>Le camion est parti sans ton colis</strong>
+          <strong id="def-titre"></strong>
           <p class="tampon non">Non livré</p>
           <dl class="lignes">
             <div><dt>Coups</dt><dd id="def-coups"></dd></div>
@@ -223,6 +225,24 @@
       </div>
     </section>
 
+    <section id="ecran-sans" hidden>
+      <div class="fiche">
+        <p class="entete"><b id="sans-mode"></b><i id="sans-record"></i></p>
+        <div id="sans-cases" aria-hidden="true"></div>
+        <p class="resultat" id="resultat-sans" role="status" hidden></p>
+        <p id="sans-etat"></p>
+      </div>
+      <div class="fiche">
+        <p>Les mêmes colis pour tous, de plus en plus durs, tous en Express. Sans Express, une vie de moins et on rejoue le colis. Ni Annuler, ni indice, ni tampon.</p>
+        <button type="button" class="principal" id="depart-sans"></button>
+      </div>
+    </section>
+
+    <section id="ecran-medailles" hidden>
+      <p class="bilan" id="bilan-medailles"></p>
+      <ul id="liste-medailles"></ul>
+    </section>
+
     <section id="ecran-reglages" hidden>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="settings"><b>Affichage</b><span class="chevron" aria-hidden="true"></span></summary>
@@ -294,6 +314,7 @@
       <button type="button" aria-pressed="false" data-icone="pallet">Par mode</button>
       <button type="button" aria-pressed="false" data-icone="trophy">Records</button>
     </div>
+    <div class="chapitres" id="pages-medailles" role="group" aria-label="Médailles" hidden></div>
     <div class="actions" id="actions">
       <button type="button" id="annuler"></button>
       <button type="button" id="indice"></button>
@@ -324,6 +345,7 @@
           <p id="question-texte"></p>
         </div>
       </div>
+      <i class="jauge" id="question-jauge" aria-hidden="true" hidden></i>
       <ol id="question-etapes" hidden>
         <li><span data-icone="ios_share"></span><span>Touche <b>Partager</b> dans Safari</span></li>
         <li><span data-icone="add_box"></span><span>Puis <b>Sur l’écran d’accueil</b></span></li>

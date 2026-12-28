@@ -54,3 +54,9 @@ test('premier usage : daté une fois, depuis le plus ancien colis du jour sinon 
   assert.equal(fusionner({ ...vide(), depuis: '2027-03-01' }, { ...vide(), depuis: '2027-01-01' }).depuis, '2027-01-01');
   assert.equal(fusionner({ ...vide(), depuis: '2027-03-01' }, vide()).depuis, '2027-03-01');
 });
+
+test('records de « Sans faute » : un par mode, le meilleur à l’import, une valeur trafiquée est refusée', () => {
+  assert.deepEqual(lire('{"v":1,"meilleurs":{}}').sans, {});
+  assert.deepEqual(fusionner({ ...vide(), sans: { tournees: 4, palettes: 9 } }, { ...vide(), sans: { tournees: 7, palettes: 2 } }).sans, { tournees: 7, palettes: 9 });
+  for (const sans of ['4', '{"tournees":-1}', '{"tournees":101}', '{"tournees":0}', '{"pirate":3}', '[]']) assert.throws(() => lire(`{"v":1,"meilleurs":{},"sans":${sans}}`), sans);
+});

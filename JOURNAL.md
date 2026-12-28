@@ -485,3 +485,11 @@ Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les ca
 ### Annuler, compteurs, accueil et suite de la solution — 28/12/2026
 
 Quatre demandes d’Antoni, dans une seule PR à sa demande. « Annuler » rend le coup (il le coûtait jusque-là). Le colis du jour compte dans les « livrés » : l’accueil pouvait afficher 2 livrés pour 3 Express. Tout retour à l’accueil ouvre l’onglet « Jouer ». La solution rejouée propose la suite sous ses commandes.
+
+### Vérifications sur le S26 — 28/12/2026
+
+Antoni a tout essayé sur son S26, au fil des nouveautés : la liste à vérifier est vidée. Restent les quatre points tout juste mis en ligne (annuler, compteurs, accueil, suite de la solution) et l’iPhone.
+
+### Niveau bloqué, Sans faute et médailles — 28/12/2026
+
+Trois sujets dans une seule PR, à la demande d’Antoni, avec la liste des vérifications remise à jour. Une fiche s’ouvre quand une caisse fragile mal jouée bloque le niveau. Le défi « Sans faute » remplace l’idée du défi de la semaine, trop proche du colis du jour. D’abord tiré au hasard, il est devenu, avant toute mise en ligne, un parcours fixe de 100 colis par mode avec trois vies : Antoni veut les mêmes colis pour tous, triés par mode comme au camion. Trente médailles (douze au départ, trente à sa demande) se calculent sur la progression déjà enregistrée ; toucher une médaille détaille quoi faire et où on en est. Quatre présentations comparées en images (cases, médaillons, timbres, mur des 30) : Antoni a choisi les timbres. La liste des idées retenues est vide.
