@@ -622,55 +622,49 @@ function afficherAccueil() {
   montrerVue();
 }
 
-const bilanFragiles = () => bilanLivres(Object.keys(progression.fragiles).length, fragiles.length);
+const afficherTournees = () => afficherGroupes('liste', 'jeu');
+const afficherPalettes = () => afficherGroupes('liste-palettes', 'pal');
+const afficherFragiles = () => afficherGroupes('liste-fragiles', 'fra');
+const afficherDoubles = () => afficherGroupes('liste-doubles', 'dou');
 
-function afficherFragiles() {
-  $('bilan-fragiles').textContent = bilanFragiles();
-  afficherGroupes('liste-fragiles', 'fra');
-}
+const ICONES_MODES = { jeu: 'local_shipping', pal: 'pallet', fra: 'wine_bar', dou: 'move_group' };
+const ABREGES = { express: 'Exp', standard: 'Std', differe: 'Dif' };
 
-const bilanDoubles = () => bilanLivres(Object.keys(progression.doubles).length, doubles.length);
-
-function afficherDoubles() {
-  $('bilan-doubles').textContent = bilanDoubles();
-  afficherGroupes('liste-doubles', 'dou');
-}
-
-function boutonNiveau(n, actuel, prefixe = 'jeu') {
+// Une case de niveau : le nom du tampon en bandeau, le numéro, et les coups en trop s'il n'est pas en Express.
+function boutonNiveau(n, actuel, prefixe) {
   const { champ, niveau } = MODES[prefixe];
-  const fait = progression[champ][n] !== undefined;
+  const coups = progression[champ][n];
   const ouvert = ouvertA(n, champ);
+  const note = coups === undefined ? null : tampon(coups, niveau(n).m);
   const b = document.createElement('button');
   b.type = 'button';
   b.disabled = !ouvert;
-  const note = fait ? tampon(progression[champ][n], niveau(n).m) : null;
-  b.innerHTML = `${n}${note ? `<span class="tampon mini ${note.id}">${note.nom}</span>` : ouvert ? '' : icone('lock')}`;
-  b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}` : ouvert ? 'à jouer' : 'verrouillé'}`);
-  if (n === actuel) b.setAttribute('aria-current', 'true');
+  b.className = note ? note.id : ouvert ? 'a-livrer' : 'verrou';
+  const [long, court] = note ? [note.nom, ABREGES[note.id]] : ouvert ? ['À livrer', 'Ici'] : ['', ''];
+  // Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
+  const ecart = !note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - niveau(n).m}`;
+  b.innerHTML = `<span class="haut"><span class="long">${long}</span><span class="court">${court}</span></span>`
+    + `<span class="milieu"><b>${ouvert ? n : icone('lock')}</b></span>${ecart && `<span class="bas">${ecart}<small> coups</small></span>`}`;
+  b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} coups`}` : ouvert ? 'à livrer' : 'verrouillé'}`);
+  if (n === actuel && !note) b.setAttribute('aria-current', 'true');
   b.addEventListener('click', () => { location.hash = `${prefixe}/${n}`; });
   const li = document.createElement('li');
   li.append(b);
   return li;
 }
 
-const bilanPalettes = () => bilanLivres(Object.keys(progression.palettes).length, palettes.length);
-
-function afficherPalettes() {
-  $('bilan-palettes').textContent = bilanPalettes();
-  afficherGroupes('liste-palettes', 'pal');
-}
-
-// Les niveaux d'un mode, rangés par groupes de vingt avec leur bilan.
 // Chapitre affiché par la liste ouverte ; 0 : celui en cours.
 let chapitre = 0;
 
+// Page d'un mode à niveaux, la même pour les quatre : la fiche à étiquette de l'accueil, puis les vingt cases d'un chapitre.
 function afficherGroupes(liste, prefixe) {
   const { champ, niveau, total } = MODES[prefixe];
   const tous = Array.from({ length: total() }, (_, i) => niveau(i + 1));
   const actuel = prog.courant(progression, tous.length, champ);
   const groupes = tournees(tous, progression, champ);
   const vu = chapitre || Math.ceil(actuel / PAR_TOURNEE);
-  const parfait = (t) => t.express === t.fin - t.debut + 1;
+  const taille = (t) => t.fin - t.debut + 1;
+  const parfait = (t) => t.express === taille(t);
   // Une page par chapitre ; on en change par la barre du bas ou d'un glissement.
   const voir = (numeroVoulu) => {
     chapitre = Math.min(Math.max(numeroVoulu, 1), groupes.length);
@@ -680,76 +674,56 @@ function afficherGroupes(liste, prefixe) {
   $('chapitres').replaceChildren(...groupes.map((t) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = String(t.numero);
-    b.setAttribute('aria-label', `${GROUPES[prefixe]} ${t.numero}${parfait(t) ? ', parfaite' : ''}`);
+    b.innerHTML = `${t.numero}<i class="rempli" style="--part:${t.livres / taille(t)}" aria-hidden="true"></i>`;
+    b.setAttribute('aria-label', `${GROUPES[prefixe]} ${t.numero}${parfait(t) ? ', parfaite' : `, ${t.livres} sur ${taille(t)}`}`);
     b.setAttribute('aria-pressed', String(t.numero === vu));
     b.classList.toggle('parfait', parfait(t));
     b.addEventListener('click', () => voir(t.numero));
     return b;
   }));
   const t = groupes[vu - 1];
-  const fiche = document.createElement('div');
-  const fermee = !ouvertA(t.debut, champ);
-  fiche.className = fermee ? 'fiche groupe-niveaux fermee' : 'fiche groupe-niveaux';
-  const titre = document.createElement('p');
-  titre.className = 'entete';
-  const nom = document.createElement('h2');
-  nom.textContent = `${GROUPES[prefixe]} ${t.numero}`;
-  const compte = document.createElement('i');
-  compte.textContent = `${t.livres} / ${t.fin - t.debut + 1}`;
-  titre.append(nom, compte);
-  // Tous les colis du chapitre au minimum : il est marqué.
-  if (parfait(t)) {
-    const mention = document.createElement('span');
-    mention.className = 'tampon express mini';
-    mention.textContent = 'Parfaite';
-    nom.append(mention);
-    fiche.classList.add('parfait');
-  }
-  fiche.append(titre);
-  if (fermee) {
-    const attente = document.createElement('p');
-    attente.textContent = `Niveaux ${t.debut} à ${t.fin} · En attente à l’entrepôt`;
-    fiche.append(attente);
-  } else {
-    const bilan = document.createElement('ul');
-    bilan.className = 'bordereau';
-    bilan.append(...[['express', 'Express'], ['standard', 'Standard'], ['differe', 'Différé']]
-      .map(([id, nom]) => cases([{ nom: t[id], texte: nom }])[0]));
-    const grille = document.createElement('ol');
-    grille.className = 'niveaux';
-    grille.append(...Array.from({ length: t.fin - t.debut + 1 }, (_, i) => boutonNiveau(t.debut + i, actuel, prefixe)));
-    fiche.append(bilan, grille);
-  }
-  let depart = null;
-  fiche.addEventListener('pointerdown', (e) => { depart = [e.clientX, e.clientY]; });
-  fiche.addEventListener('pointerup', (e) => {
-    const [dx, dy] = depart ? [e.clientX - depart[0], e.clientY - depart[1]] : [0, 0];
-    depart = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu - Math.sign(dx));
-  });
-  $(liste).replaceChildren(fiche);
-  // Les colis livrés sans Express : un accès direct au premier d'entre eux.
-  const aRefaire = tous.map((_, i) => i + 1).filter((n) => progression[champ][n] > tous[n - 1].m);
-  if (aRefaire.length) {
+  const nom = `${GROUPES[prefixe]} ${t.numero}`;
+  const livres = Object.keys(progression[champ]).length;
+  const tete = document.createElement('div');
+  tete.className = 'fiche carte large tete-liste';
+  tete.innerHTML = `<div class="etiquette">${icone(ICONES_MODES[prefixe])}<b>${livres}</b><small>${motLivre(livres)}<br>sur ${tous.length}</small></div>`
+    // Tous les colis du chapitre au minimum : la mention remplace le compte, forcément complet.
+    + `<div class="corps"><div class="entete"><h2>${nom}</h2><i>${parfait(t) ? '<span class="tampon express mini">Parfaite</span>' : `${t.livres} / ${taille(t)}`}</i></div><div class="duo"></div></div>`;
+  const duo = tete.querySelector('.duo');
+  const ajouter = (classe, contenu, action) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'fiche ameliorer';
-    const texte = document.createElement('span');
-    const titre = document.createElement('b');
-    titre.textContent = 'À améliorer';
-    texte.append(titre, ` · ${aRefaire.length} colis sans Express`);
-    const action = document.createElement('span');
-    action.textContent = `Rejouer le N° ${aRefaire[0]} ›`;
-    b.append(texte, action);
-    b.addEventListener('click', () => { location.hash = `${prefixe}/${aRefaire[0]}`; });
-    $(liste).prepend(b);
+    b.className = classe;
+    b.innerHTML = contenu;
+    b.addEventListener('click', action);
+    duo.append(b);
+  };
+  if (progression[champ][actuel] === undefined) ajouter('principal', `Livrer le ${actuel}`, () => { location.hash = `${prefixe}/${actuel}`; });
+  const aRefaire = Array.from({ length: taille(t) }, (_, i) => t.debut + i).filter((n) => progression[champ][n] > niveau(n).m);
+  if (aRefaire.length) {
+    ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, () => demander({
+      image: 'stars', sujet: nom, titre: 'À améliorer', oui: 'Fermer',
+      texte: `${nom} : ${aRefaire.length} colis sans Express, et ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
+      cases: aRefaire.map((n) => boutonNiveau(n, 0, prefixe)),
+    }));
   }
-}
-
-function afficherTournees() {
-  $('bilan').textContent = bilanLivres(Object.keys(progression.meilleurs).length, niveaux.length);
-  afficherGroupes('liste', 'jeu');
+  if (!duo.children.length) duo.textContent = 'Tout est livré en Express ici.';
+  const fiche = document.createElement('div');
+  fiche.className = 'fiche groupe-niveaux';
+  const grille = document.createElement('ol');
+  grille.className = 'niveaux';
+  grille.append(...Array.from({ length: taille(t) }, (_, i) => boutonNiveau(t.debut + i, actuel, prefixe)));
+  fiche.append(grille);
+  let depart = null;
+  for (const f of [tete, fiche]) {
+    f.addEventListener('pointerdown', (e) => { depart = [e.clientX, e.clientY]; });
+    f.addEventListener('pointerup', (e) => {
+      const [dx, dy] = depart ? [e.clientX - depart[0], e.clientY - depart[1]] : [0, 0];
+      depart = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu - Math.sign(dx));
+    });
+  }
+  $(liste).replaceChildren(tete, fiche);
 }
 
 // Tutoriel pas à pas du niveau 1, et consigne d'un mode au premier passage.
@@ -1308,7 +1282,7 @@ function fermerRideau() {
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', cadeau = '' }) {
+function demander({ image, sujet, titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', cadeau = '', cases: bons = [] }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -1326,6 +1300,9 @@ function demander({ image, sujet, titre, texte, non, oui, danger = false, app = 
   if (apercu) illustrer(apercu);
   $('question-cadeau').hidden = !cadeau;
   $('question-cadeau').lastElementChild.innerHTML = cadeau;
+  d.classList.toggle('avec-bons', bons.length > 0);
+  $('question-niveaux').hidden = !bons.length;
+  $('question-niveaux').replaceChildren(...bons);
   $('question-jauge').hidden = jauge === null;
   $('question-jauge').style.setProperty('--part', jauge ?? 0);
   d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire

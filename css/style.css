@@ -368,24 +368,17 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 
 /* Les fiches des listes. */
 .fiche > .principal { width: 100%; margin-top: var(--e2); }
-.fermee { opacity: 0.6; }
-.niveaux + .fiche, .note { margin-top: var(--e3); }
+.note { margin-top: var(--e3); }
 .note { font-size: 0.875rem; }
 .serree { padding: var(--e2) var(--e1); }
 .decompte { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); background: color-mix(in srgb, var(--fond) 55%, transparent); color: var(--texte); font-size: 6rem; font-weight: 900; text-shadow: 0 0 0.3em var(--fond), 0 0 0.15em var(--fond); }
 .decompte.go { background: none; }
 .resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }
-.groupe-niveaux .bordereau { margin: 0 0 var(--e2); }
-.groupe-niveaux .bordereau strong { font-size: 1rem; }
-.bilan { margin: var(--e4) 0 var(--e2); font-weight: 700; }
 .onglets, .series { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e1); }
 .series { gap: var(--e2); }
 .onglets button { min-width: 0; padding: var(--e2) var(--e1); font-size: 0.8125rem; }
 .series button { min-width: 0; flex-direction: column; gap: 0; }
 .series small { font-size: 0.75rem; }
-.niveaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: var(--e2); list-style: none; }
-.niveaux button { width: 100%; min-height: 4rem; flex-direction: column; gap: 0; }
-
 .colonne { display: grid; gap: var(--e2); }
 .themes { display: flex; gap: var(--e2); }
 .themes button { flex: 1; }
@@ -606,14 +599,6 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
   #vue-jouer > .modes { margin-top: var(--air); }
 }
 
-/* Bandeau « À améliorer » en tête de chaque liste. */
-button.ameliorer { width: 100%; justify-content: space-between; flex-wrap: wrap; margin: 0 0 var(--e3); border-color: var(--accent); text-align: left; }
-button.ameliorer > span:last-child { color: var(--accent); }
-
-/* Chapitre entièrement en Express. */
-.groupe-niveaux.parfait { border-color: var(--accent); }
-.parfait h2 .tampon { margin-left: var(--e2); }
-
 /* Écran de jeu court : fiches resserrées, pour laisser la place au plateau. */
 @media (max-height: 760px) {
   #ecran-jeu .fiche { padding: var(--e1) var(--e2); }
@@ -630,23 +615,64 @@ button.ameliorer > span:last-child { color: var(--accent); }
 /* Listes de niveaux : un chapitre par page, qui tient dans la hauteur de l'écran. */
 body:has(.liste-niveaux:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
 body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
-.liste-niveaux:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.liste-niveaux > div { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--e2); }
-.liste-niveaux button.ameliorer { margin: 0; }
-.groupe-niveaux { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; touch-action: pan-y; }
-.groupe-niveaux .entete { flex: none; }
-.groupe-niveaux .entete h2 { margin: 0; font: inherit; }
-.groupe-niveaux .entete i { margin-left: auto; }
-.groupe-niveaux .niveaux { flex: 0 1 auto; min-height: 0; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(5, minmax(var(--tactile), 4.5rem)); align-content: start; gap: clamp(2px, 0.8dvh, var(--e2)); }
-.groupe-niveaux .niveaux li { min-height: 0; }
-.groupe-niveaux .niveaux button { height: 100%; min-height: var(--tactile); padding: 0; }
+.liste-niveaux:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-top: var(--e2); }
+.liste-niveaux > div { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--e2); }
+.liste-niveaux > .note { flex: none; margin: var(--e2) 0; font-size: 0.8125rem; }
+.tete-liste.fiche { flex: none; margin: 0; border: 2px solid var(--accent); touch-action: pan-y; }
+.tete-liste > .etiquette { font-size: 1.75rem; }
+.tete-liste.carte .etiquette small { color: var(--encre); line-height: 1.15; text-align: center; text-transform: none; }
+.tete-liste > .etiquette .icone { width: 2rem; height: 2rem; }
+.tete-liste.carte > .corps { gap: var(--e2); padding-block: var(--e3); }
+.tete-liste .entete { display: flex; align-items: baseline; gap: var(--e1); margin: 0; }
+.tete-liste h2 { margin: 0; font: inherit; }
+.tete-liste .entete i { margin-left: auto; white-space: nowrap; }
+.duo { display: flex; gap: var(--e2); font-size: 0.875rem; }
+.duo button { flex: 1 1 0; min-width: 0; min-height: max(var(--tactile), 3.25rem); margin: 0; padding: 0 var(--e1); font-size: 1rem; font-weight: 800; line-height: 1.1; }
+.duo .ameliorer { border: 2px solid var(--accent); font-size: 0.9375rem; }
+.duo .ameliorer small { display: block; font-size: 0.75rem; font-weight: 400; }
+
+/* Cases des niveaux : un carré, et le bandeau du tampon posé dessus. La fiche « À améliorer » a les mêmes. */
+.niveaux { --bandeau: 1.125rem; --ecart: 5px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ecart); margin: 0; padding: 0; list-style: none; }
+.niveaux[hidden] { display: none; }
+.niveaux li { container-type: inline-size; position: relative; min-width: 0; }
+.niveaux li::before { content: ''; display: block; padding-top: calc(100% + var(--bandeau)); }
+.niveaux button { position: absolute; inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; border-color: var(--accent); background: var(--carte); color: var(--texte); line-height: 1; }
+.niveaux span { min-width: 0; }
+.niveaux .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.niveaux .court { display: none; }
+.niveaux .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
+.niveaux b { font-weight: 800; }
+.niveaux .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
+.niveaux .bas small { font-size: 0.6875rem; font-weight: 700; }
+.niveaux .express .milieu { background: var(--accent); color: var(--sur-accent); }
+.niveaux .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
+.niveaux .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
+.niveaux .differe .milieu { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+.niveaux .a-livrer { border-width: 3px; }
+.niveaux .a-livrer .haut { height: calc(1.125rem - 2px); background: var(--accent); color: var(--sur-accent); border: 0; }
+.niveaux .verrou { border-style: dashed; border-color: var(--bord); }
+.niveaux .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
+/* Case étroite (petit écran, texte agrandi) : le nom s'abrège au lieu d'être coupé. */
+@container (max-width: 5rem) {
+  .niveaux .long, .niveaux .bas small { display: none; }
+  .niveaux .court { display: inline; }
+  .niveaux .milieu { font-size: 1rem; }
+  .niveaux .bas { height: 1.125rem; font-size: 0.875rem; }
+}
+/* La fiche fait juste la hauteur de ses cinq rangées ; si l'écran est trop court, ce sont les cases qui rétrécissent. */
+.groupe-niveaux.fiche { --total: 5.625rem; container-type: size; flex: 0 1 calc((min(100vw - 2 * var(--e3), var(--largeur)) - 33px) * 1.25 + var(--total) + 38px); min-height: calc(5 * var(--tactile) + 38px); display: flex; justify-content: center; margin: 0; padding: var(--e2); touch-action: pan-y; }
+.groupe-niveaux .niveaux { flex: none; align-content: start; width: clamp(4 * var(--tactile) + 15px, (100cqh - 20px - var(--total)) * 0.8 + 15px, 100cqw); }
 .chapitres { display: flex; flex: 1; gap: 2px; max-width: var(--largeur); }
-.chapitres button { flex: 1; min-width: var(--tactile); padding: 0; font-weight: 800; }
+.chapitres button { flex: 1; flex-direction: column; gap: 3px; min-width: var(--tactile); padding: 0; font-weight: 800; line-height: 1; }
 .chapitres button.parfait { border: 2px solid var(--accent); }
+.rempli { width: 66%; height: 6px; border: 1px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, currentColor calc(var(--part) * 100%), transparent 0); }
 @media (max-height: 700px) {
-  .liste-niveaux > .bilan, .liste-niveaux > .note, .groupe-niveaux .bordereau { display: none; }
-  .liste-niveaux button.ameliorer { min-height: var(--tactile); padding-block: var(--e1); }
-  .groupe-niveaux { padding: var(--e1) var(--e2); }
+  .liste-niveaux > .note { display: none; }
+  .liste-niveaux:not([hidden]) { padding-top: var(--e1); }
+  .tete-liste.carte > .corps { padding-block: var(--e2); }
+  /* Le bandeau rentre dans le carré : posé dessus, il laisserait des cases trop petites pour le doigt. */
+  .niveaux { --bandeau: 0px; }
+  .groupe-niveaux.fiche { --total: 0px; }
 }
 
 /* Collection : une page ; les catégories sont dans la barre du bas. */
@@ -877,6 +903,10 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-etapes [data-icone] { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bord); border-radius: var(--rayon); color: var(--accent); flex: none; }
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
 #question .reponses button { flex: 1 1 auto; padding-inline: var(--e2); font-size: clamp(0.8125rem, 4vw, 1rem); }
+/* Fiche « À améliorer » : vingt cases au plus, qui tiennent sans défiler. */
+#question-niveaux { width: min(100%, (100dvh - 15rem - 5 * var(--bandeau)) * 0.8 + 15px); margin: var(--e2) auto 0; }
+#question.avec-bons .entete { display: none; }
+#question.avec-bons .reponses { margin-top: var(--e2); }
 #question-jauge { display: block; margin-top: var(--e3); }
 #question-jauge[hidden] { display: none; }
 #question .efface { background: var(--danger); color: var(--carte); border-color: var(--danger); }
