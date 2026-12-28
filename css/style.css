@@ -710,3 +710,5 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
   #barres-camion { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e3); }
   .carte-camion .affiche .icone { width: 2rem; height: 2rem; }
 }
+/* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
+@media (max-width: 340px) { #sous-titre { font-size: 0.6875rem; white-space: nowrap; } }

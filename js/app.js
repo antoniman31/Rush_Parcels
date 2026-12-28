@@ -530,7 +530,7 @@ function afficherGroupes(liste, prefixe) {
   if (parfait(t)) {
     const mention = document.createElement('span');
     mention.className = 'tampon express mini';
-    mention.textContent = prefixe === 'dou' ? 'Parfait' : 'Parfaite';
+    mention.textContent = 'Parfaite';
     nom.append(mention);
     fiche.classList.add('parfait');
   }
@@ -958,7 +958,7 @@ function bilanRideau(m, g) {
   const nom = GROUPES[m];
   const taille = g.fin - g.debut + 1;
   return {
-    avant: [`${nom} ${g.numero} ${nom === 'Convoi' ? 'livré' : 'livrée'}`, `${taille} sur ${taille} · ${g.express} Express`],
+    avant: [`${nom} ${g.numero} livrée`, `${taille} sur ${taille} · ${g.express} Express`],
     apres: g.fin < MODES[m].total() ? [`${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
   };
 }
