@@ -188,20 +188,25 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 .bordereau li[aria-current] { background: var(--accent); color: var(--sur-accent); border: 2px solid var(--accent); }
 .bordereau .perdu { text-decoration: line-through; }
 
-/* La place à droite est celle du quai : la case vide où amener le colis. */
+/* Le quai est une porte dans le mur de droite : --quai est ce qui en dépasse dehors. */
 .plateau {
-  --case: min((100cqw - 1.1875rem - 6px) / 6, (100cqh - 6px) / 6);
-  position: relative; width: calc(var(--case) * 6 + 6px); height: calc(var(--case) * 6 + 6px); margin: 0 0 0 calc((100% - var(--case) * 6 - 6px - 1.1875rem) / 2);
+  --quai: 0.6875rem;
+  --case: min((100cqw - var(--quai) - 6px) / 6, (100cqh - 6px) / 6);
+  position: relative; width: calc(var(--case) * 6 + 6px); height: calc(var(--case) * 6 + 6px); margin: 0 0 0 calc((100% - var(--case) * 6 - 6px - var(--quai)) / 2);
   border: 3px solid var(--cadre); border-radius: var(--rayon); touch-action: none;
   background: var(--motif, none), linear-gradient(var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case),
     linear-gradient(90deg, var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case), var(--sol);
 }
 .quai {
-  position: absolute; left: calc(100% + 6px); top: calc(var(--case) * var(--y, 2) + 2px); width: 1rem; height: calc(var(--case) - 4px);
-  display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: var(--e1); color: var(--accent);
+  position: absolute; left: 100%; top: calc(var(--case) * var(--y, 2) - 4px); width: calc(var(--quai) + 3px); height: calc(var(--case) + 8px);
+  overflow: hidden; border-block: 4px solid var(--cadre); background: var(--fond);
 }
 .quai[hidden] { display: none; }
-.quai .icone { width: 0.875rem; height: 0.875rem; transform: scaleX(-1); }
+.battant {
+  position: absolute; inset: 0 0 50%; transform-origin: top;
+  background: repeating-linear-gradient(var(--accent) 0 5px, color-mix(in srgb, var(--accent) 65%, #000) 5px 7px);
+}
+.battant + .battant { inset: 50% 0 0; transform-origin: bottom; }
 /* « button.piece » : doit l'emporter sur le style des boutons, y compris le minimum de taille. */
 button.piece {
   position: absolute; padding: 0; min-width: 0; min-height: 0; z-index: 1;

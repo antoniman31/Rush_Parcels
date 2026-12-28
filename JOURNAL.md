@@ -445,3 +445,7 @@ Décision d’Antoni. Restent les médailles et le défi de la semaine.
 ### Indices : un message par cas — 28/12/2026
 
 À la demande d’Antoni, l’indice demande avant de se dépenser : un message pour le premier (l’Express est perdu), un autre pour les suivants. « Plus d’indice » et « Plus de solution d’ici » passent aussi dans la fiche du jeu. Revoir, après « Recommencer », un indice déjà payé prévient que l’Express sera perdu.
+
+### Quai : un volet dans le mur — 28/12/2026
+
+La case en pointillés posée à côté du plateau est remplacée par une porte à deux battants, prise dans le mur de droite (choix d’Antoni parmi trois versions animées : baie, volet, seuil rayé). Elle dépasse moins : le plateau y gagne un peu de largeur. Deux portes en Double livraison. L’aperçu de l’accueil reste sans quai, comme décidé auparavant. L’animation de sortie suit dans une autre PR.
