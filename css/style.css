@@ -382,7 +382,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .habit { position: relative; display: block; border-radius: var(--rayon); }
 #essai, #paliers { margin: 0 0 var(--e2); padding: var(--e2); }
 /* Sans marge propre, ces deux blocs collaient aux boutons de l'en-tête. */
-#essai, #onglets { margin-top: var(--e3); }
+#essai { margin-top: var(--e3); }
 #essai-plateau { --case: 2rem; display: block; margin: 0 auto; background: var(--motif, none), var(--sol); }
 .aide { margin: var(--e2) 0 0; font-size: 0.8125rem; text-align: center; }
 #paliers p { margin: 0 0 var(--e2); }
@@ -631,3 +631,22 @@ body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: 
   #ecran-calendrier > .serree { padding: var(--e1) var(--e2); margin-top: var(--e2); }
   #ecran-calendrier:has(#joker:not([hidden])) { gap: var(--e1); }
 }
+
+/* Camion : une page ; les modes sont dans la barre du bas. */
+body:has(#ecran-chrono:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
+body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+#ecran-chrono:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--e2); }
+#ecran-chrono > .fiche { flex: none; margin: 0; padding: var(--e2); }
+#ecran-chrono > .fiche:first-of-type { margin-top: var(--e2); }
+#ecran-chrono > .fiche:nth-of-type(2), #ecran-chrono > #guide-chrono:not([hidden]) { margin-top: var(--e3); }
+#ecran-chrono p { margin-block: var(--e1); }
+#ecran-chrono .series { gap: var(--e1); }
+#ecran-chrono .series button { min-height: var(--tactile); height: clamp(var(--tactile), 7dvh, 4rem); padding: 0; }
+.barre #onglets button { font-size: clamp(0.625rem, 3vw, 0.875rem); padding: 0 2px; }
+@media (max-height: 760px) {
+  #ecran-chrono .series { grid-template-columns: repeat(5, 1fr); }
+  #ecran-chrono .fiche:not(#guide-chrono) > p:not(.entete, .resultat) { display: none; }
+  #ecran-chrono .entete { margin-bottom: var(--e1); }
+}
+/* Le premier passage : le guide seul prend la place de la liste des séries. */
+#ecran-chrono:has(#guide-chrono:not([hidden])) > .fiche:nth-of-type(2) { display: none; }

@@ -488,6 +488,8 @@ test('le camion part : une série de cinq colis, temps gardé par série, partie
   const { page, fermer } = await ouvrir();
   await page.getByRole('button', { name: 'Défis' }).click();
   await page.getByRole('button', { name: /Le camion part/ }).click();
+  // Au premier passage le guide prend la place des séries : on le ferme d’abord.
+  await page.locator('#compris-chrono').click();
   await page.locator('#series button').first().waitFor(); // l’écran se remplit après le changement d’adresse
   assert.equal(await page.locator('#series button').count(), 20);
   await page.getByRole('button', { name: /^Série 1,/ }).click();
@@ -923,6 +925,7 @@ test('calendrier : les jours d’avant le premier usage sont fermés, sauf en mo
 
 test('camion : un onglet par mode, chacun avec ses séries', async () => {
   const { page, fermer } = await ouvrir('#chrono');
+  await page.locator('#compris-chrono').click();
   await page.getByRole('button', { name: 'Double', exact: true }).click();
   await page.getByRole('button', { name: /^Série 3,/ }).click();
   await page.getByRole('button', { name: 'Départ' }).click();
@@ -1133,7 +1136,7 @@ test('en-tête : collection et camion ne collent pas aux boutons du haut', async
   const { page, fermer } = await ouvrir();
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["chrono"]}'));
   await page.reload();
-  for (const [ecran, bloc] of [['collection', '#essai'], ['chrono', '#onglets']]) {
+  for (const [ecran, bloc] of [['collection', '#essai'], ['chrono', '#ecran-chrono > .fiche:nth-of-type(2)']]) {
     await page.goto(`${url}#${ecran}`);
     await page.locator(`${bloc} > *:visible`).first().waitFor(); // le titre de la fiche est masqué sur écran court
     const roue = await page.locator('#ouvrir-reglages').boundingBox();
@@ -1551,5 +1554,38 @@ test('calendrier : tout sur une page, même un mois de six semaines avec l’ann
     await page.mouse.click(5, height - 100);
     assert.equal(await page.locator('#aide-jour').isVisible(), false);
     await fermer();
+  }
+});
+
+test('camion : tout sur une page, les quatre modes dans la barre du bas', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+    for (const vus of [['tuto', 'chrono'], ['tuto']]) {
+      const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+      await page.evaluate((v) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: {}, vus: v })), vus);
+      await page.goto(`${url}#chrono`);
+      await page.reload();
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+      const onglets = page.locator('.barre #onglets button');
+      await onglets.first().waitFor({ timeout: 5000 });
+      assert.equal(await onglets.count(), 4);
+      for (let i = 0; i < 4; i++) {
+        await onglets.nth(i).click();
+        const ou = `${width}×${height} ${vus.length === 1 ? 'avec guide ' : ''}mode ${i + 1}`;
+        assert.ok(await onglets.nth(i).evaluate((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().width >= 48 && b.getBoundingClientRect().height >= 48), `${ou} : onglet`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
+        const barre = (await page.locator('.barre').boundingBox()).y;
+        const depart = await page.locator('#depart').boundingBox();
+        assert.ok(depart.height >= 48 && depart.y + depart.height <= barre, `${ou} départ : ${JSON.stringify(depart)}, barre ${barre}`);
+        const series = page.locator('#series button');
+        assert.equal(await series.count(), 20);
+        // Au premier passage, le guide prend la place des séries jusqu’à « Compris ».
+        if (vus.length === 1) { assert.ok(await page.locator('#compris-chrono').isVisible() && await page.locator('#texte-chrono').isVisible(), `${ou} : texte du guide`); continue; }
+        const [p, d] = [await series.first().boundingBox(), await series.last().boundingBox()];
+        assert.ok(p.height >= 48 && d.height >= 48 && d.y + d.height <= depart.y, `${ou} séries : ${p.height}, bas ${d.y + d.height} > ${depart.y}`);
+      }
+      await page.goto(`${url}#tournees`);
+      assert.equal(await page.locator('#onglets').isVisible(), false);
+      await fermer();
+    }
   }
 });

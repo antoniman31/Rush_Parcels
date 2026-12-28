@@ -1126,6 +1126,7 @@ function naviguer() {
   chapitre = 0;
   $('rayons').hidden = vue !== 'collection';
   $('volets').hidden = vue !== 'stats';
+  $('onglets').hidden = vue !== 'chrono';
   $('jouer-jour').hidden = vue !== 'calendrier';
   if (vue === 'stats') montrerVolet(0);
   if (!jeu) for (const id of ['actions', 'choix-victoire', 'choix-defaite']) $(id).hidden = true;
