@@ -561,3 +561,7 @@ Demande d’Antoni, capture à l’appui : 36 (livrés) et 37 (à jouer) se conf
 ### Déblocage : les colis d’avant comptent — 28/12/2026
 
 Le compte des paliers repartait de zéro à la mise à jour : avec 84 colis livrés, Antoni a retrouvé tous ses modes fermés, sans explication à l’écran. À sa demande, tous les colis déjà livrés comptent. Le compteur de livraisons étant plus récent que les premiers colis, le nombre de niveaux notés sert de minimum. Un mode déjà joué n’est pas annoncé.
+
+### Caisses sans doublon et colis à chevrons — 28/12/2026
+
+Demande d’Antoni : ne plus voir deux caisses identiques dans un niveau. Mesuré sur les 771 plateaux : jusqu’à 13 caisses à 2 cases et 5 à 3 cases, alors que chaque famille n’avait que trois dessins par taille ; 750 plateaux montraient un doublon. Chaque famille passe à 13 et 5 dessins, dans une gamme sobre, mélangés selon le niveau. Une malle de plutonium, clin d’œil demandé par Antoni, est de tous les niveaux en Chimie. Les huit colis express portent maintenant les deux chevrons du premier, au même endroit, à côté de l’emblème de leur thème.

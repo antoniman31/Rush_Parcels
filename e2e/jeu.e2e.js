@@ -614,7 +614,7 @@ test('accueil : icônes, aperçu du niveau aux habillages choisis', async () => 
   await page.reload();
   await page.locator('#apercu svg').first().waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#apercu > span').count(), lireNiveau(niveaux[60].g).length);
-  assert.match(await page.locator('#apercu').innerHTML(), /VIP/);
+  assert.match(await page.locator('#apercu').innerHTML(), /M62 15l13 13-13 13M80 15l13 13-13 13/);
   assert.match(await page.locator('#apercu').innerHTML(), /LOT/);
   assert.equal(await page.locator('#jouer .codebarres').isVisible(), true);
   assert.equal(await page.locator('#avancee i').count(), 20);

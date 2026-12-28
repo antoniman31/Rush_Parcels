@@ -464,7 +464,7 @@ function afficherStats() {
 // Le prochain plateau en petit, avec les caisses et le colis choisis dans la Collection (le décor suit le thème).
 function montrerApercu(n, cible = $('apercu'), caisse = actif(progression, 'caisse', acquis()).id, colisChoisi = actif(progression, 'colis', acquis()).id, lot = niveaux) {
   const plateau = lireNiveau(lot[n - 1].g);
-  const choix = variantes(plateau);
+  const choix = variantes(plateau, lot[n - 1].g, caisse);
   cible.replaceChildren(...plateau.map((p, i) => {
     const s = document.createElement('span');
     for (const [nom, v] of [['--x', p.x], ['--y', p.y], ['--l', p.long]]) s.style.setProperty(nom, v);
@@ -932,7 +932,7 @@ function commencer(n) {
   for (const b of boutons) b.remove();
   const caisse = actif(progression, 'caisse', acquis()).id;
   const colisExpress = actif(progression, 'colis', acquis());
-  const choix = variantes(pieces);
+  const choix = variantes(pieces, actuel().g, caisse);
   boutons = pieces.map((p, i) => {
     if (p.fixe) {
       const mur = document.createElement('span');
