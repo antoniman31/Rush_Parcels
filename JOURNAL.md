@@ -473,3 +473,7 @@ Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les ca
 ### Flèche et maison à gauche, roue à droite — 28/12/2026
 
 À la demande d’Antoni, la maison suit la flèche en haut à gauche et prend sa place là où elle est absente ; la roue reste seule à droite. Dans les réglages, la pastille TEST se met à droite, à la place de la roue.
+
+### Mise à jour seule et fiche « Installer le jeu » — 28/12/2026
+
+À la demande d’Antoni, l’appli cherche une nouvelle version à chaque retour et se recharge seule, sans couper une partie ni une série du camion. Une fiche propose d’installer le jeu après 3 colis livrés, puis une seule fois 7 jours plus tard ; un bouton reste dans les réglages. Les deux sont dans la même PR, à sa demande.

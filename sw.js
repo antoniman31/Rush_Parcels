@@ -18,6 +18,7 @@ const FICHIERS = [
   'js/habillages.js',
   'js/icones.js',
   'js/indice.js',
+  'js/installer.js',
   'js/jour.js',
   'js/maj.js',
   'js/mention.js',

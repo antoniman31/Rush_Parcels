@@ -57,6 +57,8 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Sortie du colis (double touche ou glissement) : la porte s’ouvre pendant que le colis prend son élan, il file au travers, elle se referme ; le tampon attend qu’il soit dehors. Au camion, la sortie tient avant l’arrivée du colis suivant. Rien ne bouge en animations réduites.
 - Écran de jeu : les gestes de la partie (et la suite après la fin) sont dans la barre du bas ; le plateau se dimensionne sur la place disponible.
 - Questions et messages (recommencer, tout effacer, quitter le mode test, indices) : une fiche du jeu en bas de l’écran, jamais une fenêtre du système ; toucher à côté ou revenir en arrière annule.
+- Nouvelle version : l’appli la cherche au lancement et à chaque retour, puis se recharge seule et sans message ; en pleine partie, au camion ou devant le temps d’une série, elle attend le changement d’écran.
+- Installer le jeu : une fiche à l’accueil après 3 colis livrés, une seconde et dernière fois 7 jours plus tard, jamais si le jeu est installé ; « Installer » reste dans Réglages › À propos. Sur Android elle lance l’invitation du navigateur, sur iPhone elle montre les étapes.
 - Raccourcis de l’icône (manifeste) : Colis du jour, Continuer, Au hasard.
 - Maison (retour à l’accueil) sur tous les écrans sauf l’accueil : en haut à gauche, à côté de la flèche, ou à sa place quand il n’y en a pas ; la roue des réglages reste seule en haut à droite. La flèche n’apparaît que si elle mène ailleurs : d’un niveau à sa liste ou au calendrier, de la solution à l’accusé de livraison. Barre en bas, pour l’usage à une main, seulement quand elle a autre chose à montrer (chapitres, onglets, gestes) : ni à l’accueil ni aux réglages.
 - « Au hasard », à côté de « Livrer » : un niveau tiré parmi tous les niveaux ouverts des quatre modes à niveaux. Le titre (dé et « Au hasard ») l’annonce pendant la partie et à la fin ; « Au hasard » y remplace « Niveau suivant », jamais deux fois de suite le même niveau, et le retour mène toujours à l’accueil.
@@ -81,7 +83,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 
 ### Organisation
 
-`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js`, `js/habillages.js`, `js/partie.js`, `js/stats.js`, `js/chrono.js`, `js/dessins.js` (colis en SVG) et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
+`js/engine.js` (règles, sans DOM), `js/solver.js` (minimum de coups), `js/app.js` (interface), `js/progression.js`, `js/notes.js`, `js/indice.js`, `js/installer.js`, `js/maj.js`, `js/tournees.js`, `js/jour.js`, `js/effets.js`, `js/habillages.js`, `js/partie.js`, `js/stats.js`, `js/chrono.js`, `js/dessins.js` (colis en SVG) et `js/mention.js` (logique testable). Les couleurs sont les jetons `light-dark()` de `css/style.css`. Un niveau est un texte de 36 caractères (`#` : palette fixe) ; `levels.json` donne pour chacun le plateau (`g`) et le minimum (`m`).
 
 ### Piège
 

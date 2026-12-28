@@ -18,6 +18,8 @@
 - [ ] « Au hasard », bandeau « À améliorer », mention « Parfaite », rideau de fin de chapitre (mode test, « Voir le rideau »).
 - [ ] Modes : course contre la montre, caisse fragile, double livraison, colis du jour.
 - [ ] Collection : essayage, habillages et thèmes.
+- [ ] Mise à jour seule : après un déploiement, revenir dans l’appli hors partie, puis en pleine partie ; la version de Réglages › À propos change.
+- [ ] Fiche « Installer le jeu » dans le navigateur, jeu désinstallé ; sur iPhone si l’occasion se présente.
 - [ ] Installation sur l’écran d’accueil, icône et ses raccourcis, mode avion, export et import.
 
 ## Idées retenues, pas lancées

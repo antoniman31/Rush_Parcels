@@ -737,6 +737,12 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question .entete { justify-content: flex-start; align-items: center; gap: var(--e2); margin: 0 0 var(--e3); }
 #question .entete .icone { color: var(--accent); }
 #question h2 { font-size: 1.125rem; margin: 0 0 var(--e1); }
+#question .enonce { display: flex; align-items: center; gap: var(--e3); }
+#question-app { width: 4rem; height: 4rem; border-radius: var(--rayon); flex: none; }
+#question-etapes { display: grid; gap: var(--e2); margin: var(--e3) 0 0; padding: 0; list-style: none; }
+#question-etapes[hidden] { display: none; }
+#question-etapes li { display: flex; align-items: center; gap: var(--e3); }
+#question-etapes [data-icone] { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bord); border-radius: var(--rayon); color: var(--accent); flex: none; }
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
 #question .reponses button { flex: 1; }
 #question .efface { background: var(--danger); color: var(--carte); border-color: var(--danger); }
