@@ -5,6 +5,7 @@
 - [ ] Aucun écran ne défile : accueil (trois onglets), jeu, victoire, défaite, listes, collection, statistiques, calendrier, camion, les six menus des réglages, mode test (pastille « TEST »).
 - [ ] Tourner le téléphone dans le navigateur : « Redresse ton téléphone ».
 - [ ] Retour en haut à gauche ; barre du bas utilisable d’une main ; icônes des onglets lisibles.
+- [ ] Questions en panneau du jeu (recommencer, tout effacer, quitter le mode test) : toucher à côté et geste retour annulent.
 - [ ] « Confirmer Recommencer » : la question apparaît en cours de partie, pas après une défaite.
 - [ ] « Écran toujours allumé » : attendre plus longtemps que la veille du téléphone en pleine partie.
 - [ ] « Masquer le minimum » : accueil, partie, calendrier, défaite.

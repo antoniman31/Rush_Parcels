@@ -712,3 +712,18 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 }
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
 @media (max-width: 340px) { #sous-titre { font-size: 0.6875rem; white-space: nowrap; } }
+
+/* Question du jeu (recommencer, effacer, quitter le test) : une fiche en bas de l’écran, sous le pouce. */
+#question { inset: auto 0 calc(var(--e3) + env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--e3)); max-width: var(--largeur); max-height: calc(100dvh - 2 * var(--e3)); margin: 0 auto; overflow: auto; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); }
+#question::backdrop { background: rgb(0 0 0 / 0.55); }
+#question .fiche { margin: 0; }
+#question .entete { justify-content: flex-start; align-items: center; gap: var(--e2); margin: 0 0 var(--e3); }
+#question .entete .icone { color: var(--accent); }
+#question h2 { font-size: 1.125rem; margin: 0 0 var(--e1); }
+#question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
+#question .reponses button { flex: 1; }
+#question .efface { background: var(--danger); color: var(--carte); border-color: var(--danger); }
+@media (prefers-reduced-motion: no-preference) {
+  #question[open] { animation: question-monte 0.18s ease-out; }
+  @keyframes question-monte { from { transform: translateY(var(--e5)); opacity: 0; } }
+}

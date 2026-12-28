@@ -94,8 +94,9 @@ test('annuler, recommencer et clavier', async () => {
   assert.deepEqual(await piece.boundingBox(), avant);
   await piece.press(depart[coup.piece].vertical ? (coup.delta < 0 ? 'ArrowUp' : 'ArrowDown') : coup.delta < 0 ? 'ArrowLeft' : 'ArrowRight');
   assert.equal(await page.locator('#coups').textContent(), '2');
-  page.once('dialog', (d) => d.accept()); // « Confirmer Recommencer » est actif d’office
   await page.getByRole('button', { name: 'Recommencer' }).click();
+  await page.locator('#question-oui').click(); // « Confirmer Recommencer » est actif d’office
+  await page.locator('#coups', { hasText: '0' }).waitFor();
   assert.equal(await page.locator('#coups').textContent(), '0');
   await fermer();
 });
@@ -140,9 +141,9 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   const { page, fermer } = await ouvrir('#jeu/1');
   await resoudreNiveau(page, 1);
   await page.goto(`${url}#reglages`);
-  page.on('dialog', (d) => d.accept());
   await deplier(page, 'Ma progression');
-  const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tout effacer' }).click()]);
+  await page.getByRole('button', { name: 'Tout effacer' }).click();
+  const [telechargement] = await Promise.all([page.waitForEvent('download'), page.locator('#question-oui').click()]);
   const chemin = await telechargement.path();
   await page.goto(`${url}#tournees`);
   assert.equal(await page.locator('#bilan').textContent(), '0 livré sur 100');
@@ -382,8 +383,9 @@ test('partie en cours : retrouvée après rechargement, oubliée après « Recom
   await page.reload();
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#coups').textContent(), '1');
-  page.once('dialog', (d) => d.accept());
   await page.locator('#recommencer').click();
+  await page.locator('#question-oui').click();
+  await page.locator('#coups', { hasText: '0' }).waitFor(); // la réponse est traitée après la fermeture du panneau
   await page.reload();
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#coups').textContent(), '0');
@@ -837,10 +839,9 @@ test('mode test : le bandeau a un bouton Quitter', async () => {
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
   await page.reload();
   const bouton = page.locator('#bandeau-test').getByRole('button', { name: 'Quitter' });
-  page.once('dialog', (d) => d.accept());
   assert.ok((await bouton.boundingBox()).height >= 48);
   await bouton.click();
-  await page.waitForLoadState();
+  await Promise.all([page.waitForEvent('load'), page.locator('#question-oui').click()]);
   await page.locator('#liste .niveaux button').first().waitFor();
   assert.equal(await page.locator('#bandeau-test').isVisible(), false);
   assert.equal(await page.locator('#liste .niveaux button:not(:disabled)').count(), 1);
@@ -1659,18 +1660,16 @@ test('raccourcis de l’icône : colis du jour, continuer et au hasard mènent d
 test('réglage « Confirmer Recommencer » : demande avant d’effacer la partie, se coupe', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await page.locator('.piece').first().waitFor();
-  const questions = [];
-  let reponse = false;
-  page.on('dialog', (d) => { questions.push(d.message()); return reponse ? d.accept() : d.dismiss(); });
   // Un coup quelconque, pour avoir quelque chose à perdre.
   const pieces = lireNiveau(niveaux[0].g);
   await glisser(page, pieces, resoudre(pieces)[0]);
   await page.locator('#coups', { hasText: '1' }).waitFor();
   await page.locator('#recommencer').click();
+  assert.match(await page.locator('#question-titre').textContent(), /Recommencer/);
+  await page.locator('#question-non').click();
   assert.equal(await page.locator('#coups').textContent(), '1', 'refusé : la partie reste');
-  assert.match(questions[0], /Recommencer/);
-  reponse = true;
   await page.locator('#recommencer').click();
+  await page.locator('#question-oui').click();
   await page.locator('#coups', { hasText: '0' }).waitFor();
   // Coupé dans les réglages : plus de question.
   await page.goto(`${url}#reglages`);
@@ -1684,10 +1683,9 @@ test('réglage « Confirmer Recommencer » : demande avant d’effacer la partie
   await page.locator('.piece').first().waitFor();
   await glisser(page, pieces, resoudre(pieces)[0]);
   await page.locator('#coups', { hasText: '1' }).waitFor();
-  const avant = questions.length;
   await page.locator('#recommencer').click();
   await page.locator('#coups', { hasText: '0' }).waitFor();
-  assert.equal(questions.length, avant);
+  assert.equal(await page.locator('#question').isVisible(), false);
   await fermer();
 });
 
@@ -1942,4 +1940,52 @@ test('chapitres : les noms longs ne sont ni coupés ni empilés sur petit écran
     assert.ok(s.coupe <= 0 && s.lignes === 1, `${nom} : sous-titre ${JSON.stringify(s)}`);
   }
   await fermer();
+});
+
+test('questions : un panneau du jeu en bas de l’écran, jamais une fenêtre du système', async () => {
+  for (const [width, height] of [[320, 568], [412, 891], [1280, 800]]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height } });
+    const systeme = [];
+    page.on('dialog', (d) => { systeme.push(d.message()); return d.dismiss(); });
+    await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
+    await page.reload();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    await page.locator('.piece').first().waitFor();
+    const pieces = lireNiveau(niveaux[0].g);
+    await glisser(page, pieces, resoudre(pieces)[0]);
+    await page.locator('#coups', { hasText: '1' }).waitFor();
+    const question = page.locator('#question');
+    const verifier = async (titre) => {
+      await question.waitFor();
+      await question.evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished))); // mesurer une fois le panneau posé
+      assert.equal(await page.locator('#question-titre').textContent(), titre);
+      const ou = `${titre} ${width}×${height}`;
+      const q = await question.boundingBox();
+      assert.ok(q.y >= 0 && q.y + q.height <= height && q.y > height / 3, `${ou} : pas en bas ${JSON.stringify(q)}`);
+      assert.ok(await question.evaluate((d) => d.scrollHeight <= d.clientHeight && d.scrollWidth <= d.clientWidth), `${ou} : coupé`);
+      for (const id of ['#question-non', '#question-oui']) assert.ok((await page.locator(id).boundingBox()).height >= 48, `${ou} : ${id}`);
+    };
+    // Refuser, toucher à côté ou revenir en arrière : la partie reste.
+    for (const refuser of [() => page.locator('#question-non').click(), () => page.mouse.click(width / 2, 20), () => page.keyboard.press('Escape')]) {
+      await page.locator('#recommencer').click();
+      await verifier('Recommencer ce colis ?');
+      await refuser();
+      await question.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('#coups').textContent(), '1');
+    }
+    await page.locator('#quitter-test').click();
+    await verifier('Quitter le mode test ?');
+    await page.locator('#question-non').click();
+    // Changer d'écran ferme la question sans y répondre.
+    await page.locator('#recommencer').click();
+    await question.waitFor();
+    await page.evaluate(() => { location.hash = 'reglages'; });
+    await question.waitFor({ state: 'hidden' });
+    await deplier(page, 'Ma progression');
+    await page.locator('#effacer').click();
+    await verifier('Tout effacer ?');
+    await page.locator('#question-non').click();
+    assert.deepEqual(systeme, []);
+    await fermer();
+  }
 });
