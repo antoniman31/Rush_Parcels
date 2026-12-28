@@ -1740,3 +1740,20 @@ test('réglages : six menus à icône, et chaque réglage dans le sien', async (
   }
   await fermer();
 });
+
+test('onglets : chacun a son icône au-dessus du nom, sans coupure ni défilement', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  for (const [hash, barre, n] of [['', '#onglets-accueil', 3], ['collection', '#rayons', 3], ['stats', '#volets', 3], ['chrono', '#onglets', 4]]) {
+    await page.goto(`${url}#${hash}`);
+    const onglets = page.locator(`${barre} button`);
+    await onglets.first().waitFor({ timeout: 5000 });
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    assert.equal(await page.locator(`${barre} button > .icone`).count(), n, barre);
+    for (let i = 0; i < n; i++) {
+      const ok = await onglets.nth(i).evaluate((b) => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight && b.getBoundingClientRect().height >= 48);
+      assert.ok(ok, `${barre} ${i} : coupé ou trop petit`);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${barre} : défile`);
+  }
+  await fermer();
+});

@@ -693,3 +693,6 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-reglages details[open] { padding-bottom: var(--e2); }
 #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e2); }
 #ecran-reglages details > button.ligne-reglage:last-child { border-bottom: 0; }
+
+/* Onglets : l’icône au-dessus du nom, partout pareil. */
+.barre :is(#rayons, #volets, #onglets) button, #onglets-accueil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; padding-block: 2px; }

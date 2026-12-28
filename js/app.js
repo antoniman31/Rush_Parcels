@@ -237,6 +237,7 @@ function afficherCollection() {
     b.type = 'button';
     b.setAttribute('aria-pressed', String(c.cle === rayon));
     b.textContent = `${c.titre.replace('Colis express', 'Express')} ${c.choix.filter((h) => acquis() >= h.seuil).length}/${c.choix.length}`;
+    b.insertAdjacentHTML('afterbegin', icone(ICONES_ONGLETS[c.cle]));
     b.addEventListener('click', () => {
       rayon = c.cle;
       afficherCollection();
@@ -314,6 +315,9 @@ function ligneMode(m) {
   }
   return ligne;
 }
+
+// Une icône par onglet, clé de rayon de la collection ou de mode du camion.
+const ICONES_ONGLETS = { caisse: 'inventory_2', colis: 'local_shipping', ambiance: 'palette', tournees: 'local_shipping', palettes: 'pallet', fragiles: 'wine_bar', doubles: 'move_group' };
 
 // Les statistiques tiennent en trois volets, choisis dans la barre du bas.
 function montrerVolet(n) {
@@ -1080,6 +1084,7 @@ function afficherChrono() {
   $('onglets').replaceChildren(...ONGLETS.map(([id, nom]) => {
     const b = bouton('', id === onglet, () => { onglet = id; serieChoisie = null; });
     b.textContent = nom;
+    b.insertAdjacentHTML('afterbegin', icone(ICONES_ONGLETS[id]));
     return b;
   }));
   $('series').replaceChildren(...liste.map((_, i) => {

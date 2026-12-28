@@ -29,9 +29,9 @@
       <p class="marque"><img src="icons/icone-192.png" width="84" height="84" alt=""><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
       <p class="fiche compteurs"><span><b id="cpt-livres"></b> <span id="cpt-livres-mot">livré</span></span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
       <div class="onglets trois" id="onglets-accueil" role="group" aria-label="Accueil">
-        <button type="button" data-vue="jouer">Jouer</button>
-        <button type="button" data-vue="defis">Défis</button>
-        <button type="button" data-vue="suivi">Suivi</button>
+        <button type="button" data-vue="jouer" data-icone="local_shipping">Jouer</button>
+        <button type="button" data-vue="defis" data-icone="calendar_today">Défis</button>
+        <button type="button" data-vue="suivi" data-icone="bar_chart">Suivi</button>
       </div>
       <div id="vue-jouer">
       <div class="depart-bloc">
@@ -281,9 +281,9 @@
     <button type="button" class="principal jouer-barre" id="jouer-jour" hidden></button>
     <div class="chapitres" id="onglets" role="group" aria-label="Mode" hidden></div>
     <div class="chapitres" id="volets" role="group" aria-label="Statistiques" hidden>
-      <button type="button" aria-pressed="true">Résumé</button>
-      <button type="button" aria-pressed="false">Par mode</button>
-      <button type="button" aria-pressed="false">Records</button>
+      <button type="button" aria-pressed="true" data-icone="bar_chart">Résumé</button>
+      <button type="button" aria-pressed="false" data-icone="pallet">Par mode</button>
+      <button type="button" aria-pressed="false" data-icone="trophy">Records</button>
     </div>
     <div class="actions" id="actions">
       <button type="button" id="annuler"></button>
