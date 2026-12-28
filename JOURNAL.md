@@ -569,3 +569,15 @@ Demande d’Antoni : ne plus voir deux caisses identiques dans un niveau. Mesur�
 ### Caisses clins d’œil — 28/12/2026
 
 Demande d’Antoni : glisser des références à ses films et jeux préférés sur les caisses. Après plusieurs maquettes (objets dessinés, emblèmes, pictogrammes, étiquettes), il a gardé la version la plus discrète : le dessin et l’écriture des caisses normales, avec d’autres mots. 26 univers, deux caisses chacun, soit 52 réf qui s’ajoutent aux 144 caisses normales. Une réf remplace une fois sur deux la caisse dont elle reprend le dessin, toujours de la même façon pour un niveau donné : 1,5 par niveau en moyenne, mesuré sur les 771 plateaux et les huit familles. Quatre caisses Frigo peu lisibles redessinées (lait, FROID, esquimaux, chaîne du froid), poignées retirées des valises, étiquette « TLSE » sur trois d’entre elles.
+
+### Pages de chapitres en bons de livraison — 29/12/2026
+
+Demande d’Antoni : que les quatre listes de niveaux se ressemblent et reprennent le style de l’accueil. Une seule fonction (`afficherGroupes`) dessine maintenant les quatre pages ; avant, les bilans et les règles étaient écrits mode par mode.
+
+- En haut, une fiche à étiquette avec « Livrer le n » et « À améliorer ». La barre des vingt colis, sa légende et « Niveaux 21 à 40 » sont retirés : la grille le disait déjà.
+- Cases carrées avec le tampon en bandeau, et les coups faits en trop sous des pointillés.
+- « À améliorer » n’est plus un bandeau qui rejoue le premier niveau, mais une fiche avec ceux du chapitre.
+- « Masquer le minimum » : l’écart aurait donné le minimum, les cases montrent alors le score.
+- Mesuré dans Chromium de 320×568 à 1280×720 : aucun défilement, cases d’au moins 59 px à 320×568, fiche « À améliorer » pleine (vingt cases) comprise.
+
+Essayé puis écarté en maquette : le plateau du prochain niveau en tête de page (trop chargé), des étiquettes claires et des étagères de cinq à la place des cases pleines.

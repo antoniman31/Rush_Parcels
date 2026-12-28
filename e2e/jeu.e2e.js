@@ -170,7 +170,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   const [telechargement] = await Promise.all([page.waitForEvent('download'), page.locator('#question-oui').click()]);
   const chemin = await telechargement.path();
   await page.goto(`${url}#tournees`);
-  assert.equal(await page.locator('#bilan').textContent(), '0 livré sur 100');
+  await page.locator('#liste .etiquette', { hasText: /0\s*livré\s*sur 100/ }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#reglages`);
   await deplier(page, 'Ma progression');
   // Lecture ralentie exprès : sans attendre la fin de l'import, le test échouait une fois de temps en temps.
@@ -182,7 +182,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   // Le champ est vidé quand l'import est fini.
   await page.waitForFunction(() => document.querySelector('#fichier').value === '');
   await page.goto(`${url}#tournees`);
-  assert.equal(await page.locator('#bilan').textContent(), '1 livré sur 100');
+  await page.locator('#liste .etiquette', { hasText: /1\s*livré\s*sur 100/ }).waitFor({ timeout: 5000 });
   await fermer();
 });
 
@@ -249,9 +249,9 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   await page.getByRole('button', { name: 'Retour' }).click();
   // La liste se redessine après le changement d'adresse : on attend le texte au lieu de le lire aussitôt.
-  await page.locator('#bilan-palettes', { hasText: '1 livré sur 100' }).waitFor({ timeout: 5000 });
+  await page.locator('#liste-palettes .etiquette', { hasText: /1\s*livré\s*sur 100/ }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
-  assert.equal(await page.locator('#bilan').textContent(), '0 livré sur 100');
+  await page.locator('#liste .etiquette', { hasText: /0\s*livré\s*sur 100/ }).waitFor({ timeout: 5000 });
   await fermer();
 });
 
@@ -496,7 +496,7 @@ test('écrans en bordereau : accueil, tournées et colis du jour', async () => {
   await page.locator('#jouer .entete', { hasText: 'Bordereau n° 0001' }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
   await page.locator('#chapitres button').nth(1).click({ timeout: 5000 });
-  await page.getByText('En attente à l’entrepôt').first().waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#liste .niveaux button:disabled').count(), 20); // chapitre encore fermé : ses cases portent un cadenas
   await page.goto(`${url}#calendrier`);
   await page.locator('#seuils-jour li').first().waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#seuils-jour li').count(), 3);
@@ -1171,12 +1171,11 @@ test('chapitres en pages : on arrive sur celui en cours, un bouton ou un glissem
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
   await page.goto(`${url}#tournees`);
   await page.reload();
-  const fiche = page.locator('#liste .groupe-niveaux');
+  const fiche = page.locator('#liste .tete-liste');
   await fiche.waitFor({ timeout: 5000 });
   assert.match(await fiche.locator('.entete').innerText(), /tournée 2\s+7 \/ 20/i);
-  assert.equal(await fiche.locator('.bordereau').isVisible(), true);
   await page.locator('#chapitres button').first().click();
-  assert.match(await fiche.locator('.entete').innerText(), /tournée 1[\s\S]*20 \/ 20/i);
+  assert.match(await fiche.locator('.entete').innerText(), /tournée 1\s+parfaite/i);
   // Un glissement vers la gauche passe au chapitre suivant.
   const boite = await fiche.locator('.entete').boundingBox();
   await page.mouse.move(boite.x + boite.width - 20, boite.y + 10);
@@ -1274,20 +1273,104 @@ test('victoire : revoir la solution, coup par coup, puis retour à l’accusé',
   await fermer();
 });
 
-test('à améliorer : le bandeau compte les colis sans Express et rejoue le premier', async () => {
+// Une progression avec les trois tampons dans le deuxième chapitre de Tournées.
+const melange = () => Object.fromEntries(Array.from({ length: 37 }, (_, i) => [i + 1, niveaux[i].m + ({ 21: 2, 34: 30 }[i] ?? 0)]));
+
+test('chapitres : « À améliorer » ouvre une fiche avec les mêmes cases, et une case lance le niveau', async () => {
   const { page, fermer } = await ouvrir('#tournees');
   await page.locator('#liste .groupe-niveaux').waitFor();
   assert.equal(await page.locator('.ameliorer').count(), 0);
-  const meilleurs = { 1: niveaux[0].m, 2: niveaux[1].m + 1, 3: niveaux[2].m, 4: niveaux[3].m + 2 };
-  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), melange());
   await page.reload();
-  const bandeau = page.locator('.ameliorer');
-  await bandeau.waitFor({ timeout: 5000 });
-  assert.match(await bandeau.innerText(), /2 colis sans Express/);
-  assert.ok((await bandeau.boundingBox()).height >= 48);
-  await bandeau.click();
-  await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
+  const bouton = page.locator('.ameliorer');
+  await bouton.waitFor({ timeout: 5000 });
+  assert.match(await bouton.innerText(), /À améliorer\s+2 sans Express/);
+  assert.ok((await bouton.boundingBox()).height >= 48);
+  const cases = (ou) => page.locator(`${ou} button:is(.standard, .differe)`).evaluateAll((l) => l.map((b) => b.innerHTML));
+  const tableau = await cases('#liste .niveaux');
+  await bouton.click();
+  await page.locator('#question-niveaux button').first().waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#question-niveaux button').count(), 2);
+  assert.deepEqual(await cases('#question-niveaux'), tableau);
+  // Un chapitre sans rien à refaire n'a pas le bouton.
+  await page.locator('#question-oui').click();
+  await page.locator('#chapitres button').first().click();
+  assert.equal(await page.locator('.ameliorer').count(), 0);
+  await page.locator('#chapitres button').nth(1).click();
+  await page.locator('.ameliorer').click();
+  await page.locator('#question-niveaux button').first().click();
+  await page.locator('#titre', { hasText: 'Niveau 22' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#question').isVisible(), false);
+  // Les questions suivantes n'en gardent pas les cases.
+  assert.equal(await page.locator('#question-niveaux button:visible').count(), 0);
   await fermer();
+});
+
+test('chapitres : chaque case dit son tampon et les coups en trop, jamais l’écart si le minimum est masqué', async () => {
+  const { page, fermer } = await ouvrir();
+  const charger = async (masquer) => {
+    await page.evaluate(([m, masquer]) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'], masquer })), [melange(), masquer]);
+    await page.goto(`${url}#tournees`);
+    await page.reload();
+    await page.locator('#liste .niveaux button').first().waitFor({ timeout: 5000 });
+  };
+  const lire = (n) => page.locator('#liste .niveaux button').nth(n - 21).evaluate((b) => [b.querySelector('.long').textContent, b.querySelector('.bas')?.textContent ?? '', b.getAttribute('aria-label')]);
+  await charger(false);
+  assert.deepEqual(await lire(21), ['Express', '', 'Niveau 21, livré, tampon Express']);
+  assert.deepEqual(await lire(22), ['Standard', '+2 coups', 'Niveau 22, livré, tampon Standard, +2 coups']);
+  assert.deepEqual(await lire(35), ['Différé', '+30 coups', 'Niveau 35, livré, tampon Différé, +30 coups']);
+  assert.deepEqual(await lire(38), ['À livrer', '', 'Niveau 38, à livrer']);
+  await charger(true);
+  assert.deepEqual(await lire(22), ['Standard', `${niveaux[21].m + 2} coups`, `Niveau 22, livré, tampon Standard, ${niveaux[21].m + 2} coups`]);
+  await page.locator('.ameliorer').click();
+  await page.locator('#question-niveaux button').first().waitFor();
+  assert.doesNotMatch(await page.locator('#question').innerText(), /\+|en trop/);
+  assert.doesNotMatch(await page.locator('#ecran-tournees').innerHTML(), /\+\d/);
+  await fermer();
+});
+
+test('chapitres : la même page dans les quatre modes, et « Livrer » lance le prochain niveau', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, palettes: { 1: 99 }, fragiles: { 1: 99 }, doubles: { 1: 99 }, vus: ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou'] })), melange());
+  const forme = {};
+  for (const ecran of ['tournees', 'palettes', 'fragiles', 'doubles']) {
+    await page.goto(`${url}#${ecran}`);
+    await page.reload();
+    const s = page.locator(`#ecran-${ecran}`);
+    await s.locator('.niveaux button').first().waitFor({ timeout: 5000 });
+    forme[ecran] = await s.locator('> div').evaluate((d) => [...d.querySelectorAll('.tete-liste, .etiquette, .etiquette .icone, .entete, .duo button, .groupe-niveaux, .niveaux')].map((e) => e.classList[0]).join());
+  }
+  assert.equal(new Set(Object.values(forme)).size, 1, JSON.stringify(forme));
+  assert.match(forme.doubles, /principal,ameliorer/); // sinon quatre pages vides se ressembleraient aussi
+  await page.locator('#liste-doubles .principal', { hasText: 'Livrer le 2' }).click();
+  await page.waitForURL(/#dou\/2$/, { timeout: 5000 });
+  await fermer();
+});
+
+test('chapitres : cases carrées, au moins 48 px, rien de coupé, et la fiche pleine tient sans défiler', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [375, 667], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrir('#tournees', { viewport: { width, height } });
+    const rates = Object.fromEntries(Array.from({ length: 37 }, (_, i) => [i + 1, niveaux[i].m + 12]));
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), rates);
+    await page.reload();
+    await page.locator('.ameliorer').waitFor({ timeout: 5000 });
+    await page.locator('#chapitres button').first().click();
+    const mesurer = (ou) => page.locator(`${ou} li`).evaluateAll((l) => l.map((li) => {
+      const b = li.firstElementChild; const r = b.getBoundingClientRect(); const h = b.querySelector('.haut').getBoundingClientRect();
+      return { l: r.width, h: r.height, sous: r.bottom - h.top - h.height, coupe: [b, ...b.querySelectorAll('.haut, .bas')].some((e) => e.scrollWidth > e.clientWidth + 1) };
+    }));
+    for (const ou of ['#liste .niveaux', '#question-niveaux']) {
+      if (ou !== '#liste .niveaux') await page.locator('.ameliorer').click();
+      const taille = `${ou} ${width}×${height}`;
+      for (const c of await mesurer(ou)) {
+        assert.ok(Math.min(Math.abs(c.l - c.h), Math.abs(c.l - c.sous)) <= 2, `${taille} : pas carrée ${JSON.stringify(c)}`);
+        assert.ok(c.l >= 48 && c.h >= 48 && !c.coupe, `${taille} : ${JSON.stringify(c)}`);
+      }
+    }
+    assert.equal(await page.locator('#question-niveaux button').count(), 20);
+    assert.ok(await page.locator('#question').evaluate((q) => q.scrollHeight <= q.clientHeight), `${width}×${height} : la fiche défile`);
+    await fermer();
+  }
 });
 
 test('tournée parfaite : la mention apparaît quand les vingt colis sont en Express', async () => {
@@ -2059,7 +2142,7 @@ test('chapitres : les noms longs ne sont ni coupés ni empilés sur petit écran
     await page.locator(`#liste-${hash} h2`).waitFor();
     await page.locator('#chapitres button').first().click();
     const titre = page.locator(`#liste-${hash} h2`);
-    assert.equal(await titre.locator('.tampon').textContent(), 'Parfaite', hash);
+    assert.equal(await page.locator(`#liste-${hash} .entete .tampon`).textContent(), 'Parfaite', hash);
     const m = await titre.evaluate((h) => {
       const e = h.closest('.entete'); const r = document.createRange(); r.selectNodeContents(h.firstChild);
       return { lignes: r.getClientRects().length, large: e.scrollWidth - e.clientWidth, sous: h.getBoundingClientRect().right - e.querySelector('i').getBoundingClientRect().left };

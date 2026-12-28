@@ -92,26 +92,22 @@
     </section>
 
     <section id="ecran-tournees" class="liste-niveaux" hidden>
-      <p class="bilan" id="bilan"></p>
       <div id="liste"></div>
     </section>
 
     <section id="ecran-palettes" class="liste-niveaux" hidden>
-      <p class="bilan" id="bilan-palettes"></p>
-      <p class="note">Les palettes ne bougent pas : contourne-les.</p>
       <div id="liste-palettes"></div>
+      <p class="note">Les palettes ne bougent pas : contourne-les.</p>
     </section>
 
     <section id="ecran-fragiles" class="liste-niveaux" hidden>
-      <p class="bilan" id="bilan-fragiles"></p>
-      <p class="note">La caisse cerclée de rouge ne peut bouger qu’une seule fois.</p>
       <div id="liste-fragiles"></div>
+      <p class="note">La caisse cerclée de rouge ne bouge qu’une fois.</p>
     </section>
 
     <section id="ecran-doubles" class="liste-niveaux" hidden>
-      <p class="bilan" id="bilan-doubles"></p>
-      <p class="note">Deux colis express, chacun vers son quai. Le premier arrivé part et libère la place.</p>
       <div id="liste-doubles"></div>
+      <p class="note">Deux colis, deux quais : le premier sorti part.</p>
     </section>
 
     <section id="ecran-chrono" hidden>
@@ -463,6 +459,7 @@
         </div>
       </div>
       <p id="question-cadeau" data-icone="lightbulb" hidden><span></span></p>
+      <ol class="niveaux" id="question-niveaux" hidden></ol>
       <i class="jauge" id="question-jauge" aria-hidden="true" hidden></i>
       <ol id="question-etapes" hidden>
         <li><span data-icone="ios_share"></span><span>Touche <b>Partager</b> dans Safari</span></li>

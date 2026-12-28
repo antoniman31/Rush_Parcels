@@ -42,7 +42,9 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Grille 6×6 ; colis express horizontal de 2 cases ; autres caisses de 2 ou 3 cases.
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20. Dans les listes, un groupe de 20 par page, ouverte sur celui en cours ; les cinq boutons de chapitre sont dans la barre du bas, un glissement change aussi de page.
-- En tête de chaque liste, « À améliorer » compte les colis livrés sans Express et rejoue le premier.
+- Pages de chapitres (décidé le 29/12/2026), les mêmes pour les quatre modes : une fiche à étiquette comme à l’accueil (livrés sur 100, chapitre, « Livrer le n » et « À améliorer »), sans barre, sans légende et sans détail du prochain niveau ; puis vingt cases sur quatre colonnes. La case est carrée, dessinée comme la barre de l’accueil (Express plein, Standard rayé, Différé pâle, cadre pour le niveau à livrer), avec le nom du tampon en bandeau clair au-dessus. Sans Express, un bas de bon sous des pointillés dit les coups faits en trop (« +2 coups »). Sous 700 px de haut, le bandeau rentre dans le carré ; case étroite : « Exp », « Std », « Dif », « Ici ».
+- « À améliorer » ouvre une fiche avec les colis sans Express du chapitre ouvert, dans les mêmes cases ; en toucher une la lance. Pas de bouton s’il n’y a rien à refaire.
+- « Masquer le minimum » cache aussi l’écart sur ces cases, libellé pour lecteur d’écran compris : elles montrent le score du joueur (« 12 coups »). Le bouton et son compte restent.
 - Un chapitre dont les 20 colis sont en Express porte la mention « Parfaite ». Les chapitres portent le nom de leur mode : Tournée 1, Palette 1, Caisse fragile 1, Double livraison 1.
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts à 10 colis livrés, progression à part (`palettes`).
 - Caisse fragile : 100 niveaux où une caisse (minuscule dans le plateau) ne bouge qu’une fois, ouverts à 20 colis livrés, progression à part (`fragiles`).
