@@ -43,7 +43,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Un coup = un glissement, quelle que soit la distance.
 - 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20. Dans les listes, un groupe de 20 par page, ouverte sur celui en cours ; les cinq boutons de chapitre sont dans la barre du bas, un glissement change aussi de page.
 - En tête de chaque liste, « À améliorer » compte les colis livrés sans Express et rejoue le premier.
-- Un chapitre dont les 20 colis sont en Express porte la mention « Parfaite » (« Parfait » pour un convoi).
+- Un chapitre dont les 20 colis sont en Express porte la mention « Parfaite ». Les chapitres portent le nom de leur mode : Tournée 1, Palette 1, Caisse fragile 1, Double livraison 1.
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
 - Caisse fragile : 100 niveaux où une caisse (minuscule dans le plateau) ne bouge qu’une fois, ouverts dès le départ, progression à part (`fragiles`).
 - Double livraison : 100 niveaux à deux colis express (« A » rangée 2, « 2 » rangée 5), deux quais ; le premier arrivé part. Ouverts dès le départ, progression à part (`doubles`).

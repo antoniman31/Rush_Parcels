@@ -669,9 +669,9 @@ test('limite de coups : Annuler coûte le coup, défaite au dernier, Recommencer
   await fermer();
 });
 
-test('chapitres : allées, cargaisons et convois de vingt, comme les tournées', async () => {
+test('chapitres : palettes, caisses fragiles et doubles livraisons de vingt, nommés comme leur mode', async () => {
   const { page, fermer } = await ouvrir('#palettes');
-  for (const [hash, nom, court] of [['palettes', 'Allée', 'pal'], ['fragiles', 'Cargaison', 'fra'], ['doubles', 'Convoi', 'dou']]) {
+  for (const [hash, nom, court] of [['palettes', 'Palette', 'pal'], ['fragiles', 'Caisse fragile', 'fra'], ['doubles', 'Double livraison', 'dou']]) {
     await page.goto(`${url}#${hash}`);
     const titres = page.locator(`#liste-${hash} h2`);
     await titres.first().waitFor();
@@ -1910,4 +1910,36 @@ test('listes : la carte du chapitre s’arrête sous le dernier niveau, jamais s
       await fermer();
     }
   }
+});
+
+test('chapitres : les noms longs ne sont ni coupés ni empilés sur petit écran, mention comprise', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  // Les vingt premiers colis de chaque mode en Express : la mention « Parfaite » s'ajoute au nom.
+  await page.evaluate(async () => {
+    const p = { v: 1, vus: ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou'] };
+    for (const [champ, f] of [['meilleurs', 'levels'], ['palettes', 'levels-palettes'], ['fragiles', 'levels-fragiles'], ['doubles', 'levels-doubles']]) {
+      const n = await (await fetch(`${f}.json`)).json();
+      p[champ] = Object.fromEntries(n.slice(0, 20).map((x, i) => [i + 1, x.m]));
+    }
+    localStorage.setItem('rush-parcels', JSON.stringify(p));
+  });
+  await page.reload();
+  await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+  for (const [hash, nom, court] of [['palettes', 'Palette', 'pal'], ['fragiles', 'Caisse fragile', 'fra'], ['doubles', 'Double livraison', 'dou']]) {
+    await page.evaluate((h) => { location.hash = h; }, hash);
+    await page.locator(`#liste-${hash} h2`).waitFor();
+    await page.locator('#chapitres button').first().click();
+    const titre = page.locator(`#liste-${hash} h2`);
+    assert.equal(await titre.locator('.tampon').textContent(), 'Parfaite', hash);
+    const m = await titre.evaluate((h) => {
+      const e = h.closest('.entete'); const r = document.createRange(); r.selectNodeContents(h.firstChild);
+      return { lignes: r.getClientRects().length, large: e.scrollWidth - e.clientWidth, sous: h.getBoundingClientRect().right - e.querySelector('i').getBoundingClientRect().left };
+    });
+    assert.ok(m.lignes === 1 && m.large <= 0 && m.sous <= 0, `${nom} : en-tête serré ${JSON.stringify(m)}`);
+    await page.evaluate((h) => { location.hash = h; }, `${court}/20`);
+    await page.locator('#sous-titre', { hasText: `${nom} 1 · 20/20` }).waitFor();
+    const s = await page.locator('#sous-titre').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return { coupe: e.scrollWidth - e.clientWidth, lignes: r.getClientRects().length }; });
+    assert.ok(s.coupe <= 0 && s.lignes === 1, `${nom} : sous-titre ${JSON.stringify(s)}`);
+  }
+  await fermer();
 });

@@ -3,7 +3,7 @@ import { tampon } from './notes.js';
 
 export const PAR_TOURNEE = 20;
 // Le nom d'un groupe de vingt, propre à chaque mode.
-export const GROUPES = { jeu: 'Tournée', pal: 'Allée', fra: 'Cargaison', dou: 'Convoi' };
+export const GROUPES = { jeu: 'Tournée', pal: 'Palette', fra: 'Caisse fragile', dou: 'Double livraison' };
 
 export function tournees(niveaux, progression, champ = 'meilleurs') {
   return Array.from({ length: Math.ceil(niveaux.length / PAR_TOURNEE) }, (_, t) => {

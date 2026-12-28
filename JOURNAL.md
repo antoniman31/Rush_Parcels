@@ -429,3 +429,7 @@ Ils ne mentionnaient ni les réglages ajoutés, ni le retour en haut, ni les ic�
 ### Listes : la carte s’arrête sous le dernier niveau — 28/12/2026
 
 Signalé par Antoni sur le S26 : la carte du chapitre s’étirait jusqu’à la barre du bas. Elle prend maintenant la hauteur de ses niveaux.
+
+### Chapitres nommés comme leur mode — 28/12/2026
+
+À la demande d’Antoni : Tournée 1, Palette 1, Caisse fragile 1, Double livraison 1 (avant : Allée, Cargaison, Convoi). La mention est « Parfaite » partout.
