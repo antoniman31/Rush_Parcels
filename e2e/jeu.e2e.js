@@ -2518,3 +2518,35 @@ test('installer sur iPhone : la fiche montre les étapes et tient à l’écran'
   assert.equal(await page.locator('#question').isVisible(), false);
   await fermer();
 });
+
+test('barre de notification : la couleur du fond du jeu, en direct, quel que soit le réglage du téléphone', async () => {
+  const { page, fermer } = await ouvrir('', { colorScheme: 'dark' });
+  // La balise que le navigateur retient : la première dont la condition est remplie.
+  const lire = () => page.evaluate(() => ({
+    barre: [...document.querySelectorAll('meta[name="theme-color"]')].find((m) => !m.media || matchMedia(m.media).matches).content,
+    fond: getComputedStyle(document.documentElement).backgroundColor,
+  }));
+  const vues = new Set();
+  const verifier = async (ou) => {
+    const { barre, fond } = await lire();
+    assert.equal(barre, fond, ou);
+    vues.add(fond);
+  };
+  const express = Object.fromEntries(niveaux.map((n, i) => [i + 1, n.m]));
+  for (const ambiance of ['entrepot', 'froid']) {
+    await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs: express, vus: ['tuto', 'jour'], ambiance }));
+    await page.goto(`${url}#reglages`);
+    await page.reload();
+    await page.locator('[data-choix="clair"]').waitFor();
+    for (const choix of ['clair', 'sombre', 'systeme']) {
+      await page.locator(`[data-choix="${choix}"]`).click();
+      await verifier(`${ambiance}, ${choix}`);
+    }
+    await page.emulateMedia({ colorScheme: 'light' }); // le téléphone passe au clair pendant le jeu
+    await page.waitForFunction(() => document.querySelector('meta[name="theme-color"]').content === getComputedStyle(document.documentElement).backgroundColor);
+    await verifier(`${ambiance}, téléphone clair`);
+    await page.emulateMedia({ colorScheme: 'dark' });
+  }
+  assert.equal(vues.size, 4, 'deux thèmes, clairs et sombres');
+  await fermer();
+});

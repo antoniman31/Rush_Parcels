@@ -477,3 +477,7 @@ Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les ca
 ### Mise à jour seule et fiche « Installer le jeu » — 28/12/2026
 
 À la demande d’Antoni, l’appli cherche une nouvelle version à chaque retour et se recharge seule, sans couper une partie ni une série du camion. Une fiche propose d’installer le jeu après 3 colis livrés, puis une seule fois 7 jours plus tard ; un bouton reste dans les réglages. Les deux sont dans la même PR, à sa demande.
+
+### Barre de notification assortie au thème — 28/12/2026
+
+À la demande d’Antoni, la barre de notification prend le fond du jeu. Elle ne suivait que le réglage du téléphone, pas le thème choisi dans l’appli ni ceux de la collection.
