@@ -357,7 +357,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .apercu > .palette-fixe { background: url('../assets/palette.svg') center / 100% 100%; }
 .avancee { display: flex; gap: 2px; }
 .avancee i { flex: 1; height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
-.avancee i.livre { border: 0; background: var(--accent); }
+.avancee i.livre, #bilan-tournee i.livre { border: 0; background: var(--accent); }
 .avancee i.suivant { border: 2px solid var(--accent); }
 /* Un chapitre entamé se remplit à mesure. */
 .avancee i[style] { background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), transparent 0); }
@@ -481,12 +481,12 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .legende dd { font-weight: 900; margin: 0; }
 .repartition .express, .legende .express::before { background: var(--accent); }
 /* Rayures : Standard se reconnaît au motif, sans dépendre de la couleur du thème. */
-.repartition .standard, .legende .standard::before, .avancee .livre.standard { background: repeating-linear-gradient(135deg, var(--accent) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
+.repartition .standard, .legende .standard::before, :is(.avancee, #bilan-tournee) .livre.standard { background: repeating-linear-gradient(135deg, var(--accent) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
 .legende .standard::before { --raie: 2px; box-shadow: inset 0 0 0 1px var(--accent); }
 /* Petites cases : le contour garde leur forme quand le motif est clair. */
-.avancee .livre.standard { --raie: 3px; box-shadow: inset 0 0 0 1px var(--accent); }
-.avancee .livre.differe { box-shadow: inset 0 0 0 1px var(--accent); }
-.repartition .differe, .legende .differe::before, .avancee .livre.differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+:is(.avancee, #bilan-tournee) .livre.standard { --raie: 3px; box-shadow: inset 0 0 0 1px var(--accent); }
+:is(.avancee, #bilan-tournee) .livre.differe { box-shadow: inset 0 0 0 1px var(--accent); }
+.repartition .differe, .legende .differe::before, :is(.avancee, #bilan-tournee) .livre.differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
 .mode-stat { display: grid; grid-template-columns: auto 1fr auto; gap: var(--e1) var(--e2); align-items: center; padding: var(--e2) 0; }
 .mode-stat span { font-size: 0.8125rem; }
 .mode-stat .jauge { grid-column: 2 / -1; }
@@ -554,14 +554,22 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 #vue-jouer #jouer { flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
 #jouer > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
 #jouer > .etiquette .icone { width: 2rem; height: 2rem; }
-#jouer > .etiquette small { font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+#jouer > .etiquette small { font-size: 0.75rem; font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
 /* Le code-barres est debout, le long de l’étiquette. */
 #jouer .codebarres { flex: none; width: 2.25rem; height: clamp(2rem, 10dvh, 6rem); margin-top: var(--e2); background: repeating-linear-gradient(0deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
 #jouer > .corps { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--air); padding: var(--e2) var(--e3) var(--e3); }
 #jouer .prochain { gap: var(--e2); }
-#jouer .prochain strong { font-size: 1.25rem; }
-#jouer .prochain small { font-size: 0.8125rem; }
-#bilan-tournee { display: flex; justify-content: space-between; gap: var(--e1); font-size: 0.75rem; font-weight: 400; white-space: nowrap; }
+#jouer .prochain > span:last-child { flex: 1; }
+#jouer .prochain small { font: 700 0.65rem ui-monospace, monospace; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
+#jouer .prochain strong { font-size: 3.25rem; line-height: 1; margin-bottom: var(--e1); color: var(--accent); }
+#jouer .ligne { display: flex; align-items: center; gap: var(--e1); padding: 0.3rem 0; border-top: 1px dashed var(--bord); font-size: 0.8125rem; font-weight: 400; white-space: nowrap; }
+#jouer .ligne .icone { width: 1.125rem; height: 1.125rem; color: var(--accent); }
+#jouer .ligne b { margin-left: auto; font-size: 0.9375rem; font-weight: 800; }
+.barre-tournee { display: grid; gap: 6px; }
+#bilan-tournee > span { display: flex; align-items: center; gap: 2px; }
+#bilan-tournee i { flex: none; width: 0.625rem; height: 0.625rem; border: 1px dashed var(--bord); border-radius: 3px; }
+#bilan-tournee i.livre { border: 0; }
+#bilan-tournee { display: flex; justify-content: space-between; gap: 2px; font-size: clamp(0.6875rem, 2.7vw, 0.75rem); font-weight: 400; white-space: nowrap; }
 #jouer .action { margin-right: calc(7rem + var(--e2)); min-height: var(--tactile); display: grid; place-content: center; }
 #hasard { align-self: end; justify-self: end; width: 7rem; white-space: nowrap; padding-inline: var(--e1); margin: 0 calc(var(--e3) + 2px) calc(var(--e3) + 2px) 0; border: 2px solid var(--accent); font-weight: 800; z-index: 1; }
 #vue-jouer .action { padding-block: clamp(0.5rem, 1.5dvh, 1rem); }
@@ -573,14 +581,17 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 @media (max-height: 760px) {
   #apercu { --case: 2.5dvh; }
   #jouer > .corps { gap: var(--e1); }
+  #jouer .prochain strong { font-size: 2.25rem; margin: 0; }
+  #jouer .ligne { padding: 1px 0; }
+  .barre-tournee { gap: 3px; }
 }
 /* Téléphone étroit : le niveau et les noms de modes tiennent sur une ligne. */
 @media (max-width: 380px) {
   #jouer > .etiquette { width: 3.5rem; font-size: 1.5rem; }
   #jouer > .corps { padding-inline: var(--e2); }
   #hasard { margin-right: calc(var(--e2) + 2px); }
-  #jouer .prochain strong { font-size: 1.125rem; white-space: nowrap; }
   #bilan-tournee { font-size: 0.6875rem; letter-spacing: -0.02em; }
+  #bilan-tournee i { display: none; } /* pas la place des quatre cases : l'ordre suit celui des tampons */
   #vue-jouer .modes button { font-size: 0.8125rem; letter-spacing: -0.02em; gap: var(--e1); padding-right: var(--e1); }
 }
 /* Très petit écran : l’intertitre cède sa place, les tuiles parlent d’elles-mêmes. */
@@ -589,6 +600,9 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
   #jouer > .corps { padding: var(--e1) var(--e2) var(--e2); gap: var(--e1); }
   #hasard { margin: 0 calc(var(--e2) + 2px) calc(var(--e2) + 2px) 0; }
   #jouer .codebarres, #bilan-tournee { display: none; }
+  #jouer .prochain small { font-size: 0.625rem; }
+  #jouer .prochain strong { font-size: 1.75rem; margin: 0; }
+  #jouer .ligne { padding: 1px 0; font-size: 0.75rem; }
   #vue-jouer > .modes { margin-top: var(--air); }
 }
 
@@ -818,7 +832,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 .barre :is(#rayons, #volets, #onglets, #pages-medailles) button, #onglets-accueil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; padding-block: 2px; }
 
 /* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
-.sans-minimum :is(.visee, #minimum-reprise, #coups-jour) { display: none; }
+.sans-minimum :is(.visee, #coups-jour) { display: none; }
 
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
 @media (max-width: 340px) {

@@ -553,3 +553,7 @@ Demande d’Antoni : dans le jeu, une semaine va du lundi au dimanche. Les stati
 ### Modes et défis à débloquer — 28/12/2026
 
 Demande d’Antoni : pousser à essayer autre chose que les tournées. Un mode ou un défi s’ouvre tous les 5 colis livrés, avec une fiche qui montre son premier plateau et offre 2 indices au premier colis livré dedans. Ses modes se referment à la mise à jour sans qu’un score soit perdu ; seul le mode test passe outre (un réglage « Ouvrir tous les modes » a été essayé puis retiré avant publication : il faisait double emploi). Refaire un colis compte aussi : sinon, un joueur qui a tout livré ne pourrait plus rien ouvrir. Corrigé au passage dans la fiche commune : la première fiche ouverte effaçait l’icône de la première étape d’installation sur iPhone.
+
+### Accueil : texte de la grande carte — 28/12/2026
+
+Demande d’Antoni, capture à l’appui : 36 (livrés) et 37 (à jouer) se confondaient. L’étiquette compte maintenant les livrés, comme la tuile Tournées ; le numéro à jouer est en grand à côté du plateau, suivi du minimum, de la tournée et des indices en lignes à icône. Le compte des tampons colle à la barre, avec une case en légende.
