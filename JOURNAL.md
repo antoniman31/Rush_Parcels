@@ -515,3 +515,9 @@ Statistiques en quatre pages. L’ancien contenu est gardé ; s’y ajoutent la 
 ### Barre des tampons lisible — 28/12/2026
 
 Express et Standard se confondaient dans presque tous les thèmes (contraste mesuré de 1,01 à 1,55 entre les deux). Standard passe en rayures, Différé en teinte pâle de la couleur du thème : les trois notes se reconnaissent au motif, pas seulement à la couleur.
+
+### Un colis express par thème — 28/12/2026
+
+Les huit colis express étaient le même dessin recoloré. Chacun devient un objet de son thème, construit comme les caisses qui l’entourent : carton fléché, glacière, vitrine, rondin, conteneur, cuve, enveloppe et valise. La collection prend ces noms ; les identifiants sauvegardés ne changent pas, un colis déjà choisi le reste sous son nouveau dessin.
+
+Caisses et colis s’ouvrent maintenant dans l’ordre des thèmes, aux mêmes paliers. Trois articles ont reculé (caisse Fragile, colis Rondin et Valise) : un joueur qui les avait les garde, champ `gardes` de la sauvegarde, calculé une fois pour une ancienne sauvegarde ou un ancien fichier importé.

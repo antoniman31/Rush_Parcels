@@ -1,7 +1,7 @@
 // Bilan de la progression, sans DOM.
 import { tampon } from './notes.js';
 import { colisDu, aTemps, bilanSerie } from './jour.js';
-import { CATEGORIES } from './habillages.js';
+import { CATEGORIES, ouvert } from './habillages.js';
 import { semaine } from './compteurs.js';
 import { tournees } from './tournees.js';
 
@@ -36,8 +36,7 @@ export function statistiques(p, { niveaux, palettes, colis, fragiles = [], doubl
   const temps = Object.values(p.series);
   const bornes = modes.filter((m) => m.total !== null);
   const serie = bilanSerie(aTemps(p), aujourdhui);
-  const [prochain] = CATEGORIES.flatMap((c) => c.choix.map(({ nom, seuil }) => ({ titre: c.titre, nom, seuil })))
-    .filter((h) => h.seuil > compte.express)
+  const [prochain] = CATEGORIES.flatMap((c) => c.choix.filter((h) => !ouvert(p, c.cle, h, compte.express)).map(({ nom, seuil }) => ({ titre: c.titre, nom, seuil })))
     .sort((a, b) => a.seuil - b.seuil);
   return {
     livres,

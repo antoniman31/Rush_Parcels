@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, actif } from '../js/habillages.js';
-import { vide, lire, ecrire } from '../js/progression.js';
+import { CATEGORIES, actif, ouvert, ouvertsAvant } from '../js/habillages.js';
+import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 test('trois catégories de huit : habillages de 0 à 200 Express, thèmes de 0 à 80', () => {
   assert.deepEqual(CATEGORIES.map((c) => c.cle), ['caisse', 'colis', 'ambiance']);
@@ -10,8 +10,8 @@ test('trois catégories de huit : habillages de 0 à 200 Express, thèmes de 0 �
 
 test('un choix pas encore débloqué retombe sur celui offert', () => {
   const p = { ...vide(), caisse: 'frigo' };
-  assert.equal(actif(p, 'caisse', 24).id, 'carton');
-  assert.equal(actif(p, 'caisse', 25).id, 'frigo');
+  assert.equal(actif(p, 'caisse', 9).id, 'carton');
+  assert.equal(actif(p, 'caisse', 10).id, 'frigo');
 });
 
 test('choix sauvegardés ; ancienne sauvegarde complétée ; valeur inconnue refusée', () => {
@@ -27,7 +27,32 @@ test('les anciens thèmes retirés sont convertis, pas refusés', () => {
 });
 
 test('les anciens colis express retirés sont convertis, pas refusés', () => {
-  assert.deepEqual(CATEGORIES[1].choix.map((h) => h.id), ['orange', 'confidentiel', 'avion', 'medical', 'douane', 'danger', 'recommande', 'prioritaire']);
+  assert.deepEqual(CATEGORIES[1].choix.map((h) => h.id), ['orange', 'medical', 'prioritaire', 'confidentiel', 'douane', 'danger', 'recommande', 'avion']);
   assert.equal(lire('{"v":1,"meilleurs":{},"colis":"cadeau"}').colis, 'confidentiel');
   assert.equal(lire('{"v":1,"meilleurs":{},"colis":"lingot"}').colis, 'medical');
+});
+
+test('caisses et colis s’ouvrent dans l’ordre des thèmes', () => {
+  const [caisses, colis, themes] = CATEGORIES.map((c) => c.choix.map((h) => h.id));
+  assert.deepEqual(themes.map((t, i) => [t, caisses[i], colis[i]]), [
+    ['entrepot', 'carton', 'orange'], ['froid', 'frigo', 'medical'], ['verrerie', 'fragile', 'prioritaire'], ['menuiserie', 'bois', 'confidentiel'],
+    ['port', 'conteneur', 'douane'], ['labo', 'chimie', 'danger'], ['tri', 'postal', 'recommande'], ['aero', 'bagage', 'avion'],
+  ]);
+});
+
+test('un article ouvert sous l’ancien ordre le reste, même si son palier a reculé', () => {
+  assert.deepEqual([9, 10, 25].map(ouvertsAvant), [[], ['caisse:fragile', 'colis:confidentiel'], ['caisse:fragile', 'colis:confidentiel', 'colis:avion']]);
+  const p = { ...vide(), colis: 'avion', gardes: ouvertsAvant(25) };
+  const avion = CATEGORIES[1].choix.find((h) => h.id === 'avion');
+  assert.equal(ouvert(p, 'colis', avion, 25), true);
+  assert.equal(actif(p, 'colis', 25).id, 'avion');
+  assert.equal(actif({ ...p, gardes: [] }, 'colis', 25).id, 'orange');
+});
+
+test('articles gardés : ancienne sauvegarde à compléter, import réuni, valeur inconnue refusée', () => {
+  assert.equal(lire('{"v":1,"meilleurs":{}}').gardes, null);
+  assert.deepEqual(vide().gardes, []);
+  assert.deepEqual(lire(ecrire({ ...vide(), gardes: ['colis:avion'] })).gardes, ['colis:avion']);
+  assert.deepEqual(fusionner({ ...vide(), gardes: ['colis:avion'] }, { ...vide(), gardes: ['caisse:fragile', 'colis:avion'] }).gardes, ['colis:avion', 'caisse:fragile']);
+  for (const mauvais of ['"x"', '["colis:douane"]', '[3]']) assert.throws(() => lire(`{"v":1,"meilleurs":{},"gardes":${mauvais}}`), /sauvegarde/i);
 });

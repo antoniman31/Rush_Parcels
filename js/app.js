@@ -4,7 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte, jourCourt } from './jour.js';
 import { effet } from './effets.js';
-import { CATEGORIES, actif } from './habillages.js';
+import { CATEGORIES, actif, ouvert, ouvertsAvant } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
@@ -240,7 +240,7 @@ let essai = {}; // articles à l'essai : jamais sauvegardés, oubliés en quitta
 function carteHabit(cle, h, express, choisi, porte) {
   const b = document.createElement('button');
   b.type = 'button';
-  const verrou = express < h.seuil;
+  const verrou = !ouvert(progression, cle, h, express);
   if (verrou) b.dataset.verrou = '';
   b.setAttribute('aria-pressed', String(h.id === choisi));
   const apercu = document.createElement('span');
@@ -293,10 +293,10 @@ function afficherCollection() {
   montrerApercu(prog.courant(progression, niveaux.length), $('essai-plateau'), porte.caisse.id, porte.colis.id);
 
   $('bilan-collection').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
-  const seuil = Math.min(...CATEGORIES.flatMap((c) => c.choix).map((h) => h.seuil).filter((s) => s > acquis()));
+  const seuil = Math.min(...CATEGORIES.flatMap((c) => c.choix.filter((h) => !ouvert(progression, c.cle, h, acquis()))).map((h) => h.seuil));
   const fini = seuil === Infinity;
   const noms = { caisse: 'caisse', colis: 'colis', ambiance: 'thème' };
-  const attendus = CATEGORIES.flatMap((c) => c.choix.filter((h) => h.seuil === seuil).map((h) => `${noms[c.cle]} « ${h.nom} »`));
+  const attendus = CATEGORIES.flatMap((c) => c.choix.filter((h) => h.seuil === seuil && !ouvert(progression, c.cle, h, acquis())).map((h) => `${noms[c.cle]} « ${h.nom} »`));
   const reste = seuil - express;
   $('suivant-collection').textContent = fini ? 'Toute la collection est débloquée.'
     : `Encore ${reste} tampon${reste > 1 ? 's' : ''} Express pour : ${attendus.join(', ')}.`;
@@ -308,7 +308,7 @@ function afficherCollection() {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-pressed', String(c.cle === rayon));
-    b.textContent = `${c.titre.replace('Colis express', 'Express')} ${c.choix.filter((h) => acquis() >= h.seuil).length}/${c.choix.length}`;
+    b.textContent = `${c.titre.replace('Colis express', 'Express')} ${c.choix.filter((h) => ouvert(progression, c.cle, h, acquis())).length}/${c.choix.length}`;
     b.insertAdjacentHTML('afterbegin', icone(ICONES_ONGLETS[c.cle]));
     b.addEventListener('click', () => {
       rayon = c.cle;
@@ -531,7 +531,7 @@ function afficherAccueil() {
   $('nb-semaine').textContent = s.cetteSemaine;
   $('texte-semaine').textContent = `colis cette semaine · ${s.taux} % Express`;
   montrerSemaine('semaine-accueil', aujourdhui);
-  const rayons = CATEGORIES.map((c, k) => [['category', 'local_shipping', 'palette'][k], ['Caisses', 'Colis', 'Thèmes'][k], c.choix.filter((h) => acquis() >= h.seuil).length, c.choix.length]);
+  const rayons = CATEGORIES.map((c, k) => [['category', 'local_shipping', 'palette'][k], ['Caisses', 'Colis', 'Thèmes'][k], c.choix.filter((h) => ouvert(progression, c.cle, h, acquis())).length, c.choix.length]);
   const somme = (l, k) => l.reduce((n, x) => n + x[k], 0);
   $('nb-collection').textContent = somme(rayons, 2);
   $('total-collection').textContent = `ouverts sur ${somme(rayons, 3)}`;
@@ -1508,12 +1508,15 @@ function exporter() {
   setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
 
+// Une sauvegarde d'avant le nouvel ordre de la collection garde ce qu'elle avait déjà ouvert.
+const garderOuverts = (p) => (p.gardes ? p : { ...p, gardes: ouvertsAvant(statistiques(p, { niveaux, palettes, fragiles, doubles, colis }, dateParis(new Date())).express) });
+
 async function importer(e) {
   const [fichier] = e.target.files;
   if (!fichier) return;
   try {
     if (fichier.size > 100000) throw new Error('Fichier trop gros pour une sauvegarde de Rush_Parcels.');
-    progression = prog.fusionner(progression, prog.lire(await fichier.text()));
+    progression = prog.fusionner(progression, garderOuverts(prog.lire(await fichier.text())));
     signaler('');
     sauver();
     noterAnnoncees(gagnees().map((m) => m.id)); // importées : acquises sans annonce
@@ -1934,6 +1937,8 @@ async function demarrer() {
     signaler('Niveaux non chargés : vérifie la connexion puis recharge la page.');
     return;
   }
+  // Après le chargement des niveaux : sans leurs minimums, on ne sait pas compter les Express. Enregistré avec le prochain colis, pas ici : rien n'a changé pour le joueur.
+  progression = garderOuverts(progression);
   addEventListener('hashchange', () => { if ($('question').open) $('question').close(); naviguer(); });
   try {
     parcours = lireParcours(localStorage.getItem(CLE_SANS));

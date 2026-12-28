@@ -362,19 +362,19 @@ test('collection : verrouillée au départ, habillages appliqués après 10 Expr
   const { page, fermer } = await ouvrir();
   await page.goto(`${url}#collection`);
   const carte = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
-  assert.match(await carte('Fragile').textContent(), /À 10 Express/);
+  assert.match(await carte('Frigo').textContent(), /À 10 Express/);
   const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
-  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m })), meilleurs);
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, gardes: [] })), meilleurs);
   await page.reload();
   const onglet = (nom) => page.locator('#rayons button', { hasText: nom }).click();
-  for (const [rayon, nom] of [['Caisses', 'Fragile'], ['Express', 'Confidentiel'], ['Thèmes', 'Chambre froide']]) { await onglet(rayon); await carte(nom).click(); }
+  for (const [rayon, nom] of [['Caisses', 'Frigo'], ['Express', 'Glacière'], ['Thèmes', 'Chambre froide']]) { await onglet(rayon); await carte(nom).click(); }
   await onglet('Caisses');
-  assert.match(await carte('Frigo').textContent(), /À 25 Express/);
+  assert.match(await carte('Fragile').textContent(), /À 25 Express/);
   assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'froid');
   await page.goto(`${url}#jeu/11`);
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('.piece.express.colis-confidentiel').count(), 1);
-  assert.ok(await page.locator('.piece.caisse-fragile').count() > 0);
+  assert.equal(await page.locator('.piece.express.colis-medical').count(), 1);
+  assert.ok(await page.locator('.piece.caisse-frigo').count() > 0);
   await fermer();
 });
 
@@ -442,7 +442,10 @@ test('colis : chaque pièce mobile porte son dessin', async () => {
   await page.goto(`${url}#jeu/1`);
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('.piece > svg').count(), await page.locator('.piece').count());
-  assert.match(await page.locator('.piece.express').textContent(), /EXPRESS/);
+  // Le colis express porte exactement le dessin de l'habillage choisi, et aucune caisse ne le porte.
+  const chevrons = 'M62 15l13 13-13 13M80 15l13 13-13 13';
+  assert.equal(await page.locator(`.piece.express path[d="${chevrons}"]`).count(), 2);
+  assert.equal(await page.locator(`.piece:not(.express) path[d="${chevrons}"]`).count(), 0);
   await fermer();
 });
 
@@ -597,7 +600,7 @@ test('accueil : icônes, aperçu du niveau aux habillages choisis', async () => 
   await page.reload();
   await page.locator('#apercu svg').first().waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#apercu > span').count(), lireNiveau(niveaux[60].g).length);
-  assert.match(await page.locator('#apercu').innerHTML(), /PAR AVION/);
+  assert.match(await page.locator('#apercu').innerHTML(), /VIP/);
   assert.match(await page.locator('#apercu').innerHTML(), /LOT/);
   assert.equal(await page.locator('#jouer .codebarres').isVisible(), true);
   assert.equal(await page.locator('#avancee i').count(), 20);
@@ -1015,7 +1018,7 @@ test('collection : essayage sur le plateau, un article verrouillé n’est pas g
   await page.reload();
   await page.goto(`${url}#collection`);
   await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
-  assert.match(await page.locator('#paliers').textContent(), /Encore 1 tampon Express.*caisse « Fragile ».*colis « Confidentiel ».*thème « Verrerie »/);
+  assert.match(await page.locator('#paliers').textContent(), /Encore 1 tampon Express.*caisse « Frigo ».*colis « Glacière ».*thème « Verrerie »/);
   assert.equal(await page.locator('#liste-collection li').count(), 8);
   const bois = page.getByRole('button', { name: /^Bois/ });
   await bois.click();
@@ -3275,4 +3278,31 @@ test('statistiques : Express, Standard et Différé se distinguent dans tous les
     }
     await fermer();
   }
+});
+
+test('collection : ce qui était ouvert avant le nouvel ordre le reste, après rechargement et import', async () => {
+  const { page, fermer } = await ouvrir('');
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 25).map((n, i) => [i + 1, n.m]));
+  const ancienne = JSON.stringify({ v: 1, meilleurs, colis: 'avion', caisse: 'fragile', vus: ['tuto'] });
+  const verifier = async () => {
+    await page.goto(`${url}#collection`);
+    const onglet = page.locator('#rayons button', { hasText: 'Express' });
+    await onglet.click();
+    assert.match(await onglet.textContent(), /5\/8/, 'trois au palier, deux gardés');
+    const valise = page.getByRole('button', { name: /^Valise/ });
+    assert.equal(await valise.locator('.cadenas').count(), 0);
+    return valise;
+  };
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), ancienne);
+  await page.reload();
+  assert.match(await (await verifier()).textContent(), /Choisi/);
+  await page.reload();
+  await verifier();
+  // Un nouveau joueur qui importe la même sauvegarde retrouve aussi ses articles.
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"gardes":[],"vus":["tuto"]}'));
+  await page.reload();
+  await page.locator('#fichier').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(ancienne) });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).gardes.length === 3);
+  await verifier();
+  await fermer();
 });

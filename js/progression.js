@@ -1,5 +1,5 @@
 // Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup }.
-import { CATEGORIES, defauts, connu } from './habillages.js';
+import { CATEGORIES, GARDABLES, defauts, connu } from './habillages.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
@@ -13,7 +13,7 @@ export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer',
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '' });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), gardes: [], rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '' });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -70,13 +70,16 @@ export function lire(texte) {
   habits.ambiance = { chantier: 'verrerie', foret: 'menuiserie' }[habits.ambiance] ?? habits.ambiance;
   habits.colis = { cadeau: 'confidentiel', lingot: 'medical' }[habits.colis] ?? habits.colis;
   if (!CATEGORIES.every(({ cle }) => connu(cle, habits[cle]))) throw refus();
+  // Articles gardés malgré un palier qui a reculé ; null dans une sauvegarde d'avant ce changement, l'appli les calcule alors.
+  const gardes = o.gardes ?? null;
+  if (gardes !== null && (!Array.isArray(gardes) || !gardes.every((k) => GARDABLES.includes(k)))) throw refus();
   const bons = (scores) =>
     Object.entries(scores).every(([n, c]) => /^[1-9]\d{0,3}$/.test(n) && Number.isInteger(c) && c > 0);
   if (!estObjet(palettes) || !estObjet(fragiles) || !estObjet(doubles) || !bons(doubles) || !bons(o.meilleurs) || !bons(palettes) || !bons(fragiles) || !THEMES.includes(theme)) throw refus();
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, gardes: gardes && [...gardes], rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis };
 }
 
 const ESSAIS = 5;
@@ -119,6 +122,7 @@ export const fusionner = (ici, fichier) =>
       series: Object.entries(fichier.series).reduce((s, [k, ms]) => ({ ...s, [k]: Math.min(s[k] ?? Infinity, ms) }), { ...ici.series }),
       sans: Object.fromEntries([...new Set([...Object.keys(ici.sans), ...Object.keys(fichier.sans)])].map((id) => [id, Math.max(ici.sans[id] ?? 0, fichier.sans[id] ?? 0)])),
       essais: Object.fromEntries([...new Set([...Object.keys(ici.essais), ...Object.keys(fichier.essais)])].map((id) => [id, recents([...(ici.essais[id] ?? []), ...(fichier.essais[id] ?? [])])])),
+      gardes: [...new Set([...(ici.gardes ?? []), ...(fichier.gardes ?? [])])],
       vus: [...new Set([...ici.vus, ...fichier.vus])],
       depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',
     },
