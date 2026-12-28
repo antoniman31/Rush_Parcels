@@ -594,14 +594,25 @@ test('accueil : icônes, aperçu du niveau aux habillages choisis', async () => 
   await fermer();
 });
 
-test('quai : une place en pointillés avec flèche, à droite du plateau et dans l’écran', async () => {
-  const { page, fermer } = await ouvrir('#jeu/1');
-  const quai = page.locator('#plateau .quai').first();
-  assert.equal(await quai.evaluate((e) => getComputedStyle(e).borderLeftStyle), 'dashed');
-  assert.equal(await quai.locator('svg.icone').count(), 1);
-  const [q, p] = [await quai.boundingBox(), await page.locator('#plateau').boundingBox()];
-  assert.ok(q.x >= p.x + p.width && q.x + q.width <= 360, JSON.stringify([q, p]));
-  await fermer();
+test('quai : un volet à deux battants pris dans le mur, à la rangée du colis et dans l’écran', async () => {
+  for (const [chemin, tailles] of [['#jeu/1', [[320, 568], [412, 891], [1280, 800]]], ['#dou/1', [[360, 740]]]]) {
+    for (const [width, height] of tailles) {
+      const { page, fermer } = await ouvrir(chemin, { viewport: { width, height } });
+      const quais = page.locator('#plateau .quai:visible');
+      const p = await page.locator('#plateau').evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, bord: e.clientLeft, pas: e.clientWidth / 6 }; });
+      const rangees = chemin === '#jeu/1' ? [2] : [1, 4];
+      assert.equal(await quais.count(), rangees.length);
+      for (const [i, rangee] of rangees.entries()) {
+        const q = await quais.nth(i).boundingBox();
+        // Il recouvre le mur au lieu d'être posé à côté.
+        assert.ok(Math.abs(q.x - (p.x + p.width - p.bord)) < 1, `${width} : ${q.x} au lieu de ${p.x + p.width - p.bord}`);
+        assert.ok(q.x + q.width <= width, `${width} : le quai sort de l’écran`);
+        assert.ok(Math.abs(q.y + q.height / 2 - (p.y + p.bord + p.pas * (rangee + 0.5))) < 1);
+        assert.equal(await quais.nth(i).locator('.battant').count(), 2);
+      }
+      await fermer();
+    }
+  }
 });
 
 test('écran de jeu : record, avancement de la tournée et gros boutons', async () => {

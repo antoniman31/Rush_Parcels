@@ -1272,8 +1272,6 @@ function brancherCommandes() {
   document.addEventListener('visibilitychange', gererVeille);
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
-  // La flèche retour en miroir : elle pointe vers la sortie.
-  for (const q of document.querySelectorAll('#plateau .quai')) q.innerHTML = icone('arrow_back');
   $('annuler').innerHTML = `${icone('undo')}Annuler`;
   $('indice').addEventListener('click', montrerIndice);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
