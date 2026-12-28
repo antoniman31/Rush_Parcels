@@ -7,6 +7,7 @@ import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
+import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
 import { medailles, lireAnnoncees, PAGES } from './medailles.js';
 import { VIES, neuf, passer, rater, ordre, lireParcours } from './sansfaute.js';
 import { surApple, lireVu, aProposer } from './installer.js';
@@ -140,6 +141,31 @@ function afficherEffets() {
   document.body.classList.toggle('sans-minimum', progression.masquer);
   $('reg-colis').textContent = `${['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'].reduce((n, c) => n + Object.keys(progression[c]).length, 0)} colis`;
   for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
+  for (const b of document.querySelectorAll('[data-liste]')) b.setAttribute('aria-pressed', String(progression[b.dataset.liste] === b.dataset.valeur));
+  document.documentElement.dataset.animations = progression.animations;
+  document.body.classList.toggle('gaucher', progression.gaucher);
+}
+
+// Rien ne bouge si le système ou le joueur l'a demandé.
+const sansMouvement = () => progression.animations === 'coupees' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+// « Rapides » : deux fois plus vite, délais compris, sans dupliquer chaque durée de la feuille de style.
+// La relecture et le rideau gardent leur temps de lecture.
+const accelerer = () => {
+  if (progression.animations !== 'rapides') return;
+  for (const a of document.getAnimations()) if (a.effect?.target?.id !== 'rideau') a.playbackRate = 2;
+};
+
+// Compteurs d'activité. Le temps se mesure d'un coup à l'autre : quitter l'appli l'arrête.
+let dernierGeste = null;
+function compter(suite) {
+  progression = { ...progression, compteurs: suite(progression.compteurs) };
+}
+function compterCoup() {
+  const maintenant = performance.now();
+  const ms = tempsDepuis(dernierGeste, maintenant);
+  dernierGeste = maintenant;
+  const date = dateParis(new Date());
+  compter((c) => { const d = noterCoup(c, date, ms); return estResolu(pieces) ? noterLivraison(d, date) : d; });
 }
 
 // L'écran reste allumé pendant une partie seulement. Le système retire le verrou dès que l'appli passe
@@ -391,6 +417,21 @@ function afficherStats() {
     : 'Toute la collection est débloquée.';
   for (const i of $('repartition').children) i.style.flexGrow = s[i.className];
   $('stat-modes').replaceChildren(...s.modes.map(ligneMode));
+  const nombre = (n) => n.toLocaleString('fr-FR');
+  const ecrire = (id, v) => { $(`stat-${id}`).textContent = v; };
+  ecrire('taux', s.livres ? `${s.taux} %` : '—');
+  ecrire('trop', s.livres ? `+${s.trop.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}` : '—');
+  ecrire('affilee', s.affilee);
+  $('stat-defis').innerHTML = ONGLETS.map(([id, nom, dessin]) => `<tr><th scope="row">${icone(dessin)}${nom}</th><td>${Object.keys(progression.series).filter((k) => k.startsWith(`${id}-`)).length} / 20</td><td>${progression.sans[id] ?? 0} / 100</td></tr>`).join('');
+  ecrire('semaine', `${s.cetteSemaine} colis`);
+  montrerSemaine('semaine-stats', aujourdhui, true);
+  const minutes = Math.floor(s.temps / 60000);
+  ecrire('temps', minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`);
+  for (const [id, v] of [['livraisons', s.livraisons], ['coups', s.coups], ['jours', s.joursJoues], ['annulations', s.annulations], ['recommencees', s.recommencees]]) ecrire(id, nombre(v));
+  ecrire('dur', s.dur ? `${s.dur} coups` : '—');
+  ecrire('parfaits', `${s.parfaits} / ${s.chapitres}`);
+  ecrire('meilleure', s.meilleureSerie ? duree(s.meilleureSerie) : '—');
+  ecrire('journee', s.grosseJournee ? `${s.grosseJournee} colis` : '—');
 }
 
 // Le prochain plateau en petit, avec les caisses et le colis choisis dans la Collection (le décor suit le thème).
@@ -416,6 +457,27 @@ function montrerVue() {
   $('ecran-accueil').dataset.onglet = vueAccueil;
 }
 
+// Une pastille vide, entamée ou pleine.
+function pastille(part) {
+  const i = document.createElement('i');
+  i.style.setProperty('--part', part);
+  if (part >= 1) i.className = 'pleine';
+  return i;
+}
+
+// Sept barres, du lundi au dimanche. « detail » : le nombre au-dessus de chacune.
+function montrerSemaine(id, aujourdhui, detail = false) {
+  const jours = semaine(progression.compteurs.jours, aujourdhui);
+  const haut = Math.max(1, ...jours.map(([, n]) => n));
+  $(id).replaceChildren(...jours.map(([d, n], i) => {
+    const e = document.createElement('span');
+    e.className = d === aujourdhui ? 'ici' : '';
+    e.innerHTML = `${detail ? `<b>${n || ''}</b>` : ''}<i style="--part:${n / haut}"></i><small>${'LMMJVSD'[i]}</small>`;
+    return e;
+  }));
+  if (detail) $(id).setAttribute('aria-label', `Colis livrés du lundi au dimanche : ${jours.map(([, n]) => n).join(', ')}`);
+}
+
 function afficherAccueil() {
   const n = prog.courant(progression, niveaux.length);
   montrerApercu(n);
@@ -433,44 +495,54 @@ function afficherAccueil() {
   $('cpt-livres-mot').textContent = motLivre(s.livres);
   $('cpt-express').textContent = s.express;
   $('cpt-serie').textContent = s.serie;
-  const jauge = (i, fait, total) => { i.style.setProperty('--part', total ? fait / total : 0); };
-  const detail = (mode, fait, total, texte = `${fait} / ${total}`) => {
-    $(`mode-${mode}`).querySelector('small').textContent = texte;
-    jauge($(`mode-${mode}`).querySelector('.jauge'), fait, total);
-  };
-  const livres = (mode, champ, total) => detail(mode, Object.keys(progression[champ]).length, total);
-  livres('tournees', 'meilleurs', niveaux.length);
-  livres('palettes', 'palettes', palettes.length);
-  livres('fragiles', 'fragiles', fragiles.length);
-  livres('doubles', 'doubles', doubles.length);
+  // Cinq pastilles, une par chapitre de vingt, remplies à mesure.
+  for (const [nom, champ, lot] of [['tournees', 'meilleurs', niveaux], ['palettes', 'palettes', palettes], ['fragiles', 'fragiles', fragiles], ['doubles', 'doubles', doubles]]) {
+    const fait = Object.keys(progression[champ]).length;
+    const b = $(`mode-${nom}`);
+    b.querySelector('.etiquette b').textContent = fait;
+    b.querySelector('small').textContent = `sur ${lot.length} · chap. ${Math.ceil(prog.courant(progression, lot.length, champ) / PAR_TOURNEE)}`;
+    b.querySelector('.pastilles').replaceChildren(...tournees(lot, progression, champ).map((t) => pastille(t.livres / (t.fin - t.debut + 1))));
+  }
 
   const min = colisDu(colis, aujourdhui).m;
   const coups = progression.jour[aujourdhui];
   const etat = coups !== undefined ? `livré ${tampon(coups, min).nom}` : progression.masquer ? '' : `${min} coups`;
-  $('mode-jour').querySelector('small').textContent = [libelleDate(aujourdhui), etat, `série : ${s.serie}`].filter(Boolean).join(' · ');
-  $('jouer-aujourdhui').textContent = coups === undefined ? 'Jouer' : 'Rejouer';
+  const [court, quantieme] = [new Date(`${aujourdhui}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'UTC' }), Number(aujourdhui.slice(8))];
+  $('mode-jour').querySelector('.etiquette').innerHTML = `<small>${court}</small><b>${quantieme}</b>`;
+  $('mode-jour').querySelector('.texte').textContent = [etat, `série : ${s.serie}`].filter(Boolean).join(' · ');
+  $('mode-jour').setAttribute('aria-label', `Colis du jour, ${libelleDate(aujourdhui)}, ${etat ? `${etat}, ` : ''}série de ${s.serie}. Ouvrir le calendrier.`);
+  // Les sept derniers jours, aujourd'hui à droite.
+  const sept = [aujourdhui];
+  while (sept.length < 7) sept.unshift(voisin(sept[0], -1));
+  $('mode-jour').querySelector('.pastilles').replaceChildren(...sept.map((d) => pastille(progression.jour[d] === undefined ? 0 : 1)));
+  $('jouer-aujourdhui').textContent = coups === undefined ? 'Jouer' : 'Calendrier';
 
-  $('bilan-camion').textContent = `${courues()} / 80 séries`;
-  $('barres-camion').replaceChildren(...ONGLETS.map(([id, nom]) => {
-    const faites = Object.keys(progression.series).filter((k) => k.startsWith(`${id}-`)).length;
-    const ligne = document.createElement('span');
-    ligne.innerHTML = `<span><b>${nom}</b><small>${faites} / 20</small></span><i class="jauge" aria-hidden="true"></i>`;
-    jauge(ligne.querySelector('.jauge'), faites, 20);
-    return ligne;
+  const lignes = (id, l) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part]) => {
+    const e = document.createElement('span');
+    e.innerHTML = `${icone(dessin)}<span>${nom}</span><b>${valeur}</b><i class="jauge" style="--part:${part}" aria-hidden="true"></i>`;
+    return e;
   }));
+  $('nb-camion').textContent = courues();
+  lignes('lignes-camion', ONGLETS.map(([id, nom, dessin]) => { const n = Object.keys(progression.series).filter((k) => k.startsWith(`${id}-`)).length; return [dessin, nom, `${n}/20`, n / 20]; }));
+  $('nb-sans').textContent = Math.max(0, ...Object.values(progression.sans));
+  lignes('lignes-sans', ONGLETS.map(([id, nom, dessin]) => { const n = progression.sans[id] ?? 0; return [dessin, nom, n, n / 100]; }));
+  $('action-sans').textContent = Object.values(parcours).some((p) => p?.n) ? 'Continuer' : 'Choisir';
 
-  const ouverts = CATEGORIES.flatMap((c) => c.choix).filter((h) => acquis() >= h.seuil).length;
-  const tous = CATEGORIES.flatMap((c) => c.choix).length;
-  detail('collection', ouverts, tous, `${ouverts} / ${tous} ouverts`);
-  detail('stats', s.niveaux, s.total);
-  detail('medailles', mesMedailles().filter((m) => m.gagnee).length, mesMedailles().length);
-  $('bilan-sans').textContent = `Record : ${Math.max(0, ...Object.values(progression.sans))}`;
+  $('nb-semaine').textContent = s.cetteSemaine;
+  $('texte-semaine').textContent = `colis cette semaine · ${s.taux} % Express`;
+  montrerSemaine('semaine-accueil', aujourdhui);
+  const rayons = CATEGORIES.map((c, k) => [['category', 'local_shipping', 'palette'][k], ['Caisses', 'Colis', 'Thèmes'][k], c.choix.filter((h) => acquis() >= h.seuil).length, c.choix.length]);
+  const somme = (l, k) => l.reduce((n, x) => n + x[k], 0);
+  $('nb-collection').textContent = somme(rayons, 2);
+  $('total-collection').textContent = `ouverts sur ${somme(rayons, 3)}`;
+  lignes('lignes-collection', rayons.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
   const p = s.prochain;
-  $('deblocage').querySelector('span').textContent = p
-    ? `Prochain déblocage (${p.titre.toLowerCase()}) : « ${p.nom} » à ${p.seuil} tampons Express (${s.express} sur ${p.seuil}).`
-    : 'Toute la collection est débloquée.';
-  $('deblocage').querySelector('.jauge').hidden = !p;
-  if (p) jauge($('deblocage').querySelector('.jauge'), s.express, p.seuil);
+  $('deblocage').textContent = p ? `${p.nom} : encore ${p.seuil - s.express} Express` : 'Tout est débloqué.';
+  const toutes = mesMedailles();
+  const pages = PAGES.map(([id, nom, dessin]) => { const ici = toutes.filter((m) => m.page === id); return [dessin, nom, ici.filter((m) => m.gagnee).length, ici.length]; });
+  $('nb-medailles').textContent = somme(pages, 2);
+  $('total-medailles').textContent = `gagnées sur ${toutes.length}`;
+  lignes('lignes-medailles', pages.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
   montrerVue();
 }
 
@@ -691,7 +763,7 @@ function revoirSolution() {
   montrerRetour();
   montrerEtape(0);
   // Animations réduites : rien ne bouge tant qu'on ne le demande pas.
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) pauseRelecture();
+  if (sansMouvement()) pauseRelecture();
   else lireRelecture();
 }
 
@@ -745,7 +817,28 @@ function arreterRelecture() {
   montrerRetour();
 }
 
+// « Enchaîner seul » : la suite part après trois secondes, sauf si le joueur touche l'écran, ouvre une fiche ou s'en va.
+let enchainement = null;
+function arreterEnchainement() {
+  clearTimeout(enchainement);
+  enchainement = null;
+  suiteVictoire().classList.remove('attend');
+}
+function enchainer() {
+  const b = suiteVictoire();
+  if (!progression.enchainer || b.hidden || b.disabled) return;
+  const depart = location.hash;
+  const sortie = parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300;
+  b.classList.add('attend');
+  enchainement = setTimeout(() => {
+    const libre = enchainement && location.hash === depart && !$('question').open && !relecture && $('rideau').hidden && document.visibilityState === 'visible';
+    arreterEnchainement();
+    if (libre) b.click();
+  }, sortie + 800 + 3000); // la sortie et le tampon d'abord
+}
+
 function commencer(n) {
+  arreterEnchainement();
   arreterRelecture();
   $('ecran-jeu').classList.remove('revue');
   numero = n;
@@ -758,6 +851,7 @@ function commencer(n) {
     if (mode !== 'course') gardee = reprendre(localStorage.getItem(clePartie()), `${mode}/${n}`, actuel().g);
   } catch { /* stockage refusé : on repart du début */ }
   if (gardee) ({ pieces, historique, aide, paye } = gardee);
+  dernierGeste = performance.now();
   effacerIndice();
   for (const b of boutons) b.remove();
   const caisse = actif(progression, 'caisse', acquis()).id;
@@ -849,7 +943,7 @@ function faireSortir(b, p, sort, reste) {
     for (const a of b.getAnimations()) if (!(a instanceof CSSTransition)) a.cancel();
     return;
   }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (sansMouvement()) return;
   const pas = $('plateau').clientWidth / 6;
   const quai = [...document.querySelectorAll('#plateau .quai')].find((q) => !q.hidden && Number(q.style.getPropertyValue('--y')) === p.y);
   const bout = p.long * pas + quai.offsetWidth;
@@ -894,6 +988,7 @@ function dessiner() {
     faireSortir(boutons[i], p, fini || Boolean(p.parti), restes[i]);
     if (p.parti) boutons[i].disabled = true;
   });
+  requestAnimationFrame(accelerer);
   libelleIndice();
   $('coups').textContent = joues();
   $('bordereau').replaceChildren(...cases(bordereau(joues(), actuel().m, aide)));
@@ -1003,7 +1098,7 @@ async function montrerIndice() {
     return;
   }
   // Déjà payé et Express déjà perdu : le revoir ne coûte plus rien, donc pas de question.
-  if (position !== paye || !aide) {
+  if (progression.confirmerIndice && (position !== paye || !aide)) {
     const n = resteIndices();
     const reste = modeTest ? '' : position === paye ? ' Il est déjà payé.' : ` Il te reste ${n} indice${n > 1 ? 's' : ''}.`;
     const accord = await demander({
@@ -1040,18 +1135,22 @@ function tenter(piece, delta) {
   pieces = jouer(pieces, { piece, delta });
   historique.push(avant);
   effacerIndice();
+  compterCoup();
   if (mode === 'course') {
     effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
     dessiner();
+    sauver();
     if (estResolu(pieces)) avancer();
     return;
   }
-  if (mode === 'sans') { jouerSans(); return; }
+  if (mode === 'sans') { sauver(); jouerSans(); return; }
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
     recordAvant = progression[MODES[mode].champ]?.[numero];
     const chapitreAvant = GROUPES[mode] ? groupeDe(numero) : null;
     const score = scoreRetenu(joues(), actuel().m, aide);
+    // Refaire un colis déjà en Express ne compte ni pour ni contre la suite : sinon le niveau 1 suffirait à la gonfler.
+    if (!(recordAvant <= actuel().m)) compter((c) => noterExpress(c, score <= actuel().m));
     progression = mode === 'jour'
       ? livrer(progression, numero, score, dateParis(new Date()))
       : prog.reussir(progression, numero, score, MODES[mode].champ);
@@ -1061,16 +1160,18 @@ function tenter(piece, delta) {
     if (chapitreAvant) {
       const g = groupeDe(numero);
       const taille = g.fin - g.debut + 1;
-      if (chapitreAvant.livres < taille && g.livres === taille) rideauDu = g;
+      if (progression.rideau && chapitreAvant.livres < taille && g.livres === taille) rideauDu = g;
     }
     oublierPartie();
     if (GROUPES[mode] && numero === 1) { marquerVu(cleTuto(mode)); if (TEXTES[mode]) marquerVu(mode); }
   } else {
+    sauver();
     garderPartie();
     if (pieces[piece].fragile) surveillerBlocage();
   }
   effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
   dessiner();
+  if (estResolu(pieces)) enchainer();
   // Tout dernier chapitre : pas de « Niveau suivant », le rideau suit le tampon.
   if (estResolu(pieces)) setTimeout(annoncerMedailles, 1700 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
   if (estResolu(pieces) && rideauDu && !tirage && numero === MODES[mode].total()) {
@@ -1150,7 +1251,7 @@ function brancher(bouton, i) {
   const toucher = (moment) => {
     const seconde = moment - touche < 400;
     touche = seconde ? -Infinity : moment; // -Infinity : sinon une seule touche juste après l’ouverture compterait double
-    if (!seconde) return false;
+    if (!seconde || !progression.double) return false;
     const delta = filer(pieces, i);
     if (!deltasPermis(i).includes(delta)) {
       bouton.classList.remove('refus');
@@ -1424,11 +1525,15 @@ async function importer(e) {
 }
 
 function brancherCommandes() {
-  document.addEventListener('visibilitychange', gererVeille);
+  document.addEventListener('visibilitychange', () => {
+    dernierGeste = document.visibilityState === 'visible' ? performance.now() : null;
+    gererVeille();
+  });
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
   $('annuler').innerHTML = `${icone('undo')}Annuler`;
   $('indice').addEventListener('click', montrerIndice);
+  for (const type of ['pointerdown', 'keydown', 'hashchange']) addEventListener(type, () => { if (enchainement) arreterEnchainement(); }, true);
   $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
   $('retour').addEventListener('click', () => {
     // Pendant la relecture, le retour ramène à l'accusé de livraison.
@@ -1440,6 +1545,8 @@ function brancherCommandes() {
     }
     location.hash = MODES[mode].retour;
   });
+  document.addEventListener('transitionrun', accelerer);
+  document.addEventListener('animationstart', accelerer);
   $('maison').innerHTML = icone('home');
   $('maison').addEventListener('click', () => { location.hash = ''; });
   $('revoir').addEventListener('click', revoirSolution);
@@ -1447,12 +1554,12 @@ function brancherCommandes() {
   $('relecture-lecture').addEventListener('click', () => (relecture.minuteur ? pauseRelecture() : lireRelecture()));
   $('piece-precedente').addEventListener('click', () => pasRelecture(-1));
   $('piece-suivante').addEventListener('click', () => pasRelecture(1));
-  for (const [mode, nom, dessin] of [
-    ['tournees', 'Tournées', 'local_shipping'], ['palettes', 'Palettes', 'pallet'], ['fragiles', 'Caisse fragile', 'wine_bar'],
-    ['doubles', 'Double livraison', 'move_group'], ['jour', 'Colis du jour', 'calendar_today'], ['collection', 'Collection', 'inventory_2'], ['stats', 'Statistiques', 'bar_chart'], ['medailles', 'Médailles', 'trophy'],
-  ]) $(`mode-${mode}`).innerHTML = `${icone(dessin)}<span><b>${nom}</b><small></small>${mode === 'jour' ? '' : '<i class="jauge" aria-hidden="true"></i>'}</span>`;
+  for (const [mode, nom, dessin] of [['tournees', 'Tournées', 'local_shipping'], ['palettes', 'Palettes', 'pallet'], ['fragiles', 'Caisse fragile', 'wine_bar'], ['doubles', 'Double livraison', 'move_group']]) {
+    $(`mode-${mode}`).innerHTML = `<span class="etiquette">${icone(dessin)}<b></b></span><span class="texte"><b>${nom}</b><small></small><span class="pastilles" aria-hidden="true"></span></span>`;
+  }
+  $('mode-jour').innerHTML = '<span class="etiquette"></span><span><b>Colis du jour</b><small class="texte"></small><span class="pastilles" aria-hidden="true"></span></span>';
   $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
-  $('jouer-aujourdhui').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
+  $('jouer-aujourdhui').addEventListener('click', () => { const d = dateParis(new Date()); location.hash = progression.jour[d] === undefined ? `jour/${d}` : 'calendrier'; });
   for (const b of document.querySelectorAll('[data-vue]')) b.addEventListener('click', () => { vueAccueil = b.dataset.vue; montrerVue(); });
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
@@ -1473,7 +1580,7 @@ function brancherCommandes() {
   $('hasard').addEventListener('click', () => { location.hash = auHasard(); });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
-  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); garderPartie(); dessiner(); } });
+  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); compter((c) => ajouter(c, 'annulations')); sauver(); effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
   for (const b of document.querySelectorAll('[data-revoir]')) {
     b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });
@@ -1493,7 +1600,7 @@ function brancherCommandes() {
     $('maj').disabled = false;
   });
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
-  const recommencer = () => { oublierPartie(); commencer(numero); };
+  const recommencer = () => { compter((c) => ajouter(c, 'recommencees')); sauver(); oublierPartie(); commencer(numero); };
   $('question-oui').addEventListener('click', () => $('question').close('oui'));
   $('question-non').addEventListener('click', () => $('question').close('non')); // distinct d'un toucher à côté
   // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
@@ -1502,7 +1609,7 @@ function brancherCommandes() {
     if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', titre: 'Recommencer ce colis ?', texte: 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
   });
   $('reprendre').addEventListener('click', () => { if (mode === 'sans') commencerSans(); else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
-  $('rejouer').addEventListener('click', () => commencer(numero));
+  $('rejouer').addEventListener('click', recommencer);
   $('suivant').addEventListener('click', () => {
     // Un tirage remplace le précédent dans l'historique : le geste retour mène à l'accueil d'un coup.
     const suite = () => { if (tirage) location.replace(`#${auHasard()}`); else location.hash = `${mode}/${numero + 1}`; };
@@ -1530,6 +1637,14 @@ function brancherCommandes() {
       effet('glisse', progression);
     });
   }
+  for (const b of document.querySelectorAll('[data-liste]')) {
+    b.addEventListener('click', () => {
+      progression = { ...progression, [b.dataset.liste]: b.dataset.valeur };
+      afficherEffets();
+      sauver();
+      effet('glisse', progression); // le volume s'entend tout de suite
+    });
+  }
   // Une section des réglages reste toujours ouverte : toucher la sienne ne la referme pas.
   for (const titre of document.querySelectorAll('#ecran-reglages summary')) {
     titre.addEventListener('click', (e) => { if (titre.parentElement.open) e.preventDefault(); });
@@ -1541,12 +1656,11 @@ function brancherCommandes() {
     if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', titre: 'Tout effacer ?', texte: 'Une sauvegarde est téléchargée d’abord, puis tout repart de zéro.', non: 'Annuler', oui: 'Effacer', danger: true })) return;
     exporter();
     oublierPartie();
-    const { theme, son, vibre, confirmer, veille, masquer, caisse, colis: colisChoisi, ambiance } = progression;
     parcours = {};
     bilanSans = '';
     for (const cle of [CLE_SANS, ...ONGLETS.map(([id]) => `${CLE_SANS}-${id}`)]) try { localStorage.removeItem(cle); } catch { /* rien à retirer si le stockage est refusé */ }
     noterAnnoncees([]);
-    progression = { ...prog.vide(), theme, son, vibre, confirmer, veille, masquer, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
+    progression = { ...prog.vide(), ...Object.fromEntries(prog.GOUTS.map((cle) => [cle, progression[cle]])) };
     afficherEffets();
     appliquerAmbiance();
     sauver();
@@ -1721,7 +1835,7 @@ function surveillerBlocage() {
 async function direBloque() {
   await demander({ image: 'wine_bar', sujet: 'Caisse fragile', titre: 'Plus de solution d’ici', texte: 'La caisse fragile a mal bougé : le colis ne peut plus sortir.', non: 'Recommencer', oui: 'Revenir en arrière' });
   const choix = $('question').returnValue;
-  if (choix === 'non') { oublierPartie(); commencer(numero); }
+  if (choix === 'non') { compter((c) => ajouter(c, 'recommencees')); sauver(); oublierPartie(); commencer(numero); }
   if (choix !== 'oui') return; // toucher à côté : le plateau reste tel quel
   while (historique.length && pieces.some((p) => p.use)) pieces = historique.pop();
   effacerIndice();

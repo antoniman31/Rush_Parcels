@@ -1,5 +1,5 @@
 // « Le camion part » : des séries fixes de cinq colis contre la montre, les mêmes pour tous. Sans DOM.
-export const ONGLETS = [['tournees', 'Tournées'], ['palettes', 'Palettes'], ['fragiles', 'Fragile'], ['doubles', 'Double']];
+export const ONGLETS = [['tournees', 'Tournées', 'local_shipping'], ['palettes', 'Palettes', 'pallet'], ['fragiles', 'Fragile', 'wine_bar'], ['doubles', 'Double', 'move_group']];
 
 // Numéros de niveaux (à partir de 1), du plus facile au plus dur, coupés par cinq : la série 1 est la plus facile.
 export function series(niveaux) {

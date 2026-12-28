@@ -1,11 +1,19 @@
 // Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
+import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
+export const ANIMATIONS = ['normales', 'rapides', 'coupees'];
+export const VOLUMES = ['bas', 'moyen', 'fort'];
+// Réglages ajoutés après coup : une ancienne sauvegarde prend ces valeurs de départ.
+// double : double appui sur une caisse ; rideau : bilan entre deux chapitres ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
+const REGLAGES = { double: true, confirmerIndice: true, rideau: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
+// Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
+export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '' });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '' });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -44,6 +52,11 @@ export function lire(texte) {
   const essais = o.essais ?? {};
   const essaiBon = (e) => estObjet(e) && Number.isInteger(e.n) && e.n >= 0 && e.n <= 100 && Number.isInteger(e.t) && e.t >= 0 && e.t <= 8.64e15;
   if (!estObjet(essais) || !Object.entries(essais).every(([id, l]) => ['tournees', 'palettes', 'fragiles', 'doubles'].includes(id) && Array.isArray(l) && l.length <= ESSAIS && l.every(essaiBon))) throw refus();
+  const reglages = Object.fromEntries(Object.entries(REGLAGES).map(([cle, depart]) => [cle, o[cle] ?? depart]));
+  if (!ANIMATIONS.includes(reglages.animations) || !VOLUMES.includes(reglages.volume)) throw refus();
+  if (Object.keys(REGLAGES).some((cle) => typeof reglages[cle] !== typeof REGLAGES[cle])) throw refus();
+  const compteurs = lireCompteurs(o.compteurs ?? {});
+  if (!compteurs) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
@@ -63,7 +76,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis };
 }
 
 const ESSAIS = 5;
@@ -100,7 +113,7 @@ export const fusionner = (ici, fichier) =>
     (acquis, champ) => Object.entries(fichier[champ]).reduce((p, [n, c]) => reussir(p, n, c, champ), acquis),
     // Le plus grand des deux : importer ne doit pas rendre des indices déjà dépensés.
     {
-      ...ici, utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier),
+      ...ici, compteurs: fusionnerCompteurs(ici.compteurs, fichier.compteurs), utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier),
       // 0 veut dire « pas de record » : il ne doit pas gagner la comparaison (Infinity % Infinity donne NaN, rabattu sur 0).
       chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
       series: Object.entries(fichier.series).reduce((s, [k, ms]) => ({ ...s, [k]: Math.min(s[k] ?? Infinity, ms) }), { ...ici.series }),

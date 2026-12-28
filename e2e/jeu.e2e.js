@@ -497,7 +497,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 2], ['stats', 4], ['reglages', 6]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 8], ['reglages', 7]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -601,7 +601,7 @@ test('accueil : icônes, aperçu du niveau aux habillages choisis', async () => 
   assert.match(await page.locator('#apercu').innerHTML(), /LOT/);
   assert.equal(await page.locator('#jouer .codebarres').isVisible(), true);
   assert.equal(await page.locator('#avancee i').count(), 20);
-  assert.equal(await page.locator('#ecran-accueil .modes button .icone').count(), 7);
+  assert.equal(await page.locator('#ecran-accueil .modes button .icone').count(), 4);
   await fermer();
 });
 
@@ -810,15 +810,15 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
   assert.equal(await page.locator('#stat-modes .icone').count(), 5);
   assert.equal(await page.locator('#stat-chrono').textContent(), '—');
-  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 4);
+  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 17);
   assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
   await fermer();
 });
 
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
-  assert.equal(await page.locator('#ecran-reglages .fiche').count(), 6);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 5);
+  assert.equal(await page.locator('#ecran-reglages .fiche').count(), 7);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 10);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -996,7 +996,7 @@ test('accueil : compteurs, onglets, colis du jour en un toucher et prochain déb
   assert.deepEqual([await visible('#jouer'), await visible('#carte-jour'), await visible('#mode-chrono'), await visible('#mode-stats')], [false, true, true, false]);
   await page.getByRole('button', { name: 'Suivi' }).click();
   assert.deepEqual([await visible('#carte-jour'), await visible('#mode-chrono'), await visible('#mode-stats')], [false, false, true]);
-  assert.match(await page.locator('#deblocage').textContent(), /9 sur 10/);
+  assert.match(await page.locator('#deblocage').textContent(), /encore 1 Express/);
   // Le retour à l’accueil ouvre « Jouer », quel que soit l’onglet quitté.
   await page.locator('#mode-stats').click();
   await page.locator('#maison').click();
@@ -1063,9 +1063,9 @@ test('collection : essayer un thème change le fond, le cadre et le motif de l�
 
 test('accueil : l’icône à côté du titre sur deux lignes', async () => {
   const { page, fermer } = await ouvrir();
-  const icone = page.locator('.marque img');
+  const icone = page.locator('.marque .logo-jeu');
   await icone.waitFor({ timeout: 5000 });
-  assert.equal(await icone.evaluate((i) => i.complete && i.naturalWidth > 0), true);
+  assert.equal(await icone.locator('.icone-mot').textContent(), 'RUSH');
   assert.ok((await icone.boundingBox()).width >= 80);
   const [rush, parcels] = [await page.locator('.marque em').boundingBox(), await page.locator('.marque strong').boundingBox()];
   assert.ok(parcels.y > rush.y + rush.height / 2, 'PARCELS sous RUSH');
@@ -1604,18 +1604,18 @@ test('collection : un thème se montre comme en jeu, avec son sol et ses colis',
   await fermer();
 });
 
-test('statistiques : trois onglets en bas, chacun sur une page', async () => {
+test('statistiques : quatre onglets en bas, chacun sur une page', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
     const { page, fermer } = await ouvrir('#stats', { viewport: { width, height } });
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     const onglets = page.locator('.barre #volets button');
     await onglets.first().waitFor({ timeout: 5000 });
-    assert.deepEqual(await onglets.allTextContents(), ['Résumé', 'Par mode', 'Records']);
-    for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes']], [2, ['#stat-serie', '#stat-indices']]]) {
+    assert.deepEqual(await onglets.allTextContents(), ['Résumé', 'Par mode', 'Activité', 'Records']);
+    for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes', '#stat-defis']], [2, ['#semaine-stats', '#stat-temps']], [3, ['#stat-serie', '#stat-indices', '#stat-journee']]]) {
       await onglets.nth(i).click();
       const ou = `${width}×${height} onglet ${i + 1}`;
       for (const id of visibles) assert.ok(await page.locator(id).isVisible(), `${ou} ${id}`);
-      assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), i ? 1 : 2, ou);
+      assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), [3, 2, 2, 1][i], ou);
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
       const barre = (await page.locator('.barre').boundingBox()).y;
       const bas = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#ecran-stats .fiche')].map((f) => f.getBoundingClientRect().bottom)));
@@ -1703,8 +1703,8 @@ test('réglages : chaque section ouverte tient sur une page, mode test compris',
       const titres = page.locator('#ecran-reglages summary');
       await titres.first().waitFor();
       await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-      assert.equal(await titres.count(), 6);
-      for (let i = 0; i < 6; i++) {
+      assert.equal(await titres.count(), 7);
+      for (let i = 0; i < 7; i++) {
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
         assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
@@ -1796,7 +1796,7 @@ test('réglages : des cartes simples, et rien ne touche le trait du titre ni le 
     const { page, fermer } = await ouvrir('#reglages', { viewport: { width, height } });
     await page.locator('#ecran-reglages summary').first().waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-    for (const titre of ['Affichage', 'Sons et vibrations', 'Jeu', 'Revoir un tutoriel', 'Ma progression', 'À propos']) {
+    for (const titre of ['Affichage', 'Sons et vibrations', 'Jeu', 'Confort', 'Revoir un tutoriel', 'Ma progression', 'À propos']) {
       await deplier(page, titre);
       const m = await page.evaluate(() => {
         const d = document.querySelector('#ecran-reglages details[open]');
@@ -1818,15 +1818,15 @@ test('réglages : des cartes simples, et rien ne touche le trait du titre ni le 
   }
 });
 
-test('réglages : six menus à icône, et chaque réglage dans le sien', async () => {
+test('réglages : sept menus à icône, et chaque réglage dans le sien', async () => {
   const { page, fermer } = await ouvrir('#reglages', { viewport: { width: 320, height: 568 } });
   await page.locator('#ecran-reglages summary').first().waitFor();
   await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-  const menus = ['Affichage', 'Sons et vibrations', 'Jeu', 'Revoir un tutoriel', 'Ma progression', 'À propos'];
+  const menus = ['Affichage', 'Sons et vibrations', 'Jeu', 'Confort', 'Revoir un tutoriel', 'Ma progression', 'À propos'];
   assert.deepEqual(await page.locator('#ecran-reglages summary b').allTextContents(), menus);
-  assert.equal(await page.locator('#ecran-reglages summary .icone').count(), 6);
-  const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]'], 'Jeu': ['[data-effet=confirmer]'] };
-  // « À propos » ouvert : les cinq autres se rangent deux par deux, bien alignés.
+  assert.equal(await page.locator('#ecran-reglages summary .icone').count(), 7);
+  const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]', '[data-valeur=fort]'], 'Jeu': ['[data-effet=confirmer]', '[data-effet=double]', '[data-effet=confirmerIndice]'], 'Confort': ['[data-effet=veille]', '[data-effet=rideau]', '[data-effet=enchainer]', '[data-effet=gaucher]'] };
+  // « À propos » ouvert : les six autres se rangent deux par deux, bien alignés.
   await deplier(page, 'À propos');
   const [a, b] = await Promise.all([0, 1].map((i) => page.locator('#ecran-reglages details').nth(i).boundingBox()));
   assert.ok(a.y === b.y && a.height === b.height && b.x > a.x, JSON.stringify([a, b]));
@@ -1843,7 +1843,7 @@ test('réglages : six menus à icône, et chaque réglage dans le sien', async (
 
 test('onglets : chacun a son icône au-dessus du nom, sans coupure ni défilement', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
-  for (const [hash, barre, n] of [['', '#onglets-accueil', 3], ['collection', '#rayons', 3], ['stats', '#volets', 3], ['chrono', '#onglets', 4]]) {
+  for (const [hash, barre, n] of [['', '#onglets-accueil', 3], ['collection', '#rayons', 3], ['stats', '#volets', 4], ['chrono', '#onglets', 4]]) {
     await page.goto(`${url}#${hash}`);
     const onglets = page.locator(`${barre} button`);
     await onglets.first().waitFor({ timeout: 5000 });
@@ -1873,7 +1873,7 @@ test('réglage « Écran toujours allumé » : verrou pendant la partie seulemen
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.evaluate(() => window.verrous.length), 0);
   await page.goto(`${url}#reglages`);
-  await deplier(page, 'Jeu');
+  await deplier(page, 'Confort');
   const reglage = page.getByRole('button', { name: /Écran toujours allumé/ });
   assert.equal(await reglage.getAttribute('aria-pressed'), 'false');
   await reglage.click();
@@ -1972,24 +1972,30 @@ test('tutoriels : tous disent de toucher deux fois le colis, et le tutoriel guid
   await fermer();
 });
 
-test('défis : la carte du camion se lit comme un chrono, sans défilement', async () => {
+test('défis : colis du jour en haut, puis camion et sans faute côte à côte, sans médaille ni défilement', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     await page.locator('#apercu svg').first().waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     await page.locator('[data-vue=defis]').click();
     const carte = page.locator('#mode-chrono');
-    assert.match(await carte.innerText(), /Course contre la montre/);
-    assert.equal(await carte.locator('.affiche > .icone').count(), 1);
+    const sans = page.locator('#mode-sans');
+    for (const c of [carte, sans]) {
+      assert.equal(await c.locator('.etiquette > .icone').count(), 1);
+      assert.equal(await c.locator('.lignes > span').count(), 4);
+    }
+    const [g, d] = [await carte.boundingBox(), await sans.boundingBox()];
+    assert.ok(g.y === d.y && g.height === d.height && d.x > g.x + g.width, JSON.stringify([g, d]));
+    assert.doesNotMatch(await page.locator('#vue-defis').innerText(), /médaille/i);
     const ou = `${width}×${height}`;
     const jour = await page.locator('#carte-jour').boundingBox();
     const ecart = (await carte.boundingBox()).y - jour.y - jour.height;
-    assert.ok(ecart >= 8, `${ou} : cartes collées (${ecart})`);
+    assert.ok(ecart >= 4, `${ou} : cartes collées (${ecart})`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
     // Rien de coupé dans la carte, qui peut rétrécir avec l'écran.
     assert.ok(await carte.evaluate((c) => c.scrollHeight <= c.clientHeight + 1), `${ou} : carte coupée`);
     const bouton = await carte.locator('.action').boundingBox();
-    assert.ok(bouton.y + bouton.height <= height, `${ou} : « Choisir une série » hors écran`);
+    assert.ok(bouton.y + bouton.height <= height, `${ou} : « Choisir » hors écran`);
     await fermer();
   }
 });
@@ -2587,7 +2593,6 @@ test('compteurs : le colis du jour compte dans les livrés, à l’accueil comme
   await page.reload();
   await page.locator('#cpt-livres', { hasText: '3' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#cpt-express').textContent(), '2');
-  assert.match(await page.locator('#mode-stats').textContent(), /2 \/ 400/);
   await page.evaluate(() => { location.hash = 'stats'; });
   await page.locator('#stat-livres', { hasText: '3' }).waitFor();
   await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
@@ -2816,20 +2821,20 @@ test('sans faute : la partie en cours ailleurs n’est pas perdue', async () => 
   await fermer();
 });
 
-test('médailles : une carte dans Suivi, trois pages de dix sans défiler, à toutes les tailles', async () => {
+test('médailles : une carte dans Suivi, quatre pages de dix sans défiler, à toutes les tailles', async () => {
   const meilleurs = Object.fromEntries(niveaux.slice(0, 20).map((n, i) => [i + 1, n.m]));
   for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 800]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs, vus: ['tuto'] }));
     await page.reload();
     await page.getByRole('button', { name: 'Suivi' }).click();
-    assert.match(await page.locator('#mode-medailles').textContent(), /3 \/ 30/);
+    assert.match(await page.locator('#mode-medailles').innerText(), /^3\s+Médailles\s+gagnées sur 40/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} : Suivi défile`);
     await page.locator('#mode-medailles').click();
     await page.locator('#ecran-medailles').waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     assert.equal(await page.locator('#titre').textContent(), 'Médailles');
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       await page.locator('#pages-medailles button').nth(i).click();
       const cases = page.locator('#liste-medailles li');
       assert.equal(await cases.count(), 10);
@@ -2906,7 +2911,7 @@ test('médailles : toucher une médaille dit quoi faire et où on en est, sans d
     await page.goto(`${url}#medailles`);
     await page.reload();
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       await page.locator('#pages-medailles button').nth(i).click();
       for (const b of await page.locator('#liste-medailles button').all()) assert.ok((await b.boundingBox()).height >= 48);
       assert.equal(await page.locator('#liste-medailles button').count(), 10);
@@ -3040,5 +3045,210 @@ test('sans faute : les cinq derniers essais, par mode, notés à la fin du parco
   const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')).essais);
   assert.deepEqual(garde.tournees.map((e) => e.n), [2]);
   assert.ok(Math.abs(garde.tournees[0].t - Date.now()) < 60000);
+  await fermer();
+});
+
+// Rien de coupé : ni le texte dans sa carte, ni la carte dans l'écran.
+const coupes = (page, zone) => page.locator(zone).evaluateAll((l) => l.filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)).map((e) => `${e.id || e.className} ${e.scrollWidth}/${e.clientWidth} ${e.scrollHeight}/${e.clientHeight} ${e.textContent.slice(0, 30)}`));
+
+test('étiquettes de l’accueil : icône et compte des quatre modes, même bandeau du jour dans Jouer et Défis', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 800], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
+    await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: Object.fromEntries(Array.from({ length: 42 }, (_, i) => [i + 1, 99])), jour: { '2026-12-26': 9, '2026-12-27': 9 }, vus: ['tuto', 'jour'], depuis: '2026-12-01' })));
+    await page.reload();
+    await page.locator('#apercu svg').first().waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.04em !important; }' });
+    const ou = `${width}×${height}`;
+    for (const [id, n] of [['tournees', '42'], ['palettes', '0'], ['fragiles', '0'], ['doubles', '0']]) {
+      const b = page.locator(`#mode-${id}`);
+      assert.equal(await b.locator('.etiquette > .icone').count(), 1);
+      assert.equal(await b.locator('.etiquette b').textContent(), n, id);
+      assert.equal(await b.locator('.pastilles i').count(), 5);
+    }
+    assert.match(await page.locator('#mode-tournees').innerText(), /sur 100 · chap\. 3/);
+    assert.equal(await page.locator('#mode-tournees .pleine').count(), 2);
+    assert.deepEqual(await coupes(page, '.modes button, .modes .texte, #carte-jour, #mode-jour, #mode-jour > span'), [], ou);
+    const bandeau = async () => ({ h: (await page.locator('#carte-jour').boundingBox()).height, html: await page.locator('#carte-jour').innerHTML() });
+    const jouer = await bandeau();
+    assert.match(await page.locator('#mode-jour').innerText(), /lun\.\s+28\s+Colis du jour\s+3 coups · série : 2/i);
+    assert.deepEqual(await page.locator('#mode-jour .pastilles i').evaluateAll((l) => l.map((i) => i.className)), ['', '', '', '', 'pleine', 'pleine', '']);
+    await page.locator('[data-vue=defis]').click();
+    assert.deepEqual(await bandeau(), jouer, `${ou} : le même bandeau`);
+    assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis span'), [], ou);
+    await page.locator('[data-vue=suivi]').click();
+    assert.deepEqual(await coupes(page, '#vue-suivi button, #vue-suivi .corps, #vue-suivi .lignes > span'), [], ou);
+    await fermer();
+  }
+});
+
+test('bandeau du jour : une fois livré, « Calendrier » remplace « Jouer »', async () => {
+  const { page, fermer } = await ouvrir('');
+  await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
+  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: {}, jour: { '2026-12-28': 3 }, vus: ['tuto', 'jour'] })));
+  await page.reload();
+  const b = page.locator('#jouer-aujourdhui', { hasText: 'Calendrier' });
+  await b.waitFor();
+  assert.match(await page.locator('#mode-jour').innerText(), /livré Express/);
+  await b.click();
+  await page.locator('#ecran-calendrier').waitFor();
+  await fermer();
+});
+
+test('suivi : statistiques et semaine en haut, collection et médailles côte à côte', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: { 1: 99 }, vus: ['tuto'], compteurs: { jours: { '2026-12-27': 50, '2026-12-28': 2, '2026-12-30': 4 } } })));
+  await page.reload();
+  await page.locator('[data-vue=suivi]').click();
+  assert.equal(await page.locator('#nb-semaine').textContent(), '6', 'dimanche dernier ne compte pas');
+  assert.deepEqual(await page.locator('#semaine-accueil i').evaluateAll((l) => l.map((i) => i.style.getPropertyValue('--part'))), ['0.5', '0', '1', '0', '0', '0', '0']);
+  const [s, c, m] = await Promise.all(['stats', 'collection', 'medailles'].map((x) => page.locator(`#mode-${x}`).boundingBox()));
+  assert.ok(s.y + s.height <= c.y && c.y === m.y && m.x > c.x + c.width && c.height === m.height, JSON.stringify([s, c, m]));
+  await fermer();
+});
+
+test('activité : coups, livraisons, annulations, reprises et Express d’affilée comptés et gardés', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  const depart = lireNiveau(niveaux[0].g);
+  const [coup] = resoudre(depart);
+  await glisser(page, depart, coup);
+  await page.locator('#annuler').click();
+  await page.locator('#coups', { hasText: /^0$/ }).waitFor();
+  await resoudreNiveau(page, 1);
+  await page.locator('#rejouer').click();
+  await page.locator('#coups', { hasText: /^0$/ }).waitFor();
+  await resoudreNiveau(page, 1);
+  await page.locator('#victoire').waitFor();
+  await page.goto(`${url}#stats`);
+  await page.reload();
+  await page.locator('#stat-livraisons', { hasText: '2' }).waitFor({ state: 'attached' });
+  const lu = await page.evaluate(() => Object.fromEntries(['coups', 'annulations', 'recommencees', 'jours', 'affilee'].map((k) => [k, document.getElementById(`stat-${k}`).textContent])));
+  assert.deepEqual(lu, { coups: String(1 + 2 * niveaux[0].m), annulations: '1', recommencees: '1', jours: '1', affilee: '1' }, 'refaire un Express ne gonfle pas la suite');
+  const c = await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')).compteurs);
+  assert.ok(c.temps > 0 && c.temps < 60000, `temps ${c.temps}`);
+  await fermer();
+});
+
+const reglage = async (page, o) => {
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: {}, vus: ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou'], ...v })), o);
+  await page.reload();
+};
+
+test('réglage « Double appui » : coupé, la caisse ne bouge plus', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  const depart = lireNiveau(niveaux[0].g);
+  const i = depart.findIndex((_, k) => coupsPossibles(depart).some((c) => c.piece === k && c.delta === filer(depart, k)));
+  for (const [double, attendu] of [[false, '0'], [true, '1']]) {
+    await reglage(page, { double });
+    await page.locator('.piece').first().waitFor();
+    await page.locator('.piece').nth(i).dblclick();
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#coups').textContent(), attendu, `double ${double}`);
+  }
+  await fermer();
+});
+
+test('réglage « Confirmer l’indice » : coupé, l’indice se montre sans question', async () => {
+  const { page, fermer } = await ouvrir('#jeu/2');
+  await reglage(page, { confirmerIndice: false, meilleurs: { 1: 99 } });
+  await page.locator('.piece').first().waitFor();
+  await page.locator('#indice').click();
+  await page.locator('.fantome').waitFor();
+  assert.equal(await page.locator('#question').isVisible(), false);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')).utilises), 1);
+  await fermer();
+});
+
+test('réglage « Animations » : coupées, rien ne bouge ; rapides, deux fois plus vite', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  await deplier(page, 'Affichage');
+  await page.locator('[data-valeur=coupees]').click();
+  assert.equal(await page.locator('[data-valeur=coupees]').getAttribute('aria-pressed'), 'true');
+  const depart = lireNiveau(niveaux[0].g);
+  const [coup] = resoudre(depart);
+  const rythmes = async () => {
+    await page.goto(`${url}#jeu/1`);
+    await page.reload();
+    await page.locator('.piece').first().waitFor();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { window.vus = []; const f = () => { for (const a of document.getAnimations()) window.vus.push(a.playbackRate); requestAnimationFrame(f); }; f(); });
+    await glisser(page, depart, coup);
+    await page.waitForTimeout(300);
+    return page.evaluate(() => window.vus);
+  };
+  assert.deepEqual(await rythmes(), []);
+  await page.goto(`${url}#reglages`);
+  await page.locator('[data-valeur=rapides]').click();
+  assert.ok((await rythmes()).includes(2));
+  await fermer();
+});
+
+test('réglage « Volume » : la force du son suit le choix', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  await page.evaluate(() => { window.forces = []; const f = AudioParam.prototype.setValueAtTime; AudioParam.prototype.setValueAtTime = function (v, t) { window.forces.push(v); return f.call(this, v, t); }; });
+  await deplier(page, 'Sons et vibrations');
+  for (const v of ['bas', 'moyen', 'fort']) await page.locator(`[data-valeur=${v}]`).click();
+  const [bas, moyen, fort] = await page.evaluate(() => window.forces);
+  assert.ok(bas < moyen && moyen < fort, JSON.stringify([bas, moyen, fort]));
+  await fermer();
+});
+
+test('réglage « Barre pour gaucher » : les gestes dans l’ordre inverse', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  const ordre = async () => { await page.locator('.piece').first().waitFor(); return (await page.locator('#annuler').boundingBox()).x < (await page.locator('#recommencer').boundingBox()).x; };
+  assert.equal(await ordre(), true);
+  await reglage(page, { gaucher: true });
+  assert.equal(await ordre(), false);
+  await fermer();
+});
+
+test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await reglage(page, { enchainer: true });
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 1);
+  await page.locator('#suivant.attend').waitFor();
+  await page.waitForTimeout(2000);
+  assert.match(page.url(), /#jeu\/1$/, 'pas trop tôt');
+  await page.waitForURL(/#jeu\/2$/, { timeout: 5000 });
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('#coups', { hasText: /^0$/ }).waitFor();
+  await page.waitForTimeout(100);
+  await resoudreNiveau(page, 1);
+  await page.locator('#suivant.attend').waitFor();
+  await page.touchscreen.tap(180, 60);
+  assert.equal(await page.locator('#suivant.attend').count(), 0);
+  await page.waitForTimeout(5200);
+  assert.match(page.url(), /#jeu\/1$/, 'arrêté par le toucher');
+  await fermer();
+});
+
+test('réglage « Rideau de chapitre » : coupé, le chapitre suivant s’ouvre directement', async () => {
+  const { page, fermer } = await ouvrir('#jeu/20');
+  await reglage(page, { rideau: false, meilleurs: Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 1, 99])) });
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 20);
+  await page.locator('#suivant').click();
+  await page.waitForURL(/#jeu\/21$/, { timeout: 1000 });
+  assert.equal(await page.locator('#rideau').isVisible(), false);
+  await fermer();
+});
+
+test('en-tête : l’icône et les étiquettes suivent les couleurs du thème, le colis reste en carton', async () => {
+  const { page, fermer } = await ouvrir('');
+  await page.locator('#apercu svg').first().waitFor();
+  const vus = [];
+  for (const ambiance of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) {
+    vus.push(await page.evaluate((a) => {
+      document.documentElement.dataset.ambiance = a;
+      const c = (q, p) => getComputedStyle(document.querySelector(q))[p];
+      return [c('.marque .icone-fond', 'fill'), c('.marque .icone-mot', 'fill'), c('#mode-jour .etiquette', 'backgroundColor'), c('.marque .icone-colis', 'fill')];
+    }, ambiance));
+  }
+  for (const i of [0, 1, 2]) assert.equal(new Set(vus.map((v) => v[i])).size, 8, `${i} : ${vus.map((v) => v[i])}`);
+  assert.equal(new Set(vus.map((v) => v[3])).size, 1, 'le colis ne change pas');
   await fermer();
 });

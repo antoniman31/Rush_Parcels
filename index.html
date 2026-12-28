@@ -27,7 +27,7 @@
     <p class="message" id="message" role="alert" hidden></p>
 
     <section id="ecran-accueil" hidden>
-      <p class="marque"><img src="icons/icone-192.png" width="84" height="84" alt=""><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
+      <p class="marque"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
       <p class="fiche compteurs"><span><b id="cpt-livres"></b> <span id="cpt-livres-mot">livré</span></span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
       <div class="onglets trois" id="onglets-accueil" role="group" aria-label="Accueil">
         <button type="button" data-vue="jouer" data-icone="local_shipping">Jouer</button>
@@ -59,22 +59,30 @@
         <button type="button" id="mode-jour"></button>
         <button type="button" class="principal" id="jouer-aujourdhui"></button>
       </div>
-      <div id="vue-defis">
-        <button type="button" class="fiche carte-camion" id="mode-chrono">
-          <span class="affiche" aria-hidden="true" data-icone="timer"></span>
-          <span class="accroche">Course contre la montre</span>
-          <span class="entete"><b>Le camion part</b><i id="bilan-camion"></i></span>
-          <span id="barres-camion"></span>
-          <span class="action" aria-hidden="true">Choisir une série</span>
+      <div id="vue-defis" class="deux">
+        <button type="button" class="fiche carte" id="mode-chrono">
+          <span class="etiquette" data-icone="timer"><b id="nb-camion"></b></span>
+          <span class="corps"><b>Le camion part</b><small>séries sur 80</small><span class="lignes" id="lignes-camion"></span><span class="action" aria-hidden="true">Choisir</span></span>
         </button>
-        <button type="button" class="fiche carte-sans" id="mode-sans" data-icone="local_fire_department"><span><b>Sans faute</b> <i id="bilan-sans"></i><small>Cent colis par mode, que des Express, trois vies.</small></span></button>
+        <button type="button" class="fiche carte" id="mode-sans">
+          <span class="etiquette" data-icone="local_fire_department"><b id="nb-sans"></b></span>
+          <span class="corps"><b>Sans faute</b><small>record sur 100</small><span class="lignes" id="lignes-sans"></span><span class="action" aria-hidden="true" id="action-sans"></span></span>
+        </button>
       </div>
       <div id="vue-suivi">
-        <p class="fiche" id="deblocage"><span></span><i class="jauge" aria-hidden="true"></i></p>
-        <div class="modes">
-          <button type="button" id="mode-collection"></button>
-          <button type="button" id="mode-stats"></button>
-          <button type="button" id="mode-medailles"></button>
+        <button type="button" class="fiche carte large" id="mode-stats">
+          <span class="etiquette" data-icone="bar_chart"><b id="nb-semaine"></b></span>
+          <span class="corps"><span class="tete"><span><b>Statistiques</b><small id="texte-semaine"></small></span><span class="action" aria-hidden="true">Voir</span></span><span class="semaine" id="semaine-accueil" aria-hidden="true"></span></span>
+        </button>
+        <div class="deux">
+          <button type="button" class="fiche carte" id="mode-collection">
+            <span class="etiquette" data-icone="inventory_2"><b id="nb-collection"></b></span>
+            <span class="corps"><b>Collection</b><small id="total-collection"></small><span class="lignes" id="lignes-collection"></span><small id="deblocage"></small><span class="action" aria-hidden="true">Voir</span></span>
+          </button>
+          <button type="button" class="fiche carte" id="mode-medailles">
+            <span class="etiquette" data-icone="trophy"><b id="nb-medailles"></b></span>
+            <span class="corps"><b>Médailles</b><small id="total-medailles"></small><span class="lignes" id="lignes-medailles"></span><span class="action" aria-hidden="true">Voir</span></span>
+          </button>
         </div>
       </div>
     </section>
@@ -210,17 +218,49 @@
           <div class="differe"><dt>Différé</dt><dd id="stat-differe"></dd></div>
         </dl>
       </div>
+      <div class="fiche" data-volet="0">
+        <h2 class="entete">Précision</h2>
+        <dl class="scores trois">
+          <div data-icone="verified"><dt>Taux d’Express</dt><dd id="stat-taux"></dd></div>
+          <div data-icone="speed"><dt>Coups en trop</dt><dd id="stat-trop"></dd></div>
+          <div data-icone="stars"><dt>Express d’affilée</dt><dd id="stat-affilee"></dd></div>
+        </dl>
+      </div>
       <div class="fiche" data-volet="1">
         <h2 class="entete">Par mode</h2>
         <div id="stat-modes"></div>
       </div>
+      <div class="fiche" data-volet="1">
+        <h2 class="entete">Défis, par mode</h2>
+        <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Camion</th><th scope="col">Sans faute</th></tr></thead><tbody id="stat-defis"></tbody></table>
+      </div>
       <div class="fiche" data-volet="2">
+        <p class="entete"><b>Cette semaine</b><i id="stat-semaine"></i></p>
+        <div class="semaine" id="semaine-stats" role="img"></div>
+      </div>
+      <div class="fiche" data-volet="2">
+        <h2 class="entete">Activité</h2>
+        <dl class="scores trois">
+          <div data-icone="timer"><dt>Temps de jeu</dt><dd id="stat-temps"></dd></div>
+          <div data-icone="local_shipping"><dt>Livraisons</dt><dd id="stat-livraisons"></dd></div>
+          <div data-icone="swap_horiz"><dt>Coups joués</dt><dd id="stat-coups"></dd></div>
+          <div data-icone="event_available"><dt>Jours joués</dt><dd id="stat-jours"></dd></div>
+          <div data-icone="undo"><dt>Annulations</dt><dd id="stat-annulations"></dd></div>
+          <div data-icone="refresh"><dt>Recommencées</dt><dd id="stat-recommencees"></dd></div>
+        </dl>
+        <p class="note">Compté à partir de cette mise à jour.</p>
+      </div>
+      <div class="fiche" data-volet="3">
         <h2 class="entete">Records</h2>
         <dl class="scores">
           <div data-icone="local_fire_department"><dt>Série en cours</dt><dd id="stat-serie"></dd></div>
           <div data-icone="trophy"><dt>Série record</dt><dd id="stat-record"></dd></div>
           <div data-icone="timer"><dt>Le camion part</dt><dd id="stat-chrono"></dd></div>
           <div data-icone="lightbulb"><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
+          <div data-icone="diamond"><dt>Express le plus dur</dt><dd id="stat-dur"></dd></div>
+          <div data-icone="workspace_premium"><dt>Chapitres parfaits</dt><dd id="stat-parfaits"></dd></div>
+          <div data-icone="sports_score"><dt>Meilleure série camion</dt><dd id="stat-meilleure"></dd></div>
+          <div data-icone="today"><dt>Plus grosse journée</dt><dd id="stat-journee"></dd></div>
         </dl>
       </div>
     </section>
@@ -255,17 +295,37 @@
           <button type="button" data-choix="clair">Clair</button>
           <button type="button" data-choix="sombre">Sombre</button>
         </div>
+        <p class="sous-reglage" id="titre-animations">Animations</p>
+        <div class="themes" role="group" aria-labelledby="titre-animations">
+          <button type="button" data-liste="animations" data-valeur="normales">Normales</button>
+          <button type="button" data-liste="animations" data-valeur="rapides">Rapides</button>
+          <button type="button" data-liste="animations" data-valeur="coupees">Coupées</button>
+        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="volume_up"><b>Sons et vibrations</b><span class="chevron" aria-hidden="true"></span></summary>
         <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Glissement et victoire</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="vibre" data-icone="mobile_vibrate"><span><b>Vibrations</b><small>Au doigt</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <p class="sous-reglage" id="titre-volume">Volume</p>
+        <div class="themes" role="group" aria-labelledby="titre-volume">
+          <button type="button" data-liste="volume" data-valeur="bas">Bas</button>
+          <button type="button" data-liste="volume" data-valeur="moyen">Moyen</button>
+          <button type="button" data-liste="volume" data-valeur="fort">Fort</button>
+        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="local_shipping"><b>Jeu</b><span class="chevron" aria-hidden="true"></span></summary>
         <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer « Recommencer »</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" data-effet="veille" data-icone="lightbulb"><span><b>Écran toujours allumé</b><small>Pas de veille pendant une partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="masquer" data-icone="lock"><span><b>Masquer le minimum</b><small>Jouer sans voir le score à viser</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="double" data-icone="swap_horiz"><span><b>Double appui</b><small>Envoie la caisse au bout</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="confirmerIndice" data-icone="lightbulb"><span><b>Confirmer l’indice</b><small>Demande avant d’en dépenser un</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete" data-icone="stars"><b>Confort</b><span class="chevron" aria-hidden="true"></span></summary>
+        <button type="button" class="ligne-reglage" data-effet="veille" data-icone="lightbulb"><span><b>Écran toujours allumé</b><small>Pas de veille pendant une partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="warehouse"><span><b>Rideau de chapitre</b><small>Bilan entre deux chapitres</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="enchainer" data-icone="bolt"><span><b>Enchaîner seul</b><small>Colis suivant après 3 secondes</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="gaucher" data-icone="undo"><span><b>Barre pour gaucher</b><small>Inverse les boutons du bas en partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="lightbulb"><b>Revoir un tutoriel</b><span class="chevron" aria-hidden="true"></span></summary>
@@ -316,6 +376,7 @@
     <div class="chapitres" id="volets" role="group" aria-label="Statistiques" hidden>
       <button type="button" aria-pressed="true" data-icone="bar_chart">Résumé</button>
       <button type="button" aria-pressed="false" data-icone="pallet">Par mode</button>
+      <button type="button" aria-pressed="false" data-icone="date_range">Activité</button>
       <button type="button" aria-pressed="false" data-icone="trophy">Records</button>
     </div>
     <div class="chapitres" id="pages-medailles" role="group" aria-label="Médailles" hidden></div>

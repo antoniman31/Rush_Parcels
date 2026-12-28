@@ -10,10 +10,10 @@ const jour = '2027-01-04';
 const gagnees = (p) => medailles({ ...vide(), ...p }, lots, jour).filter((m) => m.gagnee).map((m) => m.id);
 const suite = (n, c) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, c]));
 
-test('trente médailles, dix par page, toutes différentes et avec leur icône', () => {
+test('quarante médailles, dix par page, toutes différentes et avec leur icône', () => {
   const l = medailles(vide(), lots, jour);
-  assert.equal(l.length, 30);
-  assert.equal(new Set(l.map((m) => m.id)).size, 30);
+  assert.equal(l.length, 40);
+  assert.equal(new Set(l.map((m) => m.id)).size, 40);
   for (const [page] of PAGES) assert.equal(l.filter((m) => m.page === page).length, 10, page);
   for (const nom of [...l.map((m) => m.icone), ...PAGES.map(([, , i]) => i)]) assert.doesNotMatch(icone(nom), /undefined/, nom);
   assert.ok(l.every((m) => !m.gagnee && m.fait === 0));
@@ -47,4 +47,22 @@ test('défis : jours d’affilée, dimanche, séries du camion, sans faute', () 
   assert.deepEqual(gagnees({ series: { 'tournees-1': 9, 'palettes-1': 9, 'fragiles-1': 9, 'doubles-1': 9 } }), ['camion-1', 'chauffeur']);
   assert.deepEqual(gagnees({ sans: { tournees: 99, doubles: 99 } }), []);
   assert.deepEqual(gagnees({ sans: { doubles: 100 } }), ['sans-faute']);
+});
+
+test('exploits : parcours, Express d’affilée, niveaux durs et compteurs', () => {
+  const c = (o) => ({ compteurs: { ...vide().compteurs, ...o } });
+  const quatre = (n) => ({ sans: { tournees: n, palettes: n, fragiles: n, doubles: n } });
+  assert.ok(!gagnees(quatre(24)).includes('quatre-routes'));
+  assert.ok(gagnees(quatre(25)).includes('quatre-routes') && !gagnees(quatre(99)).includes('grand-chelem'));
+  assert.ok(gagnees(quatre(100)).includes('grand-chelem'));
+  assert.deepEqual(gagnees(c({ affilee: 25 })), ['affilee-10', 'affilee-25']);
+  assert.deepEqual(gagnees(c({ affilee: 50 })), ['affilee-10', 'affilee-25', 'affilee-50']);
+  assert.deepEqual(gagnees(c({ temps: 36e6 - 1 })), []);
+  assert.deepEqual(gagnees(c({ temps: 36e6 })), ['pointeuse']);
+  assert.deepEqual(gagnees(c({ coups: 10000 })), ['manutention']);
+  assert.deepEqual(gagnees(c({ jours: { '2027-01-01': 30 } })), ['grosse-journee']);
+  assert.deepEqual(gagnees(c({ jours: Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`j${i}`, 0])) })), ['assidu']);
+  const durs = { ...lots, palettes: cent(20) };
+  const liste = (n) => medailles({ ...vide(), palettes: suite(n, 20) }, durs, jour).find((m) => m.id === 'cerveau');
+  assert.deepEqual([liste(9).fait, liste(9).gagnee, liste(10).gagnee], [9, false, true]);
 });

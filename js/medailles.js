@@ -4,7 +4,7 @@ import { tournees, PAR_TOURNEE } from './tournees.js';
 import { ONGLETS } from './chrono.js';
 import { colisDu } from './jour.js';
 
-export const PAGES = [['livraisons', 'Livraisons', 'local_shipping'], ['express', 'Express', 'bolt'], ['defis', 'Défis', 'flag']];
+export const PAGES = [['livraisons', 'Livraisons', 'local_shipping'], ['express', 'Express', 'bolt'], ['defis', 'Défis', 'flag'], ['exploits', 'Exploits', 'workspace_premium']];
 
 // Ce qu'il faut faire, en entier : la case n'en montre qu'un résumé.
 const DETAILS = {
@@ -38,6 +38,16 @@ const DETAILS = {
   'camion-20': 'Termine 20 séries différentes dans « Le camion part ».',
   'camion-80': 'Termine les 80 séries du camion, dans les quatre modes.',
   'sans-faute': 'Boucle les 100 colis d’un parcours « Sans faute », dans le mode de ton choix. L’avancée montre ton meilleur record.',
+  'quatre-routes': 'Passe 25 colis d’un parcours « Sans faute » dans chacun des quatre modes.',
+  'grand-chelem': 'Boucle le parcours « Sans faute » de 100 colis dans chacun des quatre modes.',
+  'affilee-10': 'Obtiens l’Express sur 10 colis de suite, avec tampon. Refaire un colis déjà en Express ne compte pas.',
+  'affilee-25': 'Obtiens l’Express sur 25 colis de suite, avec tampon. Refaire un colis déjà en Express ne compte pas.',
+  'affilee-50': 'Obtiens l’Express sur 50 colis de suite, avec tampon. Refaire un colis déjà en Express ne compte pas.',
+  'cerveau': 'Obtiens l’Express sur 10 niveaux dont le minimum est d’au moins 20 coups.',
+  'pointeuse': 'Joue 10 heures en tout. Une pause de plus d’une minute ne compte pas.',
+  'assidu': 'Joue 50 jours différents, d’affilée ou non : un seul coup suffit.',
+  'grosse-journee': 'Livre 30 colis le même jour, tous modes et défis confondus.',
+  'manutention': 'Joue 10 000 coups, tous modes et défis confondus.',
 };
 
 export function medailles(p, lots, aujourdhui) {
@@ -46,11 +56,10 @@ export function medailles(p, lots, aujourdhui) {
   const champs = [['meilleurs', lots.niveaux], ['palettes', lots.palettes], ['fragiles', lots.fragiles], ['doubles', lots.doubles]];
   // Le chapitre le plus avancé en Express, mode par mode.
   const chapitres = champs.map(([champ, lot]) => Math.max(0, ...tournees(lot, p, champ).map((t) => t.express)));
-  // Le plus long minimum atteint en Express.
-  const dur = Math.max(0, ...champs.flatMap(([champ, lot]) => Object.entries(p[champ]).map(([n, c]) => { const m = lot[n - 1]?.m ?? 0; return c <= m ? m : 0; })));
   const dimanche = Object.entries(p.jour).some(([d, c]) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0 && c <= colisDu(lots.colis, d).m);
   const series = Object.keys(p.series);
   const camions = ONGLETS.filter(([id]) => series.some((k) => k.startsWith(`${id}-`))).length;
+  const sansA = (n) => Object.values(p.sans).filter((r) => r >= n).length;
   const oui = (v) => (v ? 1 : 0);
   const [tou, pal, fra, dou] = niveaux.map((m) => m.livres);
   return [
@@ -71,8 +80,8 @@ export function medailles(p, lots, aujourdhui) {
     ['express', 'polyvalent', 'category', 'Polyvalent', 'Un Express par mode', niveaux.filter((m) => m.express).length, 4],
     ['express', 'parfaite', 'verified', 'Parfaite', 'Un chapitre tout en Express', Math.max(...chapitres), PAR_TOURNEE],
     ['express', 'parfaites', 'workspace_premium', 'Quatre Parfaites', 'Une par mode', chapitres.filter((n) => n >= PAR_TOURNEE).length, 4],
-    ['express', 'casse-tete', 'psychology', 'Casse-tête', 'Express à 20 coups ou plus', oui(dur >= 20), 1],
-    ['express', 'genie', 'neurology', 'Génie du quai', 'Express à 30 coups ou plus', oui(dur >= 30), 1],
+    ['express', 'casse-tete', 'psychology', 'Casse-tête', 'Express à 20 coups ou plus', oui(s.dur >= 20), 1],
+    ['express', 'genie', 'neurology', 'Génie du quai', 'Express à 30 coups ou plus', oui(s.dur >= 30), 1],
     ['express', 'perfection', 'diamond', 'Perfection', 'Les 400 en Express', niveaux.reduce((n, m) => n + m.express, 0), 400],
     ['defis', 'jour-1', 'today', 'Premier jour', 'Un colis du jour', oui(Object.keys(p.jour).length), 1],
     ['defis', 'jours-7', 'date_range', 'Semaine pleine', '7 jours d’affilée', s.record, 7],
@@ -84,6 +93,16 @@ export function medailles(p, lots, aujourdhui) {
     ['defis', 'camion-20', 'speed', 'Longue route', '20 séries du camion', series.length, 20],
     ['defis', 'camion-80', 'sports_score', 'Terminus', 'Les 80 séries', series.length, 80],
     ['defis', 'sans-faute', 'local_fire_department', 'Sans faute', 'Un parcours de 100 colis', Math.max(0, ...Object.values(p.sans)), 100],
+    ['exploits', 'quatre-routes', 'route', 'Quatre routes', 'Sans faute : 25 par mode', sansA(25), 4],
+    ['exploits', 'grand-chelem', 'workspace_premium', 'Grand chelem', 'Sans faute : 100 par mode', sansA(100), 4],
+    ['exploits', 'affilee-10', 'stars', 'Dans le mille', '10 Express d’affilée', s.affilee, 10],
+    ['exploits', 'affilee-25', 'diamond', 'Orfèvre', '25 Express d’affilée', s.affilee, 25],
+    ['exploits', 'affilee-50', 'verified', 'Infaillible', '50 Express d’affilée', s.affilee, 50],
+    ['exploits', 'cerveau', 'neurology', 'Cerveau d’acier', '10 Express à 20 coups ou plus', s.durs20, 10],
+    ['exploits', 'pointeuse', 'timer', 'Pointeuse', '10 heures de jeu', Math.floor(s.temps / 3600000), 10],
+    ['exploits', 'assidu', 'event_available', 'Assidu', '50 jours joués', s.joursJoues, 50],
+    ['exploits', 'grosse-journee', 'local_shipping', 'Grosse journée', '30 colis en un jour', s.grosseJournee, 30],
+    ['exploits', 'manutention', 'swap_horiz', 'Manutention', '10 000 coups joués', s.coups, 10000],
   ].map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but }));
 }
 
