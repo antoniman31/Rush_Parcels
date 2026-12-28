@@ -597,3 +597,13 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 .habit.ambiance > span { position: absolute; width: 62%; height: 44%; }
 .habit.ambiance > span:first-child { left: 4%; top: 6%; }
 .habit.ambiance > span:last-child { right: 4%; bottom: 6%; }
+
+/* Statistiques : un volet par page. */
+body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
+.barre #volets button { font-size: clamp(0.75rem, 3.6vw, 0.9375rem); }
+#ecran-stats > .fiche { margin-block: var(--e2); }
+@media (max-height: 700px) {
+  #ecran-stats > .fiche { padding: var(--e2); margin-block: var(--e1); }
+  #ecran-stats .total strong { font-size: 2rem; }
+  #ecran-stats .scores dd { font-size: 1.25rem; }
+}

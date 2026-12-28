@@ -353,3 +353,7 @@ Aperçu et décompte resserrés, huit articles sur deux rangées, les trois cat�
 ### Collection : les thèmes montrés comme en jeu — 28/12/2026
 
 À la demande d’Antoni, chaque vignette de thème montre son sol à motif avec la caisse et l’express portés, au lieu d’un rectangle de couleur.
+
+### Statistiques : trois volets — 28/12/2026
+
+Résumé, Par mode et Records dans la barre du bas, chacun sur une page.

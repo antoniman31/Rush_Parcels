@@ -315,6 +315,12 @@ function ligneMode(m) {
   return ligne;
 }
 
+// Les statistiques tiennent en trois volets, choisis dans la barre du bas.
+function montrerVolet(n) {
+  [...$('volets').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
+  for (const fiche of $('ecran-stats').querySelectorAll('[data-volet]')) fiche.hidden = fiche.dataset.volet !== String(n);
+}
+
 function afficherStats() {
   const aujourdhui = dateParis(new Date());
   const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
@@ -1119,6 +1125,8 @@ function naviguer() {
   $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
   chapitre = 0;
   $('rayons').hidden = vue !== 'collection';
+  $('volets').hidden = vue !== 'stats';
+  if (vue === 'stats') montrerVolet(0);
   if (!jeu) for (const id of ['actions', 'choix-victoire', 'choix-defaite']) $(id).hidden = true;
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
@@ -1214,6 +1222,7 @@ function brancherCommandes() {
   $('mode-doubles').addEventListener('click', () => { location.hash = 'doubles'; });
   $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
   $('depart').addEventListener('click', partir);
+  [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i)));
   $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });

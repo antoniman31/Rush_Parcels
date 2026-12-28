@@ -187,14 +187,14 @@
     </section>
 
     <section id="ecran-stats" hidden>
-      <div class="fiche">
+      <div class="fiche" data-volet="0">
         <p class="entete"><b>Registre d’expédition</b><i id="stat-date"></i></p>
         <p class="total"><strong id="stat-livres"></strong> colis <span id="stat-mot">livré</span> sur <span id="stat-total"></span></p>
         <i class="jauge" id="jauge-total" aria-hidden="true"></i>
         <p id="stat-prochain"></p>
         <i class="jauge deblocage" id="jauge-prochain" aria-hidden="true"></i>
       </div>
-      <div class="fiche">
+      <div class="fiche" data-volet="0">
         <h2 class="entete">Tampons</h2>
         <div class="repartition" id="repartition" aria-hidden="true"><i class="express"></i><i class="standard"></i><i class="differe"></i></div>
         <dl class="legende">
@@ -203,11 +203,11 @@
           <div class="differe"><dt>Différé</dt><dd id="stat-differe"></dd></div>
         </dl>
       </div>
-      <div class="fiche">
+      <div class="fiche" data-volet="1">
         <h2 class="entete">Par mode</h2>
         <div id="stat-modes"></div>
       </div>
-      <div class="fiche">
+      <div class="fiche" data-volet="2">
         <h2 class="entete">Records</h2>
         <dl class="scores">
           <div data-icone="local_fire_department"><dt>Série en cours</dt><dd id="stat-serie"></dd></div>
@@ -270,6 +270,11 @@
     <button type="button" id="retour" aria-label="Retour"></button>
     <div class="chapitres" id="chapitres" role="group" aria-label="Chapitre" hidden></div>
     <div class="chapitres" id="rayons" role="group" aria-label="Catégorie" hidden></div>
+    <div class="chapitres" id="volets" role="group" aria-label="Statistiques" hidden>
+      <button type="button" aria-pressed="true">Résumé</button>
+      <button type="button" aria-pressed="false">Par mode</button>
+      <button type="button" aria-pressed="false">Records</button>
+    </div>
     <div class="actions" id="actions">
       <button type="button" id="annuler"></button>
       <button type="button" id="indice"></button>
