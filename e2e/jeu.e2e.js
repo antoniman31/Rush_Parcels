@@ -13,6 +13,9 @@ import palettes from '../levels-palettes.json' with { type: 'json' };
 import fragiles from '../levels-fragiles.json' with { type: 'json' };
 import doubles from '../levels-doubles.json' with { type: 'json' };
 import colisJour from '../levels-jour.json' with { type: 'json' };
+import { colisDu } from '../js/jour.js';
+
+const colisDuJour = (date) => colisDu(colisJour, date);
 
 const TOUTES = JSON.stringify(medailles(vide(), { niveaux, palettes: niveaux, fragiles: niveaux, doubles: niveaux, colis: Array(7).fill([{ m: 3 }]) }, '2026-12-28').map((m) => m.id));
 
@@ -1643,6 +1646,8 @@ test('calendrier : tout sur une page, même un mois de six semaines avec l’ann
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     await page.locator('#calendrier button').first().waitFor({ timeout: 5000 });
     assert.ok(await page.locator('#joker').isVisible(), 'annonce du joker attendue');
+    // La série reste lisible partout, en fiche ou dans l’en-tête du mois.
+    assert.match(await page.locator('#ecran-calendrier').innerText(), /meilleure série|record \d+, jokers/, `${width}×${height} : série`);
     const ou = `${width}×${height}`;
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
     const barre = (await page.locator('.barre').boundingBox()).y;
@@ -3380,6 +3385,64 @@ test('collection : « Assortir » met les caisses et le colis du thème, garde l
     await page.locator('#rayons button', { hasText: 'Caisses' }).click();
     await page.getByRole('button', { name: /^Chimie/ }).click();
     assert.notEqual(await bouton.textContent(), 'Tout est assorti');
+    await fermer();
+  }
+});
+
+test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien de coupé ni caché', async () => {
+  const essais = [12, 23, 7].map((n, i) => ({ n, t: Date.parse('2026-12-27T10:00:00Z') - i * 864e5 }));
+  // 22 : Standard, 23 : raté, 24 et 26 : Différé, 25 et 27 : Express.
+  const m = (d) => colisDuJour(d).m;
+  const jour = { '2026-12-22': m('2026-12-22') + 1, '2026-12-24': 99, '2026-12-25': m('2026-12-25'), '2026-12-26': 99, '2026-12-27': m('2026-12-27') };
+  const p = { v: 1, meilleurs: {}, jour, depuis: '2026-12-08', gardes: [], series: { 'tournees-1': 48000, 'tournees-2': 70000, 'tournees-3': 92000, 'palettes-1': 9000 }, sans: { tournees: 23, palettes: 8 }, essais: { tournees: essais }, vus: ['tuto', 'jour', 'chrono'] };
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891], [1280, 800]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    const ou = `${width}×${height}`;
+    await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
+    await page.evaluate((q) => { localStorage.setItem('rush-parcels', q); localStorage.setItem('rush-parcels-sans', '{"tournees":{"n":8,"vies":2}}'); }, JSON.stringify(p));
+    const tient = async (ecran, dernier) => {
+      assert.deepEqual(await coupes(page, `#ecran-${ecran} .fiche, #ecran-${ecran} .etiquette, #ecran-${ecran} dd, #ecran-${ecran} dt, #ecran-${ecran} .corps`), [], `${ou} ${ecran}`);
+      const [bas, barre] = [await page.locator(dernier).last().boundingBox(), await page.locator('#barre').boundingBox()];
+      assert.ok(bas.y + bas.height <= barre.y, `${ou} ${ecran} : sous la barre, ${bas.y + bas.height} > ${barre.y}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} ${ecran} : défile`);
+      const [fiche, roue] = [await page.locator(`#ecran-${ecran} .fiche:visible`).first().boundingBox(), await page.locator('#ouvrir-reglages').boundingBox()];
+      assert.ok(fiche.y >= roue.y + roue.height + 4, `${ou} ${ecran} : collé à l'en-tête`);
+    };
+    const texte = async (q) => (await page.locator(q).textContent()).replace(/\s+/g, ' ').trim();
+
+    await page.goto(`${url}#calendrier`);
+    await page.reload();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
+    await page.locator('#calendrier button').first().waitFor({ timeout: 5000 });
+    assert.match(await texte('#etiquette-jour'), /lun\.\s?28\s?déc\./);
+    assert.equal(await texte('#serie'), '4 jours');
+    assert.equal(await texte('#serie-record'), '4 jours');
+    assert.equal(await texte('#jokers'), '0 sur 2');
+    assert.match(await texte('#joker-suivant'), /dans 3 j/);
+    assert.equal(await texte('#bilan-mois'), '5 livrés · 2 Express, 1 Standard, 2 Différé');
+    assert.deepEqual(await page.locator('#calendrier button').evaluateAll((l) => l.slice(21, 28).map((b) => b.className)), ['standard', '', 'differe', 'express', 'differe', 'express', '']);
+    await tient('calendrier', '#calendrier button');
+
+    await page.goto(`${url}#chrono`);
+    await page.locator('#series button').first().waitFor();
+    assert.match(await texte('#etiquette-chrono'), /3\s?sur 20/);
+    assert.equal(await page.locator('#avancee-chrono i.livre').count(), 3);
+    assert.equal(await texte('#chrono-meilleur'), '0:48 · série 1');
+    assert.equal(await texte('#chrono-cumul'), '3:30');
+    assert.equal(await page.locator('#series .fait').count(), 3);
+    const serie4 = series(niveaux)[3].map((n) => niveaux[n - 1].m).join(' · ');
+    assert.equal(await texte('#chrono-minimums'), `${serie4} coups`);
+    await tient('chrono', '#depart');
+
+    await page.goto(`${url}#sans`);
+    await page.locator('#sans-cases i').first().waitFor();
+    assert.match(await texte('#etiquette-sans'), /23\s?record/);
+    assert.equal(await texte('#sans-colis'), 'colis 9');
+    assert.equal(await page.locator('#sans-vies i.livre').count(), 2);
+    assert.equal(await texte('#sans-reste'), '16 colis');
+    assert.deepEqual([await page.locator('#sans-cases .fait').count(), await page.locator('#sans-cases .record').count(), await page.locator('#sans-cases .ici').count()], [8, 14, 1]);
+    if (height > 760) assert.equal(await texte('#sans-autres dl'), 'Palettes8 Fragile– Double–');
+    await tient('sans', '#depart-sans');
     await fermer();
   }
 });

@@ -112,16 +112,29 @@
 
     <section id="ecran-chrono" hidden>
       <div class="fiche guide" id="guide-chrono" hidden><p class="entete"><b>Nouveau</b></p><p id="texte-chrono"></p><button type="button" id="compris-chrono">Compris</button></div>
-      <div class="fiche">
-        <p class="entete"><b>Séries de 5 colis</b><i id="bilan-series"></i></p>
-        <div class="series" id="series"></div>
+      <div class="fiche carte large" id="fiche-chrono">
+        <span class="etiquette" id="etiquette-chrono" data-icone="timer"><b id="bilan-series"></b><small>sur 20</small></span>
+        <div class="corps">
+          <b><span id="mode-series"></span>, séries de 5 colis</b>
+          <span class="avancee" id="avancee-chrono" aria-hidden="true"></span>
+          <dl class="mesures">
+            <div><dt>Meilleur temps</dt><dd id="chrono-meilleur"></dd></div>
+            <div><dt>Temps cumulé</dt><dd id="chrono-cumul"></dd></div>
+          </dl>
+        </div>
       </div>
-      <div class="fiche">
-        <p class="entete"><b id="nom-serie"></b><i>5 colis</i></p>
-        <p>Les mêmes pour tous, de plus en plus dures. Seul le temps compte : ni tampon ni indice.</p>
-        <dl class="lignes"><div><dt>Ton temps</dt><dd id="chrono-record"></dd></div></dl>
-        <p class="resultat" id="chrono-resultat" role="status" hidden></p>
-        <button type="button" class="principal" id="depart">Départ</button>
+      <div class="fiche" id="fiche-series"><div class="series" id="series"></div></div>
+      <div class="fiche carte large">
+        <span class="etiquette"><small>série</small><b id="nom-serie"></b><small>5 colis</small></span>
+        <div class="corps">
+          <p id="regle-chrono">Les mêmes pour tous, de plus en plus dures. Seul le temps compte : ni tampon ni indice.</p>
+          <dl class="mesures">
+            <div id="ligne-minimums"><dt>Minimums</dt><dd id="chrono-minimums"></dd></div>
+            <div><dt>Ton temps</dt><dd id="chrono-record"></dd></div>
+          </dl>
+          <p class="resultat" id="chrono-resultat" role="status" hidden></p>
+          <button type="button" class="principal" id="depart">Départ</button>
+        </div>
       </div>
     </section>
 
@@ -196,15 +209,24 @@
     </section>
 
     <section id="ecran-calendrier" hidden>
-      <div class="fiche">
-        <p class="entete"><b id="date-jour"></b><i id="coups-jour"></i></p>
-        <ol class="bordereau" id="seuils-jour" aria-label="Tampons possibles"></ol>
+      <div class="fiche carte large" id="fiche-jour">
+        <span class="etiquette" id="etiquette-jour" aria-hidden="true"></span>
+        <div class="corps">
+          <b>Le colis du <span id="date-jour"></span></b>
+          <small><span id="coups-jour"></span><span id="rang-jour"></span></small>
+          <ol class="bordereau" id="seuils-jour" aria-label="Tampons possibles"></ol>
+        </div>
       </div>
+      <dl class="chiffres">
+        <div><dd id="serie"></dd><dt>série en cours</dt></div>
+        <div><dd id="serie-record"></dd><dt>meilleure série</dt></div>
+        <div><dd id="jokers"></dd><dt>jokers<span id="joker-suivant"></span></dt></div>
+      </dl>
       <p class="joker" id="joker" hidden></p>
       <div class="fiche serree">
         <div class="tete-mois">
           <h2 id="mois"></h2>
-          <p><b>Série : <span id="serie"></span></b> · Jokers : <span id="jokers"></span></p>
+          <p id="bilan-mois"></p><p id="serie-courte"></p>
           <button type="button" popovertarget="aide-jour" aria-label="Comment marchent la série et les jokers">?</button>
         </div>
         <div class="calendrier" id="calendrier"></div>
@@ -277,18 +299,32 @@
     </section>
 
     <section id="ecran-sans" hidden>
+      <div class="fiche carte large" id="fiche-sans">
+        <span class="etiquette" id="etiquette-sans" data-icone="local_fire_department"><b id="sans-chiffre"></b><small>record</small></span>
+        <div class="corps">
+          <b><span id="sans-mode"></span>, sur 100 colis</b>
+          <dl class="mesures">
+            <div><dt>En cours</dt><dd id="sans-colis"></dd></div>
+            <div><dt>Vies</dt><dd><span class="lu" id="sans-vies-mot"></span><span class="avancee" id="sans-vies" aria-hidden="true"></span></dd></div>
+            <div><dt>Pour battre ton record</dt><dd id="sans-reste"></dd></div>
+          </dl>
+        </div>
+      </div>
       <div class="fiche">
-        <p class="entete"><b id="sans-mode"></b><i id="sans-record"></i></p>
+        <p class="entete"><b>Parcours</b><i id="sans-record"></i></p>
         <div id="sans-cases" aria-hidden="true"></div>
         <p class="resultat" id="resultat-sans" role="status" hidden></p>
-        <p id="sans-etat"></p>
         <div id="sans-essais" hidden>
           <h2>5 derniers essais</h2>
           <ol></ol>
         </div>
       </div>
-      <div class="fiche">
-        <p>Les mêmes colis pour tous, de plus en plus durs. Pas d’Express : une vie de moins, et on rejoue. Ni Annuler, ni indice, ni tampon.</p>
+      <div class="fiche" id="sans-autres">
+        <p class="entete"><b>Records des autres modes</b></p>
+        <dl class="chiffres"></dl>
+      </div>
+      <div class="fiche" id="regle-sans">
+        <p>Trois vies, les mêmes colis pour tous, de plus en plus durs. Pas d’Express : une vie de moins, et on rejoue. Ni Annuler, ni indice, ni tampon.</p>
         <button type="button" class="principal" id="depart-sans"></button>
       </div>
     </section>

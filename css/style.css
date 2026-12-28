@@ -451,8 +451,15 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-bottom: var(--e3); text-align: center; }
 .calendrier button { flex-direction: column; gap: 0; min-width: 0; padding: 0; }
 .calendrier small { font-size: 0.625rem; font-weight: 800; }
-.calendrier small.express { color: var(--accent); }
 .calendrier small.rate { color: var(--danger); }
+.calendrier button b { font-weight: inherit; line-height: 1.25; }
+/* Mêmes repères que les barres : Express plein, Standard en rayures, Différé pâle. */
+.calendrier .express { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+.calendrier .standard, .calendrier .differe { border-color: var(--accent); }
+.calendrier .standard { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, var(--carte)) 0 5px, var(--carte) 5px 9px); }
+.calendrier .standard > * { padding: 0 3px; border-radius: 3px; background: var(--carte); }
+.calendrier .differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+.calendrier small.express, .calendrier small.differe { background: none; color: inherit; }
 .calendrier button[aria-current='date'] { border: 3px solid var(--accent); }
 .joker { border: 2px dashed var(--accent); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
@@ -653,11 +660,13 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 
 /* « Sans faute » : cent cases, vingt par rangée ; pleines jusqu'au record, cernée sur le colis en cours. */
 #ecran-sans > .fiche { margin: var(--e2) 0 0; }
+#ecran-sans > .fiche:first-child { margin-top: var(--e3); }
 #ecran-sans > .fiche p { margin-block: var(--e1); }
 #sans-cases { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: var(--e2) 0; }
 #sans-cases i { height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
 #sans-cases .fait { border-style: solid; border-color: var(--accent); background: var(--accent); }
-#sans-cases .ici { outline: 2px solid var(--texte); outline-offset: 0; }
+#sans-cases .record { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+#sans-cases .ici { border: 2px solid var(--accent); }
 #ecran-sans .resultat { margin-top: 0; font-size: 1.0625rem; }
 #sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: 1rem; }
 #sans-essais ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e1); margin: 0; padding: 0; list-style: none; }
@@ -700,12 +709,13 @@ body:has(#ecran-calendrier:not([hidden])) { display: flex; flex-direction: colum
 body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 #ecran-calendrier:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--e2); }
 #ecran-calendrier > .fiche:not(#aide-jour) { flex: none; margin: 0; }
-#ecran-calendrier > .fiche:first-child { margin-top: var(--e2); }
+#ecran-calendrier > .fiche:first-child:not(#aide-jour) { margin-top: var(--e3); }
 .barre .jouer-barre { flex: 1; max-width: var(--largeur); min-height: var(--tactile); margin: 0; }
 #ecran-calendrier > .joker { margin: 0; font-size: 0.8125rem; }
 #ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tete-mois { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--e2); }
 .tete-mois h2 { margin: 0; font-size: 1rem; text-transform: capitalize; }
+.tete-mois #serie-courte { display: none; }
 .tete-mois p { grid-column: 1; margin: 0; font-size: 0.8125rem; }
 .tete-mois button { grid-column: 2; grid-row: 1 / 3; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
 #ecran-calendrier .calendrier { flex: 0 1 auto; min-height: 0; margin: 0; grid-template-rows: auto; grid-auto-rows: minmax(var(--tactile), 1fr); }
@@ -723,8 +733,8 @@ body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: 
 body:has(#ecran-chrono:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 #ecran-chrono:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--e2); }
-#ecran-chrono > .fiche { flex: none; margin: 0; padding: var(--e2); }
-#ecran-chrono > .fiche:first-of-type { margin-top: var(--e2); }
+#ecran-chrono > .fiche { flex: none; margin: 0; }
+#ecran-chrono > .fiche:not(.carte) { padding: var(--e2); }
 #ecran-chrono > .fiche:nth-of-type(2), #ecran-chrono > #guide-chrono:not([hidden]) { margin-top: var(--e3); }
 #ecran-chrono p { margin-block: var(--e1); }
 #ecran-chrono .series { gap: var(--e1); }
@@ -732,11 +742,10 @@ body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: colu
 .barre #onglets button { font-size: clamp(0.625rem, 3vw, 0.875rem); padding: 0 2px; }
 @media (max-height: 760px) {
   #ecran-chrono .series { grid-template-columns: repeat(5, 1fr); }
-  #ecran-chrono .fiche:not(#guide-chrono) > p:not(.entete, .resultat) { display: none; }
-  #ecran-chrono .entete { margin-bottom: var(--e1); }
+  #regle-chrono { display: none; }
 }
 /* Le premier passage : le guide seul prend la place de la liste des séries. */
-#ecran-chrono:has(#guide-chrono:not([hidden])) > .fiche:nth-of-type(2) { display: none; }
+#ecran-chrono:has(#guide-chrono:not([hidden])) > :is(#fiche-chrono, #fiche-series) { display: none; }
 
 /* Réglages : chaque section ouverte tient sur la page. */
 body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
@@ -864,6 +873,59 @@ button.carte { flex-direction: column; align-items: stretch; justify-content: fl
 button.carte.large { flex-direction: row; text-align: left; }
 .large > .etiquette { flex: none; flex-direction: column; gap: 2px; width: 4.125rem; border-right: 2px dashed var(--bande-accent); border-bottom: 0; }
 .large > .etiquette .icone { width: 1.75rem; height: 1.75rem; }
+/* Fiches à étiquette du colis du jour, du camion et de « Sans faute » : la carte de l'accueil, sans être un bouton. */
+div.carte { display: flex; padding: 0; overflow: hidden; }
+div.carte > .corps { justify-content: center; gap: var(--e1); padding: var(--e2) var(--e3); }
+div.carte .etiquette small { color: var(--bande-accent); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+div.carte p, div.carte .bordereau { margin: 0; }
+div.carte p:not(.resultat) { font-size: 0.8125rem; line-height: 1.3; }
+div.carte .avancee i { height: 0.625rem; }
+.mesures { display: grid; gap: 2px; margin: 0; font-size: 0.8125rem; line-height: 1.35; }
+.mesures div { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
+.mesures div[hidden] { display: none; }
+.mesures dd { margin: 0; font-weight: 700; white-space: nowrap; }
+#sans-vies { width: 5.25rem; gap: 4px; }
+div.carte .bordereau { gap: var(--e1); }
+div.carte .bordereau li { min-width: 0; padding-inline: 1px; }
+@media (max-width: 380px) { div.carte .bordereau li { font-size: 0.6875rem; letter-spacing: -0.02em; } }
+#rang-jour:not(:empty)::before { content: ', '; }
+.sans-minimum #rang-jour::before { content: none; }
+/* Trois chiffres côte à côte. */
+.chiffres { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); margin: 0; text-align: center; }
+.chiffres div { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e1) 2px; line-height: 1.2; }
+.chiffres dd { order: -1; margin: 0; font-size: 1.0625rem; font-weight: 800; }
+.chiffres dt { font-size: 0.6875rem; }
+/* La série choisie est cernée : pleine, elle se confondrait avec une série déjà courue. */
+#series .fait { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+#series button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px var(--carte); }
+#series button[aria-pressed='true']:not(.fait) { background: var(--carte); color: var(--texte); }
+#sans-essais .jauge { height: 0.375rem; margin: 1px 6px 3px; }
+@media (max-height: 780px) {
+  #sans-autres, #sans-essais .jauge { display: none; }
+}
+@media (max-height: 700px) {
+  div.carte > .corps { padding: var(--e1) var(--e2); gap: 2px; }
+  div.carte > .etiquette { width: 3.75rem; }
+  .mesures, #regle-sans p { font-size: 0.75rem; }
+  #ecran-sans > .fiche:not(.carte) { padding: var(--e1) var(--e2); }
+  #sans-cases i { height: 0.5rem; }
+  #sans-cases { gap: 2px; margin: var(--e1) 0; }
+  #ecran-sans > .fiche:first-child { margin-top: var(--e2); }
+  #ecran-chrono > #fiche-series { padding: var(--e1); }
+  #ecran-chrono:not([hidden]) { gap: var(--e1); }
+}
+@media (max-height: 800px) {
+  /* Joker annoncé, mois de six semaines : la série passe dans l'en-tête du mois, les cases montrent déjà les tampons. */
+  #ecran-calendrier:has(#joker:not([hidden])) :is(.chiffres, #bilan-mois) { display: none; }
+  #ecran-calendrier:has(#joker:not([hidden])) #serie-courte { display: block; }
+}
+@media (max-height: 660px) {
+  /* Écran court : les chiffres tiennent sur une ligne, sans cadre. */
+  #ecran-calendrier .chiffres { margin-top: var(--e2); }
+  #ecran-calendrier .chiffres div { border: 0; padding: 0; }
+  #ecran-calendrier .chiffres dd { font-size: 0.875rem; }
+  #ecran-calendrier > .serree { margin-top: 0; }
+}
 .large .tete { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
 .large .tete b, .large .tete small { display: block; }
 .semaine { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--e1); height: clamp(3rem, 11dvh, 6rem); margin-top: var(--e1); text-align: center; }
