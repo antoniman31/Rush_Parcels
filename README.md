@@ -8,7 +8,7 @@ Casse-tête à blocs coulissants, thème entrepôt de colis, en PWA sans librair
 - Jeu : deux touches sur le colis express l’envoient au quai quand le chemin est libre, la porte du quai s’ouvre et se referme sur son passage, indices en stock, tampons, limite de coups avec écran de défaite, « Revoir la solution » après une victoire, « Au hasard » à l’accueil, qui enchaîne les tirages, raccourcis de l’icône, un tutoriel par mode.
 - Suivi : collection (habillages et thèmes), statistiques en trois onglets, listes un chapitre par page avec « À améliorer » et la mention « Parfaite ».
 - Réglages : six menus à icône (Affichage, Sons et vibrations, Jeu, Revoir un tutoriel, Ma progression, À propos). Dans « Jeu » : confirmer « Recommencer » (activé), écran toujours allumé et masquer le minimum (coupés).
-- Écrans : aucun défilement aux tailles testées (portrait et PC) ; un téléphone couché affiche « Redresse ton téléphone ». Maison en haut à droite sur tous les écrans, flèche en haut à gauche pendant une partie, barre du bas pour les chapitres, onglets et gestes, icônes sur les onglets.
+- Écrans : aucun défilement aux tailles testées (portrait et PC) ; un téléphone couché affiche « Redresse ton téléphone ». Maison en haut à gauche sur tous les écrans sauf l’accueil ; pendant une partie, la flèche la précède ; roue des réglages à droite, barre du bas pour les chapitres, onglets et gestes, icônes sur les onglets.
 - PWA hors ligne publiée sur GitHub Pages ; pas de vérification complète sur le S26.
 
 En local : `node tools/serveur.mjs`. Icônes : Material Symbols (Apache-2.0). Ce qui reste est dans `RESTE-A-FAIRE.md`.

@@ -1336,6 +1336,8 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
       await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
       const pastille = await page.locator('#quitter-test').boundingBox();
       assert.ok(pastille.height >= 48 && pastille.width >= 48 && pastille.x + pastille.width <= width, ou);
+      // Aux réglages, la roue est absente : la pastille prend sa place, contre le bord.
+      if (ecran === 'reglages') assert.ok(pastille.x + pastille.width >= width - 16, `${ou} : pastille loin du bord`);
       for (const q of ['#retour', '#maison', '#titre', '#sous-titre', '#ouvrir-reglages', '.marque span']) {
         const cible = page.locator(q);
         if (!(await cible.isVisible())) continue;
@@ -1348,7 +1350,7 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
   }
 });
 
-test('maison à côté de la roue partout sauf à l’accueil ; flèche seulement quand elle mène ailleurs', async () => {
+test('maison à gauche partout sauf à l’accueil, après la flèche quand elle mène ailleurs ; roue seule à droite', async () => {
   for (const [width, height] of [[320, 568], [412, 891]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     await page.locator('#apercu svg').first().waitFor();
@@ -1357,7 +1359,6 @@ test('maison à côté de la roue partout sauf à l’accueil ; flèche seulemen
     // Police plus large que la mienne : d’autres appareils en ont une.
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     const jour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
-    const places = new Set();
     for (const ecran of ['tournees', 'palettes', 'fragiles', 'doubles', 'collection', 'stats', 'reglages', 'calendrier', 'chrono', 'hasard/dou/1', 'jeu/1', 'pal/1', 'fra/1', 'dou/1', `jour/${jour}`]) {
       await page.evaluate((e) => { location.hash = e; }, ecran);
       await page.locator('#maison').waitFor();
@@ -1365,10 +1366,11 @@ test('maison à côté de la roue partout sauf à l’accueil ; flèche seulemen
       const ou = `${width} ${ecran}`;
       const maison = await page.locator('#maison').boundingBox();
       assert.ok(maison.width >= 48 && maison.height >= 48, ou);
-      places.add(Math.round(maison.x));
       const enJeu = /^(jeu|pal|fra|dou|jour)\//.test(ecran);
       assert.equal(await page.locator('#retour').isVisible(), enJeu, `${ou} : flèche`);
-      if (enJeu) assert.ok((await page.locator('#retour').boundingBox()).x <= 24, ou);
+      // À gauche il y a toujours une sortie : la flèche, sinon la maison.
+      assert.ok((await page.locator(enJeu ? '#retour' : '#maison').boundingBox()).x <= 24, `${ou} : rien à gauche`);
+      if (enJeu) { const f = await page.locator('#retour').boundingBox(); assert.ok(maison.x >= f.x + f.width && maison.x < width / 2, `${ou} : maison à côté de la flèche`); }
       assert.equal(await page.locator('.barre').isVisible(), ecran !== 'reglages', ou);
       assert.equal(await page.locator('.barre #retour').count(), 0, ou);
       if (ecran !== 'reglages') {
@@ -1380,18 +1382,17 @@ test('maison à côté de la roue partout sauf à l’accueil ; flèche seulemen
       const rogne = await page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return [...document.querySelectorAll('header button')].filter((b) => b.offsetWidth).filter((b) => { const r = b.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; }).map((b) => b.id); });
       assert.deepEqual(rogne, [], `${ou} : boutons rognés`);
       // Titre et sous-titre : une ligne chacun, sans passer sous un bouton.
-      const fleche = enJeu ? await page.locator('#retour').boundingBox() : null;
-      const gauche = fleche ? fleche.x + fleche.width : 0;
+      const gauche = maison.x + maison.width;
+      const droite = (await page.locator('#ouvrir-reglages').boundingBox()).x; // aux réglages, la roue est invisible mais garde sa place
       for (const q of ['#titre', '#sous-titre']) {
         if (!(await page.locator(q).isVisible())) continue;
         const m = await page.locator(q).evaluate((e) => { const p = document.createRange(); p.selectNodeContents(e); const b = p.getBoundingClientRect(); return { x: b.x, fin: b.right, lignes: b.height / parseFloat(getComputedStyle(e).fontSize) }; });
-        assert.ok(m.fin <= maison.x && m.x >= gauche, `${ou} : ${q} ${JSON.stringify(m)}`);
+        assert.ok(m.fin <= droite && m.x >= gauche, `${ou} : ${q} ${JSON.stringify(m)}`);
         assert.ok(m.lignes < 2.2, `${ou} : ${q} sur plusieurs lignes`);
       }
       await page.locator('#maison').click();
       await page.locator('#ecran-accueil').waitFor();
     }
-    assert.equal(places.size, 1, `la maison change de place : ${[...places]}`);
     await fermer();
   }
 });
@@ -2286,7 +2287,7 @@ test('mode au hasard : le titre tient à 320 px, même avec une police large', a
   const m = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const titre = document.querySelector('#titre');
-    return { ligne: titre.offsetHeight / parseFloat(getComputedStyle(titre).fontSize), titre: r('#titre'), retour: 0, roue: r('#maison').left, finRoue: r('#ouvrir-reglages').right };
+    return { ligne: titre.offsetHeight / parseFloat(getComputedStyle(titre).fontSize), titre: r('#titre'), retour: r('#maison').right, roue: r('#ouvrir-reglages').left, finRoue: r('#ouvrir-reglages').right };
   });
   assert.ok(m.ligne < 1.8, `titre sur deux lignes : ${m.ligne}`);
   assert.ok(m.titre.left >= m.retour && m.titre.right <= m.roue && m.finRoue <= 320, JSON.stringify(m));

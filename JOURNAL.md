@@ -469,3 +469,7 @@ Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les ca
 ### Colis du jour : d’un jour à l’autre — 28/12/2026
 
 À la demande d’Antoni, l’écran de fin du colis du jour propose le jour d’avant et le jour d’après, avec leur date, à côté de « Solution » et « Rejouer ». Un jour fermé (demain, ou avant le premier usage) reste affiché, grisé.
+
+### Flèche et maison à gauche, roue à droite — 28/12/2026
+
+À la demande d’Antoni, la maison suit la flèche en haut à gauche et prend sa place là où elle est absente ; la roue reste seule à droite. Dans les réglages, la pastille TEST se met à droite, à la place de la roue.
