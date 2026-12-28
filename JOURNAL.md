@@ -511,3 +511,7 @@ L’écran « Sans faute » montre, pour chaque mode, les cinq derniers parcours
 Une seule PR à la demande d’Antoni, exception à « une PR, un sujet ». Les cartes de l’accueil prennent une étiquette de colis : icône et compte pour chaque mode, avec une pastille par chapitre ; le bandeau du colis du jour montre la date et les sept derniers jours, à la même hauteur qu’avant, et il est identique dans Jouer et Défis. En clair, l’étiquette est teintée à la couleur du thème pour se détacher de la carte. L’icône de l’en-tête est redessinée pour suivre le thème, elle aussi ; le colis reste en carton. Défis met le camion et le sans faute côte à côte ; Suivi montre la semaine en barres, puis la collection et les médailles.
 
 Statistiques en quatre pages. L’ancien contenu est gardé ; s’y ajoutent la précision, les défis par mode, l’activité et quatre records. Les compteurs d’activité partent de zéro à cette version et restent sur l’appareil. Sept réglages de plus, et « Jeu » coupé en deux avec « Confort ». Dix médailles « Exploits » : « Casse-tête », prévue dans la maquette, existait déjà ; « Infaillible » (50 Express d’affilée) la remplace.
+
+### Barre des tampons lisible — 28/12/2026
+
+Express et Standard se confondaient dans presque tous les thèmes (contraste mesuré de 1,01 à 1,55 entre les deux). Standard passe en rayures, Différé en teinte pâle de la couleur du thème : les trois notes se reconnaissent au motif, pas seulement à la couleur.
