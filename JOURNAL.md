@@ -409,3 +409,7 @@ Accueil, collection, statistiques et camion ; « Thèmes » reçoit l’icône p
 ### Réglage : écran toujours allumé — 28/12/2026
 
 Coupé d’office ; verrou de veille (Screen Wake Lock) pendant une partie seulement, interrupteur masqué sans l’API.
+
+### Réglage : masquer le minimum — 28/12/2026
+
+Coupé d’office ; cache le minimum et les seuils des tampons à l’accueil, en partie, au calendrier et après une défaite. Le tampon obtenu montre toujours le minimum.

@@ -777,7 +777,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 6);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 4);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 5);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -1784,5 +1784,38 @@ test('réglage « Écran toujours allumé » : verrou pendant la partie seulemen
   assert.equal(await actifs(), 1);
   await page.goto(`${url}#tournees`);
   await page.waitForFunction(() => window.verrous.every((v) => v.released));
+  await fermer();
+});
+
+test('réglage « Masquer le minimum » : ni le score à viser ni les seuils avant la livraison', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  await page.locator('#ecran-reglages summary').first().waitFor();
+  await deplier(page, 'Jeu');
+  const reglage = page.getByRole('button', { name: /Masquer le minimum/ });
+  assert.equal(await reglage.getAttribute('aria-pressed'), 'false');
+  await reglage.click();
+  // innerText : seulement ce qui est à l'écran.
+  const vu = () => page.evaluate(() => document.querySelector('main').innerText);
+  const interdit = /minimum|\d+ coups\b|\d+ à \d+|et plus/i;
+  await page.goto(`${url}#`);
+  await page.locator('#apercu svg').first().waitFor();
+  assert.doesNotMatch(await vu(), interdit, 'accueil');
+  assert.doesNotMatch(await page.locator('#jouer').getAttribute('aria-label'), /minimum/);
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  const passer = page.getByRole('button', { name: 'Passer le tuto' });
+  if (await passer.isVisible()) await passer.click();
+  assert.doesNotMatch((await vu()).replace(/\d+ coups?\s/, ''), interdit, 'jeu');
+  assert.match(await vu(), /Express/i, 'les noms des tampons restent');
+  await page.goto(`${url}#calendrier`);
+  await page.locator('#coups-jour').waitFor({ state: 'attached' });
+  assert.doesNotMatch(await vu(), interdit, 'colis du jour');
+  // Coupé à nouveau : le minimum revient.
+  await page.goto(`${url}#reglages`);
+  await deplier(page, 'Jeu');
+  await reglage.click();
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  assert.match(await vu(), /minimum/i);
   await fermer();
 });

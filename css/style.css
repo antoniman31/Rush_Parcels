@@ -696,3 +696,6 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 
 /* Onglets : l’icône au-dessus du nom, partout pareil. */
 .barre :is(#rayons, #volets, #onglets) button, #onglets-accueil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; padding-block: 2px; }
+
+/* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
+.sans-minimum :is(.visee, #minimum-reprise, #coups-jour) { display: none; }
