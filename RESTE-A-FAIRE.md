@@ -1,8 +1,22 @@
 # Reste à faire
 
-- [ ] À vérifier sur le S26 : collection (essayage), accueil en trois onglets, installation sur l'écran d'accueil et icône, jeu en mode avion, glissement au doigt, sons et vibrations, tutoriel, habillages et thèmes, course contre la montre, caisse fragile, double livraison, export et import.
-- [ ] Lot du 27/12 à vérifier sur le S26 : quai étroit assez visible, écran de jeu sans défiler, « Revoir le tutoriel », rythme de la victoire, limite et défaite.
-- [ ] Sur le S26 aussi : allées, cargaisons et convois ; tutoriels des palettes, du fragile et du double ; cartes du colis du jour et du camion.
-- [ ] Sur le S26 : accueil (icône et titre), réglages en accordéon, limite de coups invisible, rideau de fin de chapitre (mode test, « Voir le rideau »). Puis les listes (un chapitre par page). Puis l’accueil qui remplit l’écran. Puis la marge sous l’en-tête (collection, camion). Puis « Revoir la solution » après une victoire. Puis le bandeau « À améliorer ». Puis la mention « Parfaite » sur un chapitre tout en Express. Puis l’accueil sur une page, roue à côté du titre. Puis le bouton « Au hasard ». Puis la pastille « TEST » en mode test. Puis la barre du bas, d’une main.
+## À vérifier sur le S26
 
-- [ ] Aucun défilement (règle du 28/12/2026), écran de jeu, listes, collection, statistiques, calendrier, camion et réglages faits ; à vérifier sur le S26.
+- [ ] Aucun écran ne défile : accueil (trois onglets), jeu, victoire, défaite, listes, collection, statistiques, calendrier, camion, les six menus des réglages, mode test (pastille « TEST »).
+- [ ] Tourner le téléphone dans le navigateur : « Redresse ton téléphone ».
+- [ ] Retour en haut à gauche ; barre du bas utilisable d’une main ; icônes des onglets lisibles.
+- [ ] « Confirmer Recommencer » : la question apparaît en cours de partie, pas après une défaite.
+- [ ] « Écran toujours allumé » : attendre plus longtemps que la veille du téléphone en pleine partie.
+- [ ] « Masquer le minimum » : accueil, partie, calendrier, défaite.
+- [ ] Jeu : glissement au doigt, sons et vibrations, tutoriels des quatre modes, quai, rythme de la victoire, limite de coups invisible, « Revoir la solution ».
+- [ ] « Au hasard », bandeau « À améliorer », mention « Parfaite », rideau de fin de chapitre (mode test, « Voir le rideau »).
+- [ ] Modes : course contre la montre, caisse fragile, double livraison, colis du jour.
+- [ ] Collection : essayage, habillages et thèmes.
+- [ ] Installation sur l’écran d’accueil, icône et ses raccourcis, mode avion, export et import.
+
+## Idées retenues, pas lancées
+
+- [ ] Médailles.
+- [ ] Grades et jours spéciaux.
+- [ ] Défi de la semaine.
+- [ ] Ordre de livraison.

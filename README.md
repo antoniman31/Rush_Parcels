@@ -2,4 +2,13 @@
 
 Casse-tête à blocs coulissants, thème entrepôt de colis, en PWA sans librairie.
 
-État actuel : 100 niveaux en tournées (2 à 41 coups), 100 niveaux à palettes, colis du jour, caisse fragile (100 niveaux), double livraison (100 niveaux), « Le camion part » (80 séries fixes contre la montre), indices en stock, tampons, collection (habillages et thèmes), sons et vibrations, un tutoriel par mode, statistiques détaillées, recherche de mise à jour dans les réglages, niveaux rangés par groupes de vingt, limite de coups avec écran de défaite, PWA hors ligne publiée sur GitHub Pages ; pas encore essayé sur le S26. En local : `node tools/serveur.mjs`. Icônes : Material Symbols (Apache-2.0). Ce qui reste est dans `RESTE-A-FAIRE.md`.
+État actuel :
+
+- Modes : 100 niveaux en tournées (2 à 41 coups), 100 à palettes, 100 à caisse fragile, 100 en double livraison, colis du jour (calendrier et série), « Le camion part » (80 séries fixes contre la montre).
+- Jeu : indices en stock, tampons, limite de coups avec écran de défaite, « Revoir la solution » après une victoire, « Au hasard » à l’accueil, raccourcis de l’icône, un tutoriel par mode.
+- Suivi : collection (habillages et thèmes), statistiques en trois onglets, listes un chapitre par page avec « À améliorer » et la mention « Parfaite ».
+- Réglages : six menus à icône (Affichage, Sons et vibrations, Jeu, Revoir un tutoriel, Ma progression, À propos). Dans « Jeu » : confirmer « Recommencer » (activé), écran toujours allumé et masquer le minimum (coupés).
+- Écrans : aucun défilement aux tailles testées (portrait et PC) ; un téléphone couché affiche « Redresse ton téléphone ». Retour en haut à gauche, barre du bas pour les chapitres, onglets et gestes, icônes sur les onglets.
+- PWA hors ligne publiée sur GitHub Pages ; pas de vérification complète sur le S26.
+
+En local : `node tools/serveur.mjs`. Icônes : Material Symbols (Apache-2.0). Ce qui reste est dans `RESTE-A-FAIRE.md`.
