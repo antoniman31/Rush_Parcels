@@ -405,3 +405,7 @@ Sur le modèle « menu » choisi par Antoni : une ligne à icône par section, �
 ### Onglets : une icône au-dessus du nom — 28/12/2026
 
 Accueil, collection, statistiques et camion ; « Thèmes » reçoit l’icône palette de Material Symbols.
+
+### Réglage : écran toujours allumé — 28/12/2026
+
+Coupé d’office ; verrou de veille (Screen Wake Lock) pendant une partie seulement, interrupteur masqué sans l’API.
