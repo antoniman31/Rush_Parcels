@@ -337,3 +337,7 @@ Annuler, Indice, Recommencer, la relecture et la suite après la fin passent dan
 ### Accueil : onglets de nouveau en haut — 28/12/2026
 
 À la demande d’Antoni, l’accueil retrouve ses onglets en haut, sans barre en bas ; le colis du jour y est de nouveau affiché à toutes les tailles.
+
+### Listes de niveaux : un chapitre par page — 28/12/2026
+
+Chaque liste tient sur une page : un groupe de 20 à la fois, ses cinq boutons dans la barre du bas, un glissement pour passer au voisin. Remplace les chapitres repliables. Sous 700 px de haut, le bilan, la consigne et le décompte des tampons sont masqués.

@@ -262,7 +262,7 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .accuse > strong { font-size: 1.75rem; }
 .accuse .codebarres { flex: none; justify-self: center; width: 12rem; height: 1.75rem; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
-#ecran-reglages .fiche + .fiche, #ecran-stats .fiche + .fiche, .groupe-niveaux + .groupe-niveaux { margin-top: var(--e3); }
+#ecran-reglages .fiche + .fiche, #ecran-stats .fiche + .fiche { margin-top: var(--e3); }
 .note + [id^='liste-'] { margin-top: var(--e3); }
 
 /* Tampon d'envoi : encre de travers ; plein accent pour l'Express seulement. */
@@ -313,7 +313,6 @@ summary.entete i { margin-left: auto; margin-right: var(--e3); }
 summary.entete i + .chevron { margin-left: 0; }
 summary.entete h2 { margin: 0; font: inherit; }
 /* Chapitre replié : le chevron pointe vers la droite. */
-.groupe-niveaux:not([open]) .chevron { rotate: -45deg; }
 button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: var(--e2); padding: var(--e3); margin: 0; border: 2px solid var(--cadre); }
 .prochain { display: flex; align-items: center; gap: var(--e3); text-align: left; }
 .prochain > span:last-child { display: grid; min-width: 0; }
@@ -538,7 +537,7 @@ button.ameliorer > span:last-child { color: var(--accent); }
 
 /* Chapitre entièrement en Express. */
 .groupe-niveaux.parfait { border-color: var(--accent); }
-.parfait summary h2 .tampon { margin-left: var(--e2); }
+.parfait h2 .tampon { margin-left: var(--e2); }
 
 /* Écran de jeu court : fiches resserrées, pour laisser la place au plateau. */
 @media (max-height: 760px) {
@@ -551,4 +550,26 @@ button.ameliorer > span:last-child { color: var(--accent); }
   .victoire .accuse { gap: var(--e1); }
   .victoire .accuse > strong { font-size: 1.25rem; }
   .victoire .accuse .codebarres, #res-avancee { display: none; }
+}
+
+/* Listes de niveaux : un chapitre par page, qui tient dans la hauteur de l'écran. */
+body:has(.liste-niveaux:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
+body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+.liste-niveaux:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.liste-niveaux > div { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--e2); }
+.liste-niveaux button.ameliorer { margin: 0; }
+.groupe-niveaux { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; touch-action: pan-y; }
+.groupe-niveaux .entete { flex: none; }
+.groupe-niveaux .entete h2 { margin: 0; font: inherit; }
+.groupe-niveaux .entete i { margin-left: auto; }
+.groupe-niveaux .niveaux { flex: 1; min-height: 0; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(5, minmax(var(--tactile), 4.5rem)); align-content: start; gap: clamp(2px, 0.8dvh, var(--e2)); }
+.groupe-niveaux .niveaux li { min-height: 0; }
+.groupe-niveaux .niveaux button { height: 100%; min-height: var(--tactile); padding: 0; }
+.chapitres { display: flex; flex: 1; gap: 2px; max-width: var(--largeur); }
+.chapitres button { flex: 1; min-width: var(--tactile); padding: 0; font-weight: 800; }
+.chapitres button.parfait { border: 2px solid var(--accent); }
+@media (max-height: 700px) {
+  .liste-niveaux > .bilan, .liste-niveaux > .note, .groupe-niveaux .bordereau { display: none; }
+  .liste-niveaux button.ameliorer { min-height: var(--tactile); padding-block: var(--e1); }
+  .groupe-niveaux { padding: var(--e1) var(--e2); }
 }

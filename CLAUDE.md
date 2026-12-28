@@ -41,7 +41,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Maquettes : toujours en HTML rendu en image, jamais en ASCII (demande d’Antoni).
 - Grille 6×6 ; colis express horizontal de 2 cases ; autres caisses de 2 ou 3 cases.
 - Un coup = un glissement, quelle que soit la distance.
-- 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20. Dans les listes, chaque groupe de 20 se replie ; seul celui en cours est ouvert.
+- 100 niveaux pré-générés, par minimum croissant avec un niveau de respiration tous les cinq (10 à 95), débloqués un par un, rangés en tournées de 20. Dans les listes, un groupe de 20 par page, ouverte sur celui en cours ; les cinq boutons de chapitre sont dans la barre du bas, un glissement change aussi de page.
 - En tête de chaque liste, « À améliorer » compte les colis livrés sans Express et rejoue le premier.
 - Un chapitre dont les 20 colis sont en Express porte la mention « Parfaite » (« Parfait » pour un convoi).
 - Palettes : 100 niveaux (respiration comprise) à 1 ou 2 cases-murs, ouverts dès le départ, progression à part (`palettes`).
