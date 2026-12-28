@@ -54,3 +54,10 @@ test('premier usage : daté une fois, depuis le plus ancien colis du jour sinon 
   assert.equal(fusionner({ ...vide(), depuis: '2027-03-01' }, { ...vide(), depuis: '2027-01-01' }).depuis, '2027-01-01');
   assert.equal(fusionner({ ...vide(), depuis: '2027-03-01' }, vide()).depuis, '2027-03-01');
 });
+
+test('record de « Sans faute » : 0 par défaut, le meilleur à l’import, une valeur trafiquée est refusée', () => {
+  assert.equal(lire('{"v":1,"meilleurs":{}}').sans, 0);
+  assert.equal(fusionner({ ...vide(), sans: 4 }, { ...vide(), sans: 7 }).sans, 7);
+  assert.equal(fusionner({ ...vide(), sans: 9 }, { ...vide(), sans: 7 }).sans, 9);
+  assert.throws(() => lire('{"v":1,"meilleurs":{},"sans":-1}'));
+});

@@ -621,6 +621,38 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
   #ecran-stats .scores dd { font-size: 1.25rem; }
 }
 
+/* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */
+body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
+body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
+#ecran-medailles:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
+.barre #pages-medailles button { font-size: clamp(0.6875rem, 3.2vw, 0.9375rem); }
+/* Une planche de timbres : la bordure en points, de la couleur de la planche, fait les dents. */
+#liste-medailles { flex: 1; max-height: 44rem; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--e1); margin: 0 0 var(--e1); padding: var(--e1); border-radius: var(--rayon); background: var(--sol); list-style: none; }
+#liste-medailles li { display: grid; min-width: 0; }
+#liste-medailles button { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; min-width: 0; min-height: var(--tactile); margin: 0; padding: var(--e1) var(--e2); border: 3px dotted var(--sol); border-radius: 0; background: var(--fond); color: var(--texte); text-align: left; font-weight: 400; }
+#liste-medailles b { display: flex; align-items: center; gap: var(--e1); font-size: 0.8125rem; line-height: 1.1; }
+#liste-medailles b span { min-width: 0; overflow-wrap: anywhere; }
+#liste-medailles small { font-size: 0.6875rem; line-height: 1.15; }
+#liste-medailles .fait { white-space: nowrap; }
+#liste-medailles .jauge { height: 5px; }
+#liste-medailles .icone { flex: none; width: 1.375rem; height: 1.375rem; opacity: 0.5; }
+#liste-medailles .gagnee button { background: var(--etiquette); color: var(--encre); }
+#liste-medailles .gagnee .icone { color: var(--encre-accent); opacity: 1; }
+#liste-medailles .cachet { align-self: flex-end; padding: 0 var(--e1); border: 2px solid; border-radius: 4px; color: var(--encre-accent); font: 800 0.625rem/1.2 ui-monospace, monospace; text-transform: uppercase; transform: rotate(-6deg); }
+#bilan-medailles { margin: var(--e1) 0; }
+@media (max-width: 340px) {
+  #liste-medailles { gap: 2px; padding: 2px; }
+  #liste-medailles button { gap: 1px; padding: 0 var(--e1); }
+  #liste-medailles .icone { width: 1.125rem; height: 1.125rem; }
+  #liste-medailles b { font-size: 0.75rem; }
+}
+#mode-medailles { grid-column: 1 / -1; }
+.carte-sans { display: flex; align-items: center; justify-content: flex-start; gap: var(--e3); width: 100%; min-height: var(--tactile); margin: max(var(--e2), var(--air)) 0 0; padding: var(--e2) var(--e3); text-align: left; }
+.carte-sans > span { flex: 1; }
+.carte-sans i { float: right; font-style: normal; font-weight: 600; font-size: 0.8125rem; }
+.carte-sans small { display: block; font-weight: 400; }
+.carte-sans .icone { flex: none; width: 1.75rem; height: 1.75rem; color: var(--accent); }
+
 /* Calendrier : une page ; l'explication s'ouvre par-dessus, au toucher. */
 body:has(#ecran-calendrier:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
@@ -709,7 +741,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-reglages details > button.ligne-reglage:last-child { border-bottom: 0; }
 
 /* Onglets : l’icône au-dessus du nom, partout pareil. */
-.barre :is(#rayons, #volets, #onglets) button, #onglets-accueil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; padding-block: 2px; }
+.barre :is(#rayons, #volets, #onglets, #pages-medailles) button, #onglets-accueil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; padding-block: 2px; }
 
 /* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
 .sans-minimum :is(.visee, #minimum-reprise, #coups-jour) { display: none; }
@@ -720,8 +752,12 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 .carte-camion .affiche .icone { width: clamp(2rem, 9dvh, 4.5rem); height: clamp(2rem, 9dvh, 4.5rem); }
 .carte-camion .accroche { display: block; text-align: center; font-weight: 800; font-size: clamp(0.875rem, 2.6dvh, 1.125rem); }
 /* Écran court : les quatre avancements passent deux par deux pour laisser la place à l’affiche. */
-@media (max-height: 660px) {
+@media (max-height: 760px) {
   #barres-camion { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e3); }
+}
+@media (max-height: 660px) {
+  button.carte-camion { gap: var(--e1); padding: var(--e2); }
+  .carte-sans { padding: var(--e1) var(--e2); gap: var(--e2); }
   .carte-camion .affiche .icone { width: 2rem; height: 2rem; }
 }
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
@@ -749,7 +785,9 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-etapes li { display: flex; align-items: center; gap: var(--e3); }
 #question-etapes [data-icone] { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bord); border-radius: var(--rayon); color: var(--accent); flex: none; }
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
-#question .reponses button { flex: 1; }
+#question .reponses button { flex: 1 1 auto; padding-inline: var(--e2); font-size: clamp(0.8125rem, 4vw, 1rem); }
+#question-jauge { display: block; margin-top: var(--e3); }
+#question-jauge[hidden] { display: none; }
 #question .efface { background: var(--danger); color: var(--carte); border-color: var(--danger); }
 @media (prefers-reduced-motion: no-preference) {
   #question[open] { animation: question-monte 0.18s ease-out; }

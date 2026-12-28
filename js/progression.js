@@ -5,7 +5,7 @@ export const THEMES = ['systeme', 'clair', 'sombre'];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...defauts(), rattrapes: [], chrono: 0, series: {}, vus: [], depuis: '' });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: 0, vus: [], depuis: '' });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -34,6 +34,9 @@ export function lire(texte) {
   // Meilleur temps de « Le camion part » en millisecondes, 0 tant qu'aucune course n'est finie.
   const chrono = o.chrono ?? 0;
   if (!Number.isInteger(chrono) || chrono < 0) throw refus();
+  // Record de « Sans faute » : le plus grand nombre d'Express de suite.
+  const sans = o.sans ?? 0;
+  if (!Number.isInteger(sans) || sans < 0) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
@@ -53,7 +56,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, vus: [...vus], depuis };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans, vus: [...vus], depuis };
 }
 
 export const ecrire = (p) => JSON.stringify(p);
@@ -90,6 +93,7 @@ export const fusionner = (ici, fichier) =>
       // 0 veut dire « pas de record » : il ne doit pas gagner la comparaison (Infinity % Infinity donne NaN, rabattu sur 0).
       chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
       series: Object.entries(fichier.series).reduce((s, [k, ms]) => ({ ...s, [k]: Math.min(s[k] ?? Infinity, ms) }), { ...ici.series }),
+      sans: Math.max(ici.sans, fichier.sans),
       vus: [...new Set([...ici.vus, ...fichier.vus])],
       depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',
     },
