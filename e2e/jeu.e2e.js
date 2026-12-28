@@ -3360,8 +3360,14 @@ test('collection : « Assortir » met les caisses et le colis du thème, garde l
     await page.reload();
     await page.goto(`${url}#collection`);
     const bouton = page.locator('#assortir');
-    await bouton.waitFor({ timeout: 5000 });
     const ou = `${width}×${height}`;
+    // Il assortit au thème : il n’a de sens que dans l’onglet Thèmes (demande d’Antoni).
+    await page.locator('#liste-collection button').first().waitFor({ timeout: 5000 });
+    for (const [nom, visible] of [['Express', false], ['Caisses', false], ['Thèmes', true]]) {
+      await page.locator('#rayons button', { hasText: nom }).click();
+      assert.deepEqual([await bouton.isVisible(), await page.locator('#manque-famille').isVisible() && !visible], [visible, false], `${ou} : ${nom}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} ${nom} : défile`);
+    }
     const tenue = () => page.locator('#essai dd').allTextContents();
     const sauve = () => page.evaluate(() => { const { caisse, colis, ambiance } = JSON.parse(localStorage.getItem('rush-parcels')); return [ambiance, caisse, colis]; });
     const tient = async () => {
@@ -3377,7 +3383,6 @@ test('collection : « Assortir » met les caisses et le colis du thème, garde l
     assert.equal(await bouton.isDisabled(), true);
     assert.equal(await bouton.textContent(), 'Tout est assorti');
     // Laboratoire est ouvert à 40, pas ses caisses ni son colis : rien ne change, le palier s'affiche.
-    await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
     await page.getByRole('button', { name: /^Laboratoire/ }).click();
     assert.equal(await bouton.isDisabled(), true);
     assert.equal(await page.locator('#manque-famille').textContent(), 'Caisses et colis à 100 Express');
@@ -3386,6 +3391,7 @@ test('collection : « Assortir » met les caisses et le colis du thème, garde l
     // Un article verrouillé à l'essai ne passe jamais pour porté.
     await page.locator('#rayons button', { hasText: 'Caisses' }).click();
     await page.getByRole('button', { name: /^Chimie/ }).click();
+    await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
     assert.notEqual(await bouton.textContent(), 'Tout est assorti');
     await fermer();
   }

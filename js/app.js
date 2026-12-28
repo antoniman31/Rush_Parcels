@@ -295,6 +295,8 @@ function afficherCollection() {
   const { famille, porter, manque } = assortir(progression, porte.ambiance.id, acquis());
   // Un article à l'essai n'est pas porté : il reste à assortir même s'il est du bon thème.
   const change = (cle) => progression[cle] !== famille[cle] || essai[cle] !== undefined;
+  // Il assortit au thème : ailleurs, il prêterait à confusion.
+  $('assortir').hidden = $('manque-famille').hidden = rayon !== 'ambiance';
   $('assortir').disabled = !Object.keys(porter).some(change);
   $('assortir').textContent = Object.keys(famille).some(change) ? 'Assortir' : 'Tout est assorti';
   $('manque-famille').textContent = manque ? `${manque.quoi.length === 2 ? 'Caisses et colis' : manque.quoi[0] === 'caisse' ? 'Caisses' : 'Colis'} à ${manque.seuil} Express` : '';

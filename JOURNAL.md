@@ -541,3 +541,7 @@ La grande carte prend la construction des autres : étiquette à gauche avec le 
 ### Collection : Express avant Caisses — 28/12/2026
 
 Dans la barre de la collection et sur sa carte dans Suivi, « Express » et « Caisses » échangent leur place, à la demande d’Antoni. La collection s’ouvre sur « Express ».
+
+### « Assortir » dans l’onglet Thèmes seulement — 28/12/2026
+
+Le bouton assortit les caisses et le colis au thème : à la demande d’Antoni, il n’apparaît plus dans les onglets Express et Caisses. La tenue portée y reste affichée.
