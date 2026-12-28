@@ -53,7 +53,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Calendrier du colis du jour : mois en cours, jours passés rejouables depuis le premier usage de l’appli (tous en mode test) ; un jour rattrapé rapporte son tampon sans réparer la série. Joker : 1 tous les 7 jours d’affilée, 2 au plus, dépensé tout seul.
 - Accueil : icône et titre, compteurs (livrés, Express, série), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques). L’accueil suit la hauteur de l’appareil, sans défiler ; la roue des réglages est à côté du titre.
 - Écran de jeu : les gestes de la partie (et la suite après la fin) sont dans la barre du bas ; le plateau se dimensionne sur la place disponible.
-- Questions (recommencer, tout effacer, quitter le mode test) : une fiche du jeu en bas de l’écran, jamais une fenêtre du système ; toucher à côté ou revenir en arrière annule.
+- Questions et messages (recommencer, tout effacer, quitter le mode test, indices) : une fiche du jeu en bas de l’écran, jamais une fenêtre du système ; toucher à côté ou revenir en arrière annule.
 - Raccourcis de l’icône (manifeste) : Colis du jour, Continuer, Au hasard.
 - Retour en haut à gauche, roue des réglages en haut à droite. Barre en bas, pour l’usage à une main, seulement quand elle a autre chose à montrer (chapitres, onglets, gestes) : ni à l’accueil ni aux réglages.
 - « Au hasard », à côté de « Livrer » : un niveau tiré parmi tous les niveaux ouverts des quatre modes à niveaux.
@@ -62,7 +62,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Limite de coups : le seuil du Différé + 10 (pas en course) ; « Annuler » ne rend pas le coup. Elle n’est affichée nulle part.
 - Fin de chapitre : quand son dernier colis est livré, un rideau de quai (4 s, un toucher le passe) donne le bilan puis ouvre le chapitre suivant ; « Voir le rideau » dans les réglages en mode test.
 - Mode test : 7 touches sur la version (Réglages › À propos) ouvrent tout sans toucher à la progression ; les niveaux livrés pendant le test restent notés. Une pastille « TEST » à côté des réglages, sans prendre de hauteur, le signale et permet de quitter après confirmation.
-- Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express.
+- Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express. Une question avant chaque indice dépensé, avec un message pour le premier et un autre pour les suivants.
 - Après une victoire, « Revoir la solution » rejoue la solution au minimum, sans toucher aux scores.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet.

@@ -176,6 +176,7 @@ test('suivre les indices : ombre et consigne visibles, pas de tampon Express', a
   let pieces = lireNiveau(niveaux[0].g);
   for (let n = 0; n < niveaux[0].m; n++) {
     await page.getByRole('button', { name: 'Indice' }).click();
+    await page.locator('#question-oui').click();
     await page.locator('.fantome').waitFor();
     assert.match(await page.locator('#consigne').textContent(), /vers l/);
     const coup = resoudre(pieces)[0];
@@ -235,7 +236,10 @@ test('indices limités : le compteur baisse, l’Express en rend un, à zéro ri
   const bouton = page.locator('#indice');
   assert.equal(await bouton.textContent(), 'Indice (3)');
   await bouton.click();
-  await bouton.click(); // même position : déjà payé
+  await page.locator('#question-oui').click();
+  await page.locator('.fantome').waitFor();
+  await bouton.click(); // même position : déjà payé, donc sans question
+  assert.equal(await page.locator('#question').isVisible(), false);
   assert.equal(await bouton.textContent(), 'Indice (2)');
   await page.getByRole('button', { name: 'Recommencer' }).isDisabled();
   await resoudreNiveau(page, 1);
@@ -248,7 +252,7 @@ test('indices limités : le compteur baisse, l’Express en rend un, à zéro ri
   await page.reload();
   await bouton.click();
   assert.equal(await page.locator('.fantome').count(), 0);
-  assert.match(await page.locator('#consigne').textContent(), /Plus d’indice/);
+  assert.equal(await page.locator('#question-titre').textContent(), 'Plus d’indice');
   await fermer();
 });
 
@@ -453,6 +457,8 @@ test('écran de jeu : bordereau avec la case visée, et place du niveau dans sa 
   assert.match(await visee.textContent(), /Express/);
   assert.equal(await page.locator('#sous-titre').textContent(), 'Tournée 1 · 1/20');
   await page.locator('#indice').click();
+  await page.locator('#question-oui').click();
+  await page.locator('.fantome').waitFor();
   assert.match(await visee.textContent(), /Standard/);
   await fermer();
 });
@@ -821,6 +827,8 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
   assert.equal(await page.locator('#liste-collection button[data-verrou]').count(), 0);
   await page.goto(`${url}#jeu/90`);
   await page.getByRole('button', { name: 'Indice (∞)' }).click();
+  assert.equal(await page.locator('#question-texte').textContent(), 'Pas de tampon Express pour cet essai.'); // stock illimité : rien à compter
+  await page.locator('#question-oui').click();
   await page.locator('.fantome').waitFor();
   assert.equal(JSON.parse((await lire()) ?? '{}').utilises ?? 0, 0);
 
@@ -874,6 +882,8 @@ test('animations : la caisse pulse au tutoriel et à l’indice, sauf animations
     assert.equal(await nom(page, '.piece.montree'), attendu);
     await page.getByRole('button', { name: 'Passer le tuto' }).click();
     await page.getByRole('button', { name: /Indice/ }).click();
+    await page.locator('#question-oui').click();
+    await page.locator('.fantome').waitFor();
     assert.equal(await nom(page, '.piece.indice'), attendu);
     await fermer();
   }
@@ -1383,6 +1393,8 @@ test('jeu : ni défilement ni plateau caché, du tutoriel à la victoire, sur to
     await page.locator('.piece').first().waitFor();
     for (const id of ['#annuler', '#indice', '#recommencer']) await dansLaBarre(id);
     await page.locator('#indice').click();
+    await page.locator('#question-oui').click();
+    await page.locator('.fantome').waitFor();
     await tient('indice');
     await page.locator('#recommencer').isEnabled();
     await resoudreNiveau(page, 1);
@@ -1986,6 +1998,56 @@ test('questions : un panneau du jeu en bas de l’écran, jamais une fenêtre du
     await verifier('Tout effacer ?');
     await page.locator('#question-non').click();
     assert.deepEqual(systeme, []);
+    await fermer();
+  }
+});
+
+test('indices : un message par cas, et rien n’est dépensé si on annule', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height } });
+    await page.locator('.piece').first().waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    const bouton = page.locator('#indice');
+    const lire = async () => {
+      await page.locator('#question').waitFor();
+      assert.ok(await page.locator('#question').evaluate((d) => d.scrollHeight <= d.clientHeight && d.scrollWidth <= d.clientWidth), `${width}×${height} : coupé`);
+      return `${await page.locator('#question-titre').textContent()} ${await page.locator('#question-texte').textContent()}`;
+    };
+    // Premier indice : annuler ne coûte rien et garde l'Express possible.
+    await bouton.click();
+    assert.equal(await lire(), 'Utiliser un indice ? Pas de tampon Express pour cet essai. Il te reste 3 indices.');
+    assert.equal(await page.locator('#question-non').textContent(), 'Annuler');
+    await page.locator('#question-non').click();
+    assert.equal(await bouton.textContent(), 'Indice (3)');
+    assert.equal(await page.locator('.fantome').count(), 0);
+    assert.match(await page.locator('#bordereau [aria-current="true"]').textContent(), /Express/);
+    await bouton.click();
+    await page.locator('#question-oui').click();
+    await page.locator('.fantome').waitFor();
+    assert.equal(await bouton.textContent(), 'Indice (2)');
+    // Suivant : l'Express est déjà perdu.
+    const pieces = lireNiveau(niveaux[0].g);
+    await glisser(page, pieces, resoudre(pieces)[0]);
+    await bouton.click();
+    assert.equal(await lire(), 'Encore un indice ? L’Express est déjà perdu pour cet essai. Il te reste 2 indices.');
+    await page.locator('#question-non').click();
+    // Après « Recommencer », l'indice de départ est payé, mais le revoir ferait perdre l'Express : on prévient.
+    await page.locator('#recommencer').click();
+    await page.locator('#question-oui').click();
+    await page.locator('#coups', { hasText: '0' }).waitFor();
+    await bouton.click();
+    assert.equal(await lire(), 'Revoir cet indice ? Pas de tampon Express pour cet essai. Il est déjà payé.');
+    await page.locator('#question-non').click();
+    // Une caisse fragile mal jouée : plus d'issue, un seul bouton, rien de facturé.
+    await page.goto(`${url}#fra/1`);
+    await page.locator('.piece.unique').first().waitFor();
+    const fragile = lireNiveau((await page.evaluate(() => fetch('levels-fragiles.json').then((r) => r.json())))[0].g);
+    await glisser(page, fragile, coupsPossibles(fragile).find((c) => !resoudre(jouer(fragile, c))));
+    await bouton.click();
+    assert.equal(await lire(), 'Plus de solution d’ici Annule ou recommence. Aucun indice n’est dépensé.');
+    assert.equal(await page.locator('#question-non').isVisible(), false);
+    await page.locator('#question-oui', { hasText: 'Compris' }).click();
+    assert.equal(await bouton.textContent(), 'Indice (2)');
     await fermer();
   }
 });
