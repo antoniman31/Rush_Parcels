@@ -9,6 +9,6 @@ Casse-tête à blocs coulissants, thème entrepôt de colis, en PWA sans librair
 - Suivi : collection (habillages et thèmes), statistiques en trois onglets, listes un chapitre par page avec « À améliorer » et la mention « Parfaite ».
 - Réglages : six menus à icône (Affichage, Sons et vibrations, Jeu, Revoir un tutoriel, Ma progression, À propos). Dans « Jeu » : confirmer « Recommencer » (activé), écran toujours allumé et masquer le minimum (coupés).
 - Écrans : aucun défilement aux tailles testées (portrait et PC) ; un téléphone couché affiche « Redresse ton téléphone ». Maison en haut à gauche sur tous les écrans sauf l’accueil ; pendant une partie, la flèche la précède ; roue des réglages à droite, barre du bas pour les chapitres, onglets et gestes, icônes sur les onglets.
-- PWA hors ligne publiée sur GitHub Pages, qui se met à jour seule et propose de s’installer (étapes iPhone non essayées sur un vrai appareil) ; pas de vérification complète sur le S26.
+- PWA hors ligne publiée sur GitHub Pages, qui se met à jour seule et propose de s’installer (étapes iPhone non essayées sur un vrai appareil) ; Antoni essaie chaque nouveauté sur son S26.
 
 En local : `node tools/serveur.mjs`. Icônes : Material Symbols (Apache-2.0). Ce qui reste est dans `RESTE-A-FAIRE.md`.

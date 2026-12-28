@@ -485,3 +485,7 @@ Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les ca
 ### Annuler, compteurs, accueil et suite de la solution — 28/12/2026
 
 Quatre demandes d’Antoni, dans une seule PR à sa demande. « Annuler » rend le coup (il le coûtait jusque-là). Le colis du jour compte dans les « livrés » : l’accueil pouvait afficher 2 livrés pour 3 Express. Tout retour à l’accueil ouvre l’onglet « Jouer ». La solution rejouée propose la suite sous ses commandes.
+
+### Vérifications sur le S26 — 28/12/2026
+
+Antoni a tout essayé sur son S26, au fil des nouveautés : la liste à vérifier est vidée. Restent les quatre points tout juste mis en ligne (annuler, compteurs, accueil, suite de la solution) et l’iPhone.
