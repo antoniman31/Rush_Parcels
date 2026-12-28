@@ -3082,7 +3082,7 @@ test('étiquettes de l’accueil : icône et compte des quatre modes, même band
     const bandeau = async () => ({ h: (await page.locator('#carte-jour').boundingBox()).height, html: await page.locator('#carte-jour').innerHTML() });
     const jouer = await bandeau();
     assert.match(await page.locator('#mode-jour').innerText(), /lun\.\s+28\s+Colis du jour\s+3 coups · série : 2/i);
-    assert.deepEqual(await page.locator('#mode-jour .avancee i').evaluateAll((l) => l.map((i) => i.className.split(' ')[0])), ['', '', '', '', 'livre', 'livre', 'suivant']);
+    assert.deepEqual(await page.locator('#mode-jour .avancee i').evaluateAll((l) => l.map((i) => i.className.split(' ')[0])), ['suivant', '', '', '', '', '', ''], 'lundi : la semaine commence, celle d’avant ne compte plus');
     await page.locator('[data-vue=defis]').click();
     assert.deepEqual(await bandeau(), jouer, `${ou} : le même bandeau`);
     assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis span'), [], ou);
@@ -3316,6 +3316,8 @@ test('collection : ce qui était ouvert avant le nouvel ordre le reste, après r
 
 test('barres d’avancée : Express, Standard et Différé se distinguent à l’accueil, en partie, sur l’accusé et au colis du jour', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 412, height: 860 } });
+  // Un samedi : la semaine va du lundi au dimanche, le dimanche reste vide à droite.
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'));
   // Niveau 1 Express, 2 Standard, 3 Différé ; de même pour les trois derniers jours.
   const meilleurs = { 1: niveaux[0].m, 2: niveaux[1].m + 1, 3: niveaux[2].m + 40 };
   await page.evaluate(async (m) => {
@@ -3332,8 +3334,8 @@ test('barres d’avancée : Express, Standard et Différé se distinguent à l�
   await page.locator('#avancee i').first().waitFor();
   assert.deepEqual((await notes('#avancee i')).slice(0, 4), ['express', 'standard', 'differe', '']);
   assert.equal(await fonds('#avancee i', [0, 4]), 4);
-  assert.deepEqual(await notes('#mode-jour .avancee i'), ['', '', '', '', 'differe', 'standard', 'express']);
-  assert.equal(await fonds('#mode-jour .avancee i', [3, 7]), 4);
+  assert.deepEqual(await notes('#mode-jour .avancee i'), ['', '', '', 'differe', 'standard', 'express', '']);
+  assert.equal(await fonds('#mode-jour .avancee i', [2, 6]), 4);
   // Même dessin partout : forme, contour et cases vides de la barre du haut, à l'accueil entier.
   const forme = (sel) => page.locator(sel).evaluate((i) => { const c = getComputedStyle(i); return [c.borderRadius, c.borderStyle, c.borderColor, c.borderWidth].join(' '); });
   for (const [haut, bas] of [['#avancee i.suivant', '#mode-tournees i.suivant'], ['#avancee i:last-child', '#mode-tournees i:last-child'], ['#avancee i.express', '#mode-jour i.express'], ['#avancee i:last-child', '#mode-jour i:first-child']]) {
