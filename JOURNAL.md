@@ -368,4 +368,4 @@ Les quatre modes dans la barre du bas, séries resserrées (cinq par rangée sou
 
 ### Réglages : chaque section tient sur une page — 28/12/2026
 
-Sous 700 px de haut : sections resserrées, sous-titres masqués, logo à côté de la mention. « Voir le rideau » (mode test) passe à côté de « Vérifier ».
+Sous 780 px de haut : sections resserrées, sous-titres masqués, logo à côté de la mention. « Voir le rideau » (mode test) passe à côté de « Vérifier ».
