@@ -9,6 +9,7 @@
 - [ ] Médailles : carte dans Suivi, trois pages, détail au toucher, fiche à la victoire.
 - [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.
 - [ ] Double appui sur une caisse : elle file du seul côté libre, tremble sinon ; tutoriels à jour.
+- [ ] Sans faute : les cinq derniers essais, par mode.
 
 ## À vérifier sur un iPhone, si l’occasion se présente
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vide, lire, ecrire, reussir, debloque, courant, fusionner } from '../js/progression.js';
+import { vide, lire, ecrire, reussir, debloque, courant, fusionner, noterEssai } from '../js/progression.js';
 
 test('au départ, seul le niveau 1 est ouvert', () => {
   const p = vide();
@@ -59,4 +59,21 @@ test('records de « Sans faute » : un par mode, le meilleur à l’import, une 
   assert.deepEqual(lire('{"v":1,"meilleurs":{}}').sans, {});
   assert.deepEqual(fusionner({ ...vide(), sans: { tournees: 4, palettes: 9 } }, { ...vide(), sans: { tournees: 7, palettes: 2 } }).sans, { tournees: 7, palettes: 9 });
   for (const sans of ['4', '{"tournees":-1}', '{"tournees":101}', '{"tournees":0}', '{"pirate":3}', '[]']) assert.throws(() => lire(`{"v":1,"meilleurs":{},"sans":${sans}}`), sans);
+});
+
+test('sans faute : les cinq derniers essais de chaque mode, gardés, vérifiés et fusionnés', () => {
+  assert.deepEqual(lire('{"v":1,"meilleurs":{}}').essais, {});
+  let p = vide();
+  for (let i = 1; i <= 7; i++) p = noterEssai(p, 'palettes', i, i * 1000);
+  assert.deepEqual(p.essais.palettes.map((e) => e.n), [7, 6, 5, 4, 3], 'le plus récent d’abord');
+  assert.deepEqual(lire(ecrire(p)).essais, p.essais);
+  const fichier = noterEssai(noterEssai(vide(), 'palettes', 60, 6500), 'doubles', 0, 1);
+  const tout = fusionner(p, fichier).essais;
+  assert.deepEqual(tout.palettes.map((e) => e.n), [7, 60, 6, 5, 4]);
+  assert.deepEqual(tout.doubles, [{ n: 0, t: 1 }]);
+  assert.deepEqual(fusionner(p, p).essais, p.essais, 'réimporter ne double rien');
+  const un = '{"n":1,"t":1}';
+  for (const essais of ['4', '[]', '{"pirate":[]}', '{"palettes":3}', '{"palettes":[null]}', '{"palettes":[{"n":101,"t":1}]}', '{"palettes":[{"n":-1,"t":1}]}', '{"palettes":[{"n":1,"t":"x"}]}', '{"palettes":[{"n":1,"t":9e15}]}', `{"palettes":[${Array(6).fill(un)}]}`]) {
+    assert.throws(() => lire(`{"v":1,"meilleurs":{},"essais":${essais}}`), /illisible/, essais);
+  }
 });
