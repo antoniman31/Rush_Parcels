@@ -401,3 +401,7 @@ Sur le modèle « menu » choisi par Antoni : une ligne à icône par section, �
 ### Réglages : cartes comme les statistiques — 28/12/2026
 
 À la demande d’Antoni, le cadre pointillé et le code-barres sont retirés ; une marge sépare le trait du titre et le bord de la carte des boutons.
+
+### Onglets : une icône au-dessus du nom — 28/12/2026
+
+Accueil, collection, statistiques et camion ; « Thèmes » reçoit l’icône palette de Material Symbols.
