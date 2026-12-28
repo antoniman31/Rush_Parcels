@@ -1891,3 +1891,23 @@ test('défis : la carte du camion se lit comme un chrono, sans défilement', asy
     await fermer();
   }
 });
+
+test('listes : la carte du chapitre s’arrête sous le dernier niveau, jamais sous la barre', async () => {
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891], [412, 1000]]) {
+    for (const liste of ['tournees', 'palettes', 'fragiles', 'doubles']) {
+      const { page, fermer } = await ouvrir(`#${liste}`, { viewport: { width, height } });
+      const carte = page.locator('.groupe-niveaux:visible');
+      await carte.waitFor();
+      const m = await carte.evaluate((c) => ({
+        bas: c.getBoundingClientRect().bottom,
+        dernier: [...c.querySelectorAll('.niveaux button')].at(-1).getBoundingClientRect().bottom,
+        barre: document.querySelector('.barre').getBoundingClientRect().top,
+      }));
+      const ou = `${liste} ${width}×${height} ${JSON.stringify(m)}`;
+      assert.ok(m.bas <= m.barre, `${ou} : carte sous la barre`);
+      assert.ok(m.dernier <= m.bas, `${ou} : niveaux hors de la carte`);
+      assert.ok(m.bas - m.dernier <= 20, `${ou} : vide sous le dernier niveau`);
+      await fermer();
+    }
+  }
+});

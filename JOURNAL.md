@@ -425,3 +425,7 @@ Ils ne mentionnaient ni les réglages ajoutés, ni le retour en haut, ni les ic�
 ### Carte du camion : « Course contre la montre » — 28/12/2026
 
 À la demande d’Antoni, un grand chronomètre dit d’un coup d’œil que le temps compte ; la carte n’est plus collée à celle du colis du jour.
+
+### Listes : la carte s’arrête sous le dernier niveau — 28/12/2026
+
+Signalé par Antoni sur le S26 : la carte du chapitre s’étirait jusqu’à la barre du bas. Elle prend maintenant la hauteur de ses niveaux.
