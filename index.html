@@ -118,7 +118,7 @@
         <ol class="bordereau" id="etapes" aria-label="Colis de la course"></ol>
       </div>
       <div class="fiche" id="fiche-score">
-        <p class="compte"><strong id="coups">0</strong> coups <span>minimum <span id="minimum">0</span><span id="record">&nbsp;</span></span></p>
+        <p class="compte"><strong id="coups">0</strong> coups <span><span class="visee">minimum <span id="minimum">0</span></span><span id="record">&nbsp;</span></span></p>
         <ol class="bordereau" id="bordereau" aria-label="Tampons possibles"></ol>
         <div class="avancee" id="tournee-jeu" aria-hidden="true" hidden></div>
       </div>
@@ -135,7 +135,7 @@
           <p class="tampon non">Non livré</p>
           <dl class="lignes">
             <div><dt>Coups</dt><dd id="def-coups"></dd></div>
-            <div><dt>Minimum</dt><dd id="def-min"></dd></div>
+            <div class="visee"><dt>Minimum</dt><dd id="def-min"></dd></div>
           </dl>
           <span class="codebarres" aria-hidden="true"></span>
         </div>
@@ -238,6 +238,7 @@
         <summary class="entete" data-icone="local_shipping"><b>Jeu</b><span class="chevron" aria-hidden="true"></span></summary>
         <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer « Recommencer »</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="veille" data-icone="lightbulb"><span><b>Écran toujours allumé</b><small>Pas de veille pendant une partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="masquer" data-icone="lock"><span><b>Masquer le minimum</b><small>Jouer sans voir le score à viser</small></span><i class="interrupteur" aria-hidden="true"></i></button>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="lightbulb"><b>Revoir un tutoriel</b><span class="chevron" aria-hidden="true"></span></summary>

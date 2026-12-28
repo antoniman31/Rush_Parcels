@@ -123,6 +123,8 @@ const motLivre = (n) => (n > 1 ? 'livrés' : 'livré');
 const bilanLivres = (n, total) => `${n} ${motLivre(n)} sur ${total}`;
 
 function afficherEffets() {
+  // « Masquer le minimum » : tout ce qui donne le score à viser porte la classe « visee ».
+  document.body.classList.toggle('sans-minimum', progression.masquer);
   $('reg-colis').textContent = `${['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'].reduce((n, c) => n + Object.keys(progression[c]).length, 0)} colis`;
   for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
 }
@@ -164,7 +166,10 @@ const cases = (liste) => liste.map((c) => {
   const li = document.createElement('li');
   const nom = document.createElement('strong');
   nom.textContent = c.nom;
-  li.append(nom, ` ${c.texte}`);
+  const seuil = document.createElement('span');
+  seuil.className = 'visee';
+  seuil.textContent = c.texte;
+  li.append(nom, ' ', seuil);
   if (c.vise) li.setAttribute('aria-current', 'true');
   if (c.perdu) li.className = 'perdu';
   return li;
@@ -399,7 +404,7 @@ function afficherAccueil() {
   const taille = tournee.fin - tournee.debut + 1;
   $('tournee-bordereau').textContent = `Tournée ${tournee.numero} · ${tournee.livres}/${taille}`;
   $('avancee').replaceChildren(...casesTournee(tournee, n));
-  $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}, minimum ${niveaux[n - 1].m} coups`);
+  $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}${progression.masquer ? '' : `, minimum ${niveaux[n - 1].m} coups`}`);
   const aujourdhui = dateParis(new Date());
   const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
   $('cpt-livres').textContent = s.livres;
@@ -419,8 +424,8 @@ function afficherAccueil() {
 
   const min = colisDu(colis, aujourdhui).m;
   const coups = progression.jour[aujourdhui];
-  const etat = coups === undefined ? `${min} coups` : `livré ${tampon(coups, min).nom}`;
-  $('mode-jour').querySelector('small').textContent = `${libelleDate(aujourdhui)} · ${etat} · série : ${s.serie}`;
+  const etat = coups !== undefined ? `livré ${tampon(coups, min).nom}` : progression.masquer ? '' : `${min} coups`;
+  $('mode-jour').querySelector('small').textContent = [libelleDate(aujourdhui), etat, `série : ${s.serie}`].filter(Boolean).join(' · ');
   $('jouer-aujourdhui').textContent = coups === undefined ? 'Jouer' : 'Rejouer';
 
   $('bilan-camion').textContent = `${courues()} / 80 séries`;
@@ -1322,8 +1327,8 @@ function brancherCommandes() {
     if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
     exporter();
     oublierPartie();
-    const { theme, son, vibre, confirmer, veille, caisse, colis: colisChoisi, ambiance } = progression;
-    progression = { ...prog.vide(), theme, son, vibre, confirmer, veille, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
+    const { theme, son, vibre, confirmer, veille, masquer, caisse, colis: colisChoisi, ambiance } = progression;
+    progression = { ...prog.vide(), theme, son, vibre, confirmer, veille, masquer, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
     afficherEffets();
     appliquerAmbiance();
     sauver();
