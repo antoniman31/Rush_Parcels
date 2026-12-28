@@ -1229,11 +1229,7 @@ function brancherCommandes() {
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   // Au hasard : un niveau déjà ouvert, tous modes à niveaux confondus.
-  $('hasard').addEventListener('click', () => {
-    const ouverts = Object.entries(MODES).filter(([, m]) => m.champ).flatMap(([prefixe, { champ, total }]) =>
-      Array.from({ length: total() }, (_, i) => i + 1).filter((n) => ouvertA(n, champ)).map((n) => `${prefixe}/${n}`));
-    location.hash = ouverts[Math.floor(Math.random() * ouverts.length)];
-  });
+  $('hasard').addEventListener('click', () => { location.hash = auHasard(); });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); if (mode !== 'course') annules += 1; effacerIndice(); garderPartie(); dessiner(); } });
@@ -1327,6 +1323,24 @@ function brancherCommandes() {
   });
 }
 
+// Un niveau ouvert, tiré parmi les quatre modes à niveaux.
+function auHasard() {
+  const ouverts = Object.entries(MODES).filter(([, m]) => m.champ).flatMap(([prefixe, { champ, total }]) =>
+    Array.from({ length: total() }, (_, i) => i + 1).filter((n) => ouvertA(n, champ)).map((n) => `${prefixe}/${n}`));
+  return ouverts[Math.floor(Math.random() * ouverts.length)];
+}
+
+// Raccourcis de l'icône (manifeste) : « ?aller= » mène droit au plateau, puis disparaît de l'adresse.
+function suivreRaccourci() {
+  const aller = new URLSearchParams(location.search).get('aller');
+  const cibles = {
+    jour: () => `jour/${dateParis(new Date())}`,
+    continuer: () => `jeu/${prog.courant(progression, niveaux.length)}`,
+    hasard: auHasard,
+  };
+  if (aller && Object.hasOwn(cibles, aller)) history.replaceState(null, '', `${location.pathname}#${cibles[aller]()}`);
+}
+
 async function demarrer() {
   charger();
   // Demande au navigateur de ne pas effacer la sauvegarde quand le stockage manque ; un refus ne change rien au jeu.
@@ -1347,6 +1361,7 @@ async function demarrer() {
     return;
   }
   addEventListener('hashchange', naviguer);
+  suivreRaccourci();
   naviguer();
 }
 

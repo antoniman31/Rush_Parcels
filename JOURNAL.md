@@ -373,3 +373,7 @@ Sous 780 px de haut : sections resserrées, sous-titres masqués, logo à côté
 ### Téléphone couché : demande de le redresser — 28/12/2026
 
 Décidé par Antoni : les écrans ne tiennent pas en paysage ; l’appli installée est déjà verrouillée en portrait par le manifeste, le navigateur affiche désormais « Redresse ton téléphone ».
+
+### Raccourcis sur l’icône — 28/12/2026
+
+Appui long sur l’icône : Colis du jour, Continuer, Au hasard.
