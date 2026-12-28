@@ -1301,7 +1301,7 @@ test('au hasard : à côté de « Livrer », il ouvre un niveau déjà ouvert, t
   assert.ok(Math.abs(b2.y - l2.y) <= 2 && b2.x >= l2.x + l2.width, `police large : ${JSON.stringify([b2, l2])}`);
   await style.evaluate((s) => s.remove());
   // Ouverts : tournées 1 et 2, puis le premier niveau de chacun des trois autres modes.
-  const permis = ['#jeu/1', '#jeu/2', '#pal/1', '#fra/1', '#dou/1'];
+  const permis = ['#hasard/jeu/1', '#hasard/jeu/2', '#hasard/pal/1', '#hasard/fra/1', '#hasard/dou/1'];
   const vus = new Set();
   for (let i = 0; i < 12; i++) {
     await bouton.click();
@@ -1677,7 +1677,11 @@ test('raccourcis de l’icône : colis du jour, continuer et au hasard mènent d
   }
   assert.match(titres[0], /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d/);
   assert.equal(titres[1], 'Niveau 3');
-  assert.match(titres[2], /^(Niveau|Palettes|Fragile|Double) \d/);
+  assert.equal(titres[2], 'Au hasard');
+  // Le geste retour d'Android ramène à l'accueil, pas hors du jeu.
+  await page.locator('#titre').click();
+  await page.goBack();
+  await page.locator('#hasard').waitFor({ timeout: 5000 });
   await fermer();
 });
 
@@ -2143,5 +2147,99 @@ test('sortie : dans le camion, le colis est dehors avant l’arrivée du suivant
   }
   const duree = await page.locator('#ecran-jeu').evaluate((e) => parseFloat(e.style.getPropertyValue('--sortie')));
   assert.ok(duree > 0 && duree <= 450, `${duree} ms, le suivant arrive à 450`);
+  await fermer();
+});
+
+// Joue le niveau affiché, tiré au hasard, jusqu'à la victoire.
+async function finirTirage(page) {
+  const [, mode, n] = (await page.evaluate(() => location.hash)).slice(1).split('/');
+  const fichier = { jeu: 'levels', pal: 'levels-palettes', fra: 'levels-fragiles', dou: 'levels-doubles' }[mode];
+  let etat = lireNiveau(JSON.parse(await (await page.request.get(`${url}${fichier}.json`)).text())[n - 1].g);
+  for (const coup of resoudre(etat)) {
+    await glisser(page, etat, coup);
+    etat = jouer(etat, coup);
+  }
+  await page.locator('#suivant').waitFor();
+}
+
+test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le retour mène à l’accueil', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto","pal","fra","dou","tuto-pal","tuto-fra","tuto-dou"]}'));
+  await page.reload();
+  await page.locator('#hasard').click();
+  let avant = null;
+  for (let i = 0; i < 4; i++) {
+    await page.locator('#plateau .piece').first().waitFor();
+    await page.waitForFunction((h) => location.hash !== h && document.querySelector('#coups').textContent === '0', avant);
+    assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
+    assert.equal(await page.locator('#titre svg.icone').count(), 1);
+    assert.match(await page.locator('#sous-titre').textContent(), /^(Tournée|Palette|Caisse fragile|Double livraison) 1 · \d+\/20$/);
+    await finirTirage(page);
+    assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
+    assert.deepEqual(await page.locator('#choix-victoire button').allTextContents(), ['Revoir la solution', 'Rejouer', 'Au hasard']);
+    avant = await page.evaluate(() => location.hash);
+    if (i < 3) await page.locator('#suivant').click(); // jamais le même deux fois de suite : l'adresse change toujours
+  }
+  // Geste retour d'Android : l'accueil d'un coup, malgré les tirages enchaînés.
+  await page.goBack();
+  await page.locator('#hasard').waitFor({ timeout: 5000 });
+  // La flèche aussi, en pleine partie.
+  await page.locator('#hasard').click();
+  await page.locator('#plateau .piece').first().waitFor();
+  await page.locator('#retour').click();
+  await page.locator('#hasard').waitFor({ timeout: 5000 });
+  // Hors du tirage, rien ne change.
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('#plateau .piece').first().waitFor();
+  assert.equal(await page.locator('#titre').textContent(), 'Niveau 1');
+  await page.evaluate(() => { location.hash = 'hasard/jeu/1'; });
+  await page.locator('#titre', { hasText: 'Au hasard' }).waitFor();
+  await page.evaluate(() => { location.hash = 'jeu/1'; });
+  await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
+  await finirNiveau1(page);
+  assert.equal(await page.locator('#suivant').textContent(), 'Niveau suivant');
+  await page.locator('#retour').click();
+  await page.locator('#liste').waitFor();
+  await fermer();
+});
+
+async function finirNiveau1(page) {
+  let etat = lireNiveau(niveaux[0].g);
+  for (const coup of resoudre(etat)) {
+    await glisser(page, etat, coup);
+    etat = jouer(etat, coup);
+  }
+  await page.locator('#suivant').waitFor();
+}
+
+test('mode au hasard : fin de chapitre, le rideau montre le bilan puis un autre tirage ; dernier niveau compris', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 99).map((n, i) => [i + 1, n.m]));
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs, vus: ['tuto', 'pal', 'fra', 'dou', 'tuto-pal', 'tuto-fra', 'tuto-dou'] }));
+  await page.goto(`${url}#hasard/jeu/100`);
+  await page.reload();
+  await page.locator('#plateau .piece').first().waitFor();
+  await finirTirage(page);
+  await page.locator('#suivant').click();
+  const rideau = page.locator('#rideau');
+  await rideau.waitFor({ timeout: 2000 });
+  assert.match(await rideau.innerText(), /tournée 5 livrée/i);
+  await page.locator('#rideau', { hasText: 'Un autre niveau' }).waitFor({ timeout: 4000 });
+  await rideau.waitFor({ state: 'hidden', timeout: 4000 });
+  assert.match(await page.evaluate(() => location.hash), /^#hasard\/(?!jeu\/100$)/);
+  await fermer();
+});
+
+test('mode au hasard : le titre tient à 320 px, même avec une police large', async () => {
+  const { page, fermer } = await ouvrir('#hasard/dou/1', { viewport: { width: 320, height: 568 } });
+  await page.locator('#plateau .piece').first().waitFor();
+  await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+  const m = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const titre = document.querySelector('#titre');
+    return { ligne: titre.offsetHeight / parseFloat(getComputedStyle(titre).fontSize), titre: r('#titre'), retour: r('#retour').right, roue: r('#ouvrir-reglages').left, finRoue: r('#ouvrir-reglages').right };
+  });
+  assert.ok(m.ligne < 1.8, `titre sur deux lignes : ${m.ligne}`);
+  assert.ok(m.titre.left >= m.retour && m.titre.right <= m.roue && m.finRoue <= 320, JSON.stringify(m));
   await fermer();
 });

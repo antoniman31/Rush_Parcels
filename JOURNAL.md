@@ -453,3 +453,7 @@ La case en pointillés posée à côté du plateau est remplacée par une porte 
 ### Sortie du colis animée — 28/12/2026
 
 Mélange choisi par Antoni après un essai animé : la porte s’ouvre, le colis prend un peu d’élan et file au travers, la porte se referme, puis le tampon tombe. Après un glissement, il repart de l’endroit où le doigt l’a lâché. Les caisses se calent plus en douceur, sur un temps qui suit la distance. L’aperçu de l’accueil reste le seul carré du niveau, sans volet (redemandé par Antoni).
+
+### Mode au hasard — 28/12/2026
+
+À la demande d’Antoni, un niveau tiré au hasard ne propose plus la suite de son mode : « Au hasard » remplace « Niveau suivant », sans jamais retirer le même niveau deux fois de suite. Le titre l’annonce pendant toute la partie (choix parmi trois versions), et le retour, flèche ou geste, mène à l’accueil. L’adresse le dit (`#hasard/jeu/12`) : recharger la page garde le mode.
