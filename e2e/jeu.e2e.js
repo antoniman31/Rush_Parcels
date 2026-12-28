@@ -1616,3 +1616,19 @@ test('réglages : chaque section ouverte tient sur une page, mode test compris',
     }
   }
 });
+
+test('paysage sur téléphone : un écran demande de redresser, jamais sur PC ni en portrait', async () => {
+  for (const [width, height, tactile, attendu] of [[740, 360, true, true], [891, 412, true, true], [360, 740, true, false], [1280, 600, false, false], [1366, 450, false, false], [1280, 800, true, false]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, isMobile: tactile, hasTouch: tactile });
+    const avis = page.locator('#paysage');
+    const ou = `${width}×${height}${tactile ? ' tactile' : ''}`;
+    assert.equal(await avis.isVisible(), attendu, ou);
+    if (attendu) {
+      assert.match(await avis.innerText(), /Redresse ton téléphone/);
+      const b = await avis.boundingBox();
+      assert.ok(b.width >= width && b.height >= height, `${ou} : ${JSON.stringify(b)}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} défile`);
+    }
+    await fermer();
+  }
+});
