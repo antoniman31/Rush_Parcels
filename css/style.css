@@ -677,3 +677,10 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
   body > #paysage { display: grid !important; position: fixed; inset: 0; place-content: center; padding: var(--e3); text-align: center; background: var(--fond); color: var(--texte); }
   html, body { height: 100dvh; overflow: hidden; }
 }
+
+/* La section ouverte se présente comme un bon de livraison ; sur écran court, ses interrupteurs tiennent sur deux colonnes. */
+#ecran-reglages details[open] { border: 3px dashed var(--cadre); }
+@media (max-height: 700px) {
+  #ecran-reglages .bon { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e2); }
+  #ecran-reglages .bon .ligne-reglage { gap: var(--e1); font-size: 0.75rem; line-height: 1.15; }
+}

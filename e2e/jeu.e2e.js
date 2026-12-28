@@ -120,7 +120,7 @@ test('thème, mention, version et double appui sur le logo', async () => {
   const { page, fermer } = await ouvrir('#reglages', { colorScheme: 'light' });
   const fond = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   assert.equal(await fond(), 'rgb(243, 234, 219)');
-  await deplier(page, 'Affichage');
+  await deplier(page, 'Bon de réglages');
   await page.getByRole('button', { name: 'Sombre' }).click();
   assert.equal(await fond(), 'rgb(31, 22, 11)');
   await page.reload();
@@ -293,7 +293,7 @@ test('sons et vibrations : joués au coup, coupés par les réglages', async () 
   const avec = await jouerUnCoup();
   assert.ok(avec.son > 0 && avec.vibre > 0, JSON.stringify(avec));
   await page.goto(`${url}#reglages`);
-  await deplier(page, 'Affichage');
+  await deplier(page, 'Bon de réglages');
   await page.getByRole('button', { name: 'Sons' }).click();
   await page.getByRole('button', { name: 'Vibrations' }).click();
   assert.deepEqual(await jouerUnCoup(), { son: 0, vibre: 0 });
@@ -1026,21 +1026,23 @@ test('accueil : l’icône à côté du titre sur deux lignes', async () => {
   await fermer();
 });
 
-test('réglages : accordéon, une section à la fois, tout replié en arrivant', async () => {
+test('réglages : accordéon, toujours une section ouverte, le bon de réglages en arrivant', async () => {
   const { page, fermer } = await ouvrir('#reglages');
-  const ouvertes = () => page.locator('#ecran-reglages details[open]').count();
+  const ouvertes = () => page.locator('#ecran-reglages details[open] > summary b').allTextContents();
   await page.locator('#ecran-reglages summary').first().waitFor({ timeout: 5000 });
-  assert.equal(await ouvertes(), 0);
-  assert.equal(await page.getByRole('button', { name: 'Sons' }).isVisible(), false);
-  await deplier(page, 'Affichage');
+  assert.deepEqual(await ouvertes(), ['Bon de réglages']);
+  // La section ouverte ne se referme pas sous le doigt.
+  await page.locator('#ecran-reglages details[open] > summary').click();
+  assert.deepEqual(await ouvertes(), ['Bon de réglages']);
   await deplier(page, 'À propos');
-  assert.equal(await ouvertes(), 1);
+  assert.deepEqual(await ouvertes(), ['À propos']);
+  assert.equal(await page.getByRole('button', { name: 'Sons' }).isVisible(), false);
   assert.ok((await page.locator('#ecran-reglages summary').first().boundingBox()).height >= 48);
   await page.goto(`${url}#tournees`);
   await page.locator('#liste .niveaux button').first().waitFor();
   await page.goto(`${url}#reglages`);
   await page.locator('#ecran-reglages summary').first().waitFor();
-  assert.equal(await ouvertes(), 0);
+  assert.deepEqual(await ouvertes(), ['Bon de réglages']);
   await fermer();
 });
 
