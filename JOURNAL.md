@@ -417,3 +417,7 @@ Coupé d’office ; cache le minimum et les seuils des tampons à l’accueil, e
 ### README et reste à faire remis à jour — 28/12/2026
 
 Ils ne mentionnaient ni les réglages ajoutés, ni le retour en haut, ni les icônes d’onglets.
+
+### Deux touches sur le colis express : au quai — 28/12/2026
+
+À la demande d’Antoni : chemin libre, deux touches l’envoient au quai (un coup), sinon rien. La consigne est dans les tutoriels guidés, au colis du jour et au camion.
