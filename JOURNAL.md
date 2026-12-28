@@ -525,3 +525,7 @@ Caisses et colis s’ouvrent maintenant dans l’ordre des thèmes, aux mêmes p
 ### Barres d’avancée : tampons visibles, même dessin partout — 28/12/2026
 
 La barre des vingt colis remplissait chaque case de la même façon, quel que soit le tampon. Elle reprend les repères des statistiques : Express plein, Standard en rayures, Différé pâle. Cela vaut pour l’accueil, l’écran de jeu, l’accusé de livraison et les sept jours du colis du jour. Les barres des quatre modes gardent cinq cases, une par chapitre, mais prennent le dessin de celle du bordereau.
+
+### Bouton « Assortir » dans la collection — 28/12/2026
+
+La carte d’essayage montre la tenue portée (thème, caisses, colis) à côté du plateau, et un bouton qui met d’un coup les caisses et le colis du thème. Ce qui n’est pas ouvert ne change pas ; une ligne donne son palier.

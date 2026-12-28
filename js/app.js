@@ -4,7 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte, jourCourt } from './jour.js';
 import { effet } from './effets.js';
-import { CATEGORIES, actif, ouvert, ouvertsAvant } from './habillages.js';
+import { CATEGORIES, actif, ouvert, ouvertsAvant, assortir } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
@@ -289,7 +289,13 @@ function afficherCollection() {
   const express = compterExpress();
   const porte = Object.fromEntries(CATEGORIES.map((c) => [c.cle, c.choix.find((h) => h.id === essai[c.cle]) ?? actif(progression, c.cle, acquis())]));
   $('essai').dataset.ambiance = porte.ambiance.id;
-  $('essai-noms').textContent = CATEGORIES.map((c) => porte[c.cle].nom).join(' · ');
+  for (const c of CATEGORIES) $(`essai-${c.cle}`).textContent = porte[c.cle].nom;
+  const { famille, porter, manque } = assortir(progression, porte.ambiance.id, acquis());
+  // Un article à l'essai n'est pas porté : il reste à assortir même s'il est du bon thème.
+  const change = (cle) => progression[cle] !== famille[cle] || essai[cle] !== undefined;
+  $('assortir').disabled = !Object.keys(porter).some(change);
+  $('assortir').textContent = Object.keys(famille).some(change) ? 'Assortir' : 'Tout est assorti';
+  $('manque-famille').textContent = manque ? `${manque.quoi.length === 2 ? 'Caisses et colis' : manque.quoi[0] === 'caisse' ? 'Caisses' : 'Colis'} à ${manque.seuil} Express` : '';
   montrerApercu(prog.courant(progression, niveaux.length), $('essai-plateau'), porte.caisse.id, porte.colis.id);
 
   $('bilan-collection').textContent = `${express} tampon${express > 1 ? 's' : ''} Express`;
@@ -1536,7 +1542,16 @@ async function importer(e) {
   e.target.value = '';
 }
 
+function assortirTenue() {
+  const { porter } = assortir(progression, essai.ambiance ?? actif(progression, 'ambiance', acquis()).id, acquis());
+  for (const cle of Object.keys(porter)) delete essai[cle];
+  progression = { ...progression, ...porter };
+  sauver();
+  afficherCollection();
+}
+
 function brancherCommandes() {
+  $('assortir').addEventListener('click', assortirTenue);
   document.addEventListener('visibilitychange', () => {
     dernierGeste = document.visibilityState === 'visible' ? performance.now() : null;
     gererVeille();

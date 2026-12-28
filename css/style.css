@@ -612,6 +612,18 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 #ecran-collection > .fiche { flex: none; margin: 0; }
 #ecran-collection > #essai { margin-top: var(--e3); }
 #essai-plateau { --case: clamp(1.1rem, 3.4dvh, 2rem); }
+/* La tenue portée à côté de son aperçu, avec le bouton qui l'assortit au thème. */
+.tenue { display: flex; align-items: center; justify-content: center; gap: var(--e3); }
+.tenue > #essai-plateau { flex: none; margin: 0; }
+.tenue > div { flex: 1; min-width: 0; max-width: 18rem; display: grid; gap: var(--e1); }
+.tenue dl { display: grid; gap: var(--e1); margin: 0; font-size: 0.875rem; line-height: 1.2; }
+.tenue dt { font-size: 0.75rem; }
+.tenue dd { margin: 0; font-weight: 700; }
+#assortir { width: 100%; }
+/* Désactivé, le texte reste lisible : « Tout est assorti » est une information. */
+#assortir:disabled { opacity: 1; background: none; color: var(--texte); border-color: var(--bord); }
+#manque-famille { font-size: 0.75rem; line-height: 1.2; }
+#manque-famille:empty { display: none; }
 #liste-collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #liste-collection .collection { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 8rem)); align-content: start; }
 #liste-collection li { min-height: 0; }
@@ -620,6 +632,8 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 .barre #rayons button { font-size: clamp(0.6875rem, 3.2vw, 0.9375rem); }
 @media (max-height: 760px) {
   #essai .aide, #essai .entete, #paliers small { display: none; }
+  .tenue dl { gap: 0; }
+  .tenue dt { display: none; }
   #essai, #paliers { padding: var(--e1) var(--e2); }
 }
 /* Vignette d'un thème : une caisse et un express posés sur son sol, comme en jeu. */
