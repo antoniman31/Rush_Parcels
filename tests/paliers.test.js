@@ -12,13 +12,23 @@ test('un mode tous les cinq colis, dans l’ordre choisi', () => {
   assert.equal(atteint(vide(), 'tournees'), true, 'les tournées ne se ferment jamais');
 });
 
-test('une sauvegarde d’avant les paliers se referme sans rien perdre', () => {
-  const p = lire('{"v":1,"meilleurs":{"1":2},"palettes":{"1":3},"compteurs":{"livraisons":87}}');
-  assert.equal(p.depart, 87);
-  assert.equal(avance(p), 0);
-  assert.deepEqual([p.meilleurs, p.palettes], [{ 1: 2 }, { 1: 3 }]);
-  assert.equal(atteint({ ...p, compteurs: { ...p.compteurs, livraisons: 97 } }, 'palettes'), true);
+test('les colis livrés avant les paliers comptent, même sur la version qui avait tout refermé', () => {
+  const p = lire('{"v":1,"meilleurs":{"1":2},"palettes":{"1":3},"depart":87,"compteurs":{"livraisons":87}}');
+  assert.equal(avance(p), 87);
+  assert.ok(PALIERS.every(({ id }) => atteint(p, id)));
+  assert.equal('depart' in p, false);
   assert.deepEqual(lire(ecrire(p)), p);
+  // Le compteur de livraisons est plus récent que les premiers colis : les niveaux notés font alors foi.
+  const vieux = lire(JSON.stringify({ v: 1, meilleurs: { 1: 2, 2: 2, 3: 4 }, palettes: { 1: 3 }, jour: { '2026-12-27': 9 }, compteurs: { livraisons: 2 } }));
+  assert.equal(avance(vieux), 5);
+});
+
+test('aucune annonce pour un mode déjà joué', () => {
+  const p = avec(87, { palettes: { 1: 3 }, jour: { '2026-12-27': 9 }, series: { 'tournees-1': 48000 }, sans: { tournees: 4 } });
+  assert.equal(aAnnoncer(p).id, 'fragiles');
+  assert.equal(aAnnoncer({ ...p, vus: [marque('fragiles')] }).id, 'doubles');
+  assert.equal(aAnnoncer({ ...p, vus: [marque('fragiles'), marque('doubles')] }), undefined);
+  assert.equal(aAnnoncer({ ...p, series: {}, vus: [marque('fragiles'), marque('doubles')] }).id, 'chrono');
 });
 
 test('une annonce à la fois, une seule fois, et 2 indices au premier colis du mode', () => {
@@ -37,14 +47,12 @@ test('une annonce à la fois, une seule fois, et 2 indices au premier colis du m
 });
 
 test('importer ne referme pas un mode ouvert et n’en offre pas deux fois', () => {
-  const ici = avec(12, { depart: 2, cadeaux: ['jour'] });
-  const fichier = avec(90, { depart: 87, cadeaux: ['jour'] });
-  const p = fusionner(ici, fichier);
-  assert.equal(avance(p), 10);
+  const p = fusionner(avec(12, { cadeaux: ['jour'] }), avec(9, { cadeaux: ['jour'] }));
+  assert.equal(avance(p), 12);
   assert.deepEqual(p.cadeaux, ['jour']);
-  assert.equal(avance(fusionner(vide(), avec(40, { depart: 40 }))), 0);
+  assert.equal(avance(fusionner(vide(), avec(40))), 40);
 });
 
 test('paliers abîmés refusés', () => {
-  for (const t of ['"depart":-1', '"depart":"3"', '"cadeaux":["x"]', '"cadeaux":3']) assert.throws(() => lire(`{"v":1,"meilleurs":{},${t}}`), /illisible/, t);
+  for (const t of ['"cadeaux":["x"]', '"cadeaux":3']) assert.throws(() => lire(`{"v":1,"meilleurs":{},${t}}`), /illisible/, t);
 });

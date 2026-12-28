@@ -3518,7 +3518,7 @@ test('collection : Express, Caisses, Thèmes, dans la barre comme dans Suivi, ou
   await fermer();
 });
 
-const livraisons = (n, plus = {}) => JSON.stringify({ v: 1, meilleurs: { 1: 2, 2: 2 }, gardes: [], depart: 0, compteurs: { livraisons: n }, vus: ['tuto', 'jour', 'tuto-pal', 'pal'], depuis: '2026-12-01', ...plus });
+const livraisons = (n, plus = {}) => JSON.stringify({ v: 1, meilleurs: { 1: 2, 2: 2 }, gardes: [], compteurs: { livraisons: n }, vus: ['tuto', 'jour', 'tuto-pal', 'pal'], depuis: '2026-12-01', ...plus });
 async function ouvrirPaliers(n, options = {}, plus = {}, chemin = '') {
   const o = await ouvrir('', { paliers: true, ...options });
   await o.page.evaluate((p) => localStorage.setItem('rush-parcels', p), livraisons(n, plus));
@@ -3615,8 +3615,8 @@ test('paliers : au dixième colis, l’annonce montre le mode, « Essayer » le 
   }
 });
 
-test('paliers : une ancienne sauvegarde se referme sans perdre un score ; seul le mode test ouvre tout, et le quitter referme', async () => {
-  const vieux = { v: 1, meilleurs: { 1: 2 }, palettes: { 1: 3, 2: 3 }, series: { 'tournees-1': 48000 }, compteurs: { livraisons: 87 }, vus: ['tuto'], depuis: '2026-12-01' };
+test('paliers : les colis d’avant comptent et n’annoncent que les modes jamais joués ; seul le mode test ouvre tout, et le quitter referme', async () => {
+  const vieux = { v: 1, meilleurs: { 1: 2 }, palettes: { 1: 3, 2: 3 }, series: { 'tournees-1': 48000 }, compteurs: { livraisons: 0 }, vus: ['tuto'], depuis: '2026-12-01' };
   const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width: 320, height: 568 } });
   await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify(vieux));
   const fermes = async (nombre) => {
@@ -3627,7 +3627,7 @@ test('paliers : une ancienne sauvegarde se referme sans perdre un score ; seul l
     assert.equal(await page.locator('#question[open]').count(), 0, 'aucune annonce');
   };
   await fermes(7); // trois modes, la carte du jour et son bouton, deux défis
-  assert.match(await page.locator('#mode-palettes').innerText(), /encore 10 colis/);
+  assert.match(await page.locator('#mode-palettes').innerText(), /encore 7 colis/, 'le compte de l’accueil fait foi');
   assert.equal(await page.locator('#cpt-livres').textContent(), '3', 'les colis livrés restent');
   assert.equal(await page.getByText('Ouvrir tous les modes').count(), 0, 'pas de réglage en double du mode test');
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
@@ -3639,5 +3639,19 @@ test('paliers : une ancienne sauvegarde se referme sans perdre un score ; seul l
   }
   await page.evaluate(() => localStorage.removeItem('rush-parcels-test'));
   await fermes(7);
+  // La sauvegarde d’Antoni : 87 colis, refermée par la version d’avant. Tout se rouvre, une fiche par mode jamais joué.
+  await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ ...vieux, depart: 87, compteurs: { livraisons: 87 } }));
+  for (const nom of ['Colis du jour', 'Caisse fragile', 'Double livraison', 'Sans faute']) {
+    await page.reload();
+    await page.locator('#question.annonce[open]').waitFor({ timeout: 6000 });
+    assert.equal(await page.locator('#question-titre').textContent(), nom);
+    assert.equal(await page.locator('#ecran-accueil .ferme').count(), 0, 'tout est rouvert');
+    await page.locator('#question-non').click();
+    await page.waitForFunction(() => !document.getElementById('question').open);
+  }
+  await page.reload();
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#question.annonce[open]').count(), 0);
   await fermer();
 });

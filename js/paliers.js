@@ -12,9 +12,14 @@ export const INDICES_OFFERTS = 2;
 export const marque = (id) => `ouvert-${id}`; // note « déjà annoncé » dans « vus »
 
 export const palier = (id) => PALIERS.find((p) => p.id === id);
-export const avance = (p) => Math.max(0, p.compteurs.livraisons - p.depart);
+const CHAMPS = ['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'];
+// Le compteur de livraisons est plus récent que les premiers colis : les niveaux notés rattrapent ceux qu'il n'a pas vus.
+export const avance = (p) => Math.max(p.compteurs.livraisons, CHAMPS.reduce((n, champ) => n + Object.keys(p[champ]).length, 0));
 export const atteint = (p, id) => !palier(id) || avance(p) >= palier(id).seuil;
-export const aAnnoncer = (p) => PALIERS.find(({ id }) => atteint(p, id) && !p.vus.includes(marque(id)));
+// Un mode déjà joué n'a pas besoin d'être présenté : c'est le cas des sauvegardes d'avant les paliers.
+const TRACES = { chrono: ['series'], sans: ['sans', 'essais'] };
+const dejaJoue = (p, id) => (TRACES[id] ?? [id]).some((champ) => Object.keys(p[champ]).length > 0);
+export const aAnnoncer = (p) => PALIERS.find(({ id }) => atteint(p, id) && !dejaJoue(p, id) && !p.vus.includes(marque(id)));
 
 // Au premier colis livré dans un mode que l'on vient d'ouvrir.
 export const offrir = (p, id) => (palier(id) && atteint(p, id) && !p.cadeaux.includes(id) ? { ...p, cadeaux: [...p.cadeaux, id] } : p);
