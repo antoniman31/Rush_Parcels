@@ -154,36 +154,51 @@ const CAISSES = {
     3: [ (w) => valise(w,'#8a4b2a','#4a2613') + tampon(w/2-24,milieu-10,48,'CDG','#f5e6c8'), (w) => valise(w,'#2f5d50','#17352c'), (w) => valise(w,'#2b3f66','#151f36') + etiquette(w/2-17,milieu-11) ] },
 };
 
-// Colis express : adhésif vertical, pastille à pictogramme et étiquette à bandeau ; la couleur pleine le désigne.
-const picto = {
-  chevrons: (c) => `<path d="M-7-6l7 6-7 6M1-6l7 6-7 6" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
-  avion: (c) => `<path d="M9 0L-9-8l4 8-4 8z" fill="${c}"/>`,
-  cadenas: (c) => r(-7, -1, 14, 10, c, 'rx="2"') + `<path d="M-4-1v-3a4 4 0 0 1 8 0v3" fill="none" stroke="${c}" stroke-width="2.4"/>`,
-  ancre: (c) => `<path d="M0-6v14M-4-2h8M-8 2q1 7 8 7t8-7" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><circle cy="-8" r="2.4" fill="none" stroke="${c}" stroke-width="2"/>`,
-  alerte: (c) => `<path d="M0-9l10 17h-20z" fill="${c}"/>` + r(-1.2,-3,2.4,6,'#fff') + r(-1.2,4,2.4,2.4,'#fff'),
-  enveloppe: (c) => r(-9,-6,18,13,'none',`stroke="${c}" stroke-width="2.4" rx="1"`) + `<path d="M-8-5l8 7 8-7" fill="none" stroke="${c}" stroke-width="2.4"/>`,
-  eclair: (c) => `<path d="M2-10l-9 12h6l-2 8 10-12h-6z" fill="${c}"/>`,
-  croix: (c) => `<path d="M-3-8h6v5h5v6h-5v5h-6v-5h-5v-6h5z" fill="${c}"/>`,
-};
-const express = ({ fond, bord, adhesif, texte, taille, signe }, inverse = false) => (w) =>
-  // Inversé (second colis de la double livraison) : corps papier, couleur sur l'adhésif.
-  boite(w, inverse ? C.papier : fond, bord) + r(4, 4, w - 8, 5, C.papier, 'rx="2.5" opacity=".28"') + r(12, 2, 14, HAUT - 4, inverse ? fond : adhesif) +
-  `<circle cx="19" cy="${milieu}" r="12" fill="${C.papier}" stroke="${bord}" stroke-width="1.5"/><g transform="translate(19 ${milieu})">${picto[signe](bord)}</g>` +
-  r(37, 9, 74, 39, '#000', 'rx="4" opacity=".22"') + r(36, 7, 74, 39, C.papier, 'rx="4"') +
-  `<path d="M36 11a4 4 0 0 1 4-4h66a4 4 0 0 1 4 4v13H36z" fill="${bord}"/>` +
-  t(73, 19.5, texte, taille, C.papier, 'letter-spacing=".4"') + codeBarres(41, 28, 44, 11) +
-  [[29, 15], [33, 11], [37, 15]].map(([y, l]) => r(90, y, l, 2, C.gris)).join('');
+// Colis express : un objet du lieu, dessiné avec les règles des caisses (aplats, trait de 2, mêmes étiquettes). Tous différents ; la couleur vive les désigne.
+// Chaque dessin reçoit son fond f et son papier p : échangés, ils donnent le second colis de la double livraison.
+const trait = (d, f, s = 'none', l = 2, plus = '') => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round" ${plus}/>`;
+const rond = (x, y, a, f, s = 'none', l = 2) => `<circle cx="${x}" cy="${y}" r="${a}" fill="${f}" stroke="${s}" stroke-width="${l}"/>`;
+const coins = (l, c) => [[1, 1], [117 - l, 1], [1, 55 - l], [117 - l, 55 - l]].map(([x, y]) => r(x, y, l, l, c, 'rx="2"')).join('');
+const avion = (x, y, k, c, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${trait('M22 0q0-3-5-3H6L-4-16h-5l5 13h-10l-5-6h-4l3 9-3 9h4l5-6h10l-5 13h5L6 3h11q5 0 5-3z', c)}</g>`;
+const cristal = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 60, 120].map((a) => `<g transform="rotate(${a})">${trait('M0-10V10M-3-8L0-5L3-8M-3 8L0 5L3 8', 'none', c, 2.6)}</g>`).join('')}</g>`;
+const sable = '#e8c795';
 
-const HABITS_EXPRESS = {
-  orange: { fond: '#f97316', bord: '#9a3d0b', adhesif: '#ffd9b8', texte: 'EXPRESS', taille: 11, signe: 'chevrons' },
-  confidentiel: { fond: '#374151', bord: '#111827', adhesif: '#ef4444', texte: 'CONFIDENTIEL', taille: 8.3, signe: 'cadenas' },
-  avion: { fond: '#2563eb', bord: '#1e3a8a', adhesif: '#bfdbfe', texte: 'PAR AVION', taille: 10, signe: 'avion' },
-  medical: { fond: '#059669', bord: '#065f46', adhesif: '#a7f3d0', texte: 'MÉDICAL', taille: 11, signe: 'croix' },
-  douane: { fond: '#0891b2', bord: '#155e75', adhesif: '#a5f3fc', texte: 'DOUANE', taille: 11, signe: 'ancre' },
-  danger: { fond: '#eab308', bord: '#713f12', adhesif: '#1f2937', texte: 'DANGER', taille: 11, signe: 'alerte' },
-  recommande: { fond: '#7c3aed', bord: '#4c1d95', adhesif: '#ddd6fe', texte: 'RECOMMANDÉ', taille: 8.8, signe: 'enveloppe' },
-  prioritaire: { fond: '#dc2626', bord: '#7f1d1d', adhesif: '#fecaca', texte: 'PRIORITAIRE', taille: 9, signe: 'eclair' },
+const EXPRESS = {
+  orange: ['#e8741c', '#8a3f0c', (f, p, b) =>
+    r(1, 21, 116, 14, '#f6c08c') + r(9, 9, 34, 22, C.papier, 'rx="2"') + codeBarres(12, 13, 28, 9) + r(12, 25, 20, 2.5, C.gris) +
+    trait('M62 15l13 13-13 13M80 15l13 13-13 13', 'none', b, 11) + trait('M62 15l13 13-13 13M80 15l13 13-13 13', 'none', p, 6)],
+  medical: ['#3a8ccb', '#1d5280', (f, p, b) =>
+    trait(`M2 13V8q0-6 6-6H110q6 0 6 6v5${'q-4.750 11-9.500 0q-4.750 3-9.500 0'.repeat(6)}z`, p === C.papier ? '#e7f4fd' : p) +
+    r(14, 23, 26, 26, p, 'rx="2"') + cristal(27, 36, p === C.papier ? b : C.papier) + r(58, 27, 46, 18, b, 'rx="2"') + t(81, 40.5, '-18°', 13, C.papier)],
+  prioritaire: ['#c8372d', '#7a1710', (f, p, b) =>
+    r(10, 8, 74, 40, p, `rx="3" stroke="${b}" stroke-width="2"`) +
+    [25, 47, 69].map((x) => trait(`M${x - 6} 17h12l-1.500 8q-4.500 5-9 0zM${x} 30v9M${x - 5} 39h10`, 'none', f, 2.4)).join('') +
+    r(92, 2, 14, 52, '#f0b6ab') + trait('M99 40V16M93.500 22l5.500-6 5.500 6', 'none', b, 2.6)],
+  confidentiel: ['#cf5a22', '#6b2a0c', (f, p) =>
+    trait('M50 12H104M58 28H110M50 44H96', 'none', '#93400f', 2.4) + trait('M76 20q8-3 16 0M70 36q10 3 20 0', 'none', '#93400f', 1.6) +
+    r(92, 2, 14, 52, p === C.papier ? sable : p) + rond(27, 28, 22, sable, '#6b2a0c', 2.4) + [15.5, 9.5, 4].map((a) => rond(27, 28, a, 'none', '#93400f', 1.8)).join('') +
+    trait('M27 28L41 15', 'none', '#93400f', 1.8)],
+  douane: ['#1793a8', '#0c4b57', (f, p, b) =>
+    nervures(118) + coins(8, b) + r(17, 10, 84, 36, p, `rx="3" stroke="${b}" stroke-width="2"`) +
+    trait('M37 21V40M30 25H44M25.500 31q1 9 11.500 9t11.500-9', 'none', b, 3) + rond(37, 17.5, 3, p, b, 2.4) +
+    [21, 29, 37].map((y) => trait(`M57 ${y}q4-4 8.500 0t8.500 0t8.500 0t8.500 0`, 'none', f, 2.6)).join('')],
+  danger: ['#7ba428', '#3c5410', (f, p, b) =>
+    [10, 100].map((x) => r(x, 1, 8, 54, b, 'opacity=".55"')).join('') + r(22, 6, 74, 44, '#eef4dc', 'rx="3"') +
+    trait('M22 22q9-6 18.500 0t18.500 0t18.500 0t18.500 0V47q0 3-3 3H25q-3 0-3-3z', p === C.papier ? '#a9cf4a' : p) + r(22, 6, 74, 44, 'none', `rx="3" stroke="${b}" stroke-width="2"`) +
+    [[33, 38, 3.4], [41, 30, 2.2], [78, 41, 3], [86, 32, 2.2]].map(([x, y, a]) => rond(x, y, a, C.papier, b, 1.2)).join('') +
+    trait('M59 10l18 18-18 18-18-18z', '#e6b800', C.noir) + t(59, 34.5, '!', 18, C.noir)],
+  recommande: ['#3a63c4', '#1b347a', (f, p, b) =>
+    trait('M2 7L59 36L116 7', 'none', b, 2.4) + trait('M2 50L42 28M116 50L76 28', 'none', b, 1.6) +
+    r(8, 25, 24, 24, '#e9b92f', `stroke="${p}" stroke-width="2.5" stroke-dasharray="3 2"`) + avion(20, 37, 0.42, b) +
+    rond(59, 34, 11, '#c8372d', '#7a1710') + trait('M53.500 34l4 4l8-8.500', 'none', C.papier, 2.8) + trait('M88 34h20M88 41h13', 'none', p, 3)],
+  avion: ['#7a4fc0', '#40237a', (f, p, b) =>
+    [12, 98].map((x) => r(x, 1, 8, 54, b, 'opacity=".6"')).join('') + r(43, 3, 32, 8, 'none', `stroke="${p === C.papier ? '#e8d3a8' : p}" stroke-width="3" rx="3"`) +
+    [[5, 5], [109, 5], [5, 47], [109, 47]].map(([x, y]) => r(x, y, 4, 4, p === C.papier ? '#e8d3a8' : p, 'rx="1"')).join('') +
+    rond(44, 32, 15, p, b) + avion(43, 32, 0.56, f, -25) + r(65, 23, 28, 18, '#e8d3a8', `rx="2" stroke="${b}" stroke-width="1.6"`) + t(79, 35.8, 'VIP', 10, b)],
 };
+const express = ([fond, bord, dessin], inverse = false) => (w) =>
+  // Inversé (second colis de la double livraison) : corps papier, la couleur passe sur les détails.
+  inverse ? boite(w, C.papier, bord) + dessin(C.papier, fond, bord) : boite(w, fond, bord) + dessin(fond, C.papier, bord);
 
 function svg(dessin, long, debout) {
   const w = long * CASE - 6;
@@ -193,8 +208,8 @@ function svg(dessin, long, debout) {
 }
 
 export const dessinCaisse = (habillage, long, variante, debout) => svg(CAISSES[habillage][long][variante], long, debout);
-export const dessinExpress = (habillage, debout = false) => svg(express(HABITS_EXPRESS[habillage]), 2, debout);
-export const dessinSecond = (habillage) => svg(express(HABITS_EXPRESS[habillage], true), 2, false);
+export const dessinExpress = (habillage, debout = false) => svg(express(EXPRESS[habillage]), 2, debout);
+export const dessinSecond = (habillage) => svg(express(EXPRESS[habillage], true), 2, false);
 
 // La variante dépend du rang de la pièce parmi celles de sa taille : stable pendant tout le niveau.
 export function variantes(pieces) {

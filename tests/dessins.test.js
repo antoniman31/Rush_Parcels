@@ -41,3 +41,10 @@ test('second colis express : même habillage, couleurs inversées', async () => 
     assert.ok(deux.includes(fond), id);
   }
 });
+
+test('colis express : huit constructions différentes, dans une boîte au trait des caisses', () => {
+  // Sans les couleurs, deux colis seulement recolorés donneraient le même dessin.
+  const nu = (d) => d.replace(/#[0-9a-f]{3,6}/g, '');
+  assert.equal(new Set(ids('colis').map((id) => nu(dessinExpress(id)))).size, 8);
+  for (const id of ids('colis')) assert.match(dessinExpress(id), /<rect x="1" y="1" width="116" height="54" fill="#[0-9a-f]{6}" rx="7" stroke="#[0-9a-f]{6}" stroke-width="2"/, id);
+});

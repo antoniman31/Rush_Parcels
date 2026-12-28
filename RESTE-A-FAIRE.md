@@ -1,7 +1,13 @@
 # Reste à faire
 
+## À faire
+
+- [ ] Bouton « Assortir » dans la collection : met d’un coup les caisses et le colis du thème choisi, s’ils sont ouverts. Image à montrer à Antoni avant de coder.
+
 ## À vérifier sur le S26
 
+- [ ] Nouveaux colis express : chacun se repère d’un coup d’œil parmi ses caisses, et les deux colis de la double livraison se distinguent.
+- [ ] Collection : ce qui était déjà ouvert l’est toujours.
 - [ ] « Annuler » rend le coup ; compteurs « livrés » avec le colis du jour ; la maison et le geste retour ouvrent « Jouer ».
 - [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.
 - [ ] Caisse fragile mal jouée : la fiche s’ouvre, « Revenir en arrière » et « Recommencer » ; aucun à-coup pendant le calcul.
