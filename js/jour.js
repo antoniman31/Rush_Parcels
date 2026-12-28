@@ -17,6 +17,10 @@ export function libelleDate(date) {
   return `${noms[jourSemaine(date)]} ${date.slice(8)}/${date.slice(5, 7)}`;
 }
 
+export const voisin = (date, ecart) => enDate(enJours(date) + ecart);
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+export const dateCourte = (date) => `${Number(date.slice(8))} ${MOIS_COURTS[Number(date.slice(5, 7)) - 1]}`;
+
 // La série se rejoue depuis le premier jour : rien à sauvegarder. Un joker est gagné tous les 7 jours
 // d'affilée (2 au plus) et couvre tout seul un jour raté, sans compter comme livré.
 export function bilanSerie(faits, aujourdhui) {

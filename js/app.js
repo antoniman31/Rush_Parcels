@@ -2,7 +2,7 @@
 import { lireNiveau, coupsPossibles, jouer, estResolu, estExpress, RANGEES_DOUBLE, RANGEE_SORTIE, TAILLE } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
-import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent } from './jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte } from './jour.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
@@ -920,6 +920,16 @@ function dessiner() {
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = mode === 'jour' || (!tirage && numero === MODES[mode].total());
     $('suivant').textContent = tirage ? 'Au hasard' : 'Niveau suivant';
+    $('revoir').textContent = mode === 'jour' ? 'Solution' : 'Revoir la solution'; // quatre boutons ce jour-là : plus court
+    for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
+      const b = $(id);
+      b.hidden = mode !== 'jour';
+      if (mode !== 'jour') continue;
+      const date = voisin(numero, ecart);
+      b.innerHTML = `${icone(dessin)}${dateCourte(date)}`;
+      b.setAttribute('aria-label', `Jouer le ${libelleDate(date)}`);
+      b.disabled = !jourOuvert(date, dateParis(new Date()));
+    }
   }
 }
 
@@ -1421,6 +1431,7 @@ function brancherCommandes() {
     rideauDu = null;
     jouerRideau(textes, suite);
   });
+  for (const [id, ecart] of [['veille', -1], ['lendemain', 1]]) $(id).addEventListener('click', () => { location.hash = `jour/${voisin(numero, ecart)}`; });
   $('rideau').addEventListener('click', fermerRideau);
   $('voir-rideau').hidden = !modeTest;
   $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Tournée 2 livrée', '20 sur 20 · 7 Express'], apres: ['Tournée 3', 'Niveaux 41 à 60'] }, null));

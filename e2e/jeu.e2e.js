@@ -2224,7 +2224,7 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
     assert.match(await page.locator('#sous-titre').textContent(), /^(Tournée|Palette|Caisse fragile|Double livraison) 1 · \d+\/20$/);
     await finirTirage(page);
     assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
-    assert.deepEqual(await page.locator('#choix-victoire button').allTextContents(), ['Revoir la solution', 'Rejouer', 'Au hasard']);
+    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Revoir la solution', 'Rejouer', 'Au hasard']);
     avant = await page.evaluate(() => location.hash);
     if (i < 3) await page.locator('#suivant').click(); // jamais le même deux fois de suite : l'adresse change toujours
   }
@@ -2311,5 +2311,48 @@ test('ouverture d’un niveau : les caisses sont en place tout de suite, sans gl
   await page.waitForTimeout(400);
   const places = await page.evaluate(() => [...window.places]);
   assert.equal(places.length, 1, `la caisse a bougé : ${places.join(' puis ')}`);
+  await fermer();
+});
+
+test('colis du jour livré : jour d’avant et jour d’après, grisés s’ils sont fermés', async () => {
+  const colis = (await import('../levels-jour.json', { with: { type: 'json' } })).default;
+  const { colisDu } = await import('../js/jour.js');
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["jour","tuto"],"depuis":"2026-12-26"}'));
+  await page.goto(`${url}#jour/2026-12-28`);
+  await page.reload();
+  const [veille, lendemain] = [page.locator('#veille'), page.locator('#lendemain')];
+  const livrer = async (date) => {
+    await page.locator('#titre', { hasText: `${date.slice(8)}/12` }).waitFor();
+    await page.locator('#plateau .piece').first().waitFor();
+    let etat = lireNiveau(colisDu(colis, date).g);
+    for (const coup of resoudre(etat)) {
+      await glisser(page, etat, coup);
+      etat = jouer(etat, coup);
+    }
+    await page.locator('#choix-victoire').waitFor();
+  };
+  await livrer('2026-12-28');
+  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['27 déc.', 'Solution', 'Rejouer', '29 déc.']);
+  assert.deepEqual([await veille.isDisabled(), await lendemain.isDisabled()], [false, true], 'demain est fermé');
+  await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+  for (const b of await page.locator('#choix-victoire button:visible').all()) {
+    const m = await b.evaluate((e) => ({ l: e.offsetWidth, h: e.offsetHeight, coupe: e.scrollWidth - e.clientWidth, bas: e.scrollHeight - e.clientHeight }));
+    assert.ok(m.l >= 48 && m.h >= 48 && m.coupe <= 0 && m.bas <= 0, JSON.stringify(m));
+  }
+  await veille.click();
+  await livrer('2026-12-27');
+  assert.deepEqual([await veille.isDisabled(), await lendemain.isDisabled()], [false, false]);
+  await veille.click();
+  await livrer('2026-12-26');
+  assert.deepEqual([await veille.isDisabled(), await lendemain.isDisabled()], [true, false], 'avant le premier usage : fermé');
+  await lendemain.click();
+  await page.locator('#titre', { hasText: '27/12' }).waitFor();
+  // Les autres modes gardent leurs trois boutons.
+  await page.evaluate(() => { location.hash = 'jeu/1'; });
+  await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
+  await finirNiveau1(page);
+  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Revoir la solution', 'Rejouer', 'Niveau suivant']);
   await fermer();
 });
