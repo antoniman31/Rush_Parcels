@@ -724,8 +724,9 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 }
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
 @media (max-width: 340px) {
-  header { gap: var(--e1); }
-  .bandeau-test { right: calc(2 * (var(--tactile) + var(--e1))); }
+  /* L'en-tête déborde un peu sur la marge : trois boutons de 48 px et « Double livraison 1 · 20/20 » y tiennent sur une ligne. */
+  header { gap: 2px; margin-inline: calc(-1 * var(--e2)); }
+  .bandeau-test { right: calc(2 * (var(--tactile) + 2px) - var(--e2)); }
   #sous-titre { font-size: 0.625rem; white-space: nowrap; }
   .en-test #sous-titre { white-space: normal; }
 }

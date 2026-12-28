@@ -1377,10 +1377,12 @@ test('maison à côté de la roue partout sauf à l’accueil ; flèche seulemen
         assert.ok(await page.locator('.barre button:visible').count() > 0, `${ou} : barre vide`);
       }
       // Titre et sous-titre : une ligne chacun, sans passer sous un bouton.
+      const fleche = enJeu ? await page.locator('#retour').boundingBox() : null;
+      const gauche = fleche ? fleche.x + fleche.width : 0;
       for (const q of ['#titre', '#sous-titre']) {
         if (!(await page.locator(q).isVisible())) continue;
         const m = await page.locator(q).evaluate((e) => { const p = document.createRange(); p.selectNodeContents(e); const b = p.getBoundingClientRect(); return { x: b.x, fin: b.right, lignes: b.height / parseFloat(getComputedStyle(e).fontSize) }; });
-        assert.ok(m.fin <= maison.x && m.x >= (enJeu ? 60 : 0), `${ou} : ${q} ${JSON.stringify(m)}`);
+        assert.ok(m.fin <= maison.x && m.x >= gauche, `${ou} : ${q} ${JSON.stringify(m)}`);
         assert.ok(m.lignes < 2.2, `${ou} : ${q} sur plusieurs lignes`);
       }
       await page.locator('#maison').click();
