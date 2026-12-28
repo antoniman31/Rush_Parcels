@@ -34,7 +34,7 @@ PWA de casse-tête à blocs coulissants, thème entrepôt de colis : sortir le c
 
 ### Écrans sans défilement
 
-Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du jeu tient en entier sur une seule page, sans défiler, quel que soit l’appareil, mode test compris. Un contenu trop long se découpe (pages, onglets) ou rétrécit, cibles d’au moins 48 px ; il ne s’allonge pas. Seule exception, imposée par la règle commune « 200 % sans perte » : avec un texte agrandi ou un zoom, défiler reste permis. Tout nouvel écran arrive avec son test à plusieurs tailles. Au 28/12/2026, seuls l’accueil et les réglages fermés la respectent : voir `RESTE-A-FAIRE.md`.
+Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du jeu tient en entier sur une seule page, sans défiler, quel que soit l’appareil, mode test compris. Un contenu trop long se découpe (pages, onglets) ou rétrécit, cibles d’au moins 48 px ; il ne s’allonge pas. Seule exception, imposée par la règle commune « 200 % sans perte » : avec un texte agrandi ou un zoom, défiler reste permis. Tout nouvel écran arrive avec son test à plusieurs tailles. Au 28/12/2026, tous les écrans la respectent dans les tailles testées (320×568 à 412×891).
 
 ### Décisions
 

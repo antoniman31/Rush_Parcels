@@ -1589,3 +1589,29 @@ test('camion : tout sur une page, les quatre modes dans la barre du bas', async 
     }
   }
 });
+
+test('réglages : chaque section ouverte tient sur une page, mode test compris', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+    for (const essai of [false, true]) {
+      const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+      await page.evaluate((t) => { localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto"]}'); if (t) localStorage.setItem('rush-parcels-test', '1'); }, essai);
+      await page.goto(`${url}#reglages`);
+      await page.reload();
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+      const titres = page.locator('#ecran-reglages summary');
+      await titres.first().waitFor();
+      assert.equal(await titres.count(), 4);
+      for (let i = 0; i < 4; i++) {
+        await titres.nth(i).click();
+        const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
+        assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
+        const barre = (await page.locator('.barre').boundingBox()).y;
+        for (const b of await page.locator('#ecran-reglages details[open] :is(summary, button):visible').all()) {
+          const boite = await b.boundingBox();
+          assert.ok(boite.height >= 48 && boite.y + boite.height <= barre, `${ou} : ${(await b.textContent()).trim().slice(0, 30)} ${JSON.stringify(boite)}, barre ${barre}`);
+        }
+      }
+      await fermer();
+    }
+  }
+});
