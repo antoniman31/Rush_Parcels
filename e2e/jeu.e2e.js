@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright';
 import { servir } from '../tools/serveur.mjs';
-import { lireNiveau, coupsPossibles, jouer, deplacer, estResolu } from '../js/engine.js';
+import { lireNiveau, coupsPossibles, jouer, deplacer, estResolu, filer } from '../js/engine.js';
 import { series } from '../js/chrono.js';
 import { resoudre } from '../js/solver.js';
 import { medailles } from '../js/medailles.js';
@@ -1964,9 +1964,11 @@ test('tutoriels : tous disent de toucher deux fois le colis, et le tutoriel guid
   const aujourdhui = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
   await page.goto(`${url}#jour/${aujourdhui}`);
   await page.locator('#guide-texte', { hasText: consigne }).waitFor();
+  assert.match(await page.locator('#guide-texte').textContent(), /caisse/);
   await page.goto(`${url}#chrono`);
   await page.locator('#texte-chrono').waitFor();
   assert.match(await page.locator('#texte-chrono').textContent(), consigne);
+  assert.match(await page.locator('#texte-chrono').textContent(), /caisse/);
   await fermer();
 });
 
@@ -2850,6 +2852,8 @@ test('médailles : une carte dans Suivi, trois pages de dix sans défiler, à to
 
 test('médaille gagnée : une fiche après la livraison, une seule fois ; les anciennes sont acquises sans annonce', async () => {
   const { page, fermer } = await ouvrir('#jeu/2', { medailles: true });
+  // Attendre la fin du démarrage : sinon la page réécrit la liste vide des annonces juste après son effacement.
+  await page.locator('#apercu svg').first().waitFor();
   // Joueur d'avant les médailles : premier colis et premier Express déjà mérités.
   await page.evaluate((m) => { localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: { 1: m }, palettes: { 1: 99 }, fragiles: { 1: 99 }, series: { 'tournees-1': 9000 }, vus: ['tuto', 'pal', 'fra', 'dou', 'jour'] })); localStorage.removeItem('rush-parcels-medailles'); }, niveaux[0].m);
   await page.goto(url);
@@ -2926,6 +2930,74 @@ test('médailles : toucher une médaille dit quoi faire et où on en est, sans d
     await deplier(page, 'Ma progression');
     await page.locator('#effacer').click();
     assert.equal(await page.locator('#question-jauge').isVisible(), false);
+    await fermer();
+  }
+});
+
+test('double appui sur une caisse : un seul côté libre, elle file au bout en un coup ; sinon elle est secouée', async () => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const { page, fermer } = await ouvrir('#jeu/5', { reducedMotion });
+    await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs: { 1: 9, 2: 9, 3: 9, 4: 9 }, vus: ['tuto'] }));
+    await page.reload();
+    const caisses = page.locator('#plateau .piece');
+    await caisses.first().waitFor();
+    const etat = lireNiveau(niveaux[4].g);
+    const deux = etat.findIndex((p, i) => i && !p.fixe && !filer(etat, i) && coupsPossibles(etat).some((c) => c.piece === i));
+    const secouee = () => caisses.nth(deux).evaluate((e) => e.getAnimations().some((a) => a.animationName === 'refus'));
+    await caisses.nth(deux).dblclick();
+    assert.equal(await secouee(), reducedMotion === 'no-preference');
+    assert.equal(await page.locator('#coups').textContent(), '0', 'deux côtés libres : rien ne bouge');
+    const un = etat.findIndex((p, i) => i && Math.abs(filer(etat, i)) >= 2);
+    const place = () => caisses.nth(un).getAttribute('aria-label');
+    await caisses.nth(un).click();
+    await page.waitForTimeout(500);
+    await caisses.nth(un).click();
+    assert.equal(await page.locator('#coups').textContent(), '0', 'deux appuis éloignés ne comptent pas');
+    await page.waitForTimeout(500);
+    await caisses.nth(un).dblclick();
+    await page.locator('#coups', { hasText: /^1$/ }).waitFor();
+    const p = jouer(etat, { piece: un, delta: filer(etat, un) })[un];
+    assert.ok((await place()).includes(`ligne ${p.y + 1}, colonne ${p.x + 1}`), await place());
+    await page.locator('#annuler').click();
+    await page.locator('#coups', { hasText: /^0$/ }).waitFor();
+    await fermer();
+  }
+});
+
+test('double appui : la caisse fragile ne bouge pas', async () => {
+  const { page, fermer } = await ouvrir('#fra/1');
+  await page.locator('.piece.unique').first().waitFor();
+  await page.locator('.piece.unique').first().dblclick();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#coups').textContent(), '0');
+  await fermer();
+});
+
+test('tutoriel guidé : le double appui est expliqué et accepté quand il mène aux pointillés, dans chaque mode', async () => {
+  for (const [m, lot] of [['jeu', niveaux], ['pal', palettes], ['fra', fragiles], ['dou', doubles]]) {
+    const { page, fermer } = await ouvrir(`#${m}/1`, { viewport: { width: 320, height: 568 }, tuto: true });
+    await page.locator('#guide-texte').waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    let etat = lireNiveau(lot[0].g);
+    let vus = 0;
+    for (const [n, coup] of resoudre(etat).entries()) {
+      await page.locator('#guide-titre', { hasText: `Étape ${n + 1} sur` }).waitFor();
+      const texte = await page.locator('#guide-texte').textContent();
+      const file = filer(etat, coup.piece) === coup.delta;
+      if (etat[coup.piece].id !== 'A' && etat[coup.piece].id !== '2') {
+        assert.equal(/Touche-la deux fois/.test(texte), file, `${m} étape ${n + 1} : ${texte}`);
+        vus += file;
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${m} étape ${n + 1} : défile`);
+      // La consigne change de hauteur à chaque étape : le geste attend que le plateau ait fini de se redimensionner.
+      await page.waitForFunction(() => { const r = document.querySelector('#plateau').getBoundingClientRect(); const cle = `${r.top} ${r.width}`; const pareil = window.cadre === cle; window.cadre = cle; return pareil; }, null, { polling: 100 });
+      if (file) await page.locator('#plateau .piece, #plateau .palette').nth(coup.piece).dblclick({ force: true });
+      else await glisser(page, etat, coup);
+      etat = jouer(etat, coup);
+      if (!estResolu(etat)) await page.locator('#coups', { hasText: new RegExp(`^${n + 1}$`) }).waitFor();
+    }
+    assert.ok(vus > 0, `${m} : jamais expliqué`);
+    await page.locator('#victoire').waitFor();
     await fermer();
   }
 });

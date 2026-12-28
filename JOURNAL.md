@@ -497,3 +497,7 @@ Trois sujets dans une seule PR, à la demande d’Antoni, avec la liste des vér
 ### Entrepôt et Menuiserie échangés — 28/12/2026
 
 À la demande d’Antoni, les deux thèmes échangent tout, couleurs et dessin du sol, en clair comme en sombre ; les noms et les paliers ne bougent pas. Le jeu démarre donc en brun et l’orange s’ouvre à 20 tampons Express. La barre de notification et l’écran de lancement suivent le nouveau thème de départ.
+
+### Double appui sur les caisses — 28/12/2026
+
+Deux appuis rapprochés envoient une caisse au bout de son seul côté libre, en un coup. Si les deux côtés sont libres, ou si elle est coincée, elle tremble sans bouger. Le colis express va d’abord au quai s’il est atteignable, sinon il suit la même règle. La caisse fragile ne bouge qu’en glissant : un appui de trop lui coûterait son unique déplacement. Le tutoriel guidé explique le geste aux étapes où il mène aux pointillés ; le camion et le colis du jour le disent aussi.
