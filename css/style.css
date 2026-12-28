@@ -575,3 +575,21 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
   .liste-niveaux button.ameliorer { min-height: var(--tactile); padding-block: var(--e1); }
   .groupe-niveaux { padding: var(--e1) var(--e2); }
 }
+
+/* Collection : une page ; les catégories sont dans la barre du bas. */
+body:has(#ecran-collection:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
+body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+#ecran-collection:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--e2); }
+#ecran-collection > .fiche { flex: none; margin: 0; }
+#ecran-collection > #essai { margin-top: var(--e3); }
+#essai-plateau { --case: clamp(1.1rem, 3.4dvh, 2rem); }
+#liste-collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#liste-collection .collection { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 8rem)); align-content: start; }
+#liste-collection li { min-height: 0; }
+#liste-collection button { min-height: var(--tactile); padding: var(--e1); justify-content: center; font-size: clamp(0.625rem, 2.8vw, 0.8125rem); line-height: 1.15; overflow-wrap: anywhere; }
+#liste-collection .habit { flex: 0 1 2.75rem; min-height: 1.5rem; height: auto; align-self: stretch; }
+.barre #rayons button { font-size: clamp(0.6875rem, 3.2vw, 0.9375rem); }
+@media (max-height: 760px) {
+  #essai .aide, #essai .entete, #paliers small { display: none; }
+  #essai, #paliers { padding: var(--e1) var(--e2); }
+}

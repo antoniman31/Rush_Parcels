@@ -1135,7 +1135,7 @@ test('en-tête : collection et camion ne collent pas aux boutons du haut', async
   await page.reload();
   for (const [ecran, bloc] of [['collection', '#essai'], ['chrono', '#onglets']]) {
     await page.goto(`${url}#${ecran}`);
-    await page.locator(`${bloc} > *`).first().waitFor();
+    await page.locator(`${bloc} > *:visible`).first().waitFor(); // le titre de la fiche est masqué sur écran court
     const roue = await page.locator('#ouvrir-reglages').boundingBox();
     const bas = roue.y + roue.height;
     const haut = (await page.locator(bloc).boundingBox()).y;
@@ -1450,6 +1450,37 @@ test('victoire sur téléphone : le colis sorti n’élargit pas la page, la bar
     await page.waitForTimeout(600);
     const vu = await page.evaluate(() => ({ large: innerWidth, haut: innerHeight, barre: document.querySelector('.barre').getBoundingClientRect().bottom }));
     assert.deepEqual(vu, { large: width, haut: height, barre: height }, `${width}×${height} : ${JSON.stringify(vu)}`);
+    await fermer();
+  }
+});
+
+test('collection : tout sur une page, les trois catégories dans la barre du bas', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+    const { page, fermer } = await ouvrir('#collection', { viewport: { width, height } });
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    const rayons = page.locator('.barre #rayons button');
+    await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
+    assert.equal(await rayons.count(), 3);
+    for (let i = 0; i < 3; i++) {
+      await rayons.nth(i).click();
+      const ou = `${width}×${height} rayon ${i + 1}`;
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
+      assert.ok(await rayons.nth(i).evaluate((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().width >= 48 && b.getBoundingClientRect().height >= 48), `${ou} : onglet`);
+      const barre = (await page.locator('.barre').boundingBox()).y;
+      const articles = page.locator('#liste-collection button');
+      assert.equal(await articles.count(), 8, ou);
+      for (let j = 0; j < 8; j++) {
+        const [b, deborde] = [await articles.nth(j).boundingBox(), // Le texte seulement : le cadenas en coin dépasse exprès.
+          await articles.nth(j).evaluate((e) => {
+            const cadre = e.getBoundingClientRect();
+            return [...e.querySelectorAll('b, small')].some((t) => { const r = t.getBoundingClientRect(); return r.bottom > cadre.bottom || r.right > cadre.right || r.left < cadre.left || t.scrollWidth > t.clientWidth + 1; });
+          })];
+        assert.ok(b.height >= 48 && b.width >= 48 && b.y + b.height <= barre && !deborde, `${ou} article ${j + 1} : ${JSON.stringify(b)} déborde=${deborde} barre=${barre}`);
+      }
+      assert.equal(await page.locator('#liste-collection small.seuil:visible').count(), 7, ou);
+    }
+    await page.goto(`${url}#tournees`);
+    assert.equal(await page.locator('#rayons').isVisible(), false);
     await fermer();
   }
 });

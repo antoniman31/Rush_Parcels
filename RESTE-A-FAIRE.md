@@ -5,4 +5,4 @@
 - [ ] Sur le S26 aussi : allées, cargaisons et convois ; tutoriels des palettes, du fragile et du double ; cartes du colis du jour et du camion.
 - [ ] Sur le S26 : accueil (icône et titre), réglages en accordéon, limite de coups invisible, rideau de fin de chapitre (mode test, « Voir le rideau »). Puis les listes (un chapitre par page). Puis l’accueil qui remplit l’écran. Puis la marge sous l’en-tête (collection, camion). Puis « Revoir la solution » après une victoire. Puis le bandeau « À améliorer ». Puis la mention « Parfaite » sur un chapitre tout en Express. Puis l’accueil sur une page, roue à côté du titre. Puis le bouton « Au hasard ». Puis la pastille « TEST » en mode test. Puis la barre du bas, d’une main.
 
-- [ ] Aucun défilement (règle du 28/12/2026), écran de jeu et listes faits, restent : collection (4 colonnes), statistiques (3 onglets), calendrier, camion, réglages ouverts.
+- [ ] Aucun défilement (règle du 28/12/2026), écran de jeu, listes et collection faits, restent : statistiques (3 onglets), calendrier, camion, réglages ouverts.

@@ -345,3 +345,7 @@ Chaque liste tient sur une page : un groupe de 20 à la fois, ses cinq boutons d
 ### Victoire sur téléphone : la barre reste à l’écran — 28/12/2026
 
 Le colis sorti dépassait le bord droit ; sur téléphone, la page s’élargissait et la barre du bas passait sous l’écran (capture d’Antoni). Test en mode téléphone après une vraie victoire.
+
+### Collection : une seule page — 28/12/2026
+
+Aperçu et décompte resserrés, huit articles sur deux rangées, les trois catégories dans la barre du bas. Sous 760 px de haut, l’aide et la phrase du prochain palier sont masquées.

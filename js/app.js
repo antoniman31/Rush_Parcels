@@ -1110,6 +1110,7 @@ function naviguer() {
   $('barre').hidden = vue === 'accueil';
   $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
   chapitre = 0;
+  $('rayons').hidden = vue !== 'collection';
   if (!jeu) for (const id of ['actions', 'choix-victoire', 'choix-defaite']) $(id).hidden = true;
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
