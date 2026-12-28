@@ -57,7 +57,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Écran de jeu : les gestes de la partie (et la suite après la fin) sont dans la barre du bas ; le plateau se dimensionne sur la place disponible.
 - Questions et messages (recommencer, tout effacer, quitter le mode test, indices) : une fiche du jeu en bas de l’écran, jamais une fenêtre du système ; toucher à côté ou revenir en arrière annule.
 - Raccourcis de l’icône (manifeste) : Colis du jour, Continuer, Au hasard.
-- Retour en haut à gauche, roue des réglages en haut à droite. Barre en bas, pour l’usage à une main, seulement quand elle a autre chose à montrer (chapitres, onglets, gestes) : ni à l’accueil ni aux réglages.
+- Maison (retour à l’accueil) à gauche de la roue des réglages, en haut à droite, sur tous les écrans sauf l’accueil. La flèche, en haut à gauche, n’apparaît que si elle mène ailleurs : d’un niveau à sa liste ou au calendrier, de la solution à l’accusé de livraison. Barre en bas, pour l’usage à une main, seulement quand elle a autre chose à montrer (chapitres, onglets, gestes) : ni à l’accueil ni aux réglages.
 - « Au hasard », à côté de « Livrer » : un niveau tiré parmi tous les niveaux ouverts des quatre modes à niveaux. Le titre (dé et « Au hasard ») l’annonce pendant la partie et à la fin ; « Au hasard » y remplace « Niveau suivant », jamais deux fois de suite le même niveau, et le retour mène toujours à l’accueil.
 - Habillage « Carton » (clair), version sombre douce, teintée comme le thème clair (pas presque noire), mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.

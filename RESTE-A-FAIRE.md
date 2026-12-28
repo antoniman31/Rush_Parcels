@@ -4,7 +4,7 @@
 
 - [ ] Aucun écran ne défile : accueil (trois onglets), jeu, victoire, défaite, listes, collection, statistiques, calendrier, camion, les six menus des réglages, mode test (pastille « TEST »).
 - [ ] Tourner le téléphone dans le navigateur : « Redresse ton téléphone ».
-- [ ] Retour en haut à gauche ; barre du bas utilisable d’une main ; icônes des onglets lisibles.
+- [ ] Maison en haut à droite partout sauf à l’accueil, flèche seulement pendant une partie ; barre du bas utilisable d’une main ; icônes des onglets lisibles.
 - [ ] Questions en panneau du jeu (recommencer, tout effacer, quitter le mode test) : toucher à côté et geste retour annulent.
 - [ ] Indices : un message avant le premier, un autre pour les suivants, « Plus d’indice », « Plus de solution d’ici » (caisse fragile).
 - [ ] « Confirmer Recommencer » : la question apparaît en cours de partie, pas après une défaite.
