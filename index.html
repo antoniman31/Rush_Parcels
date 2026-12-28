@@ -24,7 +24,6 @@
       </div>
       <button type="button" id="ouvrir-reglages" aria-label="Réglages"></button>
     </header>
-    <p class="message" id="message" role="alert" hidden></p>
 
     <section id="ecran-accueil" hidden>
       <p class="marque"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
@@ -149,14 +148,14 @@
         <div class="avancee" id="tournee-jeu" aria-hidden="true" hidden></div>
       </div>
       <div class="fiche" id="fiche-relecture" hidden><p class="compte"><strong id="relecture-compte"></strong> <span>Solution au minimum</span></p></div>
-      <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><b id="guide-titre"></b></p><p id="guide-texte"></p><button type="button" id="guide-bouton"></button></div>
+      <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><span data-icone="lightbulb"></span><b id="guide-titre"></b><button type="button" id="guide-bouton"></button></p><p id="guide-texte"></p></div>
       <div class="zone-plateau">
         <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
       </div>
       <p class="consigne" id="consigne" role="status"></p>
       <div class="victoire defaite" id="defaite" role="status" hidden>
         <div class="fiche accuse">
-          <p class="entete"><b>Accusé de livraison</b><i id="def-numero"></i></p>
+          <p class="entete"><span data-icone="package_2"></span><b>Accusé de livraison</b><i id="def-numero"></i></p>
           <strong id="def-titre"></strong>
           <p class="tampon non">Non livré</p>
           <dl class="lignes">
@@ -168,7 +167,7 @@
       </div>
       <div class="victoire" id="victoire" role="status" hidden>
         <div class="fiche accuse">
-          <p class="entete"><b>Accusé de livraison</b><i id="res-numero"></i></p>
+          <p class="entete"><span data-icone="package_2"></span><b>Accusé de livraison</b><i id="res-numero"></i></p>
           <strong>Colis expédié</strong>
           <p class="tampon" id="tampon"></p>
           <dl class="lignes">
@@ -449,7 +448,7 @@
   </nav>
   <dialog id="question" aria-labelledby="question-titre" aria-describedby="question-texte">
     <div class="fiche">
-      <p class="entete"><b id="question-sujet"></b></p>
+      <p class="entete"><b id="question-sujet"></b><i id="question-note"></i></p>
       <div class="enonce">
         <img id="question-app" src="icons/icone-192.png" alt="" hidden>
         <div id="question-apercu" aria-hidden="true" hidden></div>
@@ -469,6 +468,6 @@
     </div>
   </dialog>
   <div id="paysage"><p><b>Redresse ton téléphone</b><br>Le jeu se joue en portrait.</p></div>
-  <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><b id="rideau-titre"></b><span id="rideau-texte"></span></span></button>
+  <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><span class="entete"><span data-icone="local_shipping"></span><b id="rideau-sujet"></b><i id="rideau-note"></i></span><strong id="rideau-titre"></strong><span id="rideau-texte"></span></span></button>
 </body>
 </html>

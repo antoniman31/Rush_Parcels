@@ -182,7 +182,6 @@ header #ouvrir-reglages { margin-left: auto; }
 .barre .onglets { flex: 1; max-width: var(--largeur); }
 h1 { font-size: clamp(1rem, 5.2vw, 1.25rem); text-align: center; }
 h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
-.message { margin-top: var(--e3); color: var(--danger); }
 
 #ecran-stats .scores { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }
 #ecran-stats .scores div { border: 2px dashed var(--bord); border-radius: var(--rayon); padding: var(--e2); text-align: center; }
@@ -293,6 +292,11 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .revue .victoire { animation: none; }
 .revue .saute { display: none; }
 .tampon.non { color: var(--danger); }
+/* Étiquette claire en tête d'une fiche : questions, erreurs, accusé, tutoriel et rideau ont la même. */
+#question .fiche, .accuse.fiche, .guide.fiche, .rideau .fiche { --mv: var(--e3); --mh: var(--e3); padding: var(--mv) var(--mh); overflow: hidden; }
+#question .entete, .accuse .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); }
+:is(#question, .accuse, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
+:is(#question, .accuse, .guide, .rideau) .entete i { margin-left: auto; white-space: nowrap; }
 .accuse { display: grid; gap: var(--e3); margin-block: auto; border: 2px solid var(--cadre); }
 .accuse > strong { font-size: 1.75rem; }
 .accuse .codebarres { flex: none; justify-self: center; width: 12rem; height: 1.75rem; }
@@ -428,10 +432,10 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; animation: pulse 0.7s ease-in-out infinite alternate; }
 
 /* Tutoriel : la caisse à bouger reste éclairée, les autres s'effacent. */
-.guide { display: grid; grid-template-columns: 1fr auto; column-gap: var(--e2); align-items: center; border: 2px solid var(--accent); margin-bottom: var(--e2); padding: var(--e2); font-weight: 700; font-size: 0.875rem; }
-.guide .entete { grid-column: 1; border: 0; margin: 0; padding: 0; }
+.guide { border: 2px solid var(--accent); margin-bottom: var(--e2); font-weight: 700; font-size: 0.875rem; }
+.guide.fiche .entete { padding-block: 0; }
 .guide[hidden] { display: none; }
-.guide button { grid-column: 2; grid-row: 1 / span 2; font-size: 0.8125rem; max-width: 7rem; }
+.guide button { margin-left: auto; padding: 0 var(--e1); border: 0; background: none; color: inherit; font: 800 0.875rem/1 system-ui, sans-serif; letter-spacing: 0; text-decoration: underline; text-transform: none; }
 .guide-actif button.piece:not(.montree) { filter: brightness(0.55); }
 .guide-actif button.piece.montree { outline: 4px solid var(--accent); border-radius: var(--e2); z-index: 2; animation: pulse 0.7s ease-in-out infinite alternate; }
 @keyframes pulse { to { scale: 1.07; } }
@@ -516,8 +520,9 @@ body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y
   background: repeating-linear-gradient(var(--sol) 0 26px, var(--cadre) 26px 31px); color: var(--texte); animation: rideau 4s forwards;
 }
 .rideau[hidden] { display: none; }
-.rideau .fiche { display: grid; gap: var(--e2); min-width: 16rem; margin: 0; text-align: center; }
-.rideau b { font-size: 1.75rem; text-transform: uppercase; }
+.rideau .fiche { display: grid; gap: var(--e2); min-width: 17rem; margin: 0; border: 2px solid var(--accent); text-align: center; }
+.rideau .fiche .entete { margin-bottom: 0; }
+.rideau strong { font-size: 1.75rem; text-transform: uppercase; }
 /* Descente avec rebond, pause pour lire, remontée. */
 @keyframes rideau {
   0% { transform: translateY(-102%); } 17% { transform: translateY(0); } 20% { transform: translateY(-3%); }
@@ -601,7 +606,9 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 
 /* Écran de jeu court : fiches resserrées, pour laisser la place au plateau. */
 @media (max-height: 760px) {
-  #ecran-jeu .fiche { padding: var(--e1) var(--e2); }
+  #ecran-jeu .fiche { --mv: var(--e1); --mh: var(--e2); padding: var(--e1) var(--e2); }
+  #ecran-jeu .guide .entete, .accuse .entete { margin-bottom: var(--e1); padding-block: 2px; }
+  .accuse .entete .icone { width: 1.25rem; height: 1.25rem; }
   #ecran-jeu .compte strong { font-size: 1.75rem; }
   #ecran-jeu .bordereau { margin-top: var(--e1); gap: var(--e1); }
   #tournee-jeu { display: none; }
@@ -874,15 +881,11 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 /* Question du jeu (recommencer, effacer, quitter le test) : une fiche en bas de l’écran, sous le pouce. */
 #question { inset: auto 0 calc(var(--e3) + env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--e3)); max-width: var(--largeur); max-height: calc(100dvh - 2 * var(--e3)); margin: 0 auto; overflow: auto; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); }
 #question::backdrop { background: rgb(0 0 0 / 0.55); }
-#question .fiche { margin: 0; }
-#question .entete { justify-content: flex-start; align-items: center; gap: var(--e2); margin: 0 0 var(--e3); }
-#question .entete .icone { color: var(--accent); }
+#question .fiche { margin: 0; border: 2px solid var(--accent); }
 #question h2 { font-size: 1.125rem; margin: 0 0 var(--e1); }
 #question .enonce { display: flex; align-items: center; gap: var(--e3); }
 #question-app { width: 4rem; height: 4rem; border-radius: var(--rayon); flex: none; }
-/* Annonce d'un mode qui s'ouvre : l'en-tête devient une étiquette de colis. */
-#question.annonce .entete { width: auto; margin: calc(-1 * var(--e3)) calc(-1 * var(--e3)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); border-radius: var(--rayon) var(--rayon) 0 0; }
-#question.annonce .entete .icone { width: 2rem; height: 2rem; color: var(--bande-accent); }
+/* Annonce d'un mode qui s'ouvre : son plateau et un titre plus grand. */
 #question.annonce h2 { font-size: 1.375rem; }
 #question-apercu { flex: none; }
 #question-apercu[hidden], #question-cadeau[hidden] { display: none; }
@@ -904,8 +907,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
 #question .reponses button { flex: 1 1 auto; padding-inline: var(--e2); font-size: clamp(0.8125rem, 4vw, 1rem); }
 /* Fiche « À améliorer » : vingt cases au plus, qui tiennent sans défiler. */
-#question-niveaux { width: min(100%, (100dvh - 15rem - 5 * var(--bandeau)) * 0.8 + 15px); margin: var(--e2) auto 0; }
-#question.avec-bons .entete { display: none; }
+#question-niveaux { width: min(100%, (100dvh - 17rem - 5 * var(--bandeau)) * 0.8 + 15px); margin: var(--e2) auto 0; }
 #question.avec-bons .reponses { margin-top: var(--e2); }
 #question-jauge { display: block; margin-top: var(--e3); }
 #question-jauge[hidden] { display: none; }
