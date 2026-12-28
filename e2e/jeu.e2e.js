@@ -1037,7 +1037,8 @@ test('collection : essayage sur le plateau, un article verrouillé n’est pas g
   assert.equal(await page.locator('#liste-collection li').count(), 8);
   const bois = page.getByRole('button', { name: /^Bois/ });
   await bois.click();
-  assert.match(await page.locator('#essai-plateau').innerHTML(), /LOT/);
+  // La couleur des planches, pas un mot : une réf peut remplacer celui d'une caisse.
+  assert.match(await page.locator('#essai-plateau').innerHTML(), /#b98d55/);
   assert.match(await bois.textContent(), /À l’essai/);
   assert.equal(await bois.getAttribute('aria-pressed'), 'false');
   await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
@@ -1050,7 +1051,7 @@ test('collection : essayage sur le plateau, un article verrouillé n’est pas g
   await page.locator('#ecran-stats .fiche').first().waitFor();
   await page.goto(`${url}#collection`);
   await page.locator('#essai-plateau svg').first().waitFor();
-  assert.doesNotMatch(await page.locator('#essai-plateau').innerHTML(), /LOT/);
+  assert.doesNotMatch(await page.locator('#essai-plateau').innerHTML(), /#b98d55/);
   await fermer();
 });
 

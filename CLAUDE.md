@@ -52,6 +52,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Collection : caisses et colis express débloqués à 10, 25, 50, 75, 100, 150, 200 tampons Express ; thèmes à 5, 10, 20, 30, 40, 60, 80 (chacun clair et sombre). Rayons dans l’ordre Express, Caisses, Thèmes, ouverts sur le premier. « Assortir » n’apparaît que dans l’onglet Thèmes. Même ordre dans les trois rayons : chaque thème a ses caisses et son colis. Ce qui était ouvert avant ce rangement le reste (`gardes`). « Assortir », à côté de l’aperçu, met d’un coup les caisses et le colis du thème porté : seulement ce qui est ouvert, avec le palier de ce qui manque ; les mélanges restent permis.
 - Colis express : l’emblème du thème à gauche (code-barres, flocon, verre, rondin, ancre, danger, timbre, avion) et, sur les huit, les deux mêmes chevrons au même endroit ; couleur vive, aplats et trait de 2. Aucune caisse ne porte de chevrons ni de couleur aussi vive. Le second colis de la double livraison est le même, couleurs inversées.
 - Caisses : 13 dessins à 2 cases et 5 à 3 cases par famille (le plus qu’un niveau en contienne), jamais deux identiques dans un niveau ; un mélange par niveau, toujours le même. Chaque famille garde sa gamme sobre, le motif change. En Chimie, la malle jaune de plutonium est de tous les niveaux. Un test vérifie tous les plateaux : régénérer peut demander un dessin de plus.
+- Réf (décidé le 28/12/2026) : 52 caisses clins d’œil à 26 univers de films et de jeux, une à 2 cases et une à 3 par univers (`REFS`, `js/dessins.js`). Même dessin et même écriture que la caisse normale dont elles prennent la place une fois sur deux, seuls les mots changent : on ne les remarque qu’en étant attentif. Ni logo, ni titre d’œuvre, ni pictogramme. Valises sans poignée, étiquette « TLSE » sur trois d’entre elles.
 - Le camion part : un onglet par mode (Tournées, Palettes, Fragile, Double), 20 séries fixes de 5 niveaux existants, de plus en plus dures, les mêmes pour tous ; meilleur temps par série, ni tampon ni indice, pas de classement en ligne.
 - Colis du jour livré : « jour d’avant » et « jour d’après », avec leur date, grisés si le jour est fermé.
 - Bordereau de l’accueil : étiquette à gauche (camion, numéro, code-barres debout), plateau, niveau, minimum, tournée et indices restants, barre des vingt colis, compte des tampons de la tournée, « Livrer » et « Au hasard ». Pas de seuils des tampons (demande d’Antoni). Sur un écran court, le code-barres et le compte sont masqués.
@@ -83,7 +84,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express. Une question avant chaque indice dépensé, avec un message pour le premier et un autre pour les suivants.
 - Après une victoire, « Revoir la solution » rejoue la solution au minimum, sans toucher aux scores ; la suite (« Niveau suivant », « Au hasard » ou le jour d’après s’il est ouvert) reste proposée dessous.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
-- Jeu original : nom, habillage et niveaux propres au projet.
+- Jeu original : nom, habillage et niveaux propres au projet. Les réf citent des mots, jamais un logo.
 
 ### Commandes
 
