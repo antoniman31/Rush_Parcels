@@ -437,3 +437,7 @@ Signalé par Antoni sur le S26 : la carte du chapitre s’étirait jusqu’à la
 ### Idées abandonnées : grades, jours spéciaux et ordre de livraison — 28/12/2026
 
 Décision d’Antoni. Restent les médailles et le défi de la semaine.
+
+### Questions dans le style du jeu — 28/12/2026
+
+À la demande d’Antoni, les trois fenêtres du système (recommencer, tout effacer, quitter le mode test) deviennent une fiche du jeu en bas de l’écran. Toucher à côté ou revenir en arrière annule.

@@ -306,6 +306,14 @@
         <button type="button" class="principal" id="suivant">Niveau suivant</button>
       </div>
   </nav>
+  <dialog id="question" aria-labelledby="question-titre" aria-describedby="question-texte">
+    <div class="fiche">
+      <p class="entete"><b id="question-sujet"></b></p>
+      <h2 id="question-titre"></h2>
+      <p id="question-texte"></p>
+      <div class="reponses"><button type="button" id="question-non"></button><button type="button" id="question-oui"></button></div>
+    </div>
+  </dialog>
   <div id="paysage"><p><b>Redresse ton téléphone</b><br>Le jeu se joue en portrait.</p></div>
   <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><b id="rideau-titre"></b><span id="rideau-texte"></span></span></button>
 </body>

@@ -993,6 +993,23 @@ function fermerRideau() {
   $('rideau').hidden = true;
 }
 
+// Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
+// toucher à côté, revenir en arrière ou changer d'écran vaut refus.
+function demander({ image, sujet, titre, texte, non, oui, danger = false }) {
+  const d = $('question');
+  d.querySelector('.icone')?.remove();
+  $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
+  $('question-sujet').textContent = sujet;
+  $('question-titre').textContent = titre;
+  $('question-texte').textContent = texte;
+  $('question-non').textContent = non;
+  $('question-oui').textContent = oui;
+  $('question-oui').className = danger ? 'efface' : 'principal';
+  d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire
+  d.showModal();
+  return new Promise((repondre) => { d.addEventListener('close', () => repondre(d.returnValue === 'oui'), { once: true }); });
+}
+
 // Le glissement suit le doigt entre les deux butées, puis la pièce se cale sur la case la plus proche.
 function brancher(bouton, i) {
   let geste = null;
@@ -1302,8 +1319,12 @@ function brancherCommandes() {
   });
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
   const recommencer = () => { oublierPartie(); commencer(numero); };
-  $('recommencer').addEventListener('click', () => {
-    if (!progression.confirmer || confirm('Recommencer ce colis ? Les coups joués sont effacés.')) recommencer();
+  $('question-oui').addEventListener('click', () => $('question').close('oui'));
+  $('question-non').addEventListener('click', () => $('question').close());
+  // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
+  $('question').addEventListener('click', (e) => { if (e.target === $('question')) $('question').close(); });
+  $('recommencer').addEventListener('click', async () => {
+    if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', titre: 'Recommencer ce colis ?', texte: 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
   });
   $('reprendre').addEventListener('click', recommencer); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', () => commencer(numero));
@@ -1339,8 +1360,8 @@ function brancherCommandes() {
   $('exporter').addEventListener('click', exporter);
   $('importer').addEventListener('click', () => $('fichier').click());
   $('fichier').addEventListener('change', importer);
-  $('effacer').addEventListener('click', () => {
-    if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
+  $('effacer').addEventListener('click', async () => {
+    if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', titre: 'Tout effacer ?', texte: 'Une sauvegarde est téléchargée d’abord, puis tout repart de zéro.', non: 'Annuler', oui: 'Effacer', danger: true })) return;
     exporter();
     oublierPartie();
     const { theme, son, vibre, confirmer, veille, masquer, caisse, colis: colisChoisi, ambiance } = progression;
@@ -1356,8 +1377,8 @@ function brancherCommandes() {
   $('version').textContent = versionTexte(COMMIT, DATE_BUILD);
   $('bandeau-test').hidden = !modeTest;
   document.body.classList.toggle('en-test', modeTest);
-  $('quitter-test').addEventListener('click', () => {
-    if (!confirm('Quitter le mode test ?')) return;
+  $('quitter-test').addEventListener('click', async () => {
+    if (!await demander({ image: 'lock', sujet: 'Mode test', titre: 'Quitter le mode test ?', texte: 'Les niveaux se verrouillent à nouveau, tes livraisons restent notées.', non: 'Rester', oui: 'Quitter' })) return;
     localStorage.removeItem(CLE_TEST);
     location.reload();
   });
@@ -1418,7 +1439,7 @@ async function demarrer() {
     signaler('Niveaux non chargés : vérifie la connexion puis recharge la page.');
     return;
   }
-  addEventListener('hashchange', naviguer);
+  addEventListener('hashchange', () => { if ($('question').open) $('question').close(); naviguer(); });
   suivreRaccourci();
   naviguer();
 }
