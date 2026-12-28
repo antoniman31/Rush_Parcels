@@ -20,6 +20,7 @@
 - [ ] Sans faute : les cinq derniers essais, par mode.
 - [ ] Colis du jour, camion et sans faute : fiches à étiquette, chiffres, couleurs des tampons dans le calendrier.
 - [ ] Accueil : bordereau à étiquette, plateau, compte des tampons, « Livrer » et « Au hasard » alignés.
+- [ ] Collection : « Express » avant « Caisses ».
 
 ## À vérifier sur un iPhone, si l’occasion se présente
 

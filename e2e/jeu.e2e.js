@@ -364,6 +364,7 @@ test('consigne de mode : au premier passage seulement', async () => {
 test('collection : verrouillée au départ, habillages appliqués après 10 Express', async () => {
   const { page, fermer } = await ouvrir();
   await page.goto(`${url}#collection`);
+  await page.locator('#rayons button', { hasText: 'Caisses' }).click();
   const carte = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
   assert.match(await carte('Frigo').textContent(), /À 10 Express/);
   const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
@@ -1020,6 +1021,7 @@ test('collection : essayage sur le plateau, un article verrouillé n’est pas g
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m })), meilleurs);
   await page.reload();
   await page.goto(`${url}#collection`);
+  await page.locator('#rayons button', { hasText: 'Caisses' }).click();
   await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
   assert.match(await page.locator('#paliers').textContent(), /Encore 1 tampon Express.*caisse « Frigo ».*colis « Glacière ».*thème « Verrerie »/);
   assert.equal(await page.locator('#liste-collection li').count(), 8);
@@ -3473,4 +3475,16 @@ test('grande carte de l’accueil : étiquette, prochain colis, tampons de la to
     if (width === 412) assert.ok((await page.locator('#apercu').boundingBox()).width >= 155, `${ou} : plateau trop petit`);
     await fermer();
   }
+});
+
+test('collection : Express, Caisses, Thèmes, dans la barre comme dans Suivi, ouverte sur le premier', async () => {
+  const { page, fermer } = await ouvrir('#collection');
+  const rayons = page.locator('#rayons button');
+  await rayons.first().waitFor();
+  assert.deepEqual((await rayons.allTextContents()).map((t) => t.trim().split(' ')[0]), ['Express', 'Caisses', 'Thèmes']);
+  assert.deepEqual(await rayons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'false']);
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Suivi' }).click();
+  assert.match((await page.locator('#lignes-collection').textContent()).replace(/\s+/g, ' '), /Colis.*Caisses.*Thèmes/);
+  await fermer();
 });

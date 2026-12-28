@@ -537,3 +537,7 @@ Les trois écrans prennent la fiche à étiquette de l’accueil, sans rien perd
 ### Bordereau de l’accueil en étiquette — 28/12/2026
 
 La grande carte prend la construction des autres : étiquette à gauche avec le numéro et le code-barres debout. Rien n’est retiré ; s’y ajoutent les indices restants et le compte des tampons de la tournée. Les seuils des tampons, essayés dans la maquette, n’ont pas été gardés. Sur un écran court, le code-barres et le compte sont masqués.
+
+### Collection : Express avant Caisses — 28/12/2026
+
+Dans la barre de la collection et sur sa carte dans Suivi, « Express » et « Caisses » échangent leur place, à la demande d’Antoni. La collection s’ouvre sur « Express ».
