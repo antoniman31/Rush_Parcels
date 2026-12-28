@@ -1,13 +1,10 @@
 # Reste à faire
 
-## À faire
-
-- [ ] Bouton « Assortir » dans la collection : met d’un coup les caisses et le colis du thème choisi, s’ils sont ouverts. Image à montrer à Antoni avant de coder.
-
 ## À vérifier sur le S26
 
 - [ ] Nouveaux colis express : chacun se repère d’un coup d’œil parmi ses caisses, et les deux colis de la double livraison se distinguent.
 - [ ] Collection : ce qui était déjà ouvert l’est toujours.
+- [ ] Collection : « Assortir » met les caisses et le colis du thème ; un thème dont la famille est fermée dit à combien d’Express elle s’ouvre.
 - [ ] Barres d’avancée (accueil, en partie, accusé de livraison, colis du jour) : les trois tampons se distinguent.
 - [ ] « Annuler » rend le coup ; compteurs « livrés » avec le colis du jour ; la maison et le geste retour ouvrent « Jouer ».
 - [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.

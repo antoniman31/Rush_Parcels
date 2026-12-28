@@ -173,8 +173,19 @@
 
     <section id="ecran-collection" hidden>
       <div class="fiche" id="essai">
-        <p class="entete"><b>Essayage</b> <i id="essai-noms"></i></p>
-        <span class="apercu" id="essai-plateau" aria-hidden="true"></span>
+        <p class="entete"><b>Essayage</b></p>
+        <div class="tenue">
+          <span class="apercu" id="essai-plateau" aria-hidden="true"></span>
+          <div>
+            <dl>
+              <div><dt>Thème</dt><dd id="essai-ambiance"></dd></div>
+              <div><dt>Caisses</dt><dd id="essai-caisse"></dd></div>
+              <div><dt>Colis</dt><dd id="essai-colis"></dd></div>
+            </dl>
+            <button type="button" id="assortir" class="principal"></button>
+            <small id="manque-famille"></small>
+          </div>
+        </div>
         <p class="aide">Touche un article pour l’essayer, même verrouillé.</p>
       </div>
       <div class="fiche" id="paliers">

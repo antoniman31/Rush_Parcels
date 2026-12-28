@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, actif, ouvert, ouvertsAvant } from '../js/habillages.js';
+import { CATEGORIES, actif, ouvert, ouvertsAvant, assortir } from '../js/habillages.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 test('trois catégories de huit : habillages de 0 à 200 Express, thèmes de 0 à 80', () => {
@@ -55,4 +55,12 @@ test('articles gardés : ancienne sauvegarde à compléter, import réuni, valeu
   assert.deepEqual(lire(ecrire({ ...vide(), gardes: ['colis:avion'] })).gardes, ['colis:avion']);
   assert.deepEqual(fusionner({ ...vide(), gardes: ['colis:avion'] }, { ...vide(), gardes: ['caisse:fragile', 'colis:avion'] }).gardes, ['colis:avion', 'caisse:fragile']);
   for (const mauvais of ['"x"', '["colis:douane"]', '[3]']) assert.throws(() => lire(`{"v":1,"meilleurs":{},"gardes":${mauvais}}`), /sauvegarde/i);
+});
+
+test('assortir : caisses et colis du thème, seulement s’ils sont ouverts, avec le palier de ce qui manque', () => {
+  const p = vide();
+  assert.deepEqual(assortir(p, 'froid', 10), { famille: { caisse: 'frigo', colis: 'medical' }, porter: { caisse: 'frigo', colis: 'medical' }, manque: null });
+  assert.deepEqual(assortir(p, 'port', 74), { famille: { caisse: 'conteneur', colis: 'douane' }, porter: {}, manque: { quoi: ['caisse', 'colis'], seuil: 75 } });
+  // Un article gardé malgré son palier compte comme ouvert.
+  assert.deepEqual(assortir({ ...p, gardes: ['colis:avion'] }, 'aero', 80), { famille: { caisse: 'bagage', colis: 'avion' }, porter: { colis: 'avion' }, manque: { quoi: ['caisse'], seuil: 200 } });
 });

@@ -1334,7 +1334,7 @@ test('au hasard : à côté de « Livrer », il ouvre un niveau déjà ouvert, t
     assert.ok(permis.includes(h), h);
     vus.add(h);
     await page.evaluate(() => { location.hash = ''; });
-    await bouton.waitFor();
+    await bouton.waitFor({ timeout: 5000 });
   }
   assert.ok(vus.size > 1, 'toujours le même niveau');
   await fermer();
@@ -3343,4 +3343,43 @@ test('barres d’avancée : Express, Standard et Différé se distinguent à l�
   await finirNiveau1(page);
   assert.deepEqual((await notes('#res-avancee i')).slice(0, 4), ['express', 'standard', 'differe', '']);
   await fermer();
+});
+
+test('collection : « Assortir » met les caisses et le colis du thème, garde le reste et dit ce qui manque', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    const meilleurs = Object.fromEntries(niveaux.slice(0, 40).map((n, i) => [i + 1, n.m]));
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, ambiance: 'froid', caisse: 'fragile', gardes: [], vus: ['tuto'] })), meilleurs);
+    await page.reload();
+    await page.goto(`${url}#collection`);
+    const bouton = page.locator('#assortir');
+    await bouton.waitFor({ timeout: 5000 });
+    const ou = `${width}×${height}`;
+    const tenue = () => page.locator('#essai dd').allTextContents();
+    const sauve = () => page.evaluate(() => { const { caisse, colis, ambiance } = JSON.parse(localStorage.getItem('rush-parcels')); return [ambiance, caisse, colis]; });
+    const tient = async () => {
+      assert.ok((await bouton.boundingBox()).height >= 48, ou);
+      assert.deepEqual(await coupes(page, '#essai, #essai dd, #assortir, #manque-famille, #liste-collection button > b, #liste-collection button > small'), [], ou);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
+    };
+    assert.deepEqual(await tenue(), ['Chambre froide', 'Fragile', 'Carton']);
+    await tient();
+    await bouton.click();
+    assert.deepEqual(await tenue(), ['Chambre froide', 'Frigo', 'Glacière']);
+    assert.deepEqual(await sauve(), ['froid', 'frigo', 'medical']);
+    assert.equal(await bouton.isDisabled(), true);
+    assert.equal(await bouton.textContent(), 'Tout est assorti');
+    // Laboratoire est ouvert à 40, pas ses caisses ni son colis : rien ne change, le palier s'affiche.
+    await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
+    await page.getByRole('button', { name: /^Laboratoire/ }).click();
+    assert.equal(await bouton.isDisabled(), true);
+    assert.equal(await page.locator('#manque-famille').textContent(), 'Caisses et colis à 100 Express');
+    assert.deepEqual(await sauve(), ['labo', 'frigo', 'medical']);
+    await tient();
+    // Un article verrouillé à l'essai ne passe jamais pour porté.
+    await page.locator('#rayons button', { hasText: 'Caisses' }).click();
+    await page.getByRole('button', { name: /^Chimie/ }).click();
+    assert.notEqual(await bouton.textContent(), 'Tout est assorti');
+    await fermer();
+  }
 });
