@@ -18,5 +18,4 @@
 ## Idées retenues, pas lancées
 
 - [ ] Médailles.
-- [ ] Jours spéciaux.
 - [ ] Défi de la semaine.
