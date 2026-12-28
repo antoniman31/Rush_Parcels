@@ -194,7 +194,7 @@ test('accueil : le carton reprend la partie', async () => {
   // Une page par chapitre : le cinquième s’atteint par la barre du bas.
   await page.locator('#chapitres button').nth(4).click();
   await page.getByRole('heading', { name: 'Tournée 5' }).waitFor();
-  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#maison').click();
   await page.getByRole('button', { name: /^livrer le niveau/i }).click();
   await page.locator('#plateau .piece').first().waitFor();
   assert.equal(await page.locator('#titre').textContent(), 'Niveau 1');
@@ -274,7 +274,7 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   // Retour mène au calendrier, puis à l'accueil.
   await page.getByRole('button', { name: 'Retour' }).click();
   await page.locator('#serie', { hasText: '1 jour' }).waitFor({ timeout: 5000 });
-  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#maison').click();
   await page.locator('#mode-jour', { hasText: 'série : 1' }).waitFor({ timeout: 5000 });
   await fermer();
 });
@@ -978,7 +978,7 @@ test('accueil : compteurs, onglets, colis du jour en un toucher et prochain déb
   assert.match(await page.locator('#deblocage').textContent(), /9 sur 10/);
   // L’onglet reste choisi au retour d’un écran.
   await page.locator('#mode-stats').click();
-  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#maison').click();
   await page.locator('#mode-stats').waitFor();
   await page.getByRole('button', { name: 'Jouer', exact: true }).click();
   await page.locator('#jouer-aujourdhui').click();
@@ -1336,7 +1336,7 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
       await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
       const pastille = await page.locator('#quitter-test').boundingBox();
       assert.ok(pastille.height >= 48 && pastille.width >= 48 && pastille.x + pastille.width <= width, ou);
-      for (const q of ['#retour', '#titre', '#sous-titre', '#ouvrir-reglages', '.marque span']) {
+      for (const q of ['#retour', '#maison', '#titre', '#sous-titre', '#ouvrir-reglages', '.marque span']) {
         const cible = page.locator(q);
         if (!(await cible.isVisible())) continue;
         // Le texte lui-même, pas la colonne qui le contient.
@@ -1348,26 +1348,74 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
   }
 });
 
-test('retour en haut à gauche partout ; pas de barre quand elle n’aurait que lui', async () => {
-  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 640 } });
-  await page.locator('#apercu svg').first().waitFor();
-  // Accueil : onglets en haut, ni retour ni barre.
-  assert.equal(await page.locator('.barre').isVisible(), false);
-  assert.equal(await page.locator('#retour').isVisible(), false);
-  for (const ecran of ['tournees', 'jeu/1', 'collection', 'stats', 'reglages', 'calendrier', 'chrono']) {
-    await page.goto(`${url}#${ecran}`);
-    await page.locator('#retour').waitFor();
-    const retour = await page.locator('#retour').boundingBox();
-    assert.ok(retour.y < 100 && retour.x <= 24 && retour.height >= 48 && retour.width >= 48, `${ecran} : retour ${JSON.stringify(retour)}`);
-    assert.equal(await page.locator('.barre').isVisible(), ecran !== 'reglages', ecran);
-    assert.equal(await page.locator('.barre #retour').count(), 0, ecran);
-    if (ecran === 'reglages') continue;
-    // La barre garde ses autres boutons, et la roue reste en haut à droite.
-    assert.ok(await page.locator('.barre button:visible').count() > 0, `${ecran} : barre vide`);
-    const roue = await page.locator('#ouvrir-reglages').boundingBox();
-    assert.ok(roue.y < 100 && roue.x + roue.width >= 320 - 24, `${ecran} : roue`);
+test('maison à côté de la roue partout sauf à l’accueil ; flèche seulement quand elle mène ailleurs', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.locator('#apercu svg').first().waitFor();
+    // Accueil : onglets en haut, ni maison, ni retour, ni barre.
+    for (const q of ['.barre', '#retour', '#maison']) assert.equal(await page.locator(q).isVisible(), false, q);
+    // Police plus large que la mienne : d’autres appareils en ont une.
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    const jour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+    const places = new Set();
+    for (const ecran of ['tournees', 'palettes', 'fragiles', 'doubles', 'collection', 'stats', 'reglages', 'calendrier', 'chrono', 'hasard/dou/1', 'jeu/1', 'pal/1', 'fra/1', 'dou/1', `jour/${jour}`]) {
+      await page.evaluate((e) => { location.hash = e; }, ecran);
+      await page.locator('#maison').waitFor();
+      await page.waitForTimeout(50);
+      const ou = `${width} ${ecran}`;
+      const maison = await page.locator('#maison').boundingBox();
+      assert.ok(maison.width >= 48 && maison.height >= 48, ou);
+      places.add(Math.round(maison.x));
+      const enJeu = /^(jeu|pal|fra|dou|jour)\//.test(ecran);
+      assert.equal(await page.locator('#retour').isVisible(), enJeu, `${ou} : flèche`);
+      if (enJeu) assert.ok((await page.locator('#retour').boundingBox()).x <= 24, ou);
+      assert.equal(await page.locator('.barre').isVisible(), ecran !== 'reglages', ou);
+      assert.equal(await page.locator('.barre #retour').count(), 0, ou);
+      if (ecran !== 'reglages') {
+        const roue = await page.locator('#ouvrir-reglages').boundingBox();
+        assert.ok(roue.x + roue.width >= width - 24 && roue.x + roue.width <= width && maison.x + maison.width <= roue.x, `${ou} : roue`);
+        assert.ok(await page.locator('.barre button:visible').count() > 0, `${ou} : barre vide`);
+      }
+      // La page coupe ce qui dépasse : un bouton sur le bord serait rogné sans que sa taille le dise.
+      const rogne = await page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return [...document.querySelectorAll('header button')].filter((b) => b.offsetWidth).filter((b) => { const r = b.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; }).map((b) => b.id); });
+      assert.deepEqual(rogne, [], `${ou} : boutons rognés`);
+      // Titre et sous-titre : une ligne chacun, sans passer sous un bouton.
+      const fleche = enJeu ? await page.locator('#retour').boundingBox() : null;
+      const gauche = fleche ? fleche.x + fleche.width : 0;
+      for (const q of ['#titre', '#sous-titre']) {
+        if (!(await page.locator(q).isVisible())) continue;
+        const m = await page.locator(q).evaluate((e) => { const p = document.createRange(); p.selectNodeContents(e); const b = p.getBoundingClientRect(); return { x: b.x, fin: b.right, lignes: b.height / parseFloat(getComputedStyle(e).fontSize) }; });
+        assert.ok(m.fin <= maison.x && m.x >= gauche, `${ou} : ${q} ${JSON.stringify(m)}`);
+        assert.ok(m.lignes < 2.2, `${ou} : ${q} sur plusieurs lignes`);
+      }
+      await page.locator('#maison').click();
+      await page.locator('#ecran-accueil').waitFor();
+    }
+    assert.equal(places.size, 1, `la maison change de place : ${[...places]}`);
+    await fermer();
   }
+});
+
+test('maison : après un niveau, pendant la solution et au camion', async () => {
+  const { page, fermer } = await ouvrir('#hasard/jeu/1', { reducedMotion: 'reduce' });
+  await page.locator('#plateau .piece').first().waitFor();
+  await finirTirage(page);
+  await page.locator('#revoir').click();
+  // Pendant la solution, la flèche revient : elle ramène à l'accusé de livraison.
   await page.locator('#retour').click();
+  assert.equal(await page.locator('#victoire').isVisible(), true);
+  assert.equal(await page.locator('#retour').isVisible(), false);
+  await page.locator('#maison').click();
+  await page.locator('#hasard').waitFor();
+  await page.goto(`${url}#chrono`);
+  await page.locator('#compris-chrono').click();
+  await page.getByRole('button', { name: /^Série 1,/ }).click();
+  await page.locator('#depart').click();
+  await page.locator('#decompte', { hasText: '3' }).waitFor();
+  await page.locator('#maison').click();
+  await page.locator('#ecran-accueil').waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'la course est bien arrêtée');
   await fermer();
 });
 
@@ -2183,10 +2231,11 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
   // Geste retour d'Android : l'accueil d'un coup, malgré les tirages enchaînés.
   await page.goBack();
   await page.locator('#hasard').waitFor({ timeout: 5000 });
-  // La flèche aussi, en pleine partie.
+  // La maison aussi, en pleine partie ; la flèche ferait double emploi.
   await page.locator('#hasard').click();
   await page.locator('#plateau .piece').first().waitFor();
-  await page.locator('#retour').click();
+  assert.equal(await page.locator('#retour').isVisible(), false);
+  await page.locator('#maison').click();
   await page.locator('#hasard').waitFor({ timeout: 5000 });
   // Hors du tirage, rien ne change.
   await page.goto(`${url}#jeu/1`);
@@ -2237,7 +2286,7 @@ test('mode au hasard : le titre tient à 320 px, même avec une police large', a
   const m = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const titre = document.querySelector('#titre');
-    return { ligne: titre.offsetHeight / parseFloat(getComputedStyle(titre).fontSize), titre: r('#titre'), retour: r('#retour').right, roue: r('#ouvrir-reglages').left, finRoue: r('#ouvrir-reglages').right };
+    return { ligne: titre.offsetHeight / parseFloat(getComputedStyle(titre).fontSize), titre: r('#titre'), retour: 0, roue: r('#maison').left, finRoue: r('#ouvrir-reglages').right };
   });
   assert.ok(m.ligne < 1.8, `titre sur deux lignes : ${m.ligne}`);
   assert.ok(m.titre.left >= m.retour && m.titre.right <= m.roue && m.finRoue <= 320, JSON.stringify(m));

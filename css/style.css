@@ -154,12 +154,14 @@ button:disabled { opacity: 0.45; cursor: default; }
 .principal, button[aria-pressed='true'], button[aria-current='true'] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
 .icone { width: 1.5rem; height: 1.5rem; fill: currentColor; flex: none; }
 
-header { display: grid; grid-template-columns: var(--tactile) 1fr var(--tactile); align-items: center; gap: var(--e2); min-height: var(--tactile); }
+header { display: grid; grid-template-columns: var(--tactile) minmax(0, 1fr) var(--tactile) var(--tactile); align-items: center; gap: var(--e2); min-height: var(--tactile); }
 header .titre { grid-column: 2; }
-header #ouvrir-reglages { grid-column: 3; }
+header:has(#retour[hidden]) .titre { grid-column: 1 / 3; } /* sans flèche, le titre prend sa place */
+header #maison { grid-column: 3; padding: 0; }
+header #ouvrir-reglages { grid-column: 4; }
 .barre { position: fixed; inset: auto 0 0; z-index: 20; display: flex; justify-content: center; gap: var(--e1); padding: var(--e2) var(--e2) max(var(--e2), env(safe-area-inset-bottom)); background: var(--carte); border-top: 2px solid var(--bord); }
 .barre .onglets { flex: 1; max-width: var(--largeur); }
-h1 { font-size: 1.25rem; text-align: center; }
+h1 { font-size: clamp(1rem, 5.2vw, 1.25rem); text-align: center; }
 h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 .message { margin-top: var(--e3); color: var(--danger); }
 
@@ -475,10 +477,12 @@ button.ligne-reglage, button.ligne-reglage[aria-pressed='true'] { margin-top: va
 button.version { min-height: 3rem; min-width: 3rem; border: 0; background: none; font-weight: 400; color: inherit; }
 /* Mode test : une pastille à gauche des réglages, hors du flux pour ne prendre aucune hauteur. */
 main { position: relative; }
-.bandeau-test { position: absolute; top: 0; right: calc(var(--tactile) + var(--e2)); z-index: 6; }
+.bandeau-test { position: absolute; top: 0; right: calc(2 * (var(--tactile) + var(--e2))); z-index: 6; }
+body:has(#ecran-accueil:not([hidden])) .bandeau-test { right: calc(var(--tactile) + var(--e2)); }
 .bandeau-test button { width: var(--tactile); height: var(--tactile); padding: 0; border: 2px dashed var(--accent); color: var(--accent); font-size: 0.75rem; font-weight: 900; }
-.en-test header { grid-template-columns: var(--tactile) 1fr var(--tactile) var(--tactile); }
-.en-test header #ouvrir-reglages { grid-column: 4; }
+.en-test header { grid-template-columns: var(--tactile) minmax(0, 1fr) repeat(3, var(--tactile)); }
+.en-test header #maison { grid-column: 4; }
+.en-test header #ouvrir-reglages { grid-column: 5; }
 /* Le titre partage la ligne avec la pastille : il rétrécit sur les écrans étroits, sans jamais la toucher. */
 .en-test h1 { font-size: clamp(0.8125rem, 4.4vw, 1.25rem); }
 .en-test .titre { min-width: 0; overflow-wrap: anywhere; }
@@ -719,7 +723,14 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
   .carte-camion .affiche .icone { width: 2rem; height: 2rem; }
 }
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
-@media (max-width: 340px) { #sous-titre { font-size: 0.6875rem; white-space: nowrap; } }
+@media (max-width: 340px) {
+  /* Marges réduites : trois boutons de 48 px et « Double livraison 1 · 20/20 » tiennent sur une ligne. */
+  body { padding-inline: max(var(--e1), env(safe-area-inset-left)) max(var(--e1), env(safe-area-inset-right)); }
+  header { gap: 2px; }
+  .bandeau-test { right: calc(2 * (var(--tactile) + 2px)); }
+  #sous-titre { font-size: 0.625rem; white-space: nowrap; }
+  .en-test #sous-titre { white-space: normal; }
+}
 
 /* Question du jeu (recommencer, effacer, quitter le test) : une fiche en bas de l’écran, sous le pouce. */
 #question { inset: auto 0 calc(var(--e3) + env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--e3)); max-width: var(--largeur); max-height: calc(100dvh - 2 * var(--e3)); margin: 0 auto; overflow: auto; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); }

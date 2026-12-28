@@ -657,6 +657,7 @@ function revoirSolution() {
   for (const id of ['victoire', 'choix-victoire', 'fiche-score', 'actions']) $(id).hidden = true;
   document.querySelector('.saute').hidden = true;
   $('fiche-relecture').hidden = $('relecture').hidden = false;
+  montrerRetour();
   montrerEtape(0);
   // Animations réduites : rien ne bouge tant qu'on ne le demande pas.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) pauseRelecture();
@@ -710,6 +711,7 @@ function arreterRelecture() {
   relecture = null;
   effacerIndice();
   $('fiche-relecture').hidden = $('relecture').hidden = true;
+  montrerRetour();
 }
 
 function commencer(n) {
@@ -1238,6 +1240,11 @@ function afficherChrono() {
   $('depart').textContent = course?.fini ? 'Repartir' : 'Départ';
 }
 
+// La flèche n'apparaît que si elle mène ailleurs que la maison : à la liste, au calendrier ou à l'accusé de livraison.
+function montrerRetour() {
+  $('retour').hidden = $('ecran-jeu').hidden || (tirage && !relecture);
+}
+
 function naviguer() {
   const chemin = location.hash.slice(1).split('/');
   // Dans l'adresse (« hasard/jeu/12 ») : recharger ou revenir des réglages garde le mode au hasard.
@@ -1260,7 +1267,7 @@ function naviguer() {
   tirage = tire && enListe;
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
-  $('retour').hidden = vue === 'accueil';
+  montrerRetour();
   // Pas de barre quand elle n'aurait rien à montrer.
   $('barre').hidden = vue === 'accueil' || vue === 'reglages';
   $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
@@ -1347,8 +1354,10 @@ function brancherCommandes() {
       dessiner();
       return;
     }
-    location.hash = $('ecran-jeu').hidden || tirage ? '' : MODES[mode].retour;
+    location.hash = MODES[mode].retour;
   });
+  $('maison').innerHTML = icone('home');
+  $('maison').addEventListener('click', () => { location.hash = ''; });
   $('revoir').addEventListener('click', revoirSolution);
   $('relecture-lecture').addEventListener('click', () => (relecture.minuteur ? pauseRelecture() : lireRelecture()));
   $('piece-precedente').addEventListener('click', () => pasRelecture(-1));

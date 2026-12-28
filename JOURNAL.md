@@ -461,3 +461,7 @@ Mélange choisi par Antoni après un essai animé : la porte s’ouvre, le colis
 ### Caisses en place dès l’ouverture — 28/12/2026
 
 Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les caisses glissaient un instant jusqu’à leur place quand la fiche du tutoriel changeait la taille du plateau. Il faisait aussi échouer par moments un test du tutoriel. Elles se posent maintenant directement.
+
+### Maison sur tous les écrans — 28/12/2026
+
+À la demande d’Antoni, un bouton maison à côté de la roue ramène à l’accueil, en jeu, après chaque niveau et sur tous les autres écrans. La flèche disparaît là où elle ferait la même chose (listes, calendrier, collection, statistiques, camion, réglages, mode au hasard).
