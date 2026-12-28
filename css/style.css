@@ -655,8 +655,9 @@ body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: colu
 body:has(#ecran-reglages:not([hidden])) { padding-bottom: var(--barre); }
 @media (max-height: 700px) {
   #ecran-reglages .fiche { padding: 0 var(--e2); }
-  #ecran-reglages .fiche + .fiche { margin-top: var(--e1); }
-  #ecran-reglages details[open] { padding-bottom: var(--e1); }
+  #ecran-reglages details[open] { padding-bottom: 0; }
+  #ecran-reglages .fiche + .fiche { margin-top: 2px; }
+  #ecran-reglages .signature p { line-height: 1.15; }
   #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e1); }
   #ecran-reglages small, #ecran-reglages .note { display: none; }
   #ecran-reglages .ligne-reglage, #ecran-reglages .maj { min-height: var(--tactile); }

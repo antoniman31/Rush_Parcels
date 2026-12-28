@@ -1600,6 +1600,7 @@ test('réglages : chaque section ouverte tient sur une page, mode test compris',
       await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
       const titres = page.locator('#ecran-reglages summary');
       await titres.first().waitFor();
+      await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
       assert.equal(await titres.count(), 4);
       for (let i = 0; i < 4; i++) {
         await titres.nth(i).click();
