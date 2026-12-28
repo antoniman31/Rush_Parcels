@@ -1,6 +1,6 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, depart : livraisons déjà faites quand les modes se sont fermés, cadeaux : modes dont les indices offerts sont reçus }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus }.
 import { CATEGORIES, GARDABLES, defauts, connu } from './habillages.js';
-import { PALIERS, avance, marque } from './paliers.js';
+import { PALIERS, marque } from './paliers.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
@@ -14,7 +14,7 @@ export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer',
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...PALIERS.map(({ id }) => marque(id))];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), gardes: [], rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', depart: 0, cadeaux: [] });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), gardes: [], rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [] });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -58,9 +58,6 @@ export function lire(texte) {
   if (Object.keys(REGLAGES).some((cle) => typeof reglages[cle] !== typeof REGLAGES[cle])) throw refus();
   const compteurs = lireCompteurs(o.compteurs ?? {});
   if (!compteurs) throw refus();
-  // Une sauvegarde d'avant les paliers se referme : le compte part de ce qui est déjà livré, les scores restent.
-  const depart = o.depart ?? compteurs.livraisons;
-  if (!Number.isInteger(depart) || depart < 0) throw refus();
   const cadeaux = o.cadeaux ?? [];
   if (!Array.isArray(cadeaux) || !cadeaux.every((id) => PALIERS.some((p) => p.id === id))) throw refus();
   const vus = o.vus ?? [];
@@ -85,7 +82,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, gardes: gardes && [...gardes], rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, depart, cadeaux: [...cadeaux] };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, gardes: gardes && [...gardes], rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux] };
 }
 
 const ESSAIS = 5;
@@ -119,8 +116,7 @@ function rattrapesCommuns(a, b) {
 // L'import complète la progression au lieu de l'écraser.
 export function fusionner(ici, fichier) {
   const p = assembler(ici, fichier);
-  // Le joueur garde la plus avancée des deux ouvertures de modes.
-  return { ...p, depart: Math.max(0, p.compteurs.livraisons - Math.max(avance(ici), avance(fichier))), cadeaux: [...new Set([...ici.cadeaux, ...fichier.cadeaux])] };
+  return { ...p, cadeaux: [...new Set([...ici.cadeaux, ...fichier.cadeaux])] };
 }
 
 const assembler = (ici, fichier) =>

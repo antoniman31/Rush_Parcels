@@ -557,3 +557,7 @@ Demande d’Antoni : pousser à essayer autre chose que les tournées. Un mode o
 ### Accueil : texte de la grande carte — 28/12/2026
 
 Demande d’Antoni, capture à l’appui : 36 (livrés) et 37 (à jouer) se confondaient. L’étiquette compte maintenant les livrés, comme la tuile Tournées ; le numéro à jouer est en grand à côté du plateau, suivi du minimum, de la tournée et des indices en lignes à icône. Le compte des tampons colle à la barre, avec une case en légende.
+
+### Déblocage : les colis d’avant comptent — 28/12/2026
+
+Le compte des paliers repartait de zéro à la mise à jour : avec 84 colis livrés, Antoni a retrouvé tous ses modes fermés, sans explication à l’écran. À sa demande, tous les colis déjà livrés comptent. Le compteur de livraisons étant plus récent que les premiers colis, le nombre de niveaux notés sert de minimum. Un mode déjà joué n’est pas annoncé.
