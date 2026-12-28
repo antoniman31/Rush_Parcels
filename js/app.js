@@ -127,6 +127,26 @@ function afficherEffets() {
   for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
 }
 
+// L'écran reste allumé pendant une partie seulement. Le système retire le verrou dès que l'appli passe
+// au second plan : il est redemandé au retour.
+let verrou = null;
+let demande = false;
+const veilleVoulue = () => progression.veille && !$('ecran-jeu').hidden && document.visibilityState === 'visible';
+async function gererVeille() {
+  if (!veilleVoulue()) {
+    verrou?.release();
+    verrou = null;
+    return;
+  }
+  if (demande || (verrou && !verrou.released) || !navigator.wakeLock) return;
+  demande = true;
+  try {
+    verrou = await navigator.wakeLock.request('screen');
+  } catch { /* batterie faible ou économie d'énergie : la partie continue, l'écran s'éteindra comme d'habitude */ }
+  demande = false;
+  if (!veilleVoulue()) gererVeille(); // parti ailleurs pendant la demande
+}
+
 function appliquerTheme() {
   if (progression.theme === 'systeme') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = progression.theme;
@@ -1170,6 +1190,7 @@ function naviguer() {
   else if (vue === 'reglages') document.querySelector('#ecran-reglages details').open = true; // les autres se replient seules (même « name »)
   else if (vue === 'stats') afficherStats();
   else if (vue === 'accueil') afficherAccueil();
+  gererVeille();
 }
 
 function exporter() {
@@ -1196,6 +1217,7 @@ async function importer(e) {
 }
 
 function brancherCommandes() {
+  document.addEventListener('visibilitychange', gererVeille);
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
   // La flèche retour en miroir : elle pointe vers la sortie.
@@ -1243,6 +1265,7 @@ function brancherCommandes() {
   for (const b of document.querySelectorAll('[data-revoir]')) {
     b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });
   }
+  if (!navigator.wakeLock) document.querySelector('[data-effet="veille"]').hidden = true;
   for (const d of document.querySelectorAll('[data-icone]')) d.insertAdjacentHTML('afterbegin', icone(d.dataset.icone));
   $('maj').addEventListener('click', async () => {
     $('maj').disabled = true;
@@ -1299,8 +1322,8 @@ function brancherCommandes() {
     if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
     exporter();
     oublierPartie();
-    const { theme, son, vibre, confirmer, caisse, colis: colisChoisi, ambiance } = progression;
-    progression = { ...prog.vide(), theme, son, vibre, confirmer, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
+    const { theme, son, vibre, confirmer, veille, caisse, colis: colisChoisi, ambiance } = progression;
+    progression = { ...prog.vide(), theme, son, vibre, confirmer, veille, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
     afficherEffets();
     appliquerAmbiance();
     sauver();

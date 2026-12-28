@@ -777,7 +777,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 6);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 3);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 4);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -1755,5 +1755,34 @@ test('onglets : chacun a son icône au-dessus du nom, sans coupure ni défilemen
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${barre} : défile`);
   }
+  await fermer();
+});
+
+test('réglage « Écran toujours allumé » : verrou pendant la partie seulement, coupé d’office', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  // Faux verrou : le navigateur de test ne gère pas la veille.
+  await page.addInitScript(() => {
+    window.verrous = [];
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
+      const s = { released: false, release: async () => { s.released = true; } };
+      window.verrous.push(s);
+      return s;
+    } } });
+  });
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.evaluate(() => window.verrous.length), 0);
+  await page.goto(`${url}#reglages`);
+  await deplier(page, 'Jeu');
+  const reglage = page.getByRole('button', { name: /Écran toujours allumé/ });
+  assert.equal(await reglage.getAttribute('aria-pressed'), 'false');
+  await reglage.click();
+  const actifs = () => page.evaluate(() => window.verrous.filter((v) => !v.released).length);
+  assert.equal(await actifs(), 0, 'pas de verrou dans les réglages');
+  await page.goto(`${url}#jeu/1`);
+  await page.waitForFunction(() => window.verrous.some((v) => !v.released));
+  assert.equal(await actifs(), 1);
+  await page.goto(`${url}#tournees`);
+  await page.waitForFunction(() => window.verrous.every((v) => v.released));
   await fermer();
 });
