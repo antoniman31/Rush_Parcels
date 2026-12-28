@@ -15,6 +15,7 @@
 - [ ] Médailles : carte dans Suivi, quatre pages, détail au toucher, fiche à la victoire.
 - [ ] Accueil : étiquettes des modes et du colis du jour, Défis et Suivi en deux colonnes, rien ne défile, thèmes clair et sombre.
 - [ ] Statistiques : après quelques colis, la page Activité compte juste ; une pause ne gonfle pas le temps de jeu.
+- [ ] Caisses réf : les mots se lisent sur le plateau, sans que la caisse détonne à côté des autres.
 - [ ] Statistiques, page Résumé : Express, Standard (rayures) et Différé se distinguent, en clair et en sombre.
 - [ ] Réglages : volume, animations rapides et coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
 - [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.

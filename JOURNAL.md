@@ -565,3 +565,7 @@ Le compte des paliers repartait de zéro à la mise à jour : avec 84 colis livr
 ### Caisses sans doublon et colis à chevrons — 28/12/2026
 
 Demande d’Antoni : ne plus voir deux caisses identiques dans un niveau. Mesuré sur les 771 plateaux : jusqu’à 13 caisses à 2 cases et 5 à 3 cases, alors que chaque famille n’avait que trois dessins par taille ; 750 plateaux montraient un doublon. Chaque famille passe à 13 et 5 dessins, dans une gamme sobre, mélangés selon le niveau. Une malle de plutonium, clin d’œil demandé par Antoni, est de tous les niveaux en Chimie. Les huit colis express portent maintenant les deux chevrons du premier, au même endroit, à côté de l’emblème de leur thème.
+
+### Caisses clins d’œil — 28/12/2026
+
+Demande d’Antoni : glisser des références à ses films et jeux préférés sur les caisses. Après plusieurs maquettes (objets dessinés, emblèmes, pictogrammes, étiquettes), il a gardé la version la plus discrète : le dessin et l’écriture des caisses normales, avec d’autres mots. 26 univers, deux caisses chacun, soit 52 réf qui s’ajoutent aux 144 caisses normales. Une réf remplace une fois sur deux la caisse dont elle reprend le dessin, toujours de la même façon pour un niveau donné : 1,5 par niveau en moyenne, mesuré sur les 771 plateaux et les huit familles. Quatre caisses Frigo peu lisibles redessinées (lait, FROID, esquimaux, chaîne du froid), poignées retirées des valises, étiquette « TLSE » sur trois d’entre elles.
