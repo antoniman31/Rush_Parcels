@@ -3252,3 +3252,27 @@ test('en-tête : l’icône et les étiquettes suivent les couleurs du thème, l
   assert.equal(new Set(vus.map((v) => v[3])).size, 1, 'le colis ne change pas');
   await fermer();
 });
+
+test('statistiques : Express, Standard et Différé se distinguent dans tous les thèmes', async () => {
+  const { ratio } = await import('../tools/contraste.mjs');
+  const hexa = (c) => { const n = c.match(/[\d.]+/g).slice(0, 3).map(Number); return '#' + n.map((x) => Math.round(c.startsWith('color') ? x * 255 : x).toString(16).padStart(2, '0')).join(''); };
+  for (const colorScheme of ['light', 'dark']) {
+    const { page, fermer } = await ouvrir('#stats', { colorScheme });
+    await page.locator('#repartition').waitFor();
+    for (const ambiance of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) {
+      const c = await page.evaluate((a) => {
+        document.documentElement.dataset.ambiance = a;
+        const style = (q, pseudo) => { const s = getComputedStyle(document.querySelector(q), pseudo); return [s.backgroundColor, s.backgroundImage]; };
+        return { ...Object.fromEntries(['express', 'standard', 'differe'].flatMap((n) => [[n, style(`.repartition .${n}`)], [`${n}Legende`, style(`.legende .${n}`, '::before')]])), carte: style('#ecran-stats .fiche') };
+      }, ambiance);
+      const ou = `${ambiance} ${colorScheme}`;
+      // Le motif distingue Standard sans dépendre de la couleur ; ses rayures doivent se voir sur la carte.
+      for (const l of ['', 'Legende']) {
+        assert.deepEqual(['express', 'standard', 'differe'].map((n) => c[n + l][1].includes('repeating-linear-gradient')), [false, true, false], ou);
+        assert.ok(ratio(hexa(c[`express${l}`][0]), hexa(c[`differe${l}`][0])) >= 3, `${ou} : Express et Différé trop proches`);
+      }
+      assert.ok(ratio(hexa(c.express[0]), hexa(c.carte[0])) >= 3, `${ou} : rayures peu visibles`);
+    }
+    await fermer();
+  }
+});
