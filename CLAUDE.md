@@ -53,6 +53,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Calendrier du colis du jour : mois en cours, jours passés rejouables depuis le premier usage de l’appli (tous en mode test) ; un jour rattrapé rapporte son tampon sans réparer la série. Joker : 1 tous les 7 jours d’affilée, 2 au plus, dépensé tout seul.
 - Accueil : icône et titre, compteurs (livrés, Express, série), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques). L’accueil suit la hauteur de l’appareil, sans défiler ; la roue des réglages est à côté du titre.
 - Écran de jeu : les gestes de la partie (et la suite après la fin) sont dans la barre du bas ; le plateau se dimensionne sur la place disponible.
+- Raccourcis de l’icône (manifeste) : Colis du jour, Continuer, Au hasard.
 - Barre en bas, pour l’usage à une main, sur tous les écrans sauf l’accueil (onglets en haut) ; la roue des réglages reste en haut à droite.
 - « Au hasard », à côté de « Livrer » : un niveau tiré parmi tous les niveaux ouverts des quatre modes à niveaux.
 - Habillage « Carton » (clair), version sombre douce, teintée comme le thème clair (pas presque noire), mêmes caisses et orange.

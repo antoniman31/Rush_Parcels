@@ -1632,3 +1632,23 @@ test('paysage sur téléphone : un écran demande de redresser, jamais sur PC ni
     await fermer();
   }
 });
+
+test('raccourcis de l’icône : colis du jour, continuer et au hasard mènent droit au plateau', async () => {
+  const { readFileSync } = await import('node:fs');
+  const raccourcis = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url))).shortcuts ?? [];
+  assert.deepEqual(raccourcis.map((r) => r.name), ['Colis du jour', 'Continuer', 'Au hasard']);
+  const { page, fermer } = await ouvrir();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":2,"2":9},"vus":["tuto","jour","pal","fra","dou"]}'));
+  const titres = [];
+  for (const r of raccourcis) {
+    await page.goto(new URL(r.url, url).href);
+    await page.locator('#plateau .piece').first().waitFor({ timeout: 5000 });
+    titres.push(await page.locator('#titre').textContent());
+    // L'adresse est nettoyée : recharger ne relance pas un tirage.
+    assert.doesNotMatch(page.url(), /aller=/);
+  }
+  assert.match(titres[0], /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d/);
+  assert.equal(titres[1], 'Niveau 3');
+  assert.match(titres[2], /^(Niveau|Palettes|Fragile|Double) \d/);
+  await fermer();
+});
