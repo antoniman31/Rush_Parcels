@@ -194,6 +194,7 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
   --case: min((100cqw - var(--quai) - 6px) / 6, (100cqh - 6px) / 6);
   position: relative; width: calc(var(--case) * 6 + 6px); height: calc(var(--case) * 6 + 6px); margin: 0 0 0 calc((100% - var(--case) * 6 - 6px - var(--quai)) / 2);
   border: 3px solid var(--cadre); border-radius: var(--rayon); touch-action: none;
+  clip-path: inset(-12px calc(-1 * var(--quai)) -12px -12px); /* le colis qui sort disparaît au ras de la porte */
   background: var(--motif, none), linear-gradient(var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case),
     linear-gradient(90deg, var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case), var(--sol);
 }
@@ -213,7 +214,8 @@ button.piece {
   left: calc(var(--case) * var(--x) + 2px); top: calc(var(--case) * var(--y) + 2px);
   width: calc(var(--case) * var(--l) - 4px); height: calc(var(--case) - 4px);
   background: none; border: 0; cursor: grab; touch-action: none;
-  transition: left 0.12s, top 0.12s, transform 0.12s;
+  transition: left var(--trajet, 0.13s) var(--calage), top var(--trajet, 0.13s) var(--calage), transform var(--trajet, 0.13s) var(--calage);
+  --calage: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .palette {
   position: absolute; left: calc(var(--case) * var(--x) + 2px); top: calc(var(--case) * var(--y) + 2px);
@@ -231,7 +233,7 @@ button.piece:disabled { opacity: 1; cursor: default; }
 button.piece.glisse { transition: none; cursor: grabbing; }
 /* Le colis sorti, invisible, dépasse le bord droit : sur téléphone il élargissait la page et poussait la barre hors de l'écran. */
 main { overflow-x: clip; }
-button.piece.sorti { transform: translateX(var(--case)); opacity: 0; pointer-events: none; transition: transform 0.35s ease-in, opacity 0.2s ease-in 0.3s; }
+button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 
 .actions { display: flex; gap: var(--e2); margin-top: var(--e2); flex-wrap: wrap; }
 .consigne { flex: none; min-height: 2.5rem; margin-top: var(--e1); text-align: center; font-weight: 600; }
@@ -242,21 +244,21 @@ button.piece.sorti { transform: translateX(var(--case)); opacity: 0; pointer-eve
 .barre #revoir { flex-basis: 0; }
 .barre #choix-victoire > * { overflow-wrap: anywhere; white-space: normal; }
 /* La suite après la fin arrive avec le bordereau, pas avant. */
-.barre #choix-victoire, .barre #choix-defaite { animation: fondu 0.35s ease-out 1.1s backwards; }
+.barre #choix-victoire, .barre #choix-defaite { animation: fondu 0.35s ease-out calc(var(--sortie, 0.3s) + 0.8s) backwards; }
 body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .choix { display: flex; gap: var(--e2); flex-wrap: wrap; }
 .choix > * { flex: 1; }
 #revoir { flex-basis: 100%; }
 .victoire {
   position: absolute; inset: 0 calc(-1 * var(--e3)); padding-inline: var(--e3); z-index: 5; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e3);
-  min-height: max-content; padding-top: var(--e3); background: var(--fond); text-align: center; animation: fondu 0.35s ease-out 1.1s backwards;
+  min-height: max-content; padding-top: var(--e3); background: var(--fond); text-align: center; animation: fondu 0.35s ease-out calc(var(--sortie, 0.3s) + 0.8s) backwards;
 }
 /* Le colis part, le tampon tombe, puis le bordereau apparaît sur place. */
 @keyframes fondu { from { opacity: 0; visibility: hidden; } }
 /* Posé dans le plateau, et seul le tampon grossit : rien ne déborde, l’écran du téléphone ne peut plus le décaler. */
-.saute { position: absolute; inset: 0; z-index: 4; margin: 0; overflow: hidden; display: grid; place-content: center; pointer-events: none; animation: saute 1.2s 0.3s both; }
+.saute { position: absolute; inset: 0; z-index: 4; margin: 0; overflow: hidden; display: grid; place-content: center; pointer-events: none; animation: saute 1.2s var(--sortie, 0.3s) both; }
 .saute[hidden] { display: none; }
-.saute .tampon { background: var(--carte); font-size: 2.5rem; white-space: nowrap; animation: tombe 0.3s 0.3s ease-out both; }
+.saute .tampon { background: var(--carte); font-size: 2.5rem; white-space: nowrap; animation: tombe 0.3s var(--sortie, 0.3s) ease-out both; }
 @keyframes saute { 0% { opacity: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tombe { from { transform: rotate(-6deg) scale(2.4); } }
 @media (prefers-reduced-motion: reduce) { .saute { display: none; } }
