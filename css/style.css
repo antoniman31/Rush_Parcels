@@ -1,18 +1,19 @@
 /* Habillage « Carton ». Chaque couleur : light-dark(clair, sombre) ; le thème choisi ne change que color-scheme. */
 :root {
   color-scheme: light dark;
-  --fond: light-dark(#f3eadb, #1f160b);
-  --texte: light-dark(#2b2014, #f3eadb);
-  --carte: light-dark(#fffaf0, #2d2213);
-  --bord: light-dark(#cbb894, #685032);
-  --sol: light-dark(#e4d5bb, #422f14);
-  --trait: light-dark(#cfbc9a, #46341d);
-  --cadre: light-dark(#6b5334, #d5a464);
+  --fond: light-dark(#f1e6d4, #20160b);
+  --texte: light-dark(#261808, #f2e3cc);
+  --carte: light-dark(#fbf4e8, #2e2114);
+  --bord: light-dark(#c5a878, #6a5033);
+  --sol: light-dark(#e0c9a3, #442e15);
+  --trait: light-dark(#cbb088, #47331d);
+  --cadre: light-dark(#5b3f1f, #d8a266);
   --caisse: light-dark(#c4955b, #a87b47);
   --caisse-bord: light-dark(#7a5a32, #5f4526);
   --ruban: light-dark(#e8d3a8, #d4b684);
-  --accent: light-dark(#b83c0a, #f97316);
-  --sur-accent: light-dark(#ffffff, #1d1005);
+  --accent: light-dark(#7a4a12, #e0a45a);
+  --sur-accent: light-dark(#ffffff, #160c05);
+  --motif-encre: light-dark(#b49567, #5b4226);
   --danger: light-dark(#b91c1c, #ff9a8f);
   --fragile: #d42015;
   --etiquette: light-dark(#fffaf0, #fffaf0);
@@ -61,18 +62,17 @@
 }
 :root[data-ambiance='froid'] .plateau, #essai[data-ambiance='froid'] #essai-plateau, .habit.ambiance[data-ambiance='froid'] { --motif: radial-gradient(circle at 0 0, var(--motif-encre), transparent 45%), radial-gradient(circle at 100% 100%, var(--motif-encre), transparent 45%); }
 :root[data-ambiance='menuiserie'] {
-  --fond: light-dark(#f1e6d4, #20160b);
-  --sol: light-dark(#e0c9a3, #442e15);
-  --cadre: light-dark(#5b3f1f, #d8a266);
-  --texte: light-dark(#261808, #f2e3cc);
-  --carte: light-dark(#fbf4e8, #2e2114);
-  --bord: light-dark(#c5a878, #6a5033);
-  --trait: light-dark(#cbb088, #47331d);
-  --accent: light-dark(#7a4a12, #e0a45a);
-  --sur-accent: light-dark(#ffffff, #160c05);
-  --motif-encre: light-dark(#b49567, #5b4226);
+  --fond: light-dark(#f3eadb, #1f160b);
+  --sol: light-dark(#e4d5bb, #422f14);
+  --cadre: light-dark(#6b5334, #d5a464);
+  --texte: light-dark(#2b2014, #f3eadb);
+  --carte: light-dark(#fffaf0, #2d2213);
+  --bord: light-dark(#cbb894, #685032);
+  --trait: light-dark(#cfbc9a, #46341d);
+  --accent: light-dark(#b83c0a, #f97316);
+  --sur-accent: light-dark(#ffffff, #1d1005);
 }
-:root[data-ambiance='menuiserie'] .plateau, #essai[data-ambiance='menuiserie'] #essai-plateau, .habit.ambiance[data-ambiance='menuiserie'] { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
+:root[data-ambiance='entrepot'] .plateau, #essai[data-ambiance='entrepot'] #essai-plateau, .habit.ambiance[data-ambiance='entrepot'] { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
 :root[data-ambiance='port'] {
   --fond: light-dark(#e7eef0, #0a1b20);
   --sol: light-dark(#d5e0e3, #0c3943);
@@ -125,10 +125,10 @@
   --motif-encre: light-dark(#c2c8e2, #384866);
 }
 :root[data-ambiance='aero'] .plateau, #essai[data-ambiance='aero'] #essai-plateau, .habit.ambiance[data-ambiance='aero'] { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) / 2 - 4px), var(--motif-encre) 0 calc(var(--case) / 2)); }
-.habit[data-ambiance='entrepot'], #essai[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #422f14); --cadre: light-dark(#6b5334, #d5a464); }
+.habit[data-ambiance='entrepot'], #essai[data-ambiance='entrepot'] { --motif-encre: light-dark(#b49567, #5b4226); --sol: light-dark(#e0c9a3, #442e15); --cadre: light-dark(#5b3f1f, #d8a266); }
 .habit[data-ambiance='verrerie'], #essai[data-ambiance='verrerie'] { --motif-encre: light-dark(#e3cbc6, #623c37); --sol: light-dark(#efe0dc, #492924); --cadre: light-dark(#a3211a, #e6958a); }
 .habit[data-ambiance='froid'], #essai[data-ambiance='froid'] { --motif-encre: light-dark(#bcd3e2, #2a4c62); --sol: light-dark(#d3e5f0, #183649); --cadre: light-dark(#35627f, #6eb7e6); }
-.habit[data-ambiance='menuiserie'], #essai[data-ambiance='menuiserie'] { --motif-encre: light-dark(#b49567, #5b4226); --sol: light-dark(#e0c9a3, #442e15); --cadre: light-dark(#5b3f1f, #d8a266); }
+.habit[data-ambiance='menuiserie'], #essai[data-ambiance='menuiserie'] { --sol: light-dark(#e4d5bb, #422f14); --cadre: light-dark(#6b5334, #d5a464); }
 .habit[data-ambiance='port'], #essai[data-ambiance='port'] { --motif-encre: light-dark(#b2cbd0, #1f4f5b); --sol: light-dark(#d5e0e3, #0c3943); --cadre: light-dark(#1f5866, #59bed7); }
 .habit[data-ambiance='labo'], #essai[data-ambiance='labo'] { --motif-encre: light-dark(#a9b783, #444c29); --sol: light-dark(#dfe5d6, #303718); --cadre: light-dark(#5c6b1f, #a6b76e); }
 .habit[data-ambiance='tri'], #essai[data-ambiance='tri'] { --motif-encre: light-dark(#d5c68a, #354865); --sol: light-dark(#eadfb4, #23334c); --cadre: light-dark(#1e4a8c, #87afed); }

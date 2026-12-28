@@ -7,6 +7,7 @@
 - [ ] Caisse fragile mal jouée : la fiche s’ouvre, « Revenir en arrière » et « Recommencer » ; aucun à-coup pendant le calcul.
 - [ ] Sans faute : enchaînement des colis, trois vies, reprise après fermeture, record par mode.
 - [ ] Médailles : carte dans Suivi, trois pages, détail au toucher, fiche à la victoire.
+- [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.
 
 ## À vérifier sur un iPhone, si l’occasion se présente
 
