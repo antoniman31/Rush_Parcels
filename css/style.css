@@ -651,7 +651,7 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 /* Désactivé, le texte reste lisible : « Tout est assorti » est une information. */
 #assortir:disabled { opacity: 1; background: none; color: var(--texte); border-color: var(--bord); }
 #manque-famille { font-size: 0.75rem; line-height: 1.2; }
-#manque-famille:empty { display: none; }
+#manque-famille:empty, #manque-famille[hidden] { display: none; }
 #liste-collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #liste-collection .collection { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 8rem)); align-content: start; }
 #liste-collection li { min-height: 0; }
