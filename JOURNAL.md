@@ -377,3 +377,7 @@ Décidé par Antoni : les écrans ne tiennent pas en paysage ; l’appli install
 ### Raccourcis sur l’icône — 28/12/2026
 
 Appui long sur l’icône : Colis du jour, Continuer, Au hasard.
+
+### Retour de nouveau en haut à gauche — 28/12/2026
+
+À la demande d’Antoni, la flèche retour quitte la barre du bas ; les barres qui n’avaient qu’elle disparaissent.

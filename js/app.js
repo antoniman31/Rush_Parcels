@@ -1121,7 +1121,8 @@ function naviguer() {
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').hidden = vue === 'accueil';
-  $('barre').hidden = vue === 'accueil';
+  // Pas de barre quand elle n'aurait rien à montrer.
+  $('barre').hidden = vue === 'accueil' || vue === 'reglages';
   $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
   chapitre = 0;
   $('rayons').hidden = vue !== 'collection';

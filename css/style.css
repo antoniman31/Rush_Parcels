@@ -158,7 +158,6 @@ header { display: grid; grid-template-columns: var(--tactile) 1fr var(--tactile)
 header .titre { grid-column: 2; }
 header #ouvrir-reglages { grid-column: 3; }
 .barre { position: fixed; inset: auto 0 0; z-index: 20; display: flex; justify-content: center; gap: var(--e1); padding: var(--e2) var(--e2) max(var(--e2), env(safe-area-inset-bottom)); background: var(--carte); border-top: 2px solid var(--bord); }
-.barre #retour { flex: none; width: var(--tactile); }
 .barre .onglets { flex: 1; max-width: var(--largeur); }
 h1 { font-size: 1.25rem; text-align: center; }
 h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
@@ -652,7 +651,7 @@ body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: colu
 #ecran-chrono:has(#guide-chrono:not([hidden])) > .fiche:nth-of-type(2) { display: none; }
 
 /* Réglages : chaque section ouverte tient sur la page. */
-body:has(#ecran-reglages:not([hidden])) { padding-bottom: var(--barre); }
+body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
 @media (max-height: 780px) {
   #ecran-reglages .fiche { padding: 0 var(--e2); }
   #ecran-reglages details[open] { padding-bottom: 0; }

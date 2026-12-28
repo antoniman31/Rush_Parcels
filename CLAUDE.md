@@ -54,7 +54,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Accueil : icône et titre, compteurs (livrés, Express, série), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques). L’accueil suit la hauteur de l’appareil, sans défiler ; la roue des réglages est à côté du titre.
 - Écran de jeu : les gestes de la partie (et la suite après la fin) sont dans la barre du bas ; le plateau se dimensionne sur la place disponible.
 - Raccourcis de l’icône (manifeste) : Colis du jour, Continuer, Au hasard.
-- Barre en bas, pour l’usage à une main, sur tous les écrans sauf l’accueil (onglets en haut) ; la roue des réglages reste en haut à droite.
+- Retour en haut à gauche, roue des réglages en haut à droite. Barre en bas, pour l’usage à une main, seulement quand elle a autre chose à montrer (chapitres, onglets, gestes) : ni à l’accueil ni aux réglages.
 - « Au hasard », à côté de « Livrer » : un niveau tiré parmi tous les niveaux ouverts des quatre modes à niveaux.
 - Habillage « Carton » (clair), version sombre douce, teintée comme le thème clair (pas presque noire), mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
