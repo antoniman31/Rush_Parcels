@@ -792,8 +792,14 @@ function groupeDe(n) {
 
 // Place la pièce ; le temps du trajet suit la distance qui reste à parcourir. Rend cette distance, en pixels.
 function placer(b, p) {
+  // À l'ouverture, ne rien mesurer : le plateau n'a pas encore sa taille finale, les caisses glisseraient jusqu'à leur place.
+  if (!b.style.getPropertyValue('--x')) {
+    b.style.setProperty('--x', p.x);
+    b.style.setProperty('--y', p.y);
+    return 0;
+  }
   const pas = $('plateau').clientWidth / 6;
-  const avant = Number(b.style.getPropertyValue(p.vertical ? '--y' : '--x') || (p.vertical ? p.y : p.x));
+  const avant = Number(b.style.getPropertyValue(p.vertical ? '--y' : '--x'));
   const reste = (avant - (p.vertical ? p.y : p.x)) * pas + lache;
   b.style.setProperty('--trajet', `${Math.round(130 + 50 * Math.min(6, Math.abs(reste) / pas))}ms`);
   b.style.setProperty('--x', p.x);

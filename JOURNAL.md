@@ -457,3 +457,7 @@ Mélange choisi par Antoni après un essai animé : la porte s’ouvre, le colis
 ### Mode au hasard — 28/12/2026
 
 À la demande d’Antoni, un niveau tiré au hasard ne propose plus la suite de son mode : « Au hasard » remplace « Niveau suivant », sans jamais retirer le même niveau deux fois de suite. Le titre l’annonce pendant toute la partie (choix parmi trois versions), et le retour, flèche ou geste, mène à l’accueil. L’adresse le dit (`#hasard/jeu/12`) : recharger la page garde le mode.
+
+### Caisses en place dès l’ouverture — 28/12/2026
+
+Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les caisses glissaient un instant jusqu’à leur place quand la fiche du tutoriel changeait la taille du plateau. Il faisait aussi échouer par moments un test du tutoriel. Elles se posent maintenant directement.

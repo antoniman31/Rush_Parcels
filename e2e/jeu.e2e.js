@@ -2243,3 +2243,24 @@ test('mode au hasard : le titre tient à 320 px, même avec une police large', a
   assert.ok(m.titre.left >= m.retour && m.titre.right <= m.roue && m.finRoue <= 320, JSON.stringify(m));
   await fermer();
 });
+
+test('ouverture d’un niveau : les caisses sont en place tout de suite, sans glisser', async () => {
+  // Petit écran : la fiche du tutoriel y change la taille du plateau juste après la pose des caisses.
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 }, tuto: true });
+  await page.addInitScript(() => {
+    window.places = new Set();
+    const noter = () => {
+      const caisse = document.querySelectorAll('.piece')[1];
+      if (caisse) { const r = caisse.getBoundingClientRect(); window.places.add(`${Math.round(r.x)},${Math.round(r.y)}`); }
+      requestAnimationFrame(noter);
+    };
+    requestAnimationFrame(noter);
+  });
+  await page.goto(`${url}#jeu/1`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  await page.waitForTimeout(400);
+  const places = await page.evaluate(() => [...window.places]);
+  assert.equal(places.length, 1, `la caisse a bougé : ${places.join(' puis ')}`);
+  await fermer();
+});
