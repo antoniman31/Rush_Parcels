@@ -1288,6 +1288,7 @@ function brancherCommandes() {
   }
   if (!navigator.wakeLock) document.querySelector('[data-effet="veille"]').hidden = true;
   for (const d of document.querySelectorAll('[data-icone]')) d.insertAdjacentHTML('afterbegin', icone(d.dataset.icone));
+  document.querySelector('#mode-chrono .affiche').insertAdjacentHTML('afterbegin', icone('local_shipping')); // le camion devant le chronomètre
   $('maj').addEventListener('click', async () => {
     $('maj').disabled = true;
     $('maj-etat').textContent = 'Recherche…';
