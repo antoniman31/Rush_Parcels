@@ -529,3 +529,7 @@ La barre des vingt colis remplissait chaque case de la même façon, quel que so
 ### Bouton « Assortir » dans la collection — 28/12/2026
 
 La carte d’essayage montre la tenue portée (thème, caisses, colis) à côté du plateau, et un bouton qui met d’un coup les caisses et le colis du thème. Ce qui n’est pas ouvert ne change pas ; une ligne donne son palier.
+
+### Colis du jour, camion et sans faute enrichis — 28/12/2026
+
+Les trois écrans prennent la fiche à étiquette de l’accueil, sans rien perdre. Le colis du jour ajoute le record de série, le prochain joker et le bilan du mois ; ses jours reprennent les motifs des tampons. Le camion ajoute le meilleur temps, le temps cumulé et les minimums de la série choisie, et ses séries courues sont pleines. « Sans faute » montre les vies, le colis en cours, ce qui manque pour battre le record et les records des autres modes ; le parcours distingue les colis passés de ce que le record avait atteint. Sur les écrans courts, les records des autres modes et les jauges sont masqués ; pour un mois de six semaines avec annonce du joker, la série passe dans l’en-tête du mois.

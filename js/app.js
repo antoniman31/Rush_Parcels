@@ -336,8 +336,16 @@ function afficherCalendrier() {
   const aujourdhui = dateParis(new Date());
   const premierFait = Object.keys(progression.jour).sort()[0] ?? aujourdhui;
   const bilan = bilanSerie(aTemps(progression), aujourdhui);
-  $('serie').textContent = `${bilan.serie} jour${bilan.serie > 1 ? 's' : ''}`;
+  const enJours = (n) => `${n} jour${n > 1 ? 's' : ''}`;
+  $('serie').textContent = enJours(bilan.serie);
+  $('serie-record').textContent = enJours(bilan.record);
   $('jokers').textContent = `${bilan.jokers} sur 2`;
+  $('serie-courte').textContent = `Série ${bilan.serie}, record ${bilan.record}, jokers ${bilan.jokers}/2`;
+  // Un joker se gagne tous les sept jours d'affilée ; à deux, la réserve est pleine.
+  $('joker-suivant').textContent = bilan.jokers === 2 ? '' : ` · dans ${7 - bilan.serie % 7} j`;
+  const notes = Object.entries(progression.jour).filter(([d]) => d.slice(0, 7) === aujourdhui.slice(0, 7)).map(([d, c]) => tampon(c, colisDu(colis, d).m).id);
+  const combien = (id) => notes.filter((n) => n === id).length;
+  $('bilan-mois').innerHTML = `<b>${notes.length} ${motLivre(notes.length)}</b>${notes.length ? ` · ${combien('express')} Express, ${combien('standard')} Standard, ${combien('differe')} Différé` : ''}`;
   const annonce = bilan.serie > 0 && recent(bilan.dernierJoker, aujourdhui);
   $('joker').hidden = !annonce;
   $('joker').textContent = annonce ? `Joker utilisé : ${libelleDate(bilan.dernierJoker)} n’a pas été livré, ta série continue.` : '';
@@ -356,7 +364,8 @@ function afficherCalendrier() {
     const b = document.createElement('button');
     b.type = 'button';
     b.disabled = !jourOuvert(date, aujourdhui);
-    b.textContent = Number(date.slice(8));
+    b.innerHTML = `<b>${Number(date.slice(8))}</b>`;
+    if (note) b.className = note.id;
     if (note || rate) {
       const marque = document.createElement('small');
       marque.className = note ? note.id : 'rate';
@@ -369,8 +378,12 @@ function afficherCalendrier() {
     return b;
   }));
   const min = colisDu(colis, aujourdhui).m;
-  $('date-jour').textContent = libelleDate(aujourdhui);
-  $('coups-jour').textContent = `${min} coups`;
+  $('date-jour').textContent = libelleDate(aujourdhui).toLowerCase();
+  $('coups-jour').textContent = `${min} coups au minimum`;
+  const rang = new Date(`${aujourdhui}T12:00:00Z`).getUTCDay();
+  // La difficulté monte du lundi au dimanche.
+  $('rang-jour').textContent = rang === 1 ? 'le plus facile de la semaine' : rang === 0 ? 'le plus dur de la semaine' : '';
+  $('etiquette-jour').innerHTML = etiquetteJour(aujourdhui, true);
   $('seuils-jour').replaceChildren(...cases(bordereau(0, min, false)));
   $('jouer-jour').textContent = `Jouer le ${Number(aujourdhui.slice(8))}`;
 }
@@ -517,8 +530,7 @@ function afficherAccueil() {
   const min = colisDu(colis, aujourdhui).m;
   const coups = progression.jour[aujourdhui];
   const etat = coups !== undefined ? `livré ${tampon(coups, min).nom}` : progression.masquer ? '' : `${min} coups`;
-  const [court, quantieme] = [new Date(`${aujourdhui}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'UTC' }), Number(aujourdhui.slice(8))];
-  $('mode-jour').querySelector('.etiquette').innerHTML = `<small>${court}</small><b>${quantieme}</b>`;
+  $('mode-jour').querySelector('.etiquette').innerHTML = etiquetteJour(aujourdhui);
   $('mode-jour').querySelector('.texte').textContent = [etat, `série : ${s.serie}`].filter(Boolean).join(' · ');
   $('mode-jour').setAttribute('aria-label', `Colis du jour, ${libelleDate(aujourdhui)}, ${etat ? `${etat}, ` : ''}série de ${s.serie}. Ouvrir le calendrier.`);
   // Les sept derniers jours, aujourd'hui à droite.
@@ -904,6 +916,12 @@ function commencer(n) {
 }
 
 // Une case par niveau de la tournée : livrée, en cours ou à faire.
+// La date sur l'étiquette du colis du jour : jour, quantième et, si la place le permet, mois.
+function etiquetteJour(date, avecMois = false) {
+  const mot = (options) => new Date(`${date}T12:00:00Z`).toLocaleDateString('fr-FR', { ...options, timeZone: 'UTC' });
+  return `<small>${mot({ weekday: 'short' })}</small><b>${Number(date.slice(8))}</b>${avecMois ? `<small>${mot({ month: 'short' })}</small>` : ''}`;
+}
+
 function casesTournee(tournee, n, champ = 'meilleurs') {
   const lot = { meilleurs: niveaux, palettes, fragiles, doubles }[champ];
   return Array.from({ length: tournee.fin - tournee.debut + 1 }, (_, i) => {
@@ -1383,6 +1401,8 @@ function avancer() {
   course.suite = setTimeout(() => { location.hash = 'chrono'; }, 450);
 }
 
+const nomMode = () => ONGLETS.find(([id]) => id === onglet)[1];
+
 // Les quatre modes à niveaux, pour le camion et pour « Sans faute ».
 function montrerOnglets(suite) {
   $('onglets').replaceChildren(...ONGLETS.map(([id, nom]) => {
@@ -1410,7 +1430,7 @@ function afficherChrono() {
   montrerOnglets(() => { if (course) course.fini = null; afficherChrono(); });
   $('series').replaceChildren(...liste.map((_, i) => {
     const n = i + 1;
-    const b = bouton('', n === serieChoisie, () => { serieChoisie = n; });
+    const b = bouton(tempsDe(onglet, n) ? 'fait' : '', n === serieChoisie, () => { serieChoisie = n; });
     const gros = document.createElement('b');
     gros.textContent = n;
     const petit = document.createElement('small');
@@ -1419,10 +1439,19 @@ function afficherChrono() {
     b.setAttribute('aria-label', `Série ${n}, ${tempsDe(onglet, n) ? `temps ${record(onglet, n)}` : 'pas encore courue'}`);
     return b;
   }));
-  $('bilan-series').textContent = `${liste.filter((_, i) => tempsDe(onglet, i + 1)).length} sur ${liste.length}`;
+  const temps = liste.map((_, i) => tempsDe(onglet, i + 1));
+  const faits = temps.filter(Boolean);
+  const meilleur = Math.min(...faits);
+  $('bilan-series').textContent = faits.length;
+  $('mode-series').textContent = nomMode();
+  $('avancee-chrono').replaceChildren(...temps.map((t, i) => caseAvancee(t ? 'livre' : i + 1 === serieChoisie ? 'suivant' : '')));
+  $('chrono-meilleur').textContent = faits.length ? `${duree(meilleur)} · série ${temps.indexOf(meilleur) + 1}` : 'aucun';
+  $('chrono-cumul').textContent = faits.length ? duree(faits.reduce((a, b) => a + b)) : 'aucun';
+  $('ligne-minimums').hidden = progression.masquer;
+  $('chrono-minimums').textContent = `${liste[serieChoisie - 1].map((n) => lotDe(onglet)[n - 1].m).join(' · ')} coups`;
   $('guide-chrono').hidden = progression.vus.includes('chrono');
   $('texte-chrono').textContent = TEXTES.chrono;
-  $('nom-serie').textContent = `Série ${serieChoisie}`;
+  $('nom-serie').textContent = serieChoisie;
   $('chrono-record').textContent = record(onglet, serieChoisie);
   $('chrono-resultat').textContent = course?.fini ?? '';
   $('chrono-resultat').hidden = !course?.fini;
@@ -1777,27 +1806,33 @@ function afficherSans() {
   const enCours = parcours[onglet]?.vies ? parcours[onglet] : null;
   const record = progression.sans[onglet] ?? 0;
   const total = lotDe(onglet).length;
-  $('sans-mode').textContent = ONGLETS.find(([id]) => id === onglet)[1];
+  $('sans-mode').textContent = nomMode();
+  $('sans-chiffre').textContent = record;
   $('sans-record').textContent = `Record ${record} sur ${total}`;
   $('sans-cases').replaceChildren(...Array.from({ length: total }, (_, i) => {
     const c = document.createElement('i');
-    if (i < record) c.className = 'fait';
-    if (enCours && i === enCours.n) c.classList.add('ici');
+    // Un parcours en cours se remplit ; ce que le record a déjà atteint au-delà reste en pâle.
+    c.className = i < (enCours ? enCours.n : record) ? 'fait' : enCours?.n === i ? 'ici' : i < record ? 'record' : '';
     return c;
   }));
-  $('sans-etat').textContent = enCours ? `En cours : colis ${enCours.n + 1}, ${nombreVies(enCours.vies)}` : 'Trois vies pour cent colis.';
+  const vies = enCours?.vies ?? VIES;
+  $('sans-colis').textContent = enCours ? `colis ${enCours.n + 1}` : 'aucun';
+  $('sans-vies-mot').textContent = nombreVies(vies);
+  $('sans-vies').replaceChildren(...Array.from({ length: VIES }, (_, i) => caseAvancee(i < vies ? 'livre' : '')));
+  const reste = record + 1 - (enCours?.n ?? 0);
+  $('sans-reste').textContent = record === total ? 'bouclé' : reste > 0 ? `${reste} colis` : 'battu';
+  $('sans-autres').querySelector('dl').innerHTML = ONGLETS.filter(([id]) => id !== onglet).map(([id, nom]) => `<div><dt>${nom}</dt><dd>${progression.sans[id] ?? '–'}</dd></div>`).join(' ');
   const essais = progression.essais[onglet] ?? [];
   $('sans-essais').hidden = !essais.length;
   $('sans-essais').querySelector('ol').replaceChildren(...essais.map(({ n, t }) => {
     const li = document.createElement('li');
     const bat = n > 0 && n === record;
     li.classList.toggle('record', bat);
-    li.innerHTML = `<b>${n}</b><span>${jourCourt(t)}</span>${bat ? '<span class="lu">record</span>' : ''}`;
+    li.innerHTML = `<b>${n}</b><span>${jourCourt(t)}</span>${bat ? '<span class="lu">record</span>' : ''}<i class="jauge" style="--part:${n / total}" aria-hidden="true"></i>`;
     return li;
   }));
   $('resultat-sans').textContent = bilanSans;
   $('resultat-sans').hidden = !bilanSans;
-  $('sans-etat').hidden = Boolean(bilanSans); // l'un ou l'autre : les deux ne tiennent pas sur un petit écran
   $('depart-sans').textContent = enCours ? 'Continuer' : 'Départ';
 }
 
