@@ -132,12 +132,12 @@ test('les cibles tactiles font au moins 48 px sur les trois écrans', async () =
 test('thème, mention, version et double appui sur le logo', async () => {
   const { page, fermer } = await ouvrir('#reglages', { colorScheme: 'light' });
   const fond = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  assert.equal(await fond(), 'rgb(243, 234, 219)');
+  assert.equal(await fond(), 'rgb(241, 230, 212)');
   await deplier(page, 'Affichage');
   await page.getByRole('button', { name: 'Sombre' }).click();
-  assert.equal(await fond(), 'rgb(31, 22, 11)');
+  assert.equal(await fond(), 'rgb(32, 22, 11)');
   await page.reload();
-  assert.equal(await fond(), 'rgb(31, 22, 11)');
+  assert.equal(await fond(), 'rgb(32, 22, 11)');
   assert.equal(await page.locator('#mention').textContent(), 'Fait par AntoniMan31/Claude Code');
   await deplier(page, 'À propos');
   assert.match(await page.locator('#version').textContent(), /^version \S+/);
@@ -1595,9 +1595,11 @@ test('collection : un thème se montre comme en jeu, avec son sol et ses colis',
   assert.equal(await sols.count(), 8);
   const rendus = await sols.evaluateAll((l) => l.map((e) => ({ id: e.dataset.ambiance, motif: getComputedStyle(e).backgroundImage, colis: e.querySelectorAll('svg').length })));
   for (const r of rendus) assert.equal(r.colis, 2, `${r.id} : caisse et express attendus`);
-  // Tous les thèmes sauf l'entrepôt ont un motif au sol, et aucun n'est le même.
-  const motifs = rendus.filter((r) => r.id !== 'entrepot').map((r) => r.motif);
-  assert.ok(motifs.every((m) => m !== 'none'), JSON.stringify(rendus.map((r) => [r.id, r.motif.slice(0, 20)])));
+  // Tous les thèmes sauf la menuiserie ont un motif au sol, et aucun n'est le même.
+  const motifs = rendus.filter((r) => r.id !== 'menuiserie').map((r) => r.motif);
+  const uni = (m) => /^none(, none)*$/.test(m);
+  assert.ok(uni(rendus.find((r) => r.id === 'menuiserie').motif));
+  assert.ok(motifs.every((m) => !uni(m)), JSON.stringify(rendus.map((r) => [r.id, r.motif.slice(0, 20)])));
   assert.equal(new Set(motifs).size, motifs.length);
   await fermer();
 });

@@ -493,3 +493,7 @@ Antoni a tout essayé sur son S26, au fil des nouveautés : la liste à vérifie
 ### Niveau bloqué, Sans faute et médailles — 28/12/2026
 
 Trois sujets dans une seule PR, à la demande d’Antoni, avec la liste des vérifications remise à jour. Une fiche s’ouvre quand une caisse fragile mal jouée bloque le niveau. Le défi « Sans faute » remplace l’idée du défi de la semaine, trop proche du colis du jour. D’abord tiré au hasard, il est devenu, avant toute mise en ligne, un parcours fixe de 100 colis par mode avec trois vies : Antoni veut les mêmes colis pour tous, triés par mode comme au camion. Trente médailles (douze au départ, trente à sa demande) se calculent sur la progression déjà enregistrée ; toucher une médaille détaille quoi faire et où on en est. Quatre présentations comparées en images (cases, médaillons, timbres, mur des 30) : Antoni a choisi les timbres. La liste des idées retenues est vide.
+
+### Entrepôt et Menuiserie échangés — 28/12/2026
+
+À la demande d’Antoni, les deux thèmes échangent tout, couleurs et dessin du sol, en clair comme en sombre ; les noms et les paliers ne bougent pas. Le jeu démarre donc en brun et l’orange s’ouvre à 20 tampons Express. La barre de notification et l’écran de lancement suivent le nouveau thème de départ.

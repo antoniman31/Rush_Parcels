@@ -27,3 +27,14 @@ test('thèmes sombres : sol teinté, pas presque noir, pour les huit ambiances',
     assert.ok(ratio(sol.sombre, '#000000') > 1.5, `${a} : sol sombre trop noir (${sol.sombre})`);
   }
 });
+
+test('Entrepôt porte le brun, Menuiserie l’orange ; la barre de notification suit le thème de départ', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  const [entrepot, menuiserie] = ['entrepot', 'menuiserie'].map((a) => lireJetons(css, a));
+  assert.deepEqual([entrepot.accent.clair, entrepot.accent.sombre], ['#7a4a12', '#e0a45a']);
+  assert.deepEqual([menuiserie.accent.clair, menuiserie.accent.sombre], ['#b83c0a', '#f97316']);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const c of [entrepot.fond.clair, entrepot.fond.sombre]) assert.ok(html.includes(`content="${c}"`), c);
+  const manifeste = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.deepEqual([manifeste.theme_color, manifeste.background_color], [entrepot.fond.sombre, entrepot.fond.sombre]);
+});
