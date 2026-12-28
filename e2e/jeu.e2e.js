@@ -2852,6 +2852,8 @@ test('médailles : une carte dans Suivi, trois pages de dix sans défiler, à to
 
 test('médaille gagnée : une fiche après la livraison, une seule fois ; les anciennes sont acquises sans annonce', async () => {
   const { page, fermer } = await ouvrir('#jeu/2', { medailles: true });
+  // Attendre la fin du démarrage : sinon la page réécrit la liste vide des annonces juste après son effacement.
+  await page.locator('#apercu svg').first().waitFor();
   // Joueur d'avant les médailles : premier colis et premier Express déjà mérités.
   await page.evaluate((m) => { localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: { 1: m }, palettes: { 1: 99 }, fragiles: { 1: 99 }, series: { 'tournees-1': 9000 }, vus: ['tuto', 'pal', 'fra', 'dou', 'jour'] })); localStorage.removeItem('rush-parcels-medailles'); }, niveaux[0].m);
   await page.goto(url);
