@@ -1162,7 +1162,7 @@ function naviguer() {
   else if (vue === 'chrono') afficherChrono();
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') afficherCalendrier();
-  else if (vue === 'reglages') for (const d of document.querySelectorAll('#ecran-reglages details')) d.open = false;
+  else if (vue === 'reglages') document.querySelector('#ecran-reglages details').open = true; // les autres se replient seules (même « name »)
   else if (vue === 'stats') afficherStats();
   else if (vue === 'accueil') afficherAccueil();
 }
@@ -1278,6 +1278,10 @@ function brancherCommandes() {
       sauver();
       effet('glisse', progression);
     });
+  }
+  // Une section des réglages reste toujours ouverte : toucher la sienne ne la referme pas.
+  for (const titre of document.querySelectorAll('#ecran-reglages summary')) {
+    titre.addEventListener('click', (e) => { if (titre.parentElement.open) e.preventDefault(); });
   }
   $('exporter').addEventListener('click', exporter);
   $('importer').addEventListener('click', () => $('fichier').click());

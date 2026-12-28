@@ -381,3 +381,7 @@ Appui long sur l’icône : Colis du jour, Continuer, Au hasard.
 ### Retour de nouveau en haut à gauche — 28/12/2026
 
 À la demande d’Antoni, la flèche retour quitte la barre du bas ; les barres qui n’avaient qu’elle disparaissent.
+
+### Réglages : « Bon de réglages », toujours une section ouverte — 28/12/2026
+
+La section ouverte est encadrée comme un bon de livraison ; une reste toujours ouverte, le bon en arrivant.
