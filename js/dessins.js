@@ -51,7 +51,7 @@ const ficelle = (w) => `<path d="M2 ${milieu}H${w-2}M${w/2+20} 2V${HAUT-2}" stro
 const valise = (w,f,b) => boite(w,f,b) + [18,w-26].map(x=>r(x,1,8,HAUT-2,b,'opacity=".7"')).join('') + r(w/2-16,3,32,8,'none','stroke="#e8d3a8" stroke-width="3" rx="3"') + [[5,5],[w-9,5],[5,HAUT-9],[w-9,HAUT-9]].map(([x,y])=>r(x,y,4,4,'#e8d3a8','rx="1"')).join('');
 const trefle = (x, y) => [0, 120, 240].map((a) => `<circle cx="${x}" cy="${y - 5}" r="3.6" fill="${C.noir}" transform="rotate(${a} ${x} ${y + 1})"/>`).join('');
 
-// Pour chaque habillage : trois variantes à 2 cases, trois à 3 cases.
+// Les premiers dessins de chaque habillage : trois à 2 cases, trois à 3 cases ; SUITE les complète.
 const CAISSES = {
   carton: {
     2: [
@@ -154,8 +154,7 @@ const CAISSES = {
     3: [ (w) => valise(w,'#8a4b2a','#4a2613') + tampon(w/2-24,milieu-10,48,'CDG','#f5e6c8'), (w) => valise(w,'#2f5d50','#17352c'), (w) => valise(w,'#2b3f66','#151f36') + etiquette(w/2-17,milieu-11) ] },
 };
 
-// Colis express : un objet du lieu, dessiné avec les règles des caisses (aplats, trait de 2, mêmes étiquettes). Tous différents ; la couleur vive les désigne.
-// Chaque dessin reçoit son fond f et son papier p : échangés, ils donnent le second colis de la double livraison.
+// Traits communs aux colis express et aux caisses ajoutées.
 const trait = (d, f, s = 'none', l = 2, plus = '') => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round" ${plus}/>`;
 const rond = (x, y, a, f, s = 'none', l = 2) => `<circle cx="${x}" cy="${y}" r="${a}" fill="${f}" stroke="${s}" stroke-width="${l}"/>`;
 const coins = (l, c) => [[1, 1], [117 - l, 1], [1, 55 - l], [117 - l, 55 - l]].map(([x, y]) => r(x, y, l, l, c, 'rx="2"')).join('');
@@ -163,38 +162,190 @@ const avion = (x, y, k, c, a = 0) => `<g transform="translate(${x} ${y}) rotate(
 const cristal = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 60, 120].map((a) => `<g transform="rotate(${a})">${trait('M0-10V10M-3-8L0-5L3-8M-3 8L0 5L3 8', 'none', c, 2.6)}</g>`).join('')}</g>`;
 const sable = '#e8c795';
 
+const fleche = (x, y, c, k = 1) => trait(`M${x} ${y + 12 * k}V${y - 10 * k}M${x - 7 * k} ${y - 3 * k}l${7 * k}-${8 * k} ${7 * k} ${8 * k}`, 'none', c, 3.4 * k);
+const fleches = (x, y, c, k = 1) => fleche(x - 10 * k, y, c, k) + fleche(x + 10 * k, y, c, k) + trait(`M${x - 18 * k} ${y + 17 * k}H${x + 18 * k}`, 'none', c, 3 * k);
+const parapluie = (x, y, c) => trait(`M${x - 15} ${y + 1}q2-15 15-15t15 15z`, c) + trait(`M${x} ${y}v12q0 5 5 5t5-5`, 'none', c, 2.6);
+const qr = (x, y, n = 30) => r(x, y, n, n, C.papier, 'rx="2"') + [[3, 3], [n - 11, 3], [3, n - 11]].map(([a, b]) => r(x + a, y + b, 8, 8, C.noir) + r(x + a + 2.5, y + b + 2.5, 3, 3, C.papier)).join('') +
+  [[13, 4], [14, 13], [20, 14], [13, 21], [18, 24], [24, 20], [4, 14], [24, 25]].map(([a, b]) => r(x + a, y + b, 3.2, 3.2, C.noir)).join('');
+const croix = (w, c, l = 12) => `<g><path d="M9 8.5L${w - 9} ${HAUT - 8.5}M${w - 9} 8.5L9 ${HAUT - 8.5}" stroke="${c}" stroke-width="${l}" stroke-linecap="round"/></g>`;
+const biais = (w, c, pas = 22, l = 9) => Array.from({ length: Math.floor((w - 20) / pas) }, (_, i) => `<path d="M${12 + i * pas} ${HAUT - 3}l${18}-${HAUT - 6}h${l}l-18 ${HAUT - 6}z" fill="${c}"/>`).join('');
+const chevrons = (w, c, y = milieu, h = 9) => Array.from({ length: Math.floor((w - 16) / 20) }, (_, i) => trait(`M${12 + i * 20} ${y - h}l9 ${h}-9 ${h}`, 'none', c, 5)).join('');
+const angles = (w, c, l = 18) => [`rotate(0)`, `translate(${w} 0) scale(-1 1)`, `translate(0 ${HAUT}) scale(1 -1)`, `translate(${w} ${HAUT}) scale(-1 -1)`].map((m) => `<path d="M8 2H${l + 2}L2 ${l + 2}V8q0-6 6-6z" fill="${c}" transform="${m}"/>`).join('');
+const pastille = (x, y, a, f, texte, taille, encre = C.papier) => rond(x, y, a, f, C.papier, 2) + t(x, y + taille * 0.36, texte, taille, encre);
+const bouteille = (x, y, c) => trait(`M${x - 3} ${y - 19}h6v9q6 4 6 10v15q0 3-3 3h-12q-3 0-3-3v-15q0-6 6-10z`, c) ;
+const bandeau = (w, fond, texte, encre, taille = 15, h = 26) => r(2, milieu - h / 2, w - 4, h, fond) + t(w / 2, milieu + taille * 0.36, texte, taille, encre, 'letter-spacing="2"');
+const givre = (w, c = '#f4fbff') => { const n = Math.round((w - 6) / 16); const p = (w - 4) / n; return trait(`M2 3H${w - 2}v13${Array.from({ length: n }, (_, i) => `q-${p / 2} ${i % 2 ? 22 : 11} -${p} 0`).join('')}z`, c); };
+const glacon = (x, y, k = 1) => r(x - 9 * k, y - 9 * k, 18 * k, 18 * k, '#f4fbff', `rx="${3 * k}" stroke="${C.froidFonce}" stroke-width="2"`) + trait(`M${x - 4 * k} ${y + 3 * k}l${7 * k}-${7 * k}`, 'none', C.froidBande, 2.4);
+const poisson = (x, y, c) => trait(`M${x - 20} ${y}q14-15 30 0q-16 15-30 0z`, c) + trait(`M${x + 8} ${y}l12-9v18z`, c) + rond(x - 11, y - 2, 1.8, C.papier);
+const cornet = (x, y) => trait(`M${x - 9} ${y}h18l-9 20z`, '#d9bb85', '#6d4d29', 1.6) + rond(x, y - 6, 10.5, '#f4fbff', C.froidFonce, 1.8);
+const thermo = (x, y) => trait(`M${x} ${y - 14}V${y + 8}`, 'none', C.papier, 12) + trait(`M${x} ${y - 14}V${y + 8}`, 'none', C.froidFonce, 7.5) + rond(x, y + 12, 8.5, C.froidFonce, C.papier, 2.4) + trait(`M${x} ${y - 2}V${y + 8}`, 'none', '#ff8a7a', 3) + rond(x, y + 12, 4, '#ff8a7a');
+const debout = (w, fond, joint, n) => boite(w, fond, C.boisBord) + Array.from({ length: n - 1 }, (_, i) => r((w / n) * (i + 1) - 1, 2, 2, HAUT - 4, joint)).join('');
+const cagette = (w) => boite(w, '#5b3f1f', C.boisBord) + [3, 21, 39].map((y) => r(3, y, w - 6, 14, '#d6ab70', 'rx="2"')).join('');
+const caisseMer = (w, f, b) => boite(w, f, b) + nervures(w);
+const vague = (w, y, c, l = 5) => trait(`M6 ${y}${'q6-9 12 0t12 0'.repeat(Math.floor((w - 12) / 24))}`, 'none', c, l);
+const ancre = (x, y, c, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${trait('M0-7V13M-7-3H7M-12 4q1 10 12 10t12-10', 'none', c, 3.4) + rond(0, -11, 3.4, 'none', c, 3)}</g>`;
+const portes = (w, c) => r(w / 2 - 1.5, 3, 3, HAUT - 6, c) + [w / 2 - 14, w / 2 + 11].map((x) => r(x, 6, 3, HAUT - 12, '#d8d0c0') + r(x - 3, milieu + 4, 9, 4, '#d8d0c0')).join('');
+const etoile = (x, y, a, c) => `<path d="M${Array.from({ length: 10 }, (_, i) => { const q = (Math.PI / 5) * i - Math.PI / 2, d = i % 2 ? a * 0.45 : a; return `${(x + d * Math.cos(q)).toFixed(1)} ${(y + d * Math.sin(q)).toFixed(1)}`; }).join('L')}z" fill="${c}"/>`;
+const labo = (w, f = '#d9d5cc') => boite(w, f, '#5f5a50');
+const flamme = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${trait('M0-15q11 9 11 18a11 11 0 0 1-22 0q0-6 5-10q1 5 4 5q3-5 2-13z', C.noir) + trait('M0 0q5 4 5 8a5 5 0 0 1-10 0q0-3 5-8z', '#e6b800')}</g>`;
+const fiole = (x, y, c) => trait(`M${x - 5} ${y - 18}h10v11l11 19q2 5-4 5h-24q-6 0-4-5l11-19z`, C.papier, C.noir, 2.2) + trait(`M${x - 10} ${y + 4}h20l5 9q1 3-2 3h-26q-3 0-2-3z`, c);
+const atome = (x, y, c) => [0, 60, 120].map((a) => `<ellipse cx="${x}" cy="${y}" rx="20" ry="7.5" fill="none" stroke="${c}" stroke-width="2.4" transform="rotate(${a} ${x} ${y})"/>`).join('') + rond(x, y, 4, c);
+const adresse = (x, y, l, c = C.kraftBord) => [0, 9, 18].map((d, i) => r(x, y + d, l * [1, 0.75, 0.9][i], 3.4, c)).join('');
+const rondCachet = (x, y, c) => rond(x, y, 15, 'none', c, 2.4) + rond(x, y, 9.5, 'none', c, 1.4) + t(x, y + 3.2, '28', 9, c);
+const cachet = (x, y, c) => rondCachet(x, y, c) + [-8, 0, 8].map((d) => trait(`M${x + 19} ${y + d}q5-5 10 0t10 0t10 0`, 'none', c, 2.2)).join('');
+const rabat = (w, c, y = 34) => trait(`M2 3L${w / 2} ${y}L${w - 2} 3`, 'none', c, 2.4);
+const coeurCire = (x, y) => rond(x, y, 12, '#c8372d', '#7a1710', 2.4) + etoile(x, y, 7, '#f0b6ab');
+const rainures = (w, c) => [12, 22, 32, 42].map((y) => r(8, y, w - 16, 3, c, 'opacity=".6" rx="1.5"')).join('');
+const anse = (w, c) => r(w / 2 - 16, 3, 32, 8, 'none', `stroke="${c}" stroke-width="3" rx="3"`);
+const cloutee = (w, c) => Array.from({ length: Math.floor((w - 8) / 12) }, (_, i) => rond(9 + i * 12, 6, 1.9, c) + rond(9 + i * 12, HAUT - 6, 1.9, c)).join('');
+const damier = (w, c) => Array.from({ length: Math.floor((w - 8) / 12) * 4 }, (_, i) => { const a = Math.floor(i / 4), b = i % 4; return (a + b) % 2 ? '' : r(5 + a * 12, 4 + b * 12, 12, 12, c); }).join('');
+
+// Malle de transport jaune, coins et arêtes en métal, clin d'œil à une célèbre caisse de plutonium.
+const malle = (w) => boite(w, '#f2c61f', '#4b4f54') + [3, HAUT - 7].map((y) => r(8, y, w - 16, 4, '#aeb4ba')).join('') +
+  [[2, 2], [w - 12, 2], [2, HAUT - 12], [w - 12, HAUT - 12]].map(([x, y]) => r(x, y, 10, 10, '#aeb4ba', 'rx="3" stroke="#4b4f54" stroke-width="1.4"')).join('');
+const radio = (x, y, a) => rond(x, y, a + 2, '#f8df6a', '#7d2a6b', 2) + [60, 180, 300].map((g) => // une pale en bas, comme le vrai symbole
+  `<path d="M${x} ${y}L${x - a / 2} ${(y - a * 0.866).toFixed(1)}A${a} ${a} 0 0 1 ${x + a / 2} ${(y - a * 0.866).toFixed(1)}z" fill="#7d2a6b" transform="rotate(${g} ${x} ${y})"/>`).join('') + rond(x, y, 3.4, '#7d2a6b', '#f8df6a', 1.8);
+
+// Dix dessins de plus à 2 cases et deux à 3 cases : aucun niveau n'a plus de 13 caisses à 2 cases ni de 5 à 3 cases, aucune n'y paraît donc deux fois.
+// Chaque famille garde sa gamme de couleurs, c'est le motif qui change ; les couleurs vives et les chevrons restent au colis express.
+const SUITE = {
+  carton: { 2: [
+    (w) => carton(w) + fleches(w / 2, milieu - 2, C.kraftBord),
+    (w) => boite(w, '#cfa873', C.kraftBord) + parapluie(28, milieu, C.kraftBord) + tampon(56, milieu - 10, 46, 'SEC', C.kraftBord),
+    (w) => boite(w, '#99703f', '#5a3e20') + croix(w, C.adhesif, 11),
+    (w) => boite(w, '#cfa873', C.kraftBord) + r(w / 2 - 20, milieu - 8, 40, 16, '#4a3219', 'rx="8"') + [12, w - 12].map((x) => rond(x, milieu, 3.4, C.kraftBord)).join(''),
+    (w) => carton(w) + qr(w - 41, 13) + adresse(12, 17, 48),
+    (w) => carton(w) + sangle(18, C.adhesif, 13) + sangle(w - 31, C.adhesif, 13) + pastille(w / 2, milieu, 14, '#6d4d29', '24H', 10),
+    (w) => boite(w, '#99703f', '#5a3e20') + angles(w, C.adhesif, 19) + tampon(w / 2 - 28, milieu - 10, 56, 'COLIS', '#f1dcb5'),
+    (w) => boite(w, '#cfa873', C.kraftBord) + r(1, 8, w - 2, 9, C.adhesif) + r(1, HAUT - 17, w - 2, 9, C.adhesif) + t(w / 2, milieu + 5, 'N° 07', 13, C.kraftBord),
+    (w) => carton(w) + r(w * 0.56, 1, w * 0.44 - 1, HAUT - 2, '#99703f') + trait(`M${w * 0.56} 3V${HAUT - 3}`, 'none', C.papier, 2.4, 'stroke-dasharray="4 5"') + etiquette(14, milieu - 11),
+    (w) => boite(w, '#e3cfa6', C.kraftBord) + bande(w, C.adhesif, 12) + etoile(w / 2, milieu, 17, C.papier) + etoile(w / 2, milieu, 12, '#6d4d29'),
+  ], 3: [
+    (w) => boite(w, '#cfa873', C.kraftBord) + fleches(30, milieu - 2, C.kraftBord) + fleches(w - 30, milieu - 2, C.kraftBord) + parapluie(w / 2, milieu, C.kraftBord),
+    (w) => boite(w, '#99703f', '#5a3e20') + croix(w, C.adhesif, 11) + qr(w / 2 - 15, milieu - 15),
+  ] },
+  fragile: { 2: [
+    (w) => boite(w, '#cfa873', C.kraftBord) + angles(w, C.rouge, 22) + verre(w / 2 - 13, milieu - 13),
+    (w) => carton(w) + [0.25, 0.5, 0.75].map((p) => sangle(w * p - 4, C.rouge, 8)).join(''),
+    (w) => carton(w) + bandeau(w, C.papier, 'VERRE', C.rouge),
+    (w) => boite(w, '#99703f', '#5a3e20') + croix(w, C.rouge, 9) + verre(w / 2 - 13, milieu - 13),
+    (w) => carton(w) + fleches(30, milieu - 2, C.rougeFonce) + fleches(w - 30, milieu - 2, C.rougeFonce),
+    (w) => boite(w, '#cfa873', C.kraftBord) + r(10, 5, w - 20, HAUT - 10, C.papier, 'rx="3"') + [w / 2 - 26, w / 2, w / 2 + 26].map((x) => bouteille(x, milieu + 1, C.rouge)).join(''),
+    (w) => boite(w, '#99703f', '#5a3e20') + r(9, 9, w - 18, HAUT - 18, C.papier, `rx="3" stroke="${C.rouge}" stroke-width="2"`) + t(w / 2, milieu + 5, 'FRAGILE', 14, C.rougeFonce, 'letter-spacing="1"'),
+    (w) => boite(w, '#99703f', '#5a3e20') + sangle(16, C.papier, 14) + sangle(w - 30, C.papier, 14) + pastille(w / 2, milieu, 15, C.rouge, '!', 19),
+    (w) => carton(w) + biais(w, C.rouge, 24, 10),
+    (w) => boite(w, '#e3cfa6', C.rougeFonce) + trait(`M${w * 0.62} 3l-12 15 13 8-16 13 5 14`, 'none', C.rougeFonce, 3.4) + verre(14, milieu - 13) + r(w - 32, milieu - 13, 7, 26, C.rouge),
+  ], 3: [
+    (w) => carton(w) + biais(w, C.rouge, 24, 10) + r(w / 2 - 46, milieu - 13, 92, 26, C.papier, 'rx="3"') + t(w / 2, milieu + 5, 'FRAGILE', 14, C.rougeFonce, 'letter-spacing="1"'),
+    (w) => boite(w, '#99703f', '#5a3e20') + r(1, 8, w - 2, 7, C.rouge) + r(1, HAUT - 15, w - 2, 7, C.rouge) + pastille(w / 2, milieu, 16, C.rouge, '!', 20) + fleche(32, milieu, C.papier) + fleche(w - 32, milieu, C.papier),
+  ] },
+  frigo: { 2: [
+    (w) => isotherme(w) + [26, w / 2, w - 26].map((x, i) => glacon(x, milieu + [4, -4, 4][i], 1.1)).join(''),
+    (w) => isotherme(w) + thermo(26, milieu - 3) + t(w / 2 + 20, milieu + 6, 'FROID', 15, C.froidFonce),
+    (w) => boite(w, '#6fa9cf', C.froidBord) + `<g transform="translate(${w / 2} ${milieu}) scale(1.9)">${cristal(0, 0, '#e7f4fd')}</g>`,
+    (w) => isotherme(w) + biais(w, C.froidBord, 24, 11),
+    (w) => boite(w, '#6fa9cf', C.froidBord) + givre(w) + t(w / 2, HAUT - 9, 'GIVRE', 11, '#123a57', 'letter-spacing="2"'),
+    (w) => isotherme(w) + pastille(30, milieu, 17, C.froidFonce, '+4°', 13) + adresse(60, 17, 42, C.froidBord),
+    (w) => boite(w, '#f4fbff', C.froidBord) + r(2, HAUT - 13, w - 4, 11, C.froidBande) + poisson(w / 2, milieu - 6, C.froidBord),
+    (w) => boite(w, '#f4fbff', C.froidBord) + [2, w * 0.4, w * 0.8 - 2].map((x) => r(x, 2, w * 0.2, HAUT - 4, C.froid)).join('') + cornet(w / 2, milieu - 2),
+    (w) => boite(w, '#2f6590', '#1b3f5e') + r(1, 1, w - 2, 17, '#e7f4fd', 'rx="6"') + [22, w - 34].map((x) => r(x, 11, 12, 15, '#c9d3da', 'rx="2" stroke="#1b3f5e" stroke-width="1.6"')).join('') + anse(w, '#1b3f5e'),
+    (w) => boite(w, '#6fa9cf', C.froidBord) + bandeau(w, C.papier, 'FRAIS', C.froidFonce),
+  ], 3: [
+    (w) => boite(w, '#2f6590', '#1b3f5e') + givre(w) + [36, w / 2, w - 36].map((x) => cristal(x, HAUT - 15, '#e7f4fd')).join(''),
+    (w) => isotherme(w) + biais(w, C.froidBande, 24, 11) + glacon(w / 2 - 26, milieu, 1.3) + glacon(w / 2 + 26, milieu, 1.3) + glacon(w / 2, milieu, 1.5),
+  ] },
+  bois: { 2: [
+    (w) => debout(w, '#c79a5f', C.boisJoint, 7) + r(3, 9, w - 6, 9, C.latte) + r(3, HAUT - 18, w - 6, 9, C.latte),
+    (w) => cagette(w),
+    (w) => planches(w) + `<path d="M12 9L${w - 12} ${HAUT - 9}M12 ${HAUT - 9}L${w - 12} 9" stroke="${C.latte}" stroke-width="9"/>` + rond(w / 2, milieu, 6, C.metal, C.clou),
+    (w) => boite(w, '#8a6134', '#432c12') + r(8, 7, w - 16, HAUT - 14, '#e8d3a8', 'rx="3"') + [w / 2 - 22, w / 2, w / 2 + 22].map((x) => bouteille(x, milieu + 1, '#5b3f1f')).join(''),
+    (w) => planches(w) + [20, w - 32].map((x) => r(x, 1, 12, HAUT - 2, C.metal) + rond(x + 6, 9, 2, '#cfcfcf') + rond(x + 6, HAUT - 9, 2, '#cfcfcf')).join(''),
+    (w) => boite(w, '#8a6134', '#432c12') + [HAUT / 3, (2 * HAUT) / 3].map((y) => r(2, y - 1, w - 4, 2, '#5b3f1f')).join('') + fleches(w / 2, milieu - 2, '#f1dcb5'),
+    (w) => debout(w, '#d6ab70', C.boisJoint, 5) + trait(`M${w / 2 - 26} ${milieu - 8}q26 30 52 0`, 'none', '#f1e3c4', 6) + trait(`M${w / 2 - 26} ${milieu - 8}q26 30 52 0`, 'none', '#8a6134', 1.6, 'stroke-dasharray="3 4"') + [w / 2 - 26, w / 2 + 26].map((x) => rond(x, milieu - 9, 5, C.boisBord)).join(''),
+    (w) => planches(w) + t(w / 2, milieu + 13, '42', 36, C.marque),
+    (w) => boite(w, '#d6ab70', C.boisBord) + r(8, 8, w - 16, HAUT - 16, C.bois, `stroke="${C.boisJoint}" stroke-width="2"`) + [14, w - 14].map((x) => rond(x, 14, 2, C.clou) + rond(x, HAUT - 14, 2, C.clou)).join('') + trait(`M${w / 2 - 16} ${milieu + 10}q-2-24 32-22q2 24-32 22zM${w / 2 - 16} ${milieu + 10}l18-13`, '#8a6134', '#432c12', 1.8),
+    (w) => boite(w, '#8a6134', '#432c12') + r(2, milieu - 1, w - 4, 2, '#5b3f1f') + angles(w, C.metal, 17) + r(w / 2 - 9, milieu - 9, 18, 18, '#b9b2a4', 'rx="3" stroke="#432c12" stroke-width="2"') + rond(w / 2, milieu - 1, 2.6, '#432c12') + r(w / 2 - 1.2, milieu, 2.4, 6, '#432c12'),
+  ], 3: [
+    (w) => cagette(w) + r(w / 2 - 34, milieu - 11, 68, 22, C.papier, 'rx="2"') + t(w / 2, milieu + 4.5, 'FRUITS', 13, C.marque, 'letter-spacing="1"'),
+    (w) => debout(w, '#8a6134', '#5b3f1f', 9) + [28, w - 40].map((x) => r(x, 1, 12, HAUT - 2, C.metal) + rond(x + 6, 9, 2, '#cfcfcf') + rond(x + 6, HAUT - 9, 2, '#cfcfcf')).join('') + t(w / 2, milieu + 10, '108', 28, '#f1dcb5'),
+  ] },
+  conteneur: { 2: [
+    (w) => caisseMer(w, '#5c6b3a', '#323c1c') + portes(w, '#323c1c'),
+    (w) => caisseMer(w, '#3b7a8c', '#1d4652') + vague(w, milieu - 6, '#d8e4ee') + vague(w, milieu + 12, '#d8e4ee'),
+    (w) => caisseMer(w, '#7d858c', '#3b4248') + t(w / 2, milieu + 11, '40', 32, C.papier),
+    (w) => caisseMer(w, '#b45a3c', '#6b2f1c') + r(1, milieu - 7, w - 2, 14, C.papier) + r(1, milieu - 2, w - 2, 4, '#b45a3c'),
+    (w) => caisseMer(w, '#3b7a8c', '#1d4652') + ancre(w / 2, milieu, C.papier, 1.35),
+    (w) => caisseMer(w, '#5c6b3a', '#323c1c') + etoile(w / 2, milieu, 20, '#efe3b8'),
+    (w) => caisseMer(w, '#7d858c', '#3b4248') + r(w / 2, 2, w / 2 - 3, HAUT - 4, '#e2d8c2') + t(w * 0.75, milieu + 7, 'B', 20, '#3b4248') + t(w * 0.25, milieu + 7, 'A', 20, '#e2d8c2'),
+    (w) => boite(w, '#4a4f55', '#22262a') + r(8, 9, w - 16, HAUT - 18, '#c3c9ce', 'rx="19" stroke="#22262a" stroke-width="2"') + [w * 0.35, w * 0.65].map((x) => r(x - 2, 10, 4, HAUT - 20, '#4a4f55')).join(''),
+    (w) => boite(w, '#eef1f2', '#66707a') + r(w - 46, 8, 38, 40, '#c3c9ce', 'rx="3" stroke="#66707a" stroke-width="2"') + rond(w - 27, milieu, 13, '#66707a') + [0, 60, 120].map((a) => `<path d="M${w - 38} ${milieu}h22" stroke="#eef1f2" stroke-width="3" transform="rotate(${a} ${w - 27} ${milieu})"/>`).join('') + cristal(36, milieu, '#3b7a8c'),
+    (w) => caisseMer(w, '#b45a3c', '#6b2f1c') + biais(w, '#e2d8c2', 26, 10),
+  ], 3: [
+    (w) => caisseMer(w, '#3b7a8c', '#1d4652') + vague(w, HAUT - 13, '#d8e4ee') + t(w / 2, milieu + 2, 'OCÉAN', 18, C.papier, 'letter-spacing="3"'),
+    (w) => caisseMer(w, '#5c6b3a', '#323c1c') + portes(w, '#323c1c') + ancre(30, milieu, C.papier, 1.1) + ancre(w - 30, milieu, C.papier, 1.1),
+  ] },
+  chimie: { 2: [
+    (w) => boite(w, '#6d7a84', '#333c43') + [22, w / 2 - 5, w - 32].map((x) => r(x, 1, 10, HAUT - 2, '#93a0aa', 'stroke="#333c43" stroke-width="1.6"')).join(''),
+    (w) => labo(w) + flamme(w / 2, milieu + 1, 1.5),
+    (w) => malle(w) + radio(28, milieu, 14) + t(80, milieu + 0.5, 'PLUTONIUM', 10.5, C.noir) + r(50, milieu + 5, 60, 1.8, C.noir) + t(80, milieu + 15, 'FRAGILE', 7, C.noir, 'letter-spacing="1.5"'),
+    (w) => boite(w, '#6d7a84', '#333c43') + r(8, 9, w - 16, HAUT - 18, '#e4e1d9', 'rx="19" stroke="#333c43" stroke-width="2"') + t(w / 2, milieu + 7, 'GAZ', 19, '#333c43', 'letter-spacing="2"'),
+    (w) => boite(w, '#e6b800', C.noir) + biais(w, C.noir, 22, 11),
+    (w) => labo(w, '#f1eee6') + fiole(28, milieu, '#8a8478') + fiole(w / 2, milieu, '#e6b800') + fiole(w - 28, milieu, '#8a8478'),
+    (w) => boite(w, '#3d3a36', C.noir) + r(16, 9, w - 32, HAUT - 18, '#e6b800', 'rx="3"') + t(w / 2, milieu + 8, 'pH 2', 21, C.noir),
+    (w) => boite(w, '#f1eee6', '#5f5a50') + r(2, 2, 14, HAUT - 4, '#8a8478') + r(w - 16, 2, 14, HAUT - 4, '#8a8478') + atome(w / 2, milieu, '#333c43'),
+    (w) => labo(w) + r(w / 2 - 34, 6, 68, 44, '#f1eee6', `rx="2" stroke="${C.noir}" stroke-width="2.4"`) + r(w / 2 - 34, milieu - 1, 68, 2.4, C.noir) + t(w / 2, milieu - 6, '33', 14, C.noir) + t(w / 2, milieu + 16, '1203', 14, C.noir),
+    (w) => boite(w, '#93a0aa', '#333c43') + bandeau(w, '#f1eee6', 'BIO', '#333c43', 18, 28) + trefle(20, milieu) + trefle(w - 20, milieu),
+  ], 3: [
+    (w) => boite(w, '#e6b800', C.noir) + biais(w, C.noir, 22, 11) + r(w / 2 - 42, milieu - 15, 84, 30, '#f1eee6', `rx="3" stroke="${C.noir}" stroke-width="2"`) + t(w / 2, milieu + 6, 'DANGER', 16, C.noir),
+    (w) => labo(w, '#f1eee6') + atome(34, milieu, '#333c43') + atome(w - 34, milieu, '#333c43') + fiole(w / 2, milieu, '#e6b800'),
+  ] },
+  postal: { 2: [
+    (w) => boite(w, '#f4ead6', C.kraftBord) + rabat(w, C.kraftBord) + coeurCire(w / 2, 33),
+    (w) => carton(w) + croix(w, '#7a4a12', 3) + coeurCire(w / 2, milieu),
+    (w) => boite(w, '#f4ead6', C.kraftBord) + cachet(32, milieu, '#3b4a78'),
+    (w) => boite(w, '#cfa873', C.kraftBord) + rabat(w, C.kraftBord, 30) + t(w / 2, HAUT - 7, 'LETTRE', 12, C.kraftBord, 'letter-spacing="1"'),
+    (w) => boite(w, '#f4ead6', C.kraftBord) + adresse(14, 18, 50) + r(w - 38, 7, 28, 34, C.papier, 'stroke="#8c1007" stroke-width="2.4" stroke-dasharray="3 2"') + etoile(w - 24, 24, 10, '#c81e14'),
+    (w) => boite(w, '#99703f', '#5a3e20') + r(w / 2 - 25, 5, 50, HAUT - 10, C.papier, 'stroke="#5a3e20" stroke-width="2" stroke-dasharray="4 3"') + r(w / 2 - 20, 10, 40, HAUT - 20, '#3b4a78') + avion(w / 2 - 2, milieu, 0.75, C.papier, -20),
+    (w) => carton(w) + bandeau(w, '#c81e14', 'URGENT', C.papier, 16),
+    (w) => boite(w, '#f4ead6', C.kraftBord) + bordAvion(w) + avion(w / 2, milieu, 1, '#3b4a78'),
+    (w) => boite(w, '#99703f', '#5a3e20') + [30, w - 30].map((x) => trait(`M${x} 2V${HAUT - 2}`, 'none', '#f1e3c4', 3)).join('') + trait(`M2 ${milieu}H${w - 2}`, 'none', '#f1e3c4', 3) + trait(`M${w / 2} ${milieu}q-17-16-19-2t19 2q17-16 19-2t-19 2l-9 14M${w / 2} ${milieu}l9 14`, 'none', '#f1e3c4', 3.2),
+    (w) => boite(w, '#99703f', '#5a3e20') + r(12, 8, w - 24, HAUT - 16, '#f4ead6', 'rx="2"') + t(w / 2, milieu + 8, '75 011', 21, '#5a3e20'),
+  ], 3: [
+    (w) => boite(w, '#f4ead6', C.kraftBord) + rabat(w, C.kraftBord) + coeurCire(w / 2, 33) + rondCachet(26, HAUT - 20, '#3b4a78') + timbre(w - 34, HAUT - 32),
+    (w) => boite(w, '#f4ead6', C.kraftBord) + bordAvion(w) + avion(30, milieu, 0.9, '#3b4a78') + t(w / 2 + 18, milieu + 6, 'AÉRIEN', 17, '#3b4a78', 'letter-spacing="1"'),
+  ] },
+  bagage: { 2: [
+    (w) => valise(w, '#8a4b2a', '#4a2613') + pastille(36, 33, 12, '#e8d3a8', 'NYC', 9, '#4a2613') + etoile(w - 38, 33, 11, '#f5e6c8'),
+    (w) => boite(w, '#4a4f55', '#22262a') + rainures(w, '#22262a') + r(w / 2 - 14, 1, 28, 7, '#c3c9ce', 'rx="3"'),
+    (w) => boite(w, '#a87443', '#4a2613') + r(2, milieu - 2, w - 4, 4, '#4a2613') + r(12, milieu + 5, w - 24, 17, '#935f33', 'rx="3" stroke="#4a2613" stroke-width="1.8"') + anse(w, '#4a2613'),
+    (w) => boite(w, '#e2d8c2', '#6b5a3c') + damier(w, '#8a5a3a'),
+    (w) => boite(w, '#5b4636', '#2c1f16') + cloutee(w, '#e8d3a8') + r(w / 2 - 10, milieu - 9, 20, 18, '#e8d3a8', 'rx="2"') + rond(w / 2, milieu, 3, '#2c1f16'),
+    (w) => boite(w, '#2f5d50', '#17352c') + [28, w - 28].map((x) => r(x - 16, 14, 32, 30, '#47776a', 'rx="6" stroke="#17352c" stroke-width="2"') + r(x - 10, 20, 20, 3, '#17352c')).join(''),
+    (w) => boite(w, '#2b3f66', '#151f36') + rainures(w, '#151f36') + pastille(w / 2, milieu, 13, '#8a4b2a', 'LUX', 9),
+    (w) => boite(w, '#e2d8c2', '#6b5a3c') + r(2, 12, w - 4, 8, '#8a4b2a') + r(2, 24, w - 4, 8, '#2b3f66') + r(2, 36, w - 4, 8, '#2f5d50'),
+    (w) => boite(w, '#4a4f55', '#22262a') + croix(w, '#22262a', 5) + r(w / 2 - 17, milieu - 11, 34, 22, '#e8d3a8', 'rx="2" stroke="#22262a" stroke-width="2"') + t(w / 2, milieu + 5, 'SAC', 12, '#22262a'),
+    (w) => boite(w, '#5b4636', '#2c1f16') + r(w - 44, 5, 34, 46, '#f5e6c8', 'rx="2"') + codeBarres(w - 40, 10, 26, 16) + t(w - 27, 44, 'ORY', 11, '#2c1f16') + anse(w - 40, '#e8d3a8'),
+  ], 3: [
+    (w) => boite(w, '#5b4636', '#2c1f16') + cloutee(w, '#e8d3a8') + [44, w - 56].map((x) => r(x, 1, 12, HAUT - 2, '#a87443')).join('') + r(w / 2 - 10, milieu - 9, 20, 18, '#e8d3a8', 'rx="2"') + rond(w / 2, milieu, 3, '#2c1f16'),
+    (w) => boite(w, '#4a4f55', '#22262a') + rainures(w, '#22262a') + pastille(38, milieu, 14, '#8a4b2a', 'TYO', 10) + etoile(w / 2, milieu, 14, '#e8d3a8') + pastille(w - 38, milieu, 14, '#2f5d50', 'RIO', 10),
+  ] },
+};
+for (const [id, tailles] of Object.entries(SUITE)) for (const long of [2, 3]) CAISSES[id][long].push(...tailles[long]);
+
+// Colis express : l'emblème du thème à gauche, et partout les deux mêmes chevrons au même endroit. C'est à eux qu'on le reconnaît ; aucune caisse n'en porte.
+// Chaque dessin reçoit son fond f, son papier p et son bord b : fond et papier échangés, ils donnent le second colis de la double livraison.
+const doubleChevron = (p, b) => trait('M62 15l13 13-13 13M80 15l13 13-13 13', 'none', b, 11) + trait('M62 15l13 13-13 13M80 15l13 13-13 13', 'none', p, 6);
+const clair = (p, c) => (p === C.papier ? c : p);
+const ecusson = (p, b) => r(9, 10, 36, 36, p, `rx="4" stroke="${b}" stroke-width="2"`);
 const EXPRESS = {
-  orange: ['#e8741c', '#8a3f0c', (f, p, b) =>
-    r(1, 21, 116, 14, '#f6c08c') + r(9, 9, 34, 22, C.papier, 'rx="2"') + codeBarres(12, 13, 28, 9) + r(12, 25, 20, 2.5, C.gris) +
-    trait('M62 15l13 13-13 13M80 15l13 13-13 13', 'none', b, 11) + trait('M62 15l13 13-13 13M80 15l13 13-13 13', 'none', p, 6)],
-  medical: ['#3a8ccb', '#1d5280', (f, p, b) =>
-    trait(`M2 13V8q0-6 6-6H110q6 0 6 6v5${'q-4.750 11-9.500 0q-4.750 3-9.500 0'.repeat(6)}z`, p === C.papier ? '#e7f4fd' : p) +
-    r(14, 23, 26, 26, p, 'rx="2"') + cristal(27, 36, p === C.papier ? b : C.papier) + r(58, 27, 46, 18, b, 'rx="2"') + t(81, 40.5, '-18°', 13, C.papier)],
-  prioritaire: ['#c8372d', '#7a1710', (f, p, b) =>
-    r(10, 8, 74, 40, p, `rx="3" stroke="${b}" stroke-width="2"`) +
-    [25, 47, 69].map((x) => trait(`M${x - 6} 17h12l-1.500 8q-4.500 5-9 0zM${x} 30v9M${x - 5} 39h10`, 'none', f, 2.4)).join('') +
-    r(92, 2, 14, 52, '#f0b6ab') + trait('M99 40V16M93.500 22l5.500-6 5.500 6', 'none', b, 2.6)],
-  confidentiel: ['#cf5a22', '#6b2a0c', (f, p) =>
-    trait('M50 12H104M58 28H110M50 44H96', 'none', '#93400f', 2.4) + trait('M76 20q8-3 16 0M70 36q10 3 20 0', 'none', '#93400f', 1.6) +
-    r(92, 2, 14, 52, p === C.papier ? sable : p) + rond(27, 28, 22, sable, '#6b2a0c', 2.4) + [15.5, 9.5, 4].map((a) => rond(27, 28, a, 'none', '#93400f', 1.8)).join('') +
-    trait('M27 28L41 15', 'none', '#93400f', 1.8)],
-  douane: ['#1793a8', '#0c4b57', (f, p, b) =>
-    nervures(118) + coins(8, b) + r(17, 10, 84, 36, p, `rx="3" stroke="${b}" stroke-width="2"`) +
-    trait('M37 21V40M30 25H44M25.500 31q1 9 11.500 9t11.500-9', 'none', b, 3) + rond(37, 17.5, 3, p, b, 2.4) +
-    [21, 29, 37].map((y) => trait(`M57 ${y}q4-4 8.500 0t8.500 0t8.500 0t8.500 0`, 'none', f, 2.6)).join('')],
-  danger: ['#7ba428', '#3c5410', (f, p, b) =>
-    [10, 100].map((x) => r(x, 1, 8, 54, b, 'opacity=".55"')).join('') + r(22, 6, 74, 44, '#eef4dc', 'rx="3"') +
-    trait('M22 22q9-6 18.500 0t18.500 0t18.500 0t18.500 0V47q0 3-3 3H25q-3 0-3-3z', p === C.papier ? '#a9cf4a' : p) + r(22, 6, 74, 44, 'none', `rx="3" stroke="${b}" stroke-width="2"`) +
-    [[33, 38, 3.4], [41, 30, 2.2], [78, 41, 3], [86, 32, 2.2]].map(([x, y, a]) => rond(x, y, a, C.papier, b, 1.2)).join('') +
-    trait('M59 10l18 18-18 18-18-18z', '#e6b800', C.noir) + t(59, 34.5, '!', 18, C.noir)],
-  recommande: ['#3a63c4', '#1b347a', (f, p, b) =>
-    trait('M2 7L59 36L116 7', 'none', b, 2.4) + trait('M2 50L42 28M116 50L76 28', 'none', b, 1.6) +
-    r(8, 25, 24, 24, '#e9b92f', `stroke="${p}" stroke-width="2.5" stroke-dasharray="3 2"`) + avion(20, 37, 0.42, b) +
-    rond(59, 34, 11, '#c8372d', '#7a1710') + trait('M53.500 34l4 4l8-8.500', 'none', C.papier, 2.8) + trait('M88 34h20M88 41h13', 'none', p, 3)],
-  avion: ['#7a4fc0', '#40237a', (f, p, b) =>
-    [12, 98].map((x) => r(x, 1, 8, 54, b, 'opacity=".6"')).join('') + r(43, 3, 32, 8, 'none', `stroke="${p === C.papier ? '#e8d3a8' : p}" stroke-width="3" rx="3"`) +
-    [[5, 5], [109, 5], [5, 47], [109, 47]].map(([x, y]) => r(x, y, 4, 4, p === C.papier ? '#e8d3a8' : p, 'rx="1"')).join('') +
-    rond(44, 32, 15, p, b) + avion(43, 32, 0.56, f, -25) + r(65, 23, 28, 18, '#e8d3a8', `rx="2" stroke="${b}" stroke-width="1.6"`) + t(79, 35.8, 'VIP', 10, b)],
+  orange: ['#e8741c', '#8a3f0c', (f, p, b) => r(1, 21, 116, 14, '#f6c08c') + r(9, 9, 34, 22, C.papier, 'rx="2"') + codeBarres(12, 13, 28, 9) + r(12, 25, 20, 2.5, C.gris) + doubleChevron(p, b)],
+  medical: ['#2f86cc', '#17486f', (f, p, b) => trait(`M2 9V8q0-6 6-6H110q6 0 6 6v1${'q-4.75 9-9.5 0q-4.75 2-9.5 0'.repeat(6)}z`, clair(p, '#e7f4fd')) + ecusson(p, b) + cristal(27, 28, f === C.papier ? C.papier : b) + doubleChevron(p, b)],
+  prioritaire: ['#d23428', '#7a1710', (f, p, b) => r(1, 5, 116, 4, clair(p, '#f0b6ab')) + r(1, 47, 116, 4, clair(p, '#f0b6ab')) + ecusson(p, b) + trait('M19 17h16l-2 10q-6 6-12 0zM27 32v7M21 39h12', 'none', f, 2.8) + doubleChevron(p, b)],
+  confidentiel: ['#d9601f', '#6b2a0c', (f, p, b) => trait('M50 9H108M54 47H112', 'none', b, 2) + rond(27, 28, 21, clair(p, sable), b, 2.4) + [15, 9.5, 4].map((a) => rond(27, 28, a, 'none', f === C.papier ? C.papier : '#93400f', 1.8)).join('') + trait('M27 28L41 15', 'none', f === C.papier ? C.papier : '#93400f', 1.8) + doubleChevron(p, b)],
+  douane: ['#0f9db5', '#0a4753', (f, p, b) => nervures(118) + coins(8, b) + ecusson(p, b) + ancre(27, 28, f === C.papier ? f : b, 1) + doubleChevron(p, b)],
+  danger: ['#6fa51c', '#34490d', (f, p, b) => [2, 47].map((y) => r(2, y, 114, 7, b, 'opacity=".45"')).join('') + trait('M27 7l21 21-21 21-21-21z', '#e6b800', C.noir) + t(27, 35.5, '!', 21, C.noir) + doubleChevron(p, b)],
+  recommande: ['#2f62d6', '#1b347a', (f, p, b) => Array.from({ length: 7 }, (_, i) => [2, 48].map((y) => r(6 + i * 16, y, 8, 6, i % 2 ? clair(p, '#f0b6ab') : p)).join('')).join('') + r(10, 11, 34, 34, '#e9b92f', `stroke="${p}" stroke-width="2.5" stroke-dasharray="3 2"`) + avion(28, 28, 0.62, b, -20) + doubleChevron(p, b)],
+  avion: ['#8248d6', '#40237a', (f, p, b) => [48, 104].map((x) => r(x, 1, 7, 54, b, 'opacity=".5"')).join('') + [[4, 4], [110, 4], [4, 48], [110, 48]].map(([x, y]) => r(x, y, 4, 4, clair(p, '#e8d3a8'), 'rx="1"')).join('') + rond(27, 28, 17, p, b) + avion(26, 28, 0.62, f, -25) + doubleChevron(p, b)],
 };
 const express = ([fond, bord, dessin], inverse = false) => (w) =>
   // Inversé (second colis de la double livraison) : corps papier, la couleur passe sur les détails.
@@ -211,12 +362,31 @@ export const dessinCaisse = (habillage, long, variante, debout) => svg(CAISSES[h
 export const dessinExpress = (habillage, debout = false) => svg(express(EXPRESS[habillage]), 2, debout);
 export const dessinSecond = (habillage) => svg(express(EXPRESS[habillage], true), 2, false);
 
-// La variante dépend du rang de la pièce parmi celles de sa taille : stable pendant tout le niveau.
-export function variantes(pieces) {
-  const vues = {};
-  return pieces.map((p, i) => {
-    if (i === 0 || p.fixe) return null;
-    vues[p.long] = (vues[p.long] ?? -1) + 1;
-    return vues[p.long] % 3;
-  });
+const NOMBRE = { 2: 13, 3: 5 };
+// Un dessin présent dans tous les niveaux de son habillage (demande d'Antoni : la malle de plutonium).
+const TOUJOURS = { chimie: 5 };
+
+// Un mélange par niveau, tiré du texte de son plateau de départ : le même à chaque partie, reprise comprise, et dans l'aperçu.
+export function variantes(pieces, texte, habillage) {
+  let graine = [...texte].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const tirer = (n) => {
+    graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0;
+    return Math.floor((graine / 2 ** 32) * n);
+  };
+  const melanger = (n) => {
+    const l = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = tirer(i + 1);
+      [l[i], l[j]] = [l[j], l[i]];
+    }
+    return l;
+  };
+  const piles = { 2: melanger(NOMBRE[2]), 3: melanger(NOMBRE[3]) };
+  const caisse = (p, i) => i > 0 && !p.fixe && p.id !== '2';
+  if (habillage in TOUJOURS) {
+    const place = tirer(pieces.filter((p, i) => caisse(p, i) && p.long === 2).length);
+    const la = piles[2].indexOf(TOUJOURS[habillage]);
+    [piles[2][la], piles[2][place]] = [piles[2][place], piles[2][la]];
+  }
+  return pieces.map((p, i) => (caisse(p, i) ? piles[p.long].shift() : null));
 }
