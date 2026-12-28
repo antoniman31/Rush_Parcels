@@ -1432,3 +1432,24 @@ test('listes : un chapitre par page, les cinq chapitres en bas, sans défilement
     await fermer();
   }
 });
+
+test('victoire sur téléphone : le colis sorti n’élargit pas la page, la barre reste à l’écran', async () => {
+  // Mode téléphone : un débordement y élargit la zone affichée au lieu de créer un simple défilement.
+  for (const [width, height] of [[360, 740], [412, 850]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, isMobile: true, hasTouch: true });
+    await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto"]}'));
+    await page.goto(`${url}#jeu/1`);
+    await page.reload();
+    await page.locator('.piece').first().waitFor();
+    let pieces = lireNiveau(niveaux[0].g);
+    for (const coup of resoudre(pieces)) {
+      await glisser(page, pieces, coup);
+      pieces = jouer(pieces, coup);
+    }
+    await page.locator('#suivant').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(600);
+    const vu = await page.evaluate(() => ({ large: innerWidth, haut: innerHeight, barre: document.querySelector('.barre').getBoundingClientRect().bottom }));
+    assert.deepEqual(vu, { large: width, haut: height, barre: height }, `${width}×${height} : ${JSON.stringify(vu)}`);
+    await fermer();
+  }
+});
