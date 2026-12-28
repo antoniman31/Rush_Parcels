@@ -72,3 +72,7 @@ export function livrer(p, date, coups, aujourdhui) {
 }
 
 export const aTemps = (p) => Object.fromEntries(Object.entries(p.jour).filter(([d]) => !p.rattrapes.includes(d)));
+
+// Date d'un essai, « 28 déc. » : la place manque pour l'année.
+const COURT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' });
+export const jourCourt = (ms) => COURT.format(ms);

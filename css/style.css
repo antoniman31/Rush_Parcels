@@ -628,6 +628,15 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 #sans-cases i { height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
 #sans-cases .fait { border-style: solid; border-color: var(--accent); background: var(--accent); }
 #sans-cases .ici { outline: 2px solid var(--texte); outline-offset: 0; }
+#ecran-sans .resultat { margin-top: 0; font-size: 1.0625rem; }
+#sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: 1rem; }
+#sans-essais ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e1); margin: 0; padding: 0; list-style: none; }
+#sans-essais li { position: relative; padding: 2px 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.25; }
+#sans-essais .record { border: 2px solid var(--accent); padding: 1px 0; }
+#sans-essais b { display: block; font-size: 1.125rem; }
+#sans-essais span { font-size: 0.75rem; white-space: nowrap; }
+#sans-essais .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 380px) { #sans-essais span { font-size: 0.6875rem; letter-spacing: -0.02em; } }
 #bordereau[hidden] { display: none; }
 
 /* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */

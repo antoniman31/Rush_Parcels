@@ -3001,3 +3001,44 @@ test('tutoriel guidé : le double appui est expliqué et accepté quand il mène
     await fermer();
   }
 });
+
+test('sans faute : les cinq derniers essais, par mode, notés à la fin du parcours, sans défiler', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce', viewport: { width: 320, height: 568 } });
+  await page.evaluate(() => {
+    const t = Date.parse('2026-09-28T10:00:00Z');
+    localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: {}, sans: { palettes: 99, tournees: 88 }, essais: { palettes: [88, 99, 88, 77, 66].map((n, i) => ({ n, t: t - i * 864e5 })) }, vus: ['tuto'] }));
+    localStorage.setItem('rush-parcels-sans', '{"palettes":{"n":99,"vies":1},"tournees":{"n":2,"vies":1}}');
+  });
+  await page.goto(`${url}#sans`);
+  await page.reload();
+  await page.locator('#ecran-sans').waitFor();
+  assert.equal(await page.locator('#sans-essais').isVisible(), false, 'aucun essai dans ce mode : rien à montrer');
+  await page.locator('#onglets button').nth(1).click();
+  const cases = page.locator('#sans-essais li');
+  assert.deepEqual(await cases.locator('b').allTextContents(), ['88', '99', '88', '77', '66']);
+  assert.equal(await cases.nth(0).locator('span').textContent(), '28 sept.');
+  assert.deepEqual(await cases.evaluateAll((l) => l.map((e) => e.classList.contains('record'))), [false, true, false, false, false]);
+  await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    const ou = `${width}×${height}`;
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
+    const [b, barre] = [await page.locator('#depart-sans').boundingBox(), await page.locator('#barre').boundingBox()];
+    assert.ok(b.y + b.height <= barre.y, `${ou} : départ caché`);
+    assert.ok(await cases.evaluateAll((l) => l.every((e) => e.scrollWidth <= e.clientWidth)), `${ou} : date coupée`);
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.locator('#depart-sans').click();
+  await livrerRang(page, palettes, 100); // parcours bouclé : l'essai entre en tête, le plus ancien sort
+  await page.locator('#resultat-sans', { hasText: 'Parcours bouclé' }).waitFor();
+  assert.deepEqual(await cases.locator('b').allTextContents(), ['100', '88', '99', '88', '77']);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'défile avec le résultat');
+  await page.locator('#onglets button').nth(0).click();
+  await page.locator('#depart-sans').click();
+  await rater(page, niveaux, 3); // dernière vie
+  await page.locator('#def-titre', { hasText: 'Parcours fini' }).waitFor();
+  const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')).essais);
+  assert.deepEqual(garde.tournees.map((e) => e.n), [2]);
+  assert.ok(Math.abs(garde.tournees[0].t - Date.now()) < 60000);
+  await fermer();
+});

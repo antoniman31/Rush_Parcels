@@ -501,3 +501,7 @@ Trois sujets dans une seule PR, à la demande d’Antoni, avec la liste des vér
 ### Double appui sur les caisses — 28/12/2026
 
 Deux appuis rapprochés envoient une caisse au bout de son seul côté libre, en un coup. Si les deux côtés sont libres, ou si elle est coincée, elle tremble sans bouger. Le colis express va d’abord au quai s’il est atteignable, sinon il suit la même règle. La caisse fragile ne bouge qu’en glissant : un appui de trop lui coûterait son unique déplacement. Le tutoriel guidé explique le geste aux étapes où il mène aux pointillés ; le camion et le colis du jour le disent aussi.
+
+### Sans faute : cinq derniers essais — 28/12/2026
+
+L’écran « Sans faute » montre, pour chaque mode, les cinq derniers parcours finis : colis passés et date, le record encadré. Un essai est noté au troisième raté ou au centième colis. L’historique entre dans la sauvegarde ; un import garde les cinq plus récents des deux.

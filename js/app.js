@@ -2,7 +2,7 @@
 import { lireNiveau, coupsPossibles, jouer, estResolu, estExpress, RANGEES_DOUBLE, RANGEE_SORTIE, TAILLE, filer } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
-import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte } from './jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte, jourCourt } from './jour.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
@@ -1618,6 +1618,10 @@ function jouerSans() {
       sauver();
     }
     const boucle = p.n >= lotDe(onglet).length;
+    if (boucle || !p.vies) {
+      progression = prog.noterEssai(progression, onglet, p.n, Date.now());
+      sauver();
+    }
     garderParcours(boucle ? null : p);
     if (livre) suiteSans = setTimeout(() => {
       if (boucle) { bilanSans = `Parcours bouclé : ${p.n} colis`; location.hash = 'sans'; } else commencerSans();
@@ -1640,9 +1644,19 @@ function afficherSans() {
     if (enCours && i === enCours.n) c.classList.add('ici');
     return c;
   }));
-  $('sans-etat').textContent = enCours ? `En cours : colis ${enCours.n + 1}, ${nombreVies(enCours.vies)}` : 'Trois vies, du premier colis au centième.';
+  $('sans-etat').textContent = enCours ? `En cours : colis ${enCours.n + 1}, ${nombreVies(enCours.vies)}` : 'Trois vies pour cent colis.';
+  const essais = progression.essais[onglet] ?? [];
+  $('sans-essais').hidden = !essais.length;
+  $('sans-essais').querySelector('ol').replaceChildren(...essais.map(({ n, t }) => {
+    const li = document.createElement('li');
+    const bat = n > 0 && n === record;
+    li.classList.toggle('record', bat);
+    li.innerHTML = `<b>${n}</b><span>${jourCourt(t)}</span>${bat ? '<span class="lu">record</span>' : ''}`;
+    return li;
+  }));
   $('resultat-sans').textContent = bilanSans;
   $('resultat-sans').hidden = !bilanSans;
+  $('sans-etat').hidden = Boolean(bilanSans); // l'un ou l'autre : les deux ne tiennent pas sur un petit écran
   $('depart-sans').textContent = enCours ? 'Continuer' : 'Départ';
 }
 

@@ -5,7 +5,7 @@ export const THEMES = ['systeme', 'clair', 'sombre'];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, vus: [], depuis: '' });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '' });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -40,6 +40,10 @@ export function lire(texte) {
   for (const [id, n] of Object.entries(sans)) {
     if (!['tournees', 'palettes', 'fragiles', 'doubles'].includes(id) || !Number.isInteger(n) || n < 1 || n > 100) throw refus();
   }
+  // Derniers parcours finis de « Sans faute », le plus récent d'abord : { mode: [{ n : colis passés, t : fin en ms }] }.
+  const essais = o.essais ?? {};
+  const essaiBon = (e) => estObjet(e) && Number.isInteger(e.n) && e.n >= 0 && e.n <= 100 && Number.isInteger(e.t) && e.t >= 0 && e.t <= 8.64e15;
+  if (!estObjet(essais) || !Object.entries(essais).every(([id, l]) => ['tournees', 'palettes', 'fragiles', 'doubles'].includes(id) && Array.isArray(l) && l.length <= ESSAIS && l.every(essaiBon))) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
@@ -59,8 +63,12 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, vus: [...vus], depuis };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis };
 }
+
+const ESSAIS = 5;
+const recents = (l) => l.filter((e, i) => l.findIndex((f) => f.t === e.t && f.n === e.n) === i).sort((a, b) => b.t - a.t).slice(0, ESSAIS);
+export const noterEssai = (p, id, n, t) => ({ ...p, essais: { ...p.essais, [id]: recents([{ n, t }, ...(p.essais[id] ?? [])]) } });
 
 export const ecrire = (p) => JSON.stringify(p);
 
@@ -97,6 +105,7 @@ export const fusionner = (ici, fichier) =>
       chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
       series: Object.entries(fichier.series).reduce((s, [k, ms]) => ({ ...s, [k]: Math.min(s[k] ?? Infinity, ms) }), { ...ici.series }),
       sans: Object.fromEntries([...new Set([...Object.keys(ici.sans), ...Object.keys(fichier.sans)])].map((id) => [id, Math.max(ici.sans[id] ?? 0, fichier.sans[id] ?? 0)])),
+      essais: Object.fromEntries([...new Set([...Object.keys(ici.essais), ...Object.keys(fichier.essais)])].map((id) => [id, recents([...(ici.essais[id] ?? []), ...(fichier.essais[id] ?? [])])])),
       vus: [...new Set([...ici.vus, ...fichier.vus])],
       depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',
     },

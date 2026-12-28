@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lireNiveau } from '../js/engine.js';
 import { resoudre } from '../js/solver.js';
-import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, voisin, dateCourte } from '../js/jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, voisin, dateCourte, jourCourt } from '../js/jour.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const colis = JSON.parse(readFileSync(new URL('../levels-jour.json', import.meta.url)));
@@ -102,4 +102,11 @@ test('jour voisin et date courte : mois, année et changement d’heure', () => 
   assert.equal(voisin('2026-10-25', 1), '2026-10-26');
   assert.equal(dateCourte('2026-12-01'), '1 déc.');
   assert.equal(dateCourte('2026-05-27'), '27 mai');
+});
+
+test('date courte d’un essai : heure de Paris, des deux côtés des changements d’heure', () => {
+  assert.equal(jourCourt(Date.parse('2027-03-27T23:30:00Z')), '28 mars'); // hiver : +1 h
+  assert.equal(jourCourt(Date.parse('2027-03-28T22:30:00Z')), '29 mars'); // été : +2 h
+  assert.equal(jourCourt(Date.parse('2027-10-30T22:30:00Z')), '31 oct.');
+  assert.equal(jourCourt(Date.parse('2027-10-31T22:30:00Z')), '31 oct.');
 });
