@@ -1484,3 +1484,17 @@ test('collection : tout sur une page, les trois catégories dans la barre du bas
     await fermer();
   }
 });
+
+test('collection : un thème se montre comme en jeu, avec son sol et ses colis', async () => {
+  const { page, fermer } = await ouvrir('#collection', { viewport: { width: 360, height: 740 } });
+  await page.locator('#rayons button').nth(2).click();
+  const sols = page.locator('#liste-collection .habit.ambiance');
+  assert.equal(await sols.count(), 8);
+  const rendus = await sols.evaluateAll((l) => l.map((e) => ({ id: e.dataset.ambiance, motif: getComputedStyle(e).backgroundImage, colis: e.querySelectorAll('svg').length })));
+  for (const r of rendus) assert.equal(r.colis, 2, `${r.id} : caisse et express attendus`);
+  // Tous les thèmes sauf l'entrepôt ont un motif au sol, et aucun n'est le même.
+  const motifs = rendus.filter((r) => r.id !== 'entrepot').map((r) => r.motif);
+  assert.ok(motifs.every((m) => m !== 'none'), JSON.stringify(rendus.map((r) => [r.id, r.motif.slice(0, 20)])));
+  assert.equal(new Set(motifs).size, motifs.length);
+  await fermer();
+});

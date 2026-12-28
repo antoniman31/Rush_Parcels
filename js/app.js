@@ -165,7 +165,7 @@ function entete(balise, gauche, droite) {
 let rayon = 'caisse';
 let essai = {}; // articles à l'essai : jamais sauvegardés, oubliés en quittant l'écran
 
-function carteHabit(cle, h, express, choisi) {
+function carteHabit(cle, h, express, choisi, porte) {
   const b = document.createElement('button');
   b.type = 'button';
   const verrou = express < h.seuil;
@@ -175,7 +175,15 @@ function carteHabit(cle, h, express, choisi) {
   apercu.setAttribute('aria-hidden', 'true');
   apercu.className = cle === 'ambiance' ? 'habit ambiance' : `habit ${cle}-${h.id}`;
   // L'aperçu d'un thème prend ses jetons sur lui-même, pas sur le document.
-  if (cle === 'ambiance') apercu.dataset.ambiance = h.id;
+  if (cle === 'ambiance') {
+    apercu.dataset.ambiance = h.id;
+    // Son sol avec les colis portés en ce moment.
+    apercu.append(...[dessinCaisse(porte.caisse.id, 2, 0, false), dessinExpress(porte.colis.id)].map((dessin) => {
+      const s = document.createElement('span');
+      s.innerHTML = dessin;
+      return s;
+    }));
+  }
   if (cle === 'caisse') apercu.innerHTML = dessinCaisse(h.id, 2, 0, false);
   if (cle === 'colis') apercu.innerHTML = dessinExpress(h.id);
   const nom = document.createElement('b');
@@ -240,7 +248,7 @@ function afficherCollection() {
   const grille = document.createElement('ul');
   grille.className = 'collection';
   const choisi = actif(progression, c.cle, acquis()).id;
-  grille.append(...c.choix.map((h) => carteHabit(c.cle, h, acquis(), choisi)));
+  grille.append(...c.choix.map((h) => carteHabit(c.cle, h, acquis(), choisi, porte)));
   $('liste-collection').replaceChildren(grille);
 }
 

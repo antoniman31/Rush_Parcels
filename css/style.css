@@ -46,7 +46,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#e3cbc6, #623c37);
 }
-:root[data-ambiance='verrerie'] .plateau, #essai[data-ambiance='verrerie'] #essai-plateau { --motif: repeating-conic-gradient(var(--motif-encre) 0 25%, transparent 0 50%) 0 0 / calc(var(--case) * 2) calc(var(--case) * 2); }
+:root[data-ambiance='verrerie'] .plateau, #essai[data-ambiance='verrerie'] #essai-plateau, .habit.ambiance[data-ambiance='verrerie'] { --motif: repeating-conic-gradient(var(--motif-encre) 0 25%, transparent 0 50%) 0 0 / calc(var(--case) * 2) calc(var(--case) * 2); }
 :root[data-ambiance='froid'] {
   --fond: light-dark(#e8f2f8, #0d1a23);
   --sol: light-dark(#d3e5f0, #183649);
@@ -59,7 +59,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#bcd3e2, #2a4c62);
 }
-:root[data-ambiance='froid'] .plateau, #essai[data-ambiance='froid'] #essai-plateau { --motif: radial-gradient(circle at 0 0, var(--motif-encre), transparent 45%), radial-gradient(circle at 100% 100%, var(--motif-encre), transparent 45%); }
+:root[data-ambiance='froid'] .plateau, #essai[data-ambiance='froid'] #essai-plateau, .habit.ambiance[data-ambiance='froid'] { --motif: radial-gradient(circle at 0 0, var(--motif-encre), transparent 45%), radial-gradient(circle at 100% 100%, var(--motif-encre), transparent 45%); }
 :root[data-ambiance='menuiserie'] {
   --fond: light-dark(#f1e6d4, #20160b);
   --sol: light-dark(#e0c9a3, #442e15);
@@ -72,7 +72,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#b49567, #5b4226);
 }
-:root[data-ambiance='menuiserie'] .plateau, #essai[data-ambiance='menuiserie'] #essai-plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
+:root[data-ambiance='menuiserie'] .plateau, #essai[data-ambiance='menuiserie'] #essai-plateau, .habit.ambiance[data-ambiance='menuiserie'] { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
 :root[data-ambiance='port'] {
   --fond: light-dark(#e7eef0, #0a1b20);
   --sol: light-dark(#d5e0e3, #0c3943);
@@ -85,7 +85,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#b2cbd0, #1f4f5b);
 }
-:root[data-ambiance='port'] .plateau, #essai[data-ambiance='port'] #essai-plateau { --motif: repeating-linear-gradient(90deg, transparent 0 calc(var(--case) / 3 - 3px), var(--motif-encre) 0 calc(var(--case) / 3)); }
+:root[data-ambiance='port'] .plateau, #essai[data-ambiance='port'] #essai-plateau, .habit.ambiance[data-ambiance='port'] { --motif: repeating-linear-gradient(90deg, transparent 0 calc(var(--case) / 3 - 3px), var(--motif-encre) 0 calc(var(--case) / 3)); }
 :root[data-ambiance='labo'] {
   --fond: light-dark(#eef1ea, #171a0d);
   --sol: light-dark(#dfe5d6, #303718);
@@ -98,7 +98,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#a9b783, #444c29);
 }
-:root[data-ambiance='labo'] .plateau, #essai[data-ambiance='labo'] #essai-plateau { --motif: radial-gradient(circle, var(--motif-encre) 3px, transparent 4px) 0 0 / var(--case) var(--case); }
+:root[data-ambiance='labo'] .plateau, #essai[data-ambiance='labo'] #essai-plateau, .habit.ambiance[data-ambiance='labo'] { --motif: radial-gradient(circle, var(--motif-encre) 3px, transparent 4px) 0 0 / var(--case) var(--case); }
 :root[data-ambiance='tri'] {
   --fond: light-dark(#f4ecd2, #111924);
   --sol: light-dark(#eadfb4, #23334c);
@@ -111,7 +111,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#d5c68a, #354865);
 }
-:root[data-ambiance='tri'] .plateau, #essai[data-ambiance='tri'] #essai-plateau { --motif: repeating-linear-gradient(45deg, transparent 0 14px, var(--motif-encre) 0 18px); }
+:root[data-ambiance='tri'] .plateau, #essai[data-ambiance='tri'] #essai-plateau, .habit.ambiance[data-ambiance='tri'] { --motif: repeating-linear-gradient(45deg, transparent 0 14px, var(--motif-encre) 0 18px); }
 :root[data-ambiance='aero'] {
   --fond: light-dark(#eef0f7, #121824);
   --sol: light-dark(#dfe2ef, #25334c);
@@ -124,7 +124,7 @@
   --sur-accent: light-dark(#ffffff, #160c05);
   --motif-encre: light-dark(#c2c8e2, #384866);
 }
-:root[data-ambiance='aero'] .plateau, #essai[data-ambiance='aero'] #essai-plateau { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) / 2 - 4px), var(--motif-encre) 0 calc(var(--case) / 2)); }
+:root[data-ambiance='aero'] .plateau, #essai[data-ambiance='aero'] #essai-plateau, .habit.ambiance[data-ambiance='aero'] { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) / 2 - 4px), var(--motif-encre) 0 calc(var(--case) / 2)); }
 .habit[data-ambiance='entrepot'], #essai[data-ambiance='entrepot'] { --sol: light-dark(#e4d5bb, #422f14); --cadre: light-dark(#6b5334, #d5a464); }
 .habit[data-ambiance='verrerie'], #essai[data-ambiance='verrerie'] { --motif-encre: light-dark(#e3cbc6, #623c37); --sol: light-dark(#efe0dc, #492924); --cadre: light-dark(#a3211a, #e6958a); }
 .habit[data-ambiance='froid'], #essai[data-ambiance='froid'] { --motif-encre: light-dark(#bcd3e2, #2a4c62); --sol: light-dark(#d3e5f0, #183649); --cadre: light-dark(#35627f, #6eb7e6); }
@@ -394,7 +394,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .collection .seuil { padding: 0 var(--e2); border-radius: 1rem; background: var(--texte); color: var(--carte); font-weight: 700; }
 .collection button[aria-pressed='true'] { background: var(--carte); color: var(--texte); border: 3px solid var(--accent); }
 .collection .habit { width: 100%; height: 2.75rem; }
-.collection .habit.ambiance { border: 2px solid var(--cadre); background: var(--sol); }
+.collection .habit.ambiance { --case: 1.25rem; overflow: hidden; border: 2px solid var(--cadre); background: var(--motif, none), var(--sol); }
 
 /* L'ombre reprend la taille d'une pièce, à la place visée. */
 .fantome {
@@ -593,3 +593,7 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
   #essai .aide, #essai .entete, #paliers small { display: none; }
   #essai, #paliers { padding: var(--e1) var(--e2); }
 }
+/* Vignette d'un thème : une caisse et un express posés sur son sol, comme en jeu. */
+.habit.ambiance > span { position: absolute; width: 62%; height: 44%; }
+.habit.ambiance > span:first-child { left: 4%; top: 6%; }
+.habit.ambiance > span:last-child { right: 4%; bottom: 6%; }
