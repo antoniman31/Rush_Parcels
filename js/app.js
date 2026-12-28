@@ -526,20 +526,22 @@ function fermer(b, id) {
 function afficherAccueil() {
   const n = prog.courant(progression, niveaux.length);
   montrerApercu(n);
-  $('reprise').textContent = `Niveau ${n}`;
-  $('minimum-reprise').textContent = `minimum ${niveaux[n - 1].m}`;
+  $('reprise').textContent = n;
+  $('minimum-reprise').textContent = niveaux[n - 1].m;
   $('numero-bordereau').textContent = `Bordereau n° ${String(n).padStart(4, '0')}`;
   const tournee = tournees(niveaux, progression)[Math.ceil(n / PAR_TOURNEE) - 1];
   const taille = tournee.fin - tournee.debut + 1;
   $('tournee-bordereau').textContent = `${tournee.livres}/${taille}`;
-  $('tournee-reprise').textContent = `Tournée ${tournee.numero}`;
-  $('numero-reprise').textContent = n;
-  $('sur-reprise').textContent = `sur ${niveaux.length}`;
+  $('tournee-reprise').textContent = tournee.numero;
+  // Le compte des livrés, comme sur la tuile Tournées : le numéro à jouer est déjà en grand à côté du plateau.
+  const livres = Object.keys(progression.meilleurs).length;
+  $('numero-reprise').textContent = livres;
+  $('sur-reprise').innerHTML = `${motLivre(livres)}<br>sur ${niveaux.length}`;
   const indices = resteIndices();
-  $('indices-reprise').textContent = indices === Infinity ? 'indices illimités' : `${indices} indice${indices > 1 ? 's' : ''}`;
+  $('indices-reprise').textContent = indices === Infinity ? '∞' : indices;
   const obtenus = niveaux.slice(tournee.debut - 1, tournee.fin).map((x, i) => [progression.meilleurs[tournee.debut + i], x.m]).filter(([coups]) => coups).map(([coups, m]) => tampon(coups, m).id);
   const nombre = (id) => obtenus.filter((x) => x === id).length;
-  $('bilan-tournee').innerHTML = [`${nombre('express')} Express`, `${nombre('standard')} Standard`, `${nombre('differe')} Différé`, `${taille - obtenus.length} à livrer`].map((x) => `<span>${x}</span>`).join(' ');
+  $('bilan-tournee').innerHTML = [['livre express', `${nombre('express')} Express`], ['livre standard', `${nombre('standard')} Standard`], ['livre differe', `${nombre('differe')} Différé`], ['', `${taille - obtenus.length} à livrer`]].map(([classe, x]) => `<span><i class="${classe}" aria-hidden="true"></i>${x}</span>`).join(' ');
   $('avancee').replaceChildren(...casesTournee(tournee, n));
   $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}${progression.masquer ? '' : `, minimum ${niveaux[n - 1].m} coups`}`);
   const aujourdhui = dateParis(new Date());

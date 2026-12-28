@@ -3479,13 +3479,24 @@ test('grande carte de l’accueil : étiquette, prochain colis, tampons de la to
     await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
     const ou = `${width}×${height}`;
     const texte = async (q) => (await page.locator(q).textContent()).replace(/\s+/g, ' ').trim();
-    assert.match(await texte('#jouer .etiquette'), /37\s?sur 100/, ou);
-    assert.deepEqual([await texte('#reprise'), await texte('#minimum-reprise'), await texte('#tournee-reprise'), await texte('#tournee-bordereau')], ['Niveau 37', `minimum ${niveaux[36].m}`, 'Tournée 2', '16/20'], ou);
-    assert.match(await texte('#indices-reprise'), /^\d+ indices$/);
+    assert.match(await texte('#jouer .etiquette'), /^36 ?livrés ?sur 100$/, `${ou} : le même compte que la tuile Tournées`);
+    assert.equal(await texte('#mode-tournees .etiquette b'), '36');
+    assert.deepEqual([await texte('#reprise'), await texte('#minimum-reprise'), await texte('#tournee-reprise'), await texte('#tournee-bordereau')], ['37', String(niveaux[36].m), '2', '16/20'], ou);
+    assert.match(await texte('#jouer .prochain > span:last-child'), /^Prochain niveau ?37 ?Minimum ?\d+ ?Tournée ?2 ?Indices ?\d+$/);
+    assert.equal(await page.locator('#jouer .prochain .ligne > .icone').count(), 3);
     assert.equal(await texte('#bilan-tournee'), '12 Express 3 Standard 1 Différé 4 à livrer');
     assert.equal(await page.locator('#bilan-tournee').isVisible(), height > 660, `${ou} : bilan de la tournée`);
+    if (height > 660) {
+      // Le compte colle à la barre et sa case a le même dessin que celles de la barre.
+      const [barre, compte] = await Promise.all(['#avancee', '#bilan-tournee'].map((q) => page.locator(q).boundingBox()));
+      assert.ok(compte.y - barre.y - barre.height <= 8, `${ou} : compte à ${compte.y - barre.y - barre.height} px de la barre`);
+      const fonds = (q) => page.locator(q).evaluateAll((l) => l.map((i) => { const c = getComputedStyle(i); return c.backgroundImage + c.backgroundColor; }));
+      const cases = await fonds('#avancee i');
+      assert.deepEqual(await fonds('#bilan-tournee i'), [cases[0], cases[12], cases[15], cases[19]], ou);
+      assert.equal(await page.locator('#bilan-tournee i').first().isVisible(), width > 380, `${ou} : cases de la légende`);
+    }
     assert.doesNotMatch(await page.locator('#jouer').innerText(), /18 à|23 \+/, 'pas de seuils (demande d’Antoni)');
-    assert.deepEqual(await coupes(page, '#jouer, #jouer .corps, #jouer .etiquette, #jouer .prochain > span, #bilan-tournee'), [], ou);
+    assert.deepEqual(await coupes(page, '#jouer, #jouer .corps, #jouer .etiquette, #jouer .prochain > span, #jouer .ligne, #bilan-tournee, #bilan-tournee > span'), [], ou);
     const [a, b, carte, jour] = await Promise.all(['#jouer .action', '#hasard', '#vue-jouer .modes', '#carte-jour'].map((q) => page.locator(q).boundingBox()));
     assert.ok(Math.abs(a.y - b.y) < 1 && Math.abs(a.height - b.height) < 1 && b.x >= a.x + a.width && a.height >= 48, `${ou} : boutons ${JSON.stringify([a, b])}`);
     assert.ok(jour.y - carte.y - carte.height >= 4, `${ou} : colis du jour collé aux modes, ${jour.y - carte.y - carte.height} px`);
