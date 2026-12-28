@@ -545,3 +545,7 @@ Dans la barre de la collection et sur sa carte dans Suivi, « Express » et « C
 ### « Assortir » dans l’onglet Thèmes seulement — 28/12/2026
 
 Le bouton assortit les caisses et le colis au thème : à la demande d’Antoni, il n’apparaît plus dans les onglets Express et Caisses. La tenue portée y reste affichée.
+
+### Colis du jour : la semaine du lundi au dimanche — 28/12/2026
+
+Demande d’Antoni : dans le jeu, une semaine va du lundi au dimanche. Les statistiques, le calendrier et la difficulté le faisaient déjà ; le bandeau du colis du jour montrait les sept derniers jours et montre maintenant la semaine en cours. La série et les jokers comptent toujours des jours d’affilée, pas des semaines.

@@ -545,10 +545,8 @@ function afficherAccueil() {
   $('mode-jour').querySelector('.etiquette').innerHTML = etiquetteJour(aujourdhui);
   $('mode-jour').querySelector('.texte').textContent = [etat, `série : ${s.serie}`].filter(Boolean).join(' · ');
   $('mode-jour').setAttribute('aria-label', `Colis du jour, ${libelleDate(aujourdhui)}, ${etat ? `${etat}, ` : ''}série de ${s.serie}. Ouvrir le calendrier.`);
-  // Les sept derniers jours, aujourd'hui à droite.
-  const sept = [aujourdhui];
-  while (sept.length < 7) sept.unshift(voisin(sept[0], -1));
-  $('mode-jour').querySelector('.avancee').replaceChildren(...sept.map((d) => {
+  // La semaine en cours, du lundi au dimanche, comme dans les statistiques.
+  $('mode-jour').querySelector('.avancee').replaceChildren(...semaine({}, aujourdhui).map(([d]) => {
     const fait = progression.jour[d];
     return caseAvancee(fait !== undefined ? `livre ${tampon(fait, colisDu(colis, d).m).id}` : d === aujourdhui ? 'suivant' : '');
   }));
