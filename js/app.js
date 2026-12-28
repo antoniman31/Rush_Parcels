@@ -42,6 +42,7 @@ const actuel = () => MODES[mode].niveau(numero);
 let mode = 'jeu';
 let progression = prog.vide();
 let numero = 1;
+let tirage = false; // niveau ouvert par « Au hasard » : la suite est un autre tirage, le retour est l'accueil
 let pieces = [];
 let historique = [];
 // Mode test (7 touches sur la version) : tout est ouvert. Gardé à part, pour ne jamais entrer dans la sauvegarde.
@@ -909,7 +910,8 @@ function dessiner() {
       $('res-avancee').replaceChildren(...casesTournee(tournee, numero, MODES[mode].champ));
     }
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
-    $('suivant').hidden = mode === 'jour' || numero === MODES[mode].total();
+    $('suivant').hidden = mode === 'jour' || (!tirage && numero === MODES[mode].total());
+    $('suivant').textContent = tirage ? 'Au hasard' : 'Niveau suivant';
   }
 }
 
@@ -1006,7 +1008,7 @@ function tenter(piece, delta) {
   effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
   dessiner();
   // Tout dernier chapitre : pas de « Niveau suivant », le rideau suit le tampon.
-  if (estResolu(pieces) && rideauDu && numero === MODES[mode].total()) {
+  if (estResolu(pieces) && rideauDu && !tirage && numero === MODES[mode].total()) {
     const textes = bilanRideau(mode, rideauDu);
     rideauDu = null;
     setTimeout(() => jouerRideau(textes, null), 900 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
@@ -1019,7 +1021,7 @@ function bilanRideau(m, g) {
   const taille = g.fin - g.debut + 1;
   return {
     avant: [`${nom} ${g.numero} livrée`, `${taille} sur ${taille} · ${g.express} Express`],
-    apres: g.fin < MODES[m].total() ? [`${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
+    apres: tirage ? ['Au hasard', 'Un autre niveau'] : g.fin < MODES[m].total() ? [`${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
   };
 }
 
@@ -1231,7 +1233,11 @@ function afficherChrono() {
 }
 
 function naviguer() {
-  const [ecran, arg] = location.hash.slice(1).split('/');
+  const chemin = location.hash.slice(1).split('/');
+  // Dans l'adresse (« hasard/jeu/12 ») : recharger ou revenir des réglages garde le mode au hasard.
+  const tire = chemin[0] === 'hasard';
+  if (tire) chemin.shift();
+  const [ecran, arg] = chemin;
   const n = Number(arg);
   const enListe = ['jeu', 'pal', 'fra', 'dou'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
     && ouvertA(n, MODES[ecran].champ);
@@ -1245,6 +1251,7 @@ function naviguer() {
   arreterRelecture();
   const jeu = enListe || dateOuverte || enCourse;
   if (jeu) mode = ecran;
+  tirage = tire && enListe;
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   $('retour').hidden = vue === 'accueil';
@@ -1270,6 +1277,7 @@ function naviguer() {
   $('titre').textContent = jeu
     ? ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile', dou: 'Double' }[mode] ?? 'Niveau'} ${n}`
     : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', reglages: 'Réglages', accueil: '' }[vue];
+  if (tirage) $('titre').innerHTML = `${icone('casino')}Au hasard`;
   scrollTo(0, 0);
   appliquerAmbiance();
   if (enCourse) {
@@ -1333,7 +1341,7 @@ function brancherCommandes() {
       dessiner();
       return;
     }
-    location.hash = $('ecran-jeu').hidden ? '' : MODES[mode].retour;
+    location.hash = $('ecran-jeu').hidden || tirage ? '' : MODES[mode].retour;
   });
   $('revoir').addEventListener('click', revoirSolution);
   $('relecture-lecture').addEventListener('click', () => (relecture.minuteur ? pauseRelecture() : lireRelecture()));
@@ -1391,7 +1399,8 @@ function brancherCommandes() {
   $('reprendre').addEventListener('click', recommencer); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => {
-    const suite = () => { location.hash = `${mode}/${numero + 1}`; };
+    // Un tirage remplace le précédent dans l'historique : le geste retour mène à l'accueil d'un coup.
+    const suite = () => { if (tirage) location.replace(`#${auHasard()}`); else location.hash = `${mode}/${numero + 1}`; };
     if (!rideauDu) { suite(); return; }
     const textes = bilanRideau(mode, rideauDu);
     rideauDu = null;
@@ -1464,11 +1473,12 @@ function brancherCommandes() {
   });
 }
 
-// Un niveau ouvert, tiré parmi les quatre modes à niveaux.
+// Un niveau ouvert, tiré parmi les quatre modes à niveaux, jamais celui qu'on vient de jouer.
 function auHasard() {
   const ouverts = Object.entries(MODES).filter(([, m]) => m.champ).flatMap(([prefixe, { champ, total }]) =>
-    Array.from({ length: total() }, (_, i) => i + 1).filter((n) => ouvertA(n, champ)).map((n) => `${prefixe}/${n}`));
-  return ouverts[Math.floor(Math.random() * ouverts.length)];
+    Array.from({ length: total() }, (_, i) => i + 1).filter((n) => ouvertA(n, champ)).map((n) => `${prefixe}/${n}`))
+    .filter((n) => !tirage || n !== `${mode}/${numero}`);
+  return `hasard/${ouverts[Math.floor(Math.random() * ouverts.length)]}`;
 }
 
 // Raccourcis de l'icône (manifeste) : « ?aller= » mène droit au plateau, puis disparaît de l'adresse.
@@ -1479,7 +1489,12 @@ function suivreRaccourci() {
     continuer: () => `jeu/${prog.courant(progression, niveaux.length)}`,
     hasard: auHasard,
   };
-  if (aller && Object.hasOwn(cibles, aller)) history.replaceState(null, '', `${location.pathname}#${cibles[aller]()}`);
+  if (!aller || !Object.hasOwn(cibles, aller)) return;
+  if (aller === 'hasard') {
+    // L'accueil d'abord : le geste retour y mène au lieu de quitter le jeu.
+    history.replaceState(null, '', location.pathname);
+    history.pushState(null, '', `#${auHasard()}`);
+  } else history.replaceState(null, '', `${location.pathname}#${cibles[aller]()}`);
 }
 
 async function demarrer() {

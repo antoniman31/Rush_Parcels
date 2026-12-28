@@ -238,6 +238,7 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 .actions { display: flex; gap: var(--e2); margin-top: var(--e2); flex-wrap: wrap; }
 .consigne { flex: none; min-height: 2.5rem; margin-top: var(--e1); text-align: center; font-weight: 600; }
 /* Trois commandes de front : icône au-dessus du libellé. */
+#titre .icone { width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em; color: var(--accent); }
 .barre .actions { flex: 1; max-width: var(--largeur); flex-wrap: nowrap; gap: var(--e1); margin: 0; }
 .barre .actions > * { flex: 1 1 0; min-width: 0; min-height: var(--tactile); height: var(--tactile); flex-direction: column; gap: 0; padding: 0 1px; font-size: clamp(0.5625rem, 2.9vw, 0.6875rem); line-height: 1.1; }
 .barre .actions .icone { width: 1.375rem; height: 1.375rem; }
