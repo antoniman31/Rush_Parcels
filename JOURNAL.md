@@ -341,3 +341,7 @@ Annuler, Indice, Recommencer, la relecture et la suite après la fin passent dan
 ### Listes de niveaux : un chapitre par page — 28/12/2026
 
 Chaque liste tient sur une page : un groupe de 20 à la fois, ses cinq boutons dans la barre du bas, un glissement pour passer au voisin. Remplace les chapitres repliables. Sous 700 px de haut, le bilan, la consigne et le décompte des tampons sont masqués.
+
+### Victoire sur téléphone : la barre reste à l’écran — 28/12/2026
+
+Le colis sorti dépassait le bord droit ; sur téléphone, la page s’élargissait et la barre du bas passait sous l’écran (capture d’Antoni). Test en mode téléphone après une vraie victoire.
