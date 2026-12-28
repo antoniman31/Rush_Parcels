@@ -92,3 +92,15 @@ export function jouer(pieces, coup) {
 }
 
 export const estResolu = (pieces) => pieces.every((p) => !estExpress(p) || p.x + p.long === TAILLE);
+
+// Double appui : le glissement évident d'une pièce, ou 0. Au quai s'il est atteignable, sinon au bout du seul côté libre ;
+// deux côtés libres seraient ambigus, et une caisse fragile ne doit pas perdre son unique déplacement sur un appui de trop.
+export function filer(pieces, piece) {
+  const p = pieces[piece];
+  if (p.fragile) return 0;
+  const deltas = coupsPossibles(pieces).filter((c) => c.piece === piece).map((c) => c.delta);
+  const quai = TAILLE - p.long - p.x;
+  if ((p.id === 'A' || p.id === '2') && deltas.includes(quai)) return quai;
+  const [min, max] = [Math.min(0, ...deltas), Math.max(0, ...deltas)];
+  return min && max ? 0 : min + max;
+}

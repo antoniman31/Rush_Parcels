@@ -798,7 +798,10 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-jauge { display: block; margin-top: var(--e3); }
 #question-jauge[hidden] { display: none; }
 #question .efface { background: var(--danger); color: var(--carte); border-color: var(--danger); }
+@keyframes refus { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 @media (prefers-reduced-motion: no-preference) {
+  /* Double appui sans suite : la caisse tremble, elle n'est ni perdue ni en panne. */
+  button.piece.refus { animation: refus 0.12s linear 2; }
   #question[open] { animation: question-monte 0.18s ease-out; }
   @keyframes question-monte { from { transform: translateY(var(--e5)); opacity: 0; } }
 }

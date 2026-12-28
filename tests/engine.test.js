@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lireNiveau, coupsPossibles, jouer, estResolu, versTexte } from '../js/engine.js';
+import { lireNiveau, coupsPossibles, jouer, estResolu, versTexte, filer } from '../js/engine.js';
 
 const L = (...r) => r.join('');
 const VIDE = '......';
@@ -56,4 +56,34 @@ test('un coup interdit est refusé', () => {
 test('résolu quand le colis express touche le quai', () => {
   assert.equal(estResolu(lireNiveau(SIMPLE)), false);
   assert.equal(estResolu(lireNiveau(L(VIDE, VIDE, '....AA', VIDE, VIDE, VIDE))), true);
+});
+
+test('double appui : au bout du seul côté libre, rien si les deux le sont ou si la caisse est coincée', () => {
+  const p = lireNiveau([
+    'B..C..',
+    'B..C..',
+    'AA...D',
+    '.EE..D',
+    'F.....',
+    'FGG...'].join(''));
+  const de = (id) => filer(p, p.findIndex((x) => x.id === id));
+  assert.equal(de('B'), 0, 'coincée entre le mur et le colis');
+  assert.equal(de('C'), 4, 'file jusqu’au mur');
+  assert.equal(de('E'), 0, 'deux côtés libres');
+  assert.equal(de('F'), -1);
+  assert.equal(de('G'), 3);
+});
+
+test('double appui : le colis express va au quai si le chemin est libre, sinon au bout du seul côté libre', () => {
+  const niveau = (r) => lireNiveau(['......', '......', r, '......', '......', '......'].join(''));
+  assert.equal(filer(niveau('..AA..'), 0), 2, 'le quai passe avant l’ambiguïté');
+  assert.equal(filer(lireNiveau(['.....B', '.....B', 'AA...B', '......', '......', '......'].join('')), 0), 3);
+  assert.equal(filer(lireNiveau(['.....B', '.....B', '.AA..B', '......', '......', '......'].join('')), 0), 0);
+});
+
+test('double appui : la caisse fragile ne bouge qu’en glissant', () => {
+  const p = lireNiveau(['c.....', 'c.....', 'AA....', '......', '......', '......'].join(''));
+  const f = p.findIndex((x) => x.fragile);
+  assert.ok(f > 0);
+  assert.equal(filer(p, f), 0);
 });

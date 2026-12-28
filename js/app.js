@@ -1,5 +1,5 @@
 // Interface : elle n'ajoute aucune règle de jeu, tout vient de engine.js et progression.js.
-import { lireNiveau, coupsPossibles, jouer, estResolu, estExpress, RANGEES_DOUBLE, RANGEE_SORTIE, TAILLE } from './engine.js';
+import { lireNiveau, coupsPossibles, jouer, estResolu, estExpress, RANGEES_DOUBLE, RANGEE_SORTIE, TAILLE, filer } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte } from './jour.js';
@@ -607,12 +607,14 @@ function afficherTournees() {
 // Tutoriel pas à pas du niveau 1, et consigne d'un mode au premier passage.
 // Dit dans chaque tutoriel : sortir le colis n'oblige pas à le faire glisser jusqu'au bout.
 const GESTE_SORTIE = 'Chemin libre ? Touche deux fois le colis : il file au quai.';
+const GESTE_CAISSE = 'Un seul côté libre ? Touche-la deux fois : elle file au bout.';
+const GESTE_TOUS = `${GESTE_SORTIE} Une caisse file au bout, si un seul côté est libre.`;
 const TEXTES = {
   pal: 'Les palettes en bois ne bougent pas : contourne-les.',
   fra: 'La caisse cerclée de rouge ne bouge qu’une fois.',
   dou: 'Deux colis, deux quais : le premier arrivé part.',
-  jour: `Un colis par jour : ta série monte, et un joker couvre un jour raté. ${GESTE_SORTIE}`,
-  chrono: `Cinq colis à la suite : seul le temps compte. ${GESTE_SORTIE}`,
+  jour: `Un colis par jour : ta série monte, et un joker couvre un jour raté. ${GESTE_TOUS}`,
+  chrono: `Cinq colis à la suite : seul le temps compte. ${GESTE_TOUS}`,
 };
 // Le mode dont on a demandé à revoir le tutoriel depuis les Réglages.
 let revoir = '';
@@ -663,7 +665,7 @@ function montrerGuide() {
   ombre.setAttribute('aria-hidden', 'true');
   for (const [nom, v] of [['--x', i.cible.x], ['--y', i.cible.y], ['--l', i.cible.long]]) ombre.style.setProperty(nom, v);
   $('plateau').append(ombre);
-  const geste = estExpress(pieces[i.piece]) ? `Amène le colis à son quai. ${GESTE_SORTIE}` : 'Glisse cette caisse jusqu’aux pointillés.';
+  const geste = estExpress(pieces[i.piece]) ? `Amène le colis à son quai. ${GESTE_SORTIE}` : `Glisse cette caisse jusqu’aux pointillés.${filer(pieces, i.piece) === i.delta ? ` ${GESTE_CAISSE}` : ''}`;
   const regle = historique.length === 0 && TEXTES[mode] ? `${TEXTES[mode]} ` : '';
   afficherGuide(`Étape ${historique.length + 1} sur ${actuel().m}`, regle + geste, 'Passer le tuto', cleTuto(mode));
 }
@@ -1144,17 +1146,22 @@ function demander({ image, sujet, titre, texte, non, oui, danger = false, app = 
 function brancher(bouton, i) {
   let geste = null;
   let touche = -Infinity; // moment de la dernière touche sans glissement, pour reconnaître la seconde
-  // Deux touches rapprochées sur un colis express : s'il peut atteindre son quai, il y va, en un coup.
+  // Deux touches rapprochées : la pièce file, en un coup, si sa destination ne fait aucun doute ; sinon elle le montre.
   const toucher = (moment) => {
     const seconde = moment - touche < 400;
     touche = seconde ? -Infinity : moment; // -Infinity : sinon une seule touche juste après l’ouverture compterait double
-    const p = pieces[i];
-    if (!seconde || !estExpress(p)) return false;
-    const delta = TAILLE - p.long - p.x;
-    if (!deltasPermis(i).includes(delta)) return false;
+    if (!seconde) return false;
+    const delta = filer(pieces, i);
+    if (!deltasPermis(i).includes(delta)) {
+      bouton.classList.remove('refus');
+      void bouton.offsetWidth; // relance l'animation si la précédente n'est pas finie
+      bouton.classList.add('refus');
+      return false;
+    }
     tenter(i, delta);
     return true;
   };
+  bouton.addEventListener('animationend', (e) => { if (e.animationName === 'refus') bouton.classList.remove('refus'); });
   bouton.addEventListener('pointerdown', (e) => {
     if (geste) return;
     const deltas = deltasPermis(i);
