@@ -269,6 +269,10 @@
           <button type="button" id="voir-rideau" hidden>Voir le rideau</button>
           <button type="button" id="maj">Vérifier</button>
         </div>
+        <div class="maj" id="ligne-installer" hidden>
+          <span><b>Installer le jeu</b><small>Sur l’écran d’accueil</small></span>
+          <button type="button" id="installer">Installer</button>
+        </div>
         <div class="signature">
           <button type="button" class="am31" id="logo" aria-label="Logo AM.31. Double appui : alterner la couleur de l’appli et le bleu d’origine.">
             <span aria-hidden="true"><i class="c"></i><i class="r"></i><i class="l"></i></span>
@@ -312,8 +316,17 @@
   <dialog id="question" aria-labelledby="question-titre" aria-describedby="question-texte">
     <div class="fiche">
       <p class="entete"><b id="question-sujet"></b></p>
-      <h2 id="question-titre"></h2>
-      <p id="question-texte"></p>
+      <div class="enonce">
+        <img id="question-app" src="icons/icone-192.png" alt="" hidden>
+        <div>
+          <h2 id="question-titre"></h2>
+          <p id="question-texte"></p>
+        </div>
+      </div>
+      <ol id="question-etapes" hidden>
+        <li><span data-icone="ios_share"></span><span>Touche <b>Partager</b> dans Safari</span></li>
+        <li><span data-icone="add_box"></span><span>Puis <b>Sur l’écran d’accueil</b></span></li>
+      </ol>
       <div class="reponses"><button type="button" id="question-non"></button><button type="button" id="question-oui"></button></div>
     </div>
   </dialog>

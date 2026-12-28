@@ -7,7 +7,8 @@ import { effet } from './effets.js';
 import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
-import { chercherMaj } from './maj.js';
+import { surApple, lireVu, aProposer } from './installer.js';
+import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
@@ -1075,7 +1076,7 @@ function fermerRideau() {
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, titre, texte, non, oui, danger = false }) {
+function demander({ image, sujet, titre, texte, non, oui, danger = false, app = false, etapes = false }) {
   const d = $('question');
   d.querySelector('.icone')?.remove();
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -1086,6 +1087,8 @@ function demander({ image, sujet, titre, texte, non, oui, danger = false }) {
   $('question-non').hidden = !non; // simple message : un seul bouton
   $('question-oui').textContent = oui;
   $('question-oui').className = danger ? 'efface' : 'principal';
+  $('question-app').hidden = !app;
+  $('question-etapes').hidden = !etapes;
   d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire
   d.showModal();
   return new Promise((repondre) => { d.addEventListener('close', () => repondre(d.returnValue === 'oui'), { once: true }); });
@@ -1270,6 +1273,8 @@ function naviguer() {
   // Sans course lancée (page rechargée), l'adresse de la course ramène à son écran de départ.
   const enCourse = ecran === 'course' && course !== null && course.fini === null;
   if (ecran === 'course' && !enCourse) { location.hash = 'chrono'; return; }
+  // Changer d'écran ne perd rien : c'est le moment de passer à la nouvelle version, sauf au camion, devant le temps d'une série ou en allant revoir un tutoriel.
+  if (majPrete && !enCourse && !revoir && !(ecran === 'chrono' && course?.fini)) { location.reload(); return; }
   if (!enCourse) arreterCourse();
   arreterRelecture();
   const jeu = enListe || dateOuverte || enCourse;
@@ -1322,7 +1327,7 @@ function naviguer() {
   else if (vue === 'calendrier') afficherCalendrier();
   else if (vue === 'reglages') document.querySelector('#ecran-reglages details').open = true; // les autres se replient seules (même « name »)
   else if (vue === 'stats') afficherStats();
-  else if (vue === 'accueil') afficherAccueil();
+  else if (vue === 'accueil') { afficherAccueil(); proposerInstallation(); }
   gererVeille();
 }
 
@@ -1523,15 +1528,63 @@ function suivreRaccourci() {
   } else history.replaceState(null, '', `${location.pathname}#${cibles[aller]()}`);
 }
 
+// L'invitation d'Android arrive quand le navigateur le décide et ne sert qu'une fois ; Apple n'en a pas.
+const CLE_INSTALLER = 'rush-parcels-installer';
+const INSTALLER = { image: 'add_home', sujet: 'Installer le jeu', titre: 'Rush Parcels sur ton écran d’accueil ?', texte: 'Plein écran, jouable sans réseau et toujours à la dernière version.', app: true };
+let invitation = null;
+let installe = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let dejaPropose = false; // même si le stockage refuse la note, pas deux fois dans la même ouverture
+const installable = () => !installe && (invitation !== null || surApple(navigator));
+
+async function installer() {
+  if (!invitation) { await demander({ ...INSTALLER, etapes: true, oui: 'Compris' }); return; }
+  const i = invitation;
+  invitation = null;
+  $('ligne-installer').hidden = !installable();
+  await i.prompt().catch(() => {}); // refus : le navigateur invitera de nouveau s'il le veut
+}
+
+async function proposerInstallation() {
+  if (dejaPropose || !installable() || majPrete || $('ecran-accueil').hidden || $('question').open) return;
+  const livres = ['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'].reduce((n, champ) => n + Object.keys(progression[champ]).length, 0);
+  let vu = lireVu(null);
+  try { vu = lireVu(localStorage.getItem(CLE_INSTALLER)); } catch { /* stockage refusé : dejaPropose suffit */ }
+  if (!aProposer({ livres, vu, maintenant: Date.now() })) return;
+  dejaPropose = true;
+  try { localStorage.setItem(CLE_INSTALLER, `${vu.fois + 1}|${Date.now()}`); } catch { /* idem */ }
+  if (!invitation) { installer(); return; }
+  if (await demander({ ...INSTALLER, non: 'Plus tard', oui: 'Installer' }) && invitation) installer();
+}
+
+function suivreInstallation() {
+  $('ligne-installer').hidden = !installable();
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); // la fiche du jeu remplace le bandeau du navigateur
+    invitation = e;
+    $('ligne-installer').hidden = !installable();
+    if (niveaux.length) proposerInstallation();
+  });
+  addEventListener('appinstalled', () => { installe = true; invitation = null; $('ligne-installer').hidden = true; });
+  $('installer').addEventListener('click', installer);
+}
+
+let majPrete = false;
+function passerMaj() {
+  majPrete = true;
+  if ($('ecran-jeu').hidden && !$('question').open && $('chrono-resultat').hidden) location.reload();
+}
+
 async function demarrer() {
   charger();
   // Demande au navigateur de ne pas effacer la sauvegarde quand le stockage manque ; un refus ne change rien au jeu.
   navigator.storage?.persist?.().catch(() => {});
   appliquerTheme();
+  surveillerMaj(navigator.serviceWorker, document, passerMaj);
   // Un échec laisse le jeu utilisable en ligne : pas de message.
   navigator.serviceWorker?.register('sw.js').catch(() => {});
   afficherEffets();
   brancherCommandes();
+  suivreInstallation();
   try {
     [niveaux, palettes, fragiles, doubles, colis] = await Promise.all(['levels.json', 'levels-palettes.json', 'levels-fragiles.json', 'levels-doubles.json', 'levels-jour.json'].map(async (f) => {
       const reponse = await fetch(f);

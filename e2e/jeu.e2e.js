@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { chromium } from 'playwright';
 import { servir } from '../tools/serveur.mjs';
 import { lireNiveau, coupsPossibles, jouer, deplacer } from '../js/engine.js';
@@ -1679,7 +1680,7 @@ test('réglages : chaque section ouverte tient sur une page, mode test compris',
       await titres.first().waitFor();
       await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
       assert.equal(await titres.count(), 6);
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 6; i++) {
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
         assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
@@ -2355,5 +2356,165 @@ test('colis du jour livré : jour d’avant et jour d’après, grisés s’ils 
   await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
   await finirNiveau1(page);
   assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Revoir la solution', 'Rejouer', 'Niveau suivant']);
+  await fermer();
+});
+
+test('nouvelle version : l’appli se recharge seule, sauf en pleine partie ou au camion', async () => {
+  // Un déploiement ne change que ces deux fichiers : on les réécrit au passage.
+  let version = 'un';
+  const site = createServer(async (req, res) => {
+    const reponse = await fetch(new URL(req.url, url));
+    let corps = Buffer.from(await reponse.arrayBuffer());
+    if (/^\/(sw|js\/version)\.js/.test(req.url)) corps = String(corps).replace("'locale'", `'${version}'`);
+    res.writeHead(reponse.status, { 'Content-Type': reponse.headers.get('content-type') ?? 'text/plain' }).end(corps);
+  });
+  await new Promise((ok) => site.listen(0, '127.0.0.1', ok));
+  const adresse = `http://127.0.0.1:${site.address().port}/`;
+  const { page, fermer } = await ouvrir();
+  const affichee = () => page.evaluate(async () => (await import(new URL('js/version.js', document.baseURI).href)).COMMIT);
+  const attendre = async (v) => {
+    for (let i = 0; i < 100; i++) {
+      if (await affichee().catch(() => '') === v) return; // la page peut se recharger pendant la question
+      await page.waitForTimeout(50);
+    }
+    assert.fail(`toujours pas en version ${v}`);
+  };
+  // Revenir dans l'appli suffit à chercher la nouvelle version.
+  const deployer = async (v) => { version = v; await page.evaluate(() => { window.memePage = true; document.dispatchEvent(new Event('visibilitychange')); }); };
+  const installee = (v) => page.waitForFunction(async (nom) => { const c = await caches.keys(); return c.length === 1 && c[0] === nom; }, `rush-parcels-${v}`);
+  const reste = async (v, ou) => {
+    await installee(v);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => window.memePage), true, `rechargée ${ou}`);
+  };
+  try {
+    await page.goto(adresse);
+    await page.evaluate(() => { window.memePage = true; return navigator.serviceWorker.ready; });
+    await reste('un', 'à la toute première visite');
+
+    await deployer('deux');
+    await attendre('deux');
+
+    await page.locator('#jouer').click();
+    await page.locator('.piece').first().waitFor();
+    const etat = lireNiveau(niveaux[0].g);
+    await glisser(page, etat, coupsPossibles(etat)[0]);
+    await deployer('trois');
+    await reste('trois', 'en pleine partie');
+    assert.equal(await page.locator('#annuler').isDisabled(), false, 'la partie continue');
+    await page.locator('#maison').click();
+    await attendre('trois');
+    await page.locator('#jouer').waitFor();
+
+    await page.evaluate(() => { location.hash = 'chrono'; });
+    await page.locator('#ecran-chrono button').last().click();
+    await page.locator('#ecran-jeu').waitFor();
+    await deployer('quatre');
+    await reste('quatre', 'au camion');
+    const colisSerie = series(niveaux)[0];
+    for (const [i, rang] of colisSerie.entries()) {
+      await page.locator('#etapes [aria-current]', { hasText: String(i + 1) }).waitFor({ timeout: 8000 });
+      await page.waitForFunction(() => document.querySelector('#decompte').hidden && document.querySelector('button.piece:enabled'));
+      await page.waitForTimeout(200);
+      let plateau = lireNiveau(niveaux[rang - 1].g);
+      for (const coup of resoudre(plateau)) { await glisser(page, plateau, coup); plateau = jouer(plateau, coup); }
+    }
+    await page.locator('#chrono-resultat', { hasText: 'Nouveau record' }).waitFor({ timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.memePage), true, 'le temps de la série reste affiché');
+    await page.locator('#maison').click();
+    await attendre('quatre');
+    await fermer();
+  } finally {
+    site.close();
+  }
+});
+
+const LIVRES = (n) => JSON.stringify({ v: 1, meilleurs: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 9])), vus: ['tuto', 'jour'] });
+// Le navigateur d'essai n'invite jamais de lui-même : on joue l'invitation d'Android.
+const inviter = (page) => page.evaluate(() => {
+  const e = new Event('beforeinstallprompt', { cancelable: true });
+  e.prompt = async () => { window.invites = (window.invites ?? 0) + 1; return { outcome: 'dismissed' }; };
+  dispatchEvent(e);
+  return e.defaultPrevented;
+});
+
+test('installer sur Android : proposé après 3 colis, une seconde fois 7 jours plus tard, puis dans les réglages', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  const fiche = page.locator('#question[open]');
+  const arriver = async (date, n = 3) => {
+    await page.clock.setFixedTime(new Date(date));
+    await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(n));
+    await page.goto(url);
+    await page.reload();
+    await page.locator('#apercu svg').first().waitFor();
+    assert.equal(await inviter(page), true);
+    await page.waitForTimeout(150);
+    return fiche.isVisible();
+  };
+  assert.equal(await arriver('2026-12-01T12:00:00Z', 2), false, 'deux colis : trop tôt');
+  assert.equal(await arriver('2026-12-01T12:00:00Z'), true);
+  assert.match(await fiche.textContent(), /écran d’accueil.*sans réseau et toujours à la dernière version/s);
+  assert.equal(await page.locator('#question-etapes').isVisible(), false, 'pas de consigne iPhone');
+  await page.getByRole('button', { name: 'Plus tard' }).click();
+  assert.equal(await arriver('2026-12-07T12:00:00Z'), false);
+  assert.equal(await arriver('2026-12-08T12:00:00Z'), true);
+  await page.getByRole('button', { name: 'Installer', exact: true }).click();
+  await page.waitForFunction(() => window.invites === 1);
+  assert.equal(await arriver('2027-03-01T12:00:00Z'), false, 'jamais une troisième fois');
+  // En partie, l'invitation attend ; dans les réglages, le bouton reste, sans faire défiler.
+  await page.evaluate(() => { location.hash = 'reglages'; });
+  await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+  await page.locator('#ecran-reglages summary', { hasText: 'À propos' }).click();
+  const bouton = page.locator('#installer');
+  assert.ok((await bouton.boundingBox()).height >= 48);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= 568, 'À propos défile');
+  await bouton.click();
+  await page.waitForFunction(() => window.invites === 1);
+  await bouton.waitFor({ state: 'hidden' }); // une invitation ne sert qu'une fois
+  await fermer();
+});
+
+test('installer : ni en pleine partie, ni une fois le jeu installé ; une question ouverte n’est pas écrasée', async () => {
+  const { page, fermer } = await ouvrir();
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(3));
+  await page.goto(`${url}#jeu/4`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  await inviter(page);
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#question').isVisible(), false, 'en partie');
+  await page.evaluate(() => { dispatchEvent(new Event('appinstalled')); location.hash = ''; });
+  await page.locator('#jouer').waitFor();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#question').isVisible(), false, 'installé');
+  await fermer();
+});
+
+test('installer sur iPhone : la fiche montre les étapes et tient à l’écran', async () => {
+  const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  for (const [width, height] of [[320, 568], [393, 852]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, userAgent });
+    await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(3));
+    await page.reload();
+    await page.locator('#question-etapes').waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    assert.match(await page.locator('#question-etapes').textContent(), /Partager.*Sur l’écran d’accueil/s);
+    const m = await page.locator('#question').evaluate((d) => ({ haut: d.scrollHeight - d.clientHeight, large: d.scrollWidth - d.clientWidth, y: d.getBoundingClientRect().y }));
+    assert.ok(m.haut <= 0 && m.large <= 0 && m.y >= 0, JSON.stringify(m));
+    await page.getByRole('button', { name: 'Compris' }).click();
+    await page.evaluate(() => { location.hash = 'reglages'; });
+    await page.locator('#ecran-reglages summary', { hasText: 'À propos' }).click();
+    await page.locator('#installer').click();
+    await page.locator('#question-etapes').waitFor();
+    await fermer();
+  }
+  // Ouvert depuis son icône : rien à proposer.
+  const { page, fermer } = await ouvrir('', { userAgent });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(3));
+  await page.reload();
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#question').isVisible(), false);
   await fermer();
 });

@@ -21,3 +21,19 @@ export async function chercherMaj(service, enLigne) {
     return 'echec';
   }
 }
+
+// Prévenir quand une nouvelle version a pris la main, et la chercher à chaque retour dans l'appli :
+// sur Android elle reste ouverte en arrière-plan, et le navigateur ne cherche qu'au chargement.
+export function surveillerMaj(service, doc, prete) {
+  if (!service) return;
+  let connu = Boolean(service.controller); // à la toute première visite, la page est déjà à jour
+  service.addEventListener('controllerchange', () => {
+    if (connu) prete();
+    connu = true;
+  });
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.visibilityState !== 'visible') return;
+    // Sans réseau, on réessaiera au prochain retour.
+    service.getRegistration().then((reg) => reg?.update()).catch(() => {});
+  });
+}
