@@ -54,7 +54,7 @@ async function resoudreNiveau(page, n) {
 
 // Les réglages sont en accordéon : on ouvre la section avant de toucher à son contenu.
 async function deplier(page, titre) {
-  const s = page.locator('#ecran-reglages details', { hasText: titre });
+  const s = page.locator('#ecran-reglages details').filter({ has: page.locator('summary b', { hasText: new RegExp(`^${titre}$`) }) });
   await s.waitFor();
   if (!(await s.evaluate((d) => d.open))) await s.locator('summary').click();
 }
@@ -294,8 +294,8 @@ test('sons et vibrations : joués au coup, coupés par les réglages', async () 
   const avec = await jouerUnCoup();
   assert.ok(avec.son > 0 && avec.vibre > 0, JSON.stringify(avec));
   await page.goto(`${url}#reglages`);
-  await deplier(page, 'Affichage');
-  await page.getByRole('button', { name: 'Sons' }).click();
+  await deplier(page, 'Sons et vibrations');
+  await page.getByRole('button', { name: /^Sons/ }).last().click();
   await page.getByRole('button', { name: 'Vibrations' }).click();
   assert.deepEqual(await jouerUnCoup(), { son: 0, vibre: 0 });
   await fermer();
@@ -323,8 +323,8 @@ test('tutoriel : pas à pas au niveau 1, seul le coup montré est accepté, puis
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#guide').isVisible(), false);
   await page.goto(`${url}#reglages`);
-  await deplier(page, 'tutoriel');
-  await deplier(page, 'tutoriel');
+  await deplier(page, 'Revoir un tutoriel');
+  await deplier(page, 'Revoir un tutoriel');
   await page.getByRole('button', { name: 'Tournées', exact: true }).click();
   await page.locator('#guide').waitFor();
   await page.getByRole('button', { name: 'Passer le tuto' }).click();
@@ -478,7 +478,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 2], ['stats', 4], ['reglages', 4]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 4], ['reglages', 6]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -718,7 +718,7 @@ test('tutoriels des modes : guidés en entier au niveau 1, puis plus jamais, et 
     assert.equal(await page.locator('#guide').isVisible(), false, court);
   }
   await page.goto(`${url}#reglages`);
-  await deplier(page, 'tutoriel');
+  await deplier(page, 'Revoir un tutoriel');
   await page.getByRole('button', { name: 'Caisse fragile', exact: true }).click();
   await page.locator('#guide', { hasText: /étape 1/i }).waitFor();
   await fermer();
@@ -776,7 +776,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
-  assert.equal(await page.locator('#ecran-reglages .fiche').count(), 4);
+  assert.equal(await page.locator('#ecran-reglages .fiche').count(), 6);
   assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 3);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
@@ -1604,7 +1604,7 @@ test('réglages : chaque section ouverte tient sur une page, mode test compris',
       const titres = page.locator('#ecran-reglages summary');
       await titres.first().waitFor();
       await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-      assert.equal(await titres.count(), 4);
+      assert.equal(await titres.count(), 6);
       for (let i = 0; i < 4; i++) {
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
@@ -1674,6 +1674,7 @@ test('réglage « Confirmer Recommencer » : demande avant d’effacer la partie
   await page.locator('#coups', { hasText: '0' }).waitFor();
   // Coupé dans les réglages : plus de question.
   await page.goto(`${url}#reglages`);
+  await deplier(page, 'Jeu');
   const reglage = page.getByRole('button', { name: /Confirmer « Recommencer »/ });
   assert.equal(await reglage.getAttribute('aria-pressed'), 'true');
   await reglage.click();
@@ -1690,21 +1691,52 @@ test('réglage « Confirmer Recommencer » : demande avant d’effacer la partie
   await fermer();
 });
 
-test('réglages : chaque section ouverte se termine par un code-barres, et tient sans défiler', async () => {
+test('réglages : des cartes simples, et rien ne touche le trait du titre ni le bord', async () => {
   for (const [width, height] of [[320, 568], [360, 740]]) {
     const { page, fermer } = await ouvrir('#reglages', { viewport: { width, height } });
     await page.locator('#ecran-reglages summary').first().waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-    for (const titre of ['Affichage', 'Revoir un tutoriel', 'Ma progression', 'À propos']) {
+    for (const titre of ['Affichage', 'Sons et vibrations', 'Jeu', 'Revoir un tutoriel', 'Ma progression', 'À propos']) {
       await deplier(page, titre);
       const m = await page.evaluate(() => {
-        const s = getComputedStyle(document.querySelector('#ecran-reglages details[open]'), '::after');
-        return { barres: s.backgroundImage, haut: parseFloat(s.height), page: document.documentElement.scrollHeight };
+        const d = document.querySelector('#ecran-reglages details[open]');
+        const trait = d.querySelector('summary').getBoundingClientRect().bottom;
+        const controles = [...d.querySelectorAll('button')].filter((x) => x.checkVisibility()).map((x) => x.getBoundingClientRect());
+        return {
+          cadre: getComputedStyle(d).borderTopStyle, pied: getComputedStyle(d, '::after').content,
+          haut: Math.min(...controles.map((r) => r.top)) - trait, bas: d.getBoundingClientRect().bottom - Math.max(...controles.map((r) => r.bottom)),
+          page: document.documentElement.scrollHeight,
+        };
       });
-      assert.match(m.barres, /repeating-linear-gradient/, titre);
-      assert.ok(m.haut >= 10, `${titre} : code-barres de ${m.haut}`);
-      assert.ok(m.page <= height, `${titre} à ${width}×${height} : ${m.page}`);
+      const ou = `${titre} à ${width}×${height}`;
+      assert.equal(m.cadre, 'solid', ou);
+      assert.equal(m.pied, 'none', ou);
+      assert.ok(m.haut >= 7 && m.bas >= 7, `${ou} : ${JSON.stringify(m)}`);
+      assert.ok(m.page <= height, `${ou} : ${m.page}`);
     }
     await fermer();
   }
+});
+
+test('réglages : six menus à icône, et chaque réglage dans le sien', async () => {
+  const { page, fermer } = await ouvrir('#reglages', { viewport: { width: 320, height: 568 } });
+  await page.locator('#ecran-reglages summary').first().waitFor();
+  await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
+  const menus = ['Affichage', 'Sons et vibrations', 'Jeu', 'Revoir un tutoriel', 'Ma progression', 'À propos'];
+  assert.deepEqual(await page.locator('#ecran-reglages summary b').allTextContents(), menus);
+  assert.equal(await page.locator('#ecran-reglages summary .icone').count(), 6);
+  const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]'], 'Jeu': ['[data-effet=confirmer]'] };
+  // « À propos » ouvert : les cinq autres se rangent deux par deux, bien alignés.
+  await deplier(page, 'À propos');
+  const [a, b] = await Promise.all([0, 1].map((i) => page.locator('#ecran-reglages details').nth(i).boundingBox()));
+  assert.ok(a.y === b.y && a.height === b.height && b.x > a.x, JSON.stringify([a, b]));
+  for (const [i, titre] of menus.entries()) {
+    const section = page.locator('#ecran-reglages details').nth(i);
+    if (!(await section.evaluate((d) => d.open))) await section.locator('summary').click();
+    for (const q of dans[titre] ?? []) assert.equal(await section.locator(q).isVisible(), true, `${titre} : ${q}`);
+    const h = await page.evaluate(() => document.documentElement.scrollHeight);
+    assert.ok(h <= 568, `${titre} : ${h}`);
+    assert.ok((await section.locator('summary').boundingBox()).height >= 48, titre);
+  }
+  await fermer();
 });

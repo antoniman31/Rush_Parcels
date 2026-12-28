@@ -393,3 +393,11 @@ Activé d’office ; la question ne porte pas sur « Recommencer » après une d
 ### Réglages : code-barres dans chaque section, « Affichage » — 28/12/2026
 
 Le code-barres de la maquette, oublié, est ajouté au pied de la section ouverte ; « Bon de réglages » devient « Affichage ».
+
+### Réglages : six menus à icône — 28/12/2026
+
+Sur le modèle « menu » choisi par Antoni : une ligne à icône par section, « Sons et vibrations » et « Jeu » à part. Sur petit écran, les menus fermés passent deux par deux.
+
+### Réglages : cartes comme les statistiques — 28/12/2026
+
+À la demande d’Antoni, le cadre pointillé et le code-barres sont retirés ; une marge sépare le trait du titre et le bord de la carte des boutons.
