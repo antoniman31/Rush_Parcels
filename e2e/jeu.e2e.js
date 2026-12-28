@@ -1376,6 +1376,9 @@ test('maison à côté de la roue partout sauf à l’accueil ; flèche seulemen
         assert.ok(roue.x + roue.width >= width - 24 && roue.x + roue.width <= width && maison.x + maison.width <= roue.x, `${ou} : roue`);
         assert.ok(await page.locator('.barre button:visible').count() > 0, `${ou} : barre vide`);
       }
+      // La page coupe ce qui dépasse : un bouton sur le bord serait rogné sans que sa taille le dise.
+      const rogne = await page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return [...document.querySelectorAll('header button')].filter((b) => b.offsetWidth).filter((b) => { const r = b.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; }).map((b) => b.id); });
+      assert.deepEqual(rogne, [], `${ou} : boutons rognés`);
       // Titre et sous-titre : une ligne chacun, sans passer sous un bouton.
       const fleche = enJeu ? await page.locator('#retour').boundingBox() : null;
       const gauche = fleche ? fleche.x + fleche.width : 0;
