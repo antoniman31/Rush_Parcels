@@ -121,7 +121,7 @@ test('thème, mention, version et double appui sur le logo', async () => {
   const { page, fermer } = await ouvrir('#reglages', { colorScheme: 'light' });
   const fond = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   assert.equal(await fond(), 'rgb(243, 234, 219)');
-  await deplier(page, 'Bon de réglages');
+  await deplier(page, 'Affichage');
   await page.getByRole('button', { name: 'Sombre' }).click();
   assert.equal(await fond(), 'rgb(31, 22, 11)');
   await page.reload();
@@ -294,7 +294,7 @@ test('sons et vibrations : joués au coup, coupés par les réglages', async () 
   const avec = await jouerUnCoup();
   assert.ok(avec.son > 0 && avec.vibre > 0, JSON.stringify(avec));
   await page.goto(`${url}#reglages`);
-  await deplier(page, 'Bon de réglages');
+  await deplier(page, 'Affichage');
   await page.getByRole('button', { name: 'Sons' }).click();
   await page.getByRole('button', { name: 'Vibrations' }).click();
   assert.deepEqual(await jouerUnCoup(), { son: 0, vibre: 0 });
@@ -1032,10 +1032,10 @@ test('réglages : accordéon, toujours une section ouverte, le bon de réglages 
   const { page, fermer } = await ouvrir('#reglages');
   const ouvertes = () => page.locator('#ecran-reglages details[open] > summary b').allTextContents();
   await page.locator('#ecran-reglages summary').first().waitFor({ timeout: 5000 });
-  assert.deepEqual(await ouvertes(), ['Bon de réglages']);
+  assert.deepEqual(await ouvertes(), ['Affichage']);
   // La section ouverte ne se referme pas sous le doigt.
   await page.locator('#ecran-reglages details[open] > summary').click();
-  assert.deepEqual(await ouvertes(), ['Bon de réglages']);
+  assert.deepEqual(await ouvertes(), ['Affichage']);
   await deplier(page, 'À propos');
   assert.deepEqual(await ouvertes(), ['À propos']);
   assert.equal(await page.getByRole('button', { name: 'Sons' }).isVisible(), false);
@@ -1044,7 +1044,7 @@ test('réglages : accordéon, toujours une section ouverte, le bon de réglages 
   await page.locator('#liste .niveaux button').first().waitFor();
   await page.goto(`${url}#reglages`);
   await page.locator('#ecran-reglages summary').first().waitFor();
-  assert.deepEqual(await ouvertes(), ['Bon de réglages']);
+  assert.deepEqual(await ouvertes(), ['Affichage']);
   await fermer();
 });
 
@@ -1688,4 +1688,23 @@ test('réglage « Confirmer Recommencer » : demande avant d’effacer la partie
   await page.locator('#coups', { hasText: '0' }).waitFor();
   assert.equal(questions.length, avant);
   await fermer();
+});
+
+test('réglages : chaque section ouverte se termine par un code-barres, et tient sans défiler', async () => {
+  for (const [width, height] of [[320, 568], [360, 740]]) {
+    const { page, fermer } = await ouvrir('#reglages', { viewport: { width, height } });
+    await page.locator('#ecran-reglages summary').first().waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
+    for (const titre of ['Affichage', 'Revoir un tutoriel', 'Ma progression', 'À propos']) {
+      await deplier(page, titre);
+      const m = await page.evaluate(() => {
+        const s = getComputedStyle(document.querySelector('#ecran-reglages details[open]'), '::after');
+        return { barres: s.backgroundImage, haut: parseFloat(s.height), page: document.documentElement.scrollHeight };
+      });
+      assert.match(m.barres, /repeating-linear-gradient/, titre);
+      assert.ok(m.haut >= 10, `${titre} : code-barres de ${m.haut}`);
+      assert.ok(m.page <= height, `${titre} à ${width}×${height} : ${m.page}`);
+    }
+    await fermer();
+  }
 });

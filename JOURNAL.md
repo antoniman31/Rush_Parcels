@@ -389,3 +389,7 @@ La section ouverte est encadrée comme un bon de livraison ; une reste toujours 
 ### Réglage : confirmer « Recommencer » — 28/12/2026
 
 Activé d’office ; la question ne porte pas sur « Recommencer » après une défaite.
+
+### Réglages : code-barres dans chaque section, « Affichage » — 28/12/2026
+
+Le code-barres de la maquette, oublié, est ajouté au pied de la section ouverte ; « Bon de réglages » devient « Affichage ».
