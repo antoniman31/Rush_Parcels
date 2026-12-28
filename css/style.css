@@ -684,3 +684,6 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
   #ecran-reglages .bon { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e2); }
   #ecran-reglages .bon .ligne-reglage { gap: var(--e1); font-size: 0.75rem; line-height: 1.15; }
 }
+/* Le code-barres du bon de livraison, au pied de la section ouverte (demande d’Antoni). */
+#ecran-reglages details[open]::after { content: ''; display: block; height: 1.25rem; margin-top: var(--e2); background: repeating-linear-gradient(90deg, var(--texte) 0 2px, transparent 0 5px, var(--texte) 0 9px, transparent 0 11px); }
+@media (max-height: 700px) { #ecran-reglages details[open]::after { height: 0.75rem; margin-top: var(--e1); } }
