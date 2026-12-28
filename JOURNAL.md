@@ -449,3 +449,7 @@ Décision d’Antoni. Restent les médailles et le défi de la semaine.
 ### Quai : un volet dans le mur — 28/12/2026
 
 La case en pointillés posée à côté du plateau est remplacée par une porte à deux battants, prise dans le mur de droite (choix d’Antoni parmi trois versions animées : baie, volet, seuil rayé). Elle dépasse moins : le plateau y gagne un peu de largeur. Deux portes en Double livraison. L’aperçu de l’accueil reste sans quai, comme décidé auparavant. L’animation de sortie suit dans une autre PR.
+
+### Sortie du colis animée — 28/12/2026
+
+Mélange choisi par Antoni après un essai animé : la porte s’ouvre, le colis prend un peu d’élan et file au travers, la porte se referme, puis le tampon tombe. Après un glissement, il repart de l’endroit où le doigt l’a lâché. Les caisses se calent plus en douceur, sur un temps qui suit la distance. L’aperçu de l’accueil reste le seul carré du niveau, sans volet (redemandé par Antoni).

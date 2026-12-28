@@ -56,6 +56,7 @@ const joues = () => historique.length + annules;
 const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= limite(actuel().m);
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
+let lache = 0; // là où le doigt a laissé la pièce, en pixels : l'animation repart de là
 let gagne = false; // la victoire en cours a rapporté un indice
 let rideauDu = null; // chapitre que la dernière victoire vient de terminer
 let minuteursRideau = [];
@@ -668,10 +669,9 @@ function montrerEtape(rang) {
   etats[rang].forEach((p, i) => {
     if (p.fixe) return;
     const b = boutons[i];
-    b.style.setProperty('--x', p.x);
-    b.style.setProperty('--y', p.y);
+    const reste = placer(b, p);
     b.classList.toggle('usee', Boolean(p.use));
-    if (estExpress(p)) b.classList.toggle('sorti', Boolean(p.parti) || (rang === coups.length && estResolu(etats[rang])));
+    if (estExpress(p)) faireSortir(b, p, Boolean(p.parti) || (rang === coups.length && estResolu(etats[rang])), reste);
   });
   if (rang > 0) {
     boutons[coups[rang - 1].piece].classList.add('indice');
@@ -789,13 +789,59 @@ function groupeDe(n) {
   return tournees(tous, progression, champ)[Math.ceil(n / PAR_TOURNEE) - 1];
 }
 
+// Place la pièce ; le temps du trajet suit la distance qui reste à parcourir. Rend cette distance, en pixels.
+function placer(b, p) {
+  const pas = $('plateau').clientWidth / 6;
+  const avant = Number(b.style.getPropertyValue(p.vertical ? '--y' : '--x') || (p.vertical ? p.y : p.x));
+  const reste = (avant - (p.vertical ? p.y : p.x)) * pas + lache;
+  b.style.setProperty('--trajet', `${Math.round(130 + 50 * Math.min(6, Math.abs(reste) / pas))}ms`);
+  b.style.setProperty('--x', p.x);
+  b.style.setProperty('--y', p.y);
+  return reste;
+}
+
+const PORTE = 150; // la porte s'ouvre pendant que le colis prend son élan
+// La porte s'ouvre, le colis file au travers, elle se referme derrière lui. « --sortie » dit au tampon quand il est dehors.
+function faireSortir(b, p, sort, reste) {
+  if (b.classList.contains('sorti') === sort) return;
+  b.classList.toggle('sorti', sort);
+  if (!sort) {
+    for (const a of b.getAnimations()) if (!(a instanceof CSSTransition)) a.cancel();
+    return;
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const pas = $('plateau').clientWidth / 6;
+  const quai = [...document.querySelectorAll('#plateau .quai')].find((q) => !q.hidden && Number(q.style.getPropertyValue('--y')) === p.y);
+  const bout = p.long * pas + quai.offsetWidth;
+  const recul = reste - pas * 0.12;
+  let total = PORTE + 200 + ((bout - recul) / pas) * 38;
+  if (mode === 'course') total = Math.min(total, 440); // le colis suivant arrive à 450 ms
+  total = Math.round(total);
+  $('ecran-jeu').style.setProperty('--sortie', `${total}ms`);
+  const elan = PORTE / total;
+  b.animate([
+    { transform: `translateX(${reste}px)`, opacity: 1, easing: 'ease-out' },
+    { transform: `translateX(${recul}px)`, opacity: 1, offset: elan, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+    { transform: `translateX(${bout}px)`, opacity: 1 },
+  ], total);
+  const duree = total + 170;
+  for (const battant of quai.children) {
+    battant.animate([
+      { transform: 'none', easing: 'ease-out' },
+      { transform: 'scaleY(0)', offset: PORTE / duree },
+      { transform: 'scaleY(0)', offset: total / duree, easing: 'ease-in' },
+      { transform: 'none' },
+    ], duree);
+  }
+}
+
 function dessiner() {
   const fini = estResolu(pieces);
+  const restes = [];
   pieces.forEach((p, i) => {
     if (p.fixe) return;
     const b = boutons[i];
-    b.style.setProperty('--x', p.x);
-    b.style.setProperty('--y', p.y);
+    restes[i] = placer(b, p);
     b.style.transform = '';
     b.disabled = false;
     b.classList.toggle('usee', Boolean(p.use));
@@ -805,7 +851,7 @@ function dessiner() {
   pieces.forEach((p, i) => {
     if (!estExpress(p)) return;
     // Parti à son quai : hors du jeu tant qu'on n'annule pas.
-    boutons[i].classList.toggle('sorti', fini || Boolean(p.parti));
+    faireSortir(boutons[i], p, fini || Boolean(p.parti), restes[i]);
     if (p.parti) boutons[i].disabled = true;
   });
   libelleIndice();
@@ -818,6 +864,7 @@ function dessiner() {
   $('choix-defaite').hidden = !perdu();
   $('choix-victoire').hidden = !fini || mode === 'course';
   $('defaite').hidden = !perdu();
+  if (!fini) $('ecran-jeu').style.removeProperty('--sortie'); // sinon une défaite attendrait la sortie d'un colis déjà parti
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
     $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
@@ -962,7 +1009,7 @@ function tenter(piece, delta) {
   if (estResolu(pieces) && rideauDu && numero === MODES[mode].total()) {
     const textes = bilanRideau(mode, rideauDu);
     rideauDu = null;
-    setTimeout(() => jouerRideau(textes, null), 1200);
+    setTimeout(() => jouerRideau(textes, null), 900 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
   }
 }
 
@@ -1063,12 +1110,15 @@ function brancher(bouton, i) {
     if (e.pointerId !== geste?.id) return;
     const delta = e.type === 'pointerup' ? Math.round(geste.ecart / geste.pas) : 0;
     const immobile = e.type === 'pointerup' && Math.abs(geste.ecart) < geste.pas / 4;
+    const { ecart } = geste;
     geste = null;
     bouton.classList.remove('glisse');
     bouton.style.transform = '';
     if (immobile && delta === 0 && toucher(e.timeStamp)) return;
+    lache = ecart;
     if (deltasPermis(i).includes(delta)) tenter(i, delta);
     else dessiner();
+    lache = 0;
   };
   bouton.addEventListener('pointerup', lacher);
   bouton.addEventListener('pointercancel', lacher);

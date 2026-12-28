@@ -637,6 +637,7 @@ test('aperçu de l’accueil : pas de quai, il mordait sur le texte', async () =
   const { page, fermer } = await ouvrir();
   await page.locator('#apercu svg').first().waitFor();
   assert.equal(await page.locator('#apercu').evaluate((e) => getComputedStyle(e, '::after').content), 'none');
+  assert.equal(await page.locator('#apercu .quai, #apercu .battant').count(), 0); // ni volet : juste le carré (demande d’Antoni)
   await fermer();
 });
 
@@ -2061,4 +2062,86 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     assert.equal(await bouton.textContent(), 'Indice (2)');
     await fermer();
   }
+});
+
+// Fige les animations du colis et de sa porte à un instant donné, puis mesure : sans dépendre de la vitesse de la machine.
+async function figerSortie(page, instant) {
+  return page.evaluate((t) => {
+    const colis = document.querySelector('.piece.express');
+    const quai = document.querySelector('#plateau .quai');
+    const anims = [...colis.getAnimations(), ...quai.getAnimations({ subtree: true })].filter((a) => !(a instanceof CSSTransition));
+    for (const a of anims) { a.pause(); a.currentTime = t; }
+    const [c, q, b] = [colis, quai, quai.querySelector('.battant')].map((e) => e.getBoundingClientRect());
+    return { nombre: anims.length, x: c.x, opacite: Number(getComputedStyle(colis).opacity), quai: q.x, finQuai: q.right, battant: b.height, porte: q.height };
+  }, instant);
+}
+
+test('sortie : la porte s’ouvre, le colis part de sa place et la traverse, puis elle se referme', async () => {
+  for (const geste of ['double', 'glisse']) {
+    const { page, fermer } = await ouvrir('#jeu/1');
+    const express = page.locator('.piece').first();
+    await express.waitFor();
+    let etat = lireNiveau(niveaux[0].g);
+    const solution = resoudre(etat);
+    for (const coup of solution.slice(0, -1)) {
+      await glisser(page, etat, coup);
+      etat = jouer(etat, coup);
+    }
+    await page.waitForTimeout(500);
+    const place = (await express.boundingBox()).x;
+    if (geste === 'double') await express.dblclick();
+    else await glisser(page, etat, solution.at(-1));
+    await page.locator('.piece.express.sorti').waitFor();
+    const depart = await figerSortie(page, 0);
+    assert.ok(depart.nombre >= 3, `${geste} : colis et deux battants animés, ${depart.nombre}`);
+    const pas = (await page.locator('#plateau').evaluate((e) => e.clientWidth)) / 6;
+    // Double touche : il part de sa place. Glissement : de là où le doigt l'a lâché, sans refaire le trajet.
+    const attendu = geste === 'double' ? place : place + solution.at(-1).delta * pas;
+    assert.ok(Math.abs(depart.x - attendu) <= 2, `${geste} : part de ${depart.x} au lieu de ${attendu}`);
+    const ouverte = await figerSortie(page, 160);
+    assert.ok(ouverte.battant < 1, `${geste} : porte ouverte avant le départ, ${ouverte.battant}`);
+    assert.equal(ouverte.opacite, 1);
+    const duree = await page.locator('#ecran-jeu').evaluate((e) => parseFloat(e.style.getPropertyValue('--sortie')));
+    const passe = await figerSortie(page, duree - 1);
+    assert.equal(passe.opacite, 1, 'il traverse la porte sans s’effacer');
+    assert.ok(passe.x >= passe.finQuai - 4, `${geste} : ${passe.x} avant la fin du quai ${passe.finQuai}`);
+    const fermee = await figerSortie(page, duree + 169);
+    assert.ok(fermee.battant > fermee.porte * 0.35, `${geste} : porte refermée, ${fermee.battant}`);
+    // Le tampon n'arrive qu'une fois le colis sorti.
+    const attente = await page.locator('.saute').evaluate((e) => parseFloat(getComputedStyle(e).animationDelay) * 1000);
+    assert.ok(attente >= duree - 1, `tampon à ${attente} ms, colis sorti à ${duree} ms`);
+    await fermer();
+  }
+});
+
+test('sortie : animations réduites, le colis sort sans rien animer', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1', { reducedMotion: 'reduce' });
+  let etat = lireNiveau(niveaux[0].g);
+  await page.locator('.piece').first().waitFor();
+  for (const coup of resoudre(etat)) {
+    await glisser(page, etat, coup);
+    etat = jouer(etat, coup);
+  }
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  await page.locator('#victoire').waitFor();
+  await fermer();
+});
+
+test('sortie : dans le camion, le colis est dehors avant l’arrivée du suivant', async () => {
+  const { page, fermer } = await ouvrir('#chrono');
+  await page.locator('#compris-chrono').click();
+  await page.getByRole('button', { name: /^Série 1,/ }).click();
+  await page.locator('#depart').click();
+  await page.locator('#decompte', { hasText: 'GO' }).waitFor({ timeout: 8000 }); // caché aussi avant le départ
+  await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 8000 });
+  await page.locator('#etapes [aria-current]', { hasText: '1' }).waitFor();
+  await page.waitForTimeout(200);
+  let etat = lireNiveau(niveaux[series(niveaux)[0][0] - 1].g);
+  for (const coup of resoudre(etat)) {
+    await glisser(page, etat, coup);
+    etat = jouer(etat, coup);
+  }
+  const duree = await page.locator('#ecran-jeu').evaluate((e) => parseFloat(e.style.getPropertyValue('--sortie')));
+  assert.ok(duree > 0 && duree <= 450, `${duree} ms, le suivant arrive à 450`);
+  await fermer();
 });
