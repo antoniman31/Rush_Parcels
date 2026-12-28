@@ -9,6 +9,7 @@
 - [ ] « Écran toujours allumé » : attendre plus longtemps que la veille du téléphone en pleine partie.
 - [ ] « Masquer le minimum » : accueil, partie, calendrier, défaite.
 - [ ] Jeu : glissement au doigt, sons et vibrations, tutoriels des quatre modes, quai, rythme de la victoire, limite de coups invisible, « Revoir la solution ».
+- [ ] Deux touches sur le colis express : il file au quai ; la consigne se lit dans les tutoriels.
 - [ ] « Au hasard », bandeau « À améliorer », mention « Parfaite », rideau de fin de chapitre (mode test, « Voir le rideau »).
 - [ ] Modes : course contre la montre, caisse fragile, double livraison, colis du jour.
 - [ ] Collection : essayage, habillages et thèmes.

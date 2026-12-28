@@ -1819,3 +1819,53 @@ test('réglage « Masquer le minimum » : ni le score à viser ni les seuils ava
   assert.match(await vu(), /minimum/i);
   await fermer();
 });
+
+test('deux touches sur le colis express : il file au quai quand le chemin est libre, sinon rien', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  const express = page.locator('.piece').first();
+  await express.waitFor();
+  const pieces = lireNiveau(niveaux[0].g);
+  await express.dblclick();
+  assert.equal(await page.locator('#coups').textContent(), '0', 'chemin bloqué : rien');
+  // Le niveau 1 se résout en dégageant puis en sortant le colis.
+  const solution = resoudre(pieces);
+  assert.equal(solution.at(-1).piece, 0);
+  let etat = pieces;
+  for (const coup of solution.slice(0, -1)) {
+    await glisser(page, etat, coup);
+    etat = jouer(etat, coup);
+  }
+  await express.click(); // une seule touche ne fait rien
+  await page.waitForTimeout(500);
+  await express.click();
+  assert.equal(await page.locator('#victoire').isVisible(), false);
+  await page.waitForTimeout(500);
+  await express.dblclick();
+  await page.locator('#victoire').waitFor();
+  assert.equal(await page.locator('#res-coups').textContent(), String(solution.length));
+  await fermer();
+});
+
+test('tutoriels : tous disent de toucher deux fois le colis, et le tutoriel guidé l’accepte', async () => {
+  const consigne = /Chemin libre \? Touche deux fois le colis : il file au quai\./;
+  const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width: 320, height: 568 }, tuto: true });
+  const express = page.locator('.piece').first();
+  await express.waitFor();
+  const pieces = lireNiveau(niveaux[0].g);
+  let etat = pieces;
+  for (const coup of resoudre(pieces).slice(0, -1)) {
+    await glisser(page, etat, coup);
+    etat = jouer(etat, coup);
+  }
+  assert.match(await page.locator('#guide-texte').textContent(), consigne);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'le tutoriel fait défiler');
+  await express.dblclick({ force: true }); // le colis montré pulse : Playwright ne le juge jamais « stable »
+  await page.locator('#victoire').waitFor();
+  const aujourdhui = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  await page.goto(`${url}#jour/${aujourdhui}`);
+  await page.locator('#guide-texte', { hasText: consigne }).waitFor();
+  await page.goto(`${url}#chrono`);
+  await page.locator('#texte-chrono').waitFor();
+  assert.match(await page.locator('#texte-chrono').textContent(), consigne);
+  await fermer();
+});
