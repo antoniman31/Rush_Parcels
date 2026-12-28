@@ -152,17 +152,25 @@ async function gererVeille() {
   if (!veilleVoulue()) gererVeille(); // parti ailleurs pendant la demande
 }
 
+// La barre de notification prend le fond du jeu : les deux balises de la page ne connaissent que le réglage du téléphone.
+function teinterBarre() {
+  const fond = getComputedStyle(document.documentElement).backgroundColor;
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = fond;
+}
+
 function appliquerTheme() {
   if (progression.theme === 'systeme') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = progression.theme;
   for (const b of document.querySelectorAll('[data-choix]')) {
     b.setAttribute('aria-pressed', String(b.dataset.choix === progression.theme));
   }
+  teinterBarre();
 }
 
 // L'habillage porte sur tout le document (ambiance) et sur les pièces (classes posées à leur création).
 function appliquerAmbiance() {
   document.documentElement.dataset.ambiance = actif(progression, 'ambiance', acquis()).id;
+  teinterBarre();
 }
 
 const cases = (liste) => liste.map((c) => {
@@ -1584,6 +1592,7 @@ async function demarrer() {
   navigator.serviceWorker?.register('sw.js').catch(() => {});
   afficherEffets();
   brancherCommandes();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', teinterBarre);
   suivreInstallation();
   try {
     [niveaux, palettes, fragiles, doubles, colis] = await Promise.all(['levels.json', 'levels-palettes.json', 'levels-fragiles.json', 'levels-doubles.json', 'levels-jour.json'].map(async (f) => {
