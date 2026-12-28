@@ -1,30 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { neuve, plafond, tirer, lireSerie } from '../js/sansfaute.js';
+import { VIES, neuf, passer, rater, ordre, lireParcours } from '../js/sansfaute.js';
+import niveaux from '../levels.json' with { type: 'json' };
+import palettes from '../levels-palettes.json' with { type: 'json' };
+import fragiles from '../levels-fragiles.json' with { type: 'json' };
+import doubles from '../levels-doubles.json' with { type: 'json' };
 
-const lots = [{ cle: 'jeu/1', m: 2 }, { cle: 'jeu/2', m: 6 }, { cle: 'fra/1', m: 8 }, { cle: 'dou/9', m: 30 }];
-
-test('tirage : sous le plafond du moment, jamais un colis déjà livré dans la série', () => {
-  assert.equal(plafond(0), 6);
-  assert.equal(plafond(3), 12);
-  const tous = (serie) => new Set([0, 0.3, 0.6, 0.99].map((h) => tirer(lots, serie, () => h)));
-  assert.deepEqual(tous(neuve()), new Set(['jeu/1', 'jeu/2']));
-  assert.deepEqual(tous({ ...neuve(), n: 1, faits: ['jeu/1'] }), new Set(['jeu/2', 'fra/1']));
+test('un parcours : les cent niveaux du mode, une fois chacun, du plus facile au plus dur, toujours le même', () => {
+  for (const lot of [niveaux, palettes, fragiles, doubles]) {
+    const o = ordre(lot);
+    assert.equal(o.length, 100);
+    assert.equal(new Set(o).size, 100);
+    assert.ok(o.every((n, i) => i === 0 || lot[n - 1].m >= lot[o[i - 1] - 1].m));
+    assert.deepEqual(ordre(lot), o);
+  }
 });
 
-test('tirage : plus rien sous le plafond, le plus court des restants ; tout livré, on reprend dans tous', () => {
-  assert.equal(tirer(lots, { ...neuve(), faits: ['jeu/1', 'jeu/2'] }, () => 0.99), 'fra/1');
-  assert.ok(tirer(lots, { ...neuve(), faits: lots.map((l) => l.cle) }, () => 0));
+test('trois vies : un raté garde le colis en cours, le troisième vide les vies', () => {
+  assert.equal(VIES, 3);
+  let p = passer(passer(neuf()));
+  assert.deepEqual(p, { n: 2, vies: 3 });
+  p = rater(rater(p));
+  assert.deepEqual(p, { n: 2, vies: 1 });
+  assert.equal(rater(p).vies, 0);
 });
 
-test('une série neuve ne redonne pas le colis qui a arrêté la précédente', () => {
-  assert.equal(tirer(lots, neuve('jeu/1'), () => 0), 'jeu/2');
-});
-
-test('série gardée : relue telle quelle, refusée au moindre écart', () => {
-  const s = { n: 2, faits: ['jeu/1', 'fra/3'], ici: 'dou/4', fini: false };
-  assert.deepEqual(lireSerie(JSON.stringify(s)), s);
-  for (const abime of [null, '', 'x', '{}', JSON.stringify({ ...s, n: -1 }), JSON.stringify({ ...s, ici: 'jour/2' }), JSON.stringify({ ...s, faits: [3] }), JSON.stringify({ ...s, fini: 'non' })]) {
-    assert.equal(lireSerie(abime), null, String(abime));
+test('parcours gardés : relus par mode, tout écart est ignoré', () => {
+  assert.deepEqual(lireParcours('{"tournees":{"n":12,"vies":2},"doubles":{"n":0,"vies":1}}'), { tournees: { n: 12, vies: 2 }, doubles: { n: 0, vies: 1 } });
+  for (const abime of [null, '', 'x', 'null', '[]', '{"autre":{"n":1,"vies":1}}', '{"tournees":{"n":100,"vies":3}}', '{"tournees":{"n":-1,"vies":3}}', '{"tournees":{"n":2,"vies":4}}', '{"tournees":{"n":2.5,"vies":1}}', '{"tournees":null}']) {
+    assert.deepEqual(lireParcours(abime), {}, String(abime));
   }
 });

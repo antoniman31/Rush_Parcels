@@ -1,28 +1,26 @@
-// « Sans faute » : des colis au hasard, l'Express à chaque fois ; le premier raté arrête la série. Sans DOM.
-// La série en cours est gardée à part de la progression, comme la partie en cours : seul le record est sauvegardé.
+// « Sans faute » : par mode, un parcours fixe de tous ses niveaux, le même pour tous, chacun en Express. Sans DOM.
+// Le parcours en cours est gardé à part de la progression, comme la partie en cours : seul le record est sauvegardé.
+import { ONGLETS, series } from './chrono.js';
 
-// Le minimum le plus long qui peut sortir : la série commence court et se durcit.
-export const plafond = (n) => 6 + 2 * n;
+export const VIES = 3;
 
-export const neuve = (precedent = '') => ({ n: 0, faits: precedent ? [precedent] : [], ici: '', fini: false });
+// Le même classement que les séries du camion, d'une traite.
+export const ordre = (niveaux) => series(niveaux).flat();
 
-// Jamais deux fois le même colis dans une série : refaire un niveau connu gonflerait le record.
-export function tirer(niveaux, serie, hasard = Math.random) {
-  const libres = niveaux.filter((x) => !serie.faits.includes(x.cle));
-  const lot = libres.length ? libres : niveaux;
-  const court = Math.min(...lot.map((x) => x.m));
-  const candidats = lot.filter((x) => x.m <= Math.max(plafond(serie.n), court));
-  return candidats[Math.floor(hasard() * candidats.length)].cle;
-}
+// n : colis passés ; le colis en cours est donc le n + 1.
+export const neuf = () => ({ n: 0, vies: VIES });
+export const passer = (p) => ({ ...p, n: p.n + 1 });
+export const rater = (p) => ({ ...p, vies: p.vies - 1 });
 
-// Le texte vient du stockage : au moindre écart, pas de série en cours.
-export function lireSerie(texte) {
+// Le texte vient du stockage : au moindre écart, pas de parcours en cours.
+export function lireParcours(texte) {
   try {
     const o = JSON.parse(texte);
-    const cle = (c) => typeof c === 'string' && /^(jeu|pal|fra|dou)\/[1-9]\d{0,2}$/.test(c);
-    if (!Number.isInteger(o.n) || o.n < 0 || !Array.isArray(o.faits) || !o.faits.every(cle) || !cle(o.ici) || typeof o.fini !== 'boolean') return null;
-    return { n: o.n, faits: o.faits, ici: o.ici, fini: o.fini };
+    const connus = new Set(ONGLETS.map(([id]) => id));
+    const juste = ([id, p]) => connus.has(id) && Number.isInteger(p.n) && p.n >= 0 && p.n < 100 && Number.isInteger(p.vies) && p.vies >= 0 && p.vies <= VIES;
+    if (typeof o !== 'object' || Array.isArray(o) || !Object.entries(o).every(juste)) return {};
+    return Object.fromEntries(Object.entries(o).map(([id, { n, vies }]) => [id, { n, vies }]));
   } catch {
-    return null;
+    return {};
   }
 }

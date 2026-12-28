@@ -67,7 +67,7 @@
           <span id="barres-camion"></span>
           <span class="action" aria-hidden="true">Choisir une série</span>
         </button>
-        <button type="button" class="fiche carte-sans" id="mode-sans" data-icone="local_fire_department"><span><b>Sans faute</b> <i id="bilan-sans"></i><small>Que des Express, sans Annuler ni indice.</small></span></button>
+        <button type="button" class="fiche carte-sans" id="mode-sans" data-icone="local_fire_department"><span><b>Sans faute</b> <i id="bilan-sans"></i><small>Cent colis par mode, que des Express, trois vies.</small></span></button>
       </div>
       <div id="vue-suivi">
         <p class="fiche" id="deblocage"><span></span><i class="jauge" aria-hidden="true"></i></p>
@@ -222,6 +222,19 @@
           <div data-icone="timer"><dt>Le camion part</dt><dd id="stat-chrono"></dd></div>
           <div data-icone="lightbulb"><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
         </dl>
+      </div>
+    </section>
+
+    <section id="ecran-sans" hidden>
+      <div class="fiche">
+        <p class="entete"><b id="sans-mode"></b><i id="sans-record"></i></p>
+        <div id="sans-cases" aria-hidden="true"></div>
+        <p class="resultat" id="resultat-sans" role="status" hidden></p>
+        <p id="sans-etat"></p>
+      </div>
+      <div class="fiche">
+        <p>Les mêmes colis pour tous, de plus en plus durs, tous en Express. Sans Express, une vie de moins et on rejoue le colis. Ni Annuler, ni indice, ni tampon.</p>
+        <button type="button" class="principal" id="depart-sans"></button>
       </div>
     </section>
 

@@ -621,6 +621,15 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
   #ecran-stats .scores dd { font-size: 1.25rem; }
 }
 
+/* « Sans faute » : cent cases, vingt par rangée ; pleines jusqu'au record, cernée sur le colis en cours. */
+#ecran-sans > .fiche { margin: var(--e2) 0 0; }
+#ecran-sans > .fiche p { margin-block: var(--e1); }
+#sans-cases { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: var(--e2) 0; }
+#sans-cases i { height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
+#sans-cases .fait { border-style: solid; border-color: var(--accent); background: var(--accent); }
+#sans-cases .ici { outline: 2px solid var(--texte); outline-offset: 0; }
+#bordereau[hidden] { display: none; }
+
 /* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */
 body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }

@@ -8,7 +8,7 @@ import { CATEGORIES, actif } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { medailles, lireAnnoncees, PAGES } from './medailles.js';
-import { neuve, tirer, lireSerie } from './sansfaute.js';
+import { VIES, neuf, passer, rater, ordre, lireParcours } from './sansfaute.js';
 import { surApple, lireVu, aProposer } from './installer.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.js';
@@ -25,7 +25,8 @@ const CLE = 'rush-parcels';
 const CLE_PARTIE = `${CLE}-partie`;
 const CLE_SANS = `${CLE}-sans`;
 // « Sans faute » a sa propre partie en cours : elle n'écrase pas celle d'un niveau.
-const clePartie = () => (sans ? `${CLE_SANS}-partie` : CLE_PARTIE);
+// Une par mode : changer d'onglet ne doit pas effacer les coups d'un colis mal parti.
+const clePartie = () => (mode === 'sans' ? `${CLE_SANS}-${onglet}` : CLE_PARTIE);
 const $ = (id) => document.getElementById(id);
 
 let niveaux = [];
@@ -42,6 +43,8 @@ const MODES = {
   dou: { champ: 'doubles', niveau: (n) => doubles[n - 1], total: () => doubles.length, retour: 'doubles' },
   jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: 'calendrier' },
   // La course ne note rien par niveau : son « numéro » est le rang dans la série.
+  // Ni « Sans faute » : son numéro est le rang dans le parcours du mode choisi.
+  sans: { niveau: (rang) => lotDe(onglet)[ordre(lotDe(onglet))[rang - 1] - 1], total: () => 0, retour: 'sans' },
   course: { niveau: (rang) => lotDe(course.onglet)[course.tirage[rang] - 1], total: () => 0, retour: 'chrono' },
 };
 const actuel = () => MODES[mode].niveau(numero);
@@ -49,8 +52,9 @@ let mode = 'jeu';
 let progression = prog.vide();
 let numero = 1;
 let tirage = false; // niveau ouvert par « Au hasard » : la suite est un autre tirage, le retour est l'accueil
-let sans = false; // colis joué dans « Sans faute »
-let faute = null; // la série « Sans faute » : { n, faits, ici, fini }
+let parcours = {}; // « Sans faute » en cours, par mode : { tournees: { n, vies } }
+let bilanSans = ''; // ce qu'affiche son écran quand un parcours vient d'être bouclé
+let suiteSans = 0; // minuteur du colis suivant
 let pieces = [];
 let historique = [];
 // Mode test (7 touches sur la version) : tout est ouvert. Gardé à part, pour ne jamais entrer dans la sauvegarde.
@@ -61,7 +65,7 @@ const ouvertA = (n, champ) => modeTest || prog.debloque(progression, n, champ);
 const jourOuvert = (date, aujourdhui) => date <= aujourdhui && (modeTest || date >= progression.depuis || progression.jour[date] !== undefined);
 const acquis = () => (modeTest ? Infinity : compterExpress());
 const joues = () => historique.length; // « Annuler » rend le coup
-const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= (sans ? actuel().m : limite(actuel().m));
+const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= (mode === 'sans' ? actuel().m : limite(actuel().m));
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
 let lache = 0; // là où le doigt a laissé la pièce, en pixels : l'animation repart de là
@@ -460,8 +464,7 @@ function afficherAccueil() {
   detail('collection', ouverts, tous, `${ouverts} / ${tous} ouverts`);
   detail('stats', s.niveaux, s.total);
   detail('medailles', mesMedailles().filter((m) => m.gagnee).length, mesMedailles().length);
-  const enSerie = faute && !faute.fini && (faute.n > 0 || localStorage.getItem(`${CLE_SANS}-partie`));
-  $('bilan-sans').textContent = enSerie ? `En cours : ${faute.n} · record : ${progression.sans}` : `Record : ${progression.sans}`;
+  $('bilan-sans').textContent = `Record : ${Math.max(0, ...Object.values(progression.sans))}`;
   const p = s.prochain;
   $('deblocage').querySelector('span').textContent = p
     ? `Prochain déblocage (${p.titre.toLowerCase()}) : « ${p.nom} » à ${p.seuil} tampons Express (${s.express} sur ${p.seuil}).`
@@ -850,7 +853,7 @@ function faireSortir(b, p, sort, reste) {
   const bout = p.long * pas + quai.offsetWidth;
   const recul = reste - pas * 0.12;
   let total = PORTE + 200 + ((bout - recul) / pas) * 38;
-  if (mode === 'course') total = Math.min(total, 440); // le colis suivant arrive à 450 ms
+  if (mode === 'course' || mode === 'sans') total = Math.min(total, 440); // le colis suivant arrive à 450 ms
   total = Math.round(total);
   $('ecran-jeu').style.setProperty('--sortie', `${total}ms`);
   const elan = PORTE / total;
@@ -895,25 +898,22 @@ function dessiner() {
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = joues() === 0;
   // La barre du bas propose soit les gestes de la partie, soit la suite après la fin.
-  $('actions').hidden = sans || (mode !== 'course' && (fini || perdu()));
-  if (sans) {
-    $('barre').hidden = !fini && !perdu(); // ni Annuler, ni indice, ni Recommencer : rien à montrer pendant l'essai
-    $('sous-titre').textContent = `${faute.n} de suite · record ${progression.sans}`;
-  }
+  $('actions').hidden = mode !== 'course' && (fini || perdu());
   $('choix-defaite').hidden = !perdu();
-  $('choix-victoire').hidden = !fini || mode === 'course';
+  $('choix-victoire').hidden = !fini || mode === 'course' || mode === 'sans';
   $('defaite').hidden = !perdu();
   if (!fini) $('ecran-jeu').style.removeProperty('--sortie'); // sinon une défaite attendrait la sortie d'un colis déjà parti
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
-    $('def-titre').textContent = sans ? `Série finie : ${faute.n} colis sans faute` : 'Le camion est parti sans ton colis';
-    $('reprendre').textContent = sans ? 'Nouvelle série' : 'Recommencer';
+    const { n, vies } = parcours[onglet] ?? neuf();
+    $('def-titre').textContent = mode !== 'sans' ? 'Le camion est parti sans ton colis' : vies ? `Pas d’Express : il reste ${nombreVies(vies)}` : `Parcours fini : ${n} colis`;
+    $('reprendre').textContent = mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier';
     $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
     $('def-coups').textContent = joues();
     $('def-min').textContent = actuel().m;
   }
   $('victoire').hidden = !fini;
-  document.querySelector('.saute').hidden = !(fini || perdu()) || mode === 'course';
+  document.querySelector('.saute').hidden = !(fini || perdu()) || mode === 'course' || (mode === 'sans' && fini);
   if (perdu()) {
     $('saute').textContent = 'Non livré';
     $('saute').className = 'tampon non';
@@ -921,7 +921,15 @@ function dessiner() {
   $('fiche-score').hidden = mode === 'course'; // gardé sous la victoire : le plateau ne saute pas
   $('fiche-course').hidden = mode !== 'course';
   $('indice').hidden = mode === 'course';
+  $('bordereau').hidden = mode === 'sans'; // Express ou rien : pas de barème à montrer
   montrerGuide();
+  if (mode === 'sans') {
+    $('actions').hidden = true; // ni Annuler, ni indice, ni Recommencer
+    $('barre').hidden = !perdu();
+    $('victoire').hidden = true; // le colis suivant arrive seul
+    if (fini) for (const b of boutons) b.disabled = true;
+    return;
+  }
   if (mode === 'course') {
     // Entre deux colis, ni victoire ni tampon : le suivant arrive seul.
     $('actions').hidden = false;
@@ -950,10 +958,8 @@ function dessiner() {
       $('res-avancee').replaceChildren(...casesTournee(tournee, numero, MODES[mode].champ));
     }
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? 'Indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
-    if (sans) $('astuce').textContent = `Sans faute : ${faute.n} de suite${recordSans ? ', nouveau record' : ''}.`;
-    $('rejouer').hidden = sans; // rejouer un colis connu gonflerait la série
-    $('suivant').hidden = mode === 'jour' || (!tirage && !sans && numero === MODES[mode].total());
-    $('suivant').textContent = sans ? 'Colis suivant' : tirage ? 'Au hasard' : 'Niveau suivant';
+    $('suivant').hidden = mode === 'jour' || (!tirage && numero === MODES[mode].total());
+    $('suivant').textContent = tirage ? 'Au hasard' : 'Niveau suivant';
     $('revoir').textContent = mode === 'jour' ? 'Solution' : 'Revoir la solution'; // quatre boutons ce jour-là : plus court
     for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
       const b = $(id);
@@ -1038,6 +1044,7 @@ function tenter(piece, delta) {
     if (estResolu(pieces)) avancer();
     return;
   }
+  if (mode === 'sans') { jouerSans(); return; }
   if (estResolu(pieces)) {
     const avantExpress = compterExpress();
     recordAvant = progression[MODES[mode].champ]?.[numero];
@@ -1049,7 +1056,6 @@ function tenter(piece, delta) {
     sauver();
     gagne = compterExpress() > avantExpress;
     rideauDu = null;
-    if (sans) reussirSans();
     if (chapitreAvant) {
       const g = groupeDe(numero);
       const taille = g.fin - g.debut + 1;
@@ -1059,14 +1065,13 @@ function tenter(piece, delta) {
     if (GROUPES[mode] && numero === 1) { marquerVu(cleTuto(mode)); if (TEXTES[mode]) marquerVu(mode); }
   } else {
     garderPartie();
-    if (sans && perdu()) { faute.fini = true; garderSerie(); }
     if (pieces[piece].fragile) surveillerBlocage();
   }
   effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
   dessiner();
   // Tout dernier chapitre : pas de « Niveau suivant », le rideau suit le tampon.
   if (estResolu(pieces)) setTimeout(annoncerMedailles, 1700 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
-  if (estResolu(pieces) && rideauDu && !tirage && !sans && numero === MODES[mode].total()) {
+  if (estResolu(pieces) && rideauDu && !tirage && numero === MODES[mode].total()) {
     const textes = bilanRideau(mode, rideauDu);
     rideauDu = null;
     setTimeout(() => jouerRideau(textes, null), 900 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
@@ -1079,7 +1084,7 @@ function bilanRideau(m, g) {
   const taille = g.fin - g.debut + 1;
   return {
     avant: [`${nom} ${g.numero} livrée`, `${taille} sur ${taille} · ${g.express} Express`],
-    apres: sans ? ['Sans faute', 'La série continue'] : tirage ? ['Au hasard', 'Un autre niveau'] : g.fin < MODES[m].total() ? [`${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
+    apres: tirage ? ['Au hasard', 'Un autre niveau'] : g.fin < MODES[m].total() ? [`${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
   };
 }
 
@@ -1255,6 +1260,18 @@ function avancer() {
   course.suite = setTimeout(() => { location.hash = 'chrono'; }, 450);
 }
 
+// Les quatre modes à niveaux, pour le camion et pour « Sans faute ».
+function montrerOnglets(suite) {
+  $('onglets').replaceChildren(...ONGLETS.map(([id, nom]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `${icone(ICONES_ONGLETS[id])}${nom}`;
+    b.setAttribute('aria-pressed', String(id === onglet));
+    b.addEventListener('click', () => { onglet = id; serieChoisie = null; suite(); });
+    return b;
+  }));
+}
+
 function afficherChrono() {
   const liste = series(lotDe(onglet));
   // La première série pas encore courue est proposée d'office.
@@ -1267,12 +1284,7 @@ function afficherChrono() {
     b.addEventListener('click', () => { clic(); if (course) course.fini = null; afficherChrono(); });
     return b;
   };
-  $('onglets').replaceChildren(...ONGLETS.map(([id, nom]) => {
-    const b = bouton('', id === onglet, () => { onglet = id; serieChoisie = null; });
-    b.textContent = nom;
-    b.insertAdjacentHTML('afterbegin', icone(ICONES_ONGLETS[id]));
-    return b;
-  }));
+  montrerOnglets(() => { if (course) course.fini = null; afficherChrono(); });
   $('series').replaceChildren(...liste.map((_, i) => {
     const n = i + 1;
     const b = bouton('', n === serieChoisie, () => { serieChoisie = n; });
@@ -1296,19 +1308,18 @@ function afficherChrono() {
 
 // La flèche n'apparaît que si elle mène ailleurs que la maison : à la liste, au calendrier ou à l'accusé de livraison.
 function montrerRetour() {
-  $('retour').hidden = $('ecran-jeu').hidden || ((tirage || sans) && !relecture);
+  $('retour').hidden = $('ecran-jeu').hidden || (tirage && !relecture);
 }
 
 function naviguer() {
   const chemin = location.hash.slice(1).split('/');
   // Dans l'adresse (« hasard/jeu/12 ») : recharger ou revenir des réglages garde le mode au hasard.
   const tire = chemin[0] === 'hasard';
-  const enSans = chemin[0] === 'sans';
-  if (tire || enSans) chemin.shift();
-  // « Sans faute » ne suit que son colis du moment : une vieille adresse ne permet pas de choisir le suivant.
-  if (enSans && chemin.join('/') !== faute?.ici) { location.replace(faute && !faute.fini ? `#sans/${faute.ici}` : '#'); return; }
+  if (tire) chemin.shift();
   const [ecran, arg] = chemin;
-  const n = Number(arg);
+  const enSans = ecran === 'sans' && ONGLETS.some(([id]) => id === arg);
+  if (enSans) onglet = arg;
+  const n = enSans ? 0 : Number(arg);
   const enListe = ['jeu', 'pal', 'fra', 'dou'].includes(ecran) && Number.isInteger(n) && n >= 1 && n <= MODES[ecran].total()
     && ouvertA(n, MODES[ecran].champ);
   // Une date fermée ou mal écrite dans l'adresse ramène à l'accueil.
@@ -1321,12 +1332,12 @@ function naviguer() {
   if (majPrete && !enCourse && !revoir && !(ecran === 'chrono' && course?.fini)) { location.reload(); return; }
   if (!enCourse) arreterCourse();
   arreterRelecture();
-  const jeu = enListe || dateOuverte || enCourse;
+  clearTimeout(suiteSans);
+  const jeu = enListe || dateOuverte || enCourse || enSans;
   if (jeu) mode = ecran;
   tirage = tire && enListe;
-  sans = enSans && enListe;
-  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'medailles', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'collection', 'calendrier', 'stats', 'medailles', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'reglages'].includes(ecran) ? ecran : 'accueil';
+  for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   montrerRetour();
   // Pas de barre quand elle n'aurait rien à montrer.
   $('barre').hidden = vue === 'accueil' || vue === 'reglages';
@@ -1334,7 +1345,7 @@ function naviguer() {
   chapitre = 0;
   $('rayons').hidden = vue !== 'collection';
   $('volets').hidden = vue !== 'stats';
-  $('onglets').hidden = vue !== 'chrono';
+  $('onglets').hidden = vue !== 'chrono' && vue !== 'sans';
   $('pages-medailles').hidden = vue !== 'medailles';
   $('jouer-jour').hidden = vue !== 'calendrier';
   if (vue === 'stats') montrerVolet(0);
@@ -1342,17 +1353,17 @@ function naviguer() {
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.
-  const cible = ecran === 'jour' ? arg : ecran === 'course' ? course.rang : n;
-  const sous = ecran === 'course' && jeu ? `${ONGLETS.find(([id]) => id === course.onglet)[1]} · série ${course.serie}`
+  const cible = ecran === 'jour' ? arg : ecran === 'course' ? course.rang : enSans ? rangSans() : n;
+  const sous = enSans ? sousTitreSans() : ecran === 'course' && jeu ? `${ONGLETS.find(([id]) => id === course.onglet)[1]} · série ${course.serie}`
     : !jeu || ecran === 'jour' ? ''
     : `${GROUPES[ecran]} ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
   $('sous-titre').textContent = sous;
   $('sous-titre').hidden = !sous;
   $('titre').textContent = jeu
-    ? ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile', dou: 'Double' }[mode] ?? 'Niveau'} ${n}`
-    : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', accueil: '' }[vue];
+    ? enSans ? 'Sans faute' : ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile', dou: 'Double' }[mode] ?? 'Niveau'} ${n}`
+    : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', sans: 'Sans faute', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', accueil: '' }[vue];
   if (tirage) $('titre').innerHTML = `${icone('casino')}Au hasard`;
-  if (sans) $('titre').innerHTML = `${icone('local_fire_department')}Sans faute`;
+  if (enSans) $('titre').innerHTML = `${icone('local_fire_department')}Sans faute`;
   scrollTo(0, 0);
   appliquerAmbiance();
   if (enCourse) {
@@ -1360,7 +1371,8 @@ function naviguer() {
     clearInterval(course.montre);
     course.montre = setInterval(() => { $('temps').textContent = duree(course.debut === null ? 0 : performance.now() - course.debut); }, 250);
   }
-  if (jeu) commencer(cible);
+  if (enSans) commencerSans();
+  else if (jeu) commencer(cible);
   if (enCourse && course.debut === null) {
     clearTimeout(course.suite);
     decompter();
@@ -1370,6 +1382,7 @@ function naviguer() {
   else if (vue === 'fragiles') afficherFragiles();
   else if (vue === 'doubles') afficherDoubles();
   else if (vue === 'chrono') { afficherChrono(); if (course?.fini) annoncerMedailles(); }
+  else if (vue === 'sans') { afficherSans(); annoncerMedailles(); }
   else if (vue === 'medailles') afficherMedailles(0);
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') afficherCalendrier();
@@ -1443,7 +1456,8 @@ function brancherCommandes() {
   [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i)));
   $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
   $('mode-medailles').addEventListener('click', () => { location.hash = 'medailles'; });
-  $('mode-sans').addEventListener('click', () => ouvrirSans(false));
+  $('mode-sans').addEventListener('click', () => { bilanSans = ''; location.hash = 'sans'; });
+  $('depart-sans').addEventListener('click', () => { bilanSans = ''; location.hash = `sans/${onglet}`; });
   $('pages-medailles').innerHTML = PAGES.map(([, nom, dessin]) => `<button type="button">${icone(dessin)}${nom}</button>`).join('');
   [...$('pages-medailles').children].forEach((b, i) => b.addEventListener('click', () => afficherMedailles(i)));
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
@@ -1480,11 +1494,11 @@ function brancherCommandes() {
   $('recommencer').addEventListener('click', async () => {
     if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', titre: 'Recommencer ce colis ?', texte: 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
   });
-  $('reprendre').addEventListener('click', () => { if (sans) ouvrirSans(true); else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
+  $('reprendre').addEventListener('click', () => { if (mode === 'sans') commencerSans(); else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => {
     // Un tirage remplace le précédent dans l'historique : le geste retour mène à l'accueil d'un coup.
-    const suite = () => { if (sans) location.replace(`#sans/${faute.ici}`); else if (tirage) location.replace(`#${auHasard()}`); else location.hash = `${mode}/${numero + 1}`; };
+    const suite = () => { if (tirage) location.replace(`#${auHasard()}`); else location.hash = `${mode}/${numero + 1}`; };
     if (!rideauDu) { suite(); return; }
     const textes = bilanRideau(mode, rideauDu);
     rideauDu = null;
@@ -1521,8 +1535,9 @@ function brancherCommandes() {
     exporter();
     oublierPartie();
     const { theme, son, vibre, confirmer, veille, masquer, caisse, colis: colisChoisi, ambiance } = progression;
-    faute = null;
-    for (const cle of [CLE_SANS, `${CLE_SANS}-partie`]) try { localStorage.removeItem(cle); } catch { /* rien à retirer si le stockage est refusé */ }
+    parcours = {};
+    bilanSans = '';
+    for (const cle of [CLE_SANS, ...ONGLETS.map(([id]) => `${CLE_SANS}-${id}`)]) try { localStorage.removeItem(cle); } catch { /* rien à retirer si le stockage est refusé */ }
     noterAnnoncees([]);
     progression = { ...prog.vide(), theme, son, vibre, confirmer, veille, masquer, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
     afficherEffets();
@@ -1562,41 +1577,66 @@ function brancherCommandes() {
 }
 
 // Un niveau ouvert, tiré parmi les quatre modes à niveaux, jamais celui qu'on vient de jouer.
-// Le colis suivant de « Sans faute » est tiré et noté dès la livraison : recharger ne redonne pas le même.
-function garderSerie() {
+const nombreVies = (n) => `${n} vie${n > 1 ? 's' : ''}`;
+const rangSans = () => (parcours[onglet]?.n ?? 0) + 1;
+const sousTitreSans = () => `${ONGLETS.find(([id]) => id === onglet)[1]} · ${rangSans()}/100 · ${nombreVies(parcours[onglet]?.vies || VIES)}`;
+
+function garderParcours(p) {
+  parcours = { ...parcours, [onglet]: p };
+  if (!p) delete parcours[onglet];
   try {
-    localStorage.setItem(CLE_SANS, JSON.stringify(faute));
+    localStorage.setItem(CLE_SANS, JSON.stringify(parcours));
   } catch {
-    signaler('Série en cours non enregistrée : libère du stockage ou quitte la navigation privée.');
+    signaler('Parcours en cours non enregistré : libère du stockage ou quitte la navigation privée.');
   }
 }
 
-function tirerSans() {
-  const lots = Object.entries(MODES).filter(([m]) => GROUPES[m]).flatMap(([m, { champ, niveau, total }]) =>
-    Array.from({ length: total() }, (_, i) => i + 1).filter((n) => ouvertA(n, champ)).map((n) => ({ cle: `${m}/${n}`, m: niveau(n).m })));
-  faute.ici = tirer(lots, faute);
-  garderSerie();
+// Le colis en cours, ou le premier quand les vies sont épuisées.
+function commencerSans() {
+  if (parcours[onglet]?.vies === 0) garderParcours(null);
+  $('sous-titre').textContent = sousTitreSans();
+  commencer(rangSans());
 }
 
-let recordSans = false; // la dernière livraison a battu le record de « Sans faute »
-function reussirSans() {
-  faute.faits.push(faute.ici);
-  faute.n += 1;
-  recordSans = faute.n > progression.sans;
-  if (recordSans) { progression = { ...progression, sans: faute.n }; sauver(); }
-  tirerSans();
-}
-
-// Reprend la série en cours, ou en commence une ; sur place après un raté, pour que le geste retour mène à l'accueil.
-function ouvrirSans(surPlace) {
-  const [m, n] = faute ? faute.ici.split('/') : [];
-  if (!faute || faute.fini || Number(n) > MODES[m].total() || !ouvertA(Number(n), MODES[m].champ)) {
-    try { localStorage.removeItem(`${CLE_SANS}-partie`); } catch { /* rien à retirer si le stockage est refusé */ }
-    faute = neuve(faute?.ici);
-    tirerSans();
+// Après chaque glissement. Rien n'est noté par niveau, comme au camion : le parcours passe par des niveaux encore fermés.
+function jouerSans() {
+  const livre = estResolu(pieces);
+  if (!livre && !perdu()) garderPartie();
+  else {
+    oublierPartie();
+    // Noté tout de suite : quitter ou recharger ne rend ni la vie ni le colis.
+    const p = (livre ? passer : rater)(parcours[onglet] ?? neuf());
+    if (livre && p.n > (progression.sans[onglet] ?? 0)) {
+      progression = { ...progression, sans: { ...progression.sans, [onglet]: p.n } };
+      sauver();
+    }
+    const boucle = p.n >= lotDe(onglet).length;
+    garderParcours(boucle ? null : p);
+    if (livre) suiteSans = setTimeout(() => {
+      if (boucle) { bilanSans = `Parcours bouclé : ${p.n} colis`; location.hash = 'sans'; } else commencerSans();
+    }, 450);
   }
-  if (surPlace) location.replace(`#sans/${faute.ici}`);
-  else location.hash = `sans/${faute.ici}`;
+  effet(livre ? 'victoire' : 'glisse', progression);
+  dessiner();
+}
+
+function afficherSans() {
+  montrerOnglets(() => { bilanSans = ''; afficherSans(); });
+  const enCours = parcours[onglet]?.vies ? parcours[onglet] : null;
+  const record = progression.sans[onglet] ?? 0;
+  const total = lotDe(onglet).length;
+  $('sans-mode').textContent = ONGLETS.find(([id]) => id === onglet)[1];
+  $('sans-record').textContent = `Record ${record} sur ${total}`;
+  $('sans-cases').replaceChildren(...Array.from({ length: total }, (_, i) => {
+    const c = document.createElement('i');
+    if (i < record) c.className = 'fait';
+    if (enCours && i === enCours.n) c.classList.add('ici');
+    return c;
+  }));
+  $('sans-etat').textContent = enCours ? `En cours : colis ${enCours.n + 1}, ${nombreVies(enCours.vies)}` : 'Trois vies, du premier colis au centième.';
+  $('resultat-sans').textContent = bilanSans;
+  $('resultat-sans').hidden = !bilanSans;
+  $('depart-sans').textContent = enCours ? 'Continuer' : 'Départ';
 }
 
 const CLE_MEDAILLES = `${CLE}-medailles`;
@@ -1611,7 +1651,7 @@ function noterAnnoncees(ids) {
 // Jamais par-dessus une partie : une médaille gagnée puis quittée trop vite est annoncée au retour à l'accueil.
 async function annoncerMedailles() {
   const neuves = gagnees().filter((m) => !annoncees.includes(m.id));
-  if (!neuves.length || $('question').open || !$('rideau').hidden || relecture || (!$('ecran-jeu').hidden && (mode === 'course' || !estResolu(pieces)))) return;
+  if (!neuves.length || $('question').open || !$('rideau').hidden || relecture || (!$('ecran-jeu').hidden && (mode === 'course' || mode === 'sans' || !estResolu(pieces)))) return;
   noterAnnoncees([...annoncees, ...neuves.map((m) => m.id)]);
   const total = `${gagnees().length} sur ${mesMedailles().length}`;
   const une = neuves.length === 1;
@@ -1650,9 +1690,9 @@ function afficherMedailles(page) {
 let minuteurBlocage = 0;
 function surveillerBlocage() {
   clearTimeout(minuteurBlocage);
-  if (mode !== 'fra' || sans || !pieces.some((p) => p.use)) return;
+  if (mode !== 'fra' || !pieces.some((p) => p.use)) return;
   minuteurBlocage = setTimeout(() => {
-    const ouvert = () => mode === 'fra' && !sans && !$('ecran-jeu').hidden && !$('question').open && pieces.some((p) => p.use) && !estResolu(pieces) && !perdu();
+    const ouvert = () => mode === 'fra' && !$('ecran-jeu').hidden && !$('question').open && pieces.some((p) => p.use) && !estResolu(pieces) && !perdu();
     if (ouvert() && !resoudre(pieces)) direBloque();
   }, 350);
 }
@@ -1761,7 +1801,7 @@ async function demarrer() {
   }
   addEventListener('hashchange', () => { if ($('question').open) $('question').close(); naviguer(); });
   try {
-    faute = lireSerie(localStorage.getItem(CLE_SANS));
+    parcours = lireParcours(localStorage.getItem(CLE_SANS));
     const deja = lireAnnoncees(localStorage.getItem(CLE_MEDAILLES));
     // Premier lancement avec les médailles : celles déjà méritées sont acquises sans annonce.
     if (deja) annoncees = deja;

@@ -5,7 +5,7 @@
 - [ ] « Annuler » rend le coup ; compteurs « livrés » avec le colis du jour ; la maison et le geste retour ouvrent « Jouer ».
 - [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.
 - [ ] Caisse fragile mal jouée : la fiche s’ouvre, « Revenir en arrière » et « Recommencer » ; aucun à-coup pendant le calcul.
-- [ ] Sans faute : enchaînement, reprise après fermeture, arrêt au premier raté, record.
+- [ ] Sans faute : enchaînement des colis, trois vies, reprise après fermeture, record par mode.
 - [ ] Médailles : carte dans Suivi, trois pages, détail au toucher, fiche à la victoire.
 
 ## À vérifier sur un iPhone, si l’occasion se présente
