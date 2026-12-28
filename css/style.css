@@ -650,3 +650,23 @@ body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: colu
 }
 /* Le premier passage : le guide seul prend la place de la liste des séries. */
 #ecran-chrono:has(#guide-chrono:not([hidden])) > .fiche:nth-of-type(2) { display: none; }
+
+/* Réglages : chaque section ouverte tient sur la page. */
+body:has(#ecran-reglages:not([hidden])) { padding-bottom: var(--barre); }
+@media (max-height: 780px) {
+  #ecran-reglages .fiche { padding: 0 var(--e2); }
+  #ecran-reglages details[open] { padding-bottom: 0; }
+  #ecran-reglages .fiche + .fiche { margin-top: 2px; }
+  #ecran-reglages .signature p { line-height: 1.15; }
+  #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e1); }
+  #ecran-reglages small:not(#maj-etat), #ecran-reglages .note, #ecran-reglages .maj b { display: none; }
+  #ecran-reglages .ligne-reglage, #ecran-reglages .maj { min-height: var(--tactile); }
+  #ecran-reglages button.ligne-reglage { margin-top: 0; }
+  #ecran-reglages .colonne { margin-top: var(--e1); }
+  /* Logo à gauche, mention et version à sa droite : une rangée au lieu de trois. */
+  #ecran-reglages .signature { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--e2); margin: 0; padding: 0; }
+  #ecran-reglages .signature .am31 { grid-row: 1 / 3; }
+  #ecran-reglages .signature p { margin: var(--e1) 0 0; font-size: 0.8125rem; }
+  #ecran-reglages .signature .version { margin: 0; }
+}
+#voir-rideau { font-size: 0.8125rem; line-height: 1.15; }
