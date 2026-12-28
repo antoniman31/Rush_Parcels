@@ -222,20 +222,24 @@
 
     <section id="ecran-reglages" hidden>
       <details class="fiche" name="reglages">
-        <summary class="entete"><b>Affichage</b><span class="chevron" aria-hidden="true"></span></summary>
+        <summary class="entete" data-icone="settings"><b>Affichage</b><span class="chevron" aria-hidden="true"></span></summary>
         <div class="themes" role="group" aria-label="Thème">
           <button type="button" data-choix="systeme">Système</button>
           <button type="button" data-choix="clair">Clair</button>
           <button type="button" data-choix="sombre">Sombre</button>
         </div>
-        <div class="bon">
-          <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Glissement et victoire</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-          <button type="button" class="ligne-reglage" data-effet="vibre" data-icone="mobile_vibrate"><span><b>Vibrations</b><small>Au doigt</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-          <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer « Recommencer »</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        </div>
       </details>
       <details class="fiche" name="reglages">
-        <summary class="entete"><b>Revoir un tutoriel</b><span class="chevron" aria-hidden="true"></span></summary>
+        <summary class="entete" data-icone="volume_up"><b>Sons et vibrations</b><span class="chevron" aria-hidden="true"></span></summary>
+        <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Glissement et victoire</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="vibre" data-icone="mobile_vibrate"><span><b>Vibrations</b><small>Au doigt</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete" data-icone="local_shipping"><b>Jeu</b><span class="chevron" aria-hidden="true"></span></summary>
+        <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer « Recommencer »</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete" data-icone="lightbulb"><b>Revoir un tutoriel</b><span class="chevron" aria-hidden="true"></span></summary>
         <div class="grille">
           <button type="button" data-revoir="jeu" data-icone="local_shipping">Tournées</button>
           <button type="button" data-revoir="pal" data-icone="pallet">Palettes</button>
@@ -244,7 +248,7 @@
         </div>
       </details>
       <details class="fiche" name="reglages">
-        <summary class="entete"><b>Ma progression</b><i id="reg-colis"></i><span class="chevron" aria-hidden="true"></span></summary>
+        <summary class="entete" data-icone="inventory_2"><b>Ma progression</b><i id="reg-colis"></i><span class="chevron" aria-hidden="true"></span></summary>
         <div class="grille">
           <button type="button" id="exporter" data-icone="download">Exporter</button>
           <button type="button" id="importer" data-icone="upload">Importer</button>
@@ -254,7 +258,7 @@
         <div class="colonne"><button type="button" class="danger" id="effacer">Tout effacer</button></div>
       </details>
       <details class="fiche" name="reglages">
-        <summary class="entete"><b>À propos</b><span class="chevron" aria-hidden="true"></span></summary>
+        <summary class="entete" data-icone="trophy"><b>À propos</b><span class="chevron" aria-hidden="true"></span></summary>
         <div class="maj">
           <span><b>Mise à jour</b><small id="maj-etat" role="status">Chercher la dernière version</small></span>
           <button type="button" id="voir-rideau" hidden>Voir le rideau</button>
