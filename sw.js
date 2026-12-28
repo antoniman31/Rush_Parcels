@@ -25,6 +25,7 @@ const FICHIERS = [
   'js/medailles.js',
   'js/mention.js',
   'js/notes.js',
+  'js/paliers.js',
   'js/partie.js',
   'js/progression.js',
   'js/sansfaute.js',

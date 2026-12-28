@@ -66,7 +66,7 @@
       <div id="vue-defis" class="deux">
         <button type="button" class="fiche carte" id="mode-chrono">
           <span class="etiquette" data-icone="timer"><b id="nb-camion"></b></span>
-          <span class="corps"><b>Le camion part</b><small>séries sur 80</small><span class="lignes" id="lignes-camion"></span><span class="action" aria-hidden="true">Choisir</span></span>
+          <span class="corps"><b>Le camion part</b><small>séries sur 80</small><span class="lignes" id="lignes-camion"></span><span class="action" aria-hidden="true" id="action-camion"></span></span>
         </button>
         <button type="button" class="fiche carte" id="mode-sans">
           <span class="etiquette" data-icone="local_fire_department"><b id="nb-sans"></b></span>
@@ -456,11 +456,13 @@
       <p class="entete"><b id="question-sujet"></b></p>
       <div class="enonce">
         <img id="question-app" src="icons/icone-192.png" alt="" hidden>
+        <div id="question-apercu" aria-hidden="true" hidden></div>
         <div>
           <h2 id="question-titre"></h2>
           <p id="question-texte"></p>
         </div>
       </div>
+      <p id="question-cadeau" data-icone="lightbulb" hidden><span></span></p>
       <i class="jauge" id="question-jauge" aria-hidden="true" hidden></i>
       <ol id="question-etapes" hidden>
         <li><span data-icone="ios_share"></span><span>Touche <b>Partager</b> dans Safari</span></li>
