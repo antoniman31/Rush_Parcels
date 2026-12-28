@@ -1878,8 +1878,11 @@ test('défis : la carte du camion se lit comme un chrono, sans défilement', asy
     await page.locator('[data-vue=defis]').click();
     const carte = page.locator('#mode-chrono');
     assert.match(await carte.innerText(), /Course contre la montre/);
-    assert.equal(await carte.locator('.affiche > .icone').count(), 2);
+    assert.equal(await carte.locator('.affiche > .icone').count(), 1);
     const ou = `${width}×${height}`;
+    const jour = await page.locator('#carte-jour').boundingBox();
+    const ecart = (await carte.boundingBox()).y - jour.y - jour.height;
+    assert.ok(ecart >= 8, `${ou} : cartes collées (${ecart})`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
     // Rien de coupé dans la carte, qui peut rétrécir avec l'écran.
     assert.ok(await carte.evaluate((c) => c.scrollHeight <= c.clientHeight + 1), `${ou} : carte coupée`);

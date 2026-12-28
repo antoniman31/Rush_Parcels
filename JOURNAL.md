@@ -424,4 +424,4 @@ Ils ne mentionnaient ni les réglages ajoutés, ni le retour en haut, ni les ic�
 
 ### Carte du camion : « Course contre la montre » — 28/12/2026
 
-À la demande d’Antoni, un grand camion et un chronomètre disent d’un coup d’œil que le temps compte.
+À la demande d’Antoni, un grand chronomètre dit d’un coup d’œil que le temps compte ; la carte n’est plus collée à celle du colis du jour.
