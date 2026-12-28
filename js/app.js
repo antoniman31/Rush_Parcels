@@ -234,7 +234,9 @@ function entete(balise, gauche, droite) {
   return e;
 }
 
-let rayon = 'caisse';
+// Ordre des rayons à l'écran : le colis express d'abord (demande d'Antoni).
+const RAYONS = ['colis', 'caisse', 'ambiance'].map((cle) => CATEGORIES.find((c) => c.cle === cle));
+let rayon = RAYONS[0].cle;
 let essai = {}; // articles à l'essai : jamais sauvegardés, oubliés en quittant l'écran
 
 function carteHabit(cle, h, express, choisi, porte) {
@@ -310,7 +312,7 @@ function afficherCollection() {
   jauge.hidden = fini;
   if (!fini) jauge.style.setProperty('--part', express / seuil);
 
-  $('rayons').replaceChildren(...CATEGORIES.map((c) => {
+  $('rayons').replaceChildren(...RAYONS.map((c) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-pressed', String(c.cle === rayon));
@@ -564,7 +566,7 @@ function afficherAccueil() {
   $('nb-semaine').textContent = s.cetteSemaine;
   $('texte-semaine').textContent = `colis cette semaine · ${s.taux} % Express`;
   montrerSemaine('semaine-accueil', aujourdhui);
-  const rayons = CATEGORIES.map((c, k) => [['category', 'local_shipping', 'palette'][k], ['Caisses', 'Colis', 'Thèmes'][k], c.choix.filter((h) => ouvert(progression, c.cle, h, acquis())).length, c.choix.length]);
+  const rayons = RAYONS.map((c, k) => [['local_shipping', 'category', 'palette'][k], ['Colis', 'Caisses', 'Thèmes'][k], c.choix.filter((h) => ouvert(progression, c.cle, h, acquis())).length, c.choix.length]);
   const somme = (l, k) => l.reduce((n, x) => n + x[k], 0);
   $('nb-collection').textContent = somme(rayons, 2);
   $('total-collection').textContent = `ouverts sur ${somme(rayons, 3)}`;
