@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lireNiveau } from '../js/engine.js';
 import { resoudre } from '../js/solver.js';
-import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie } from '../js/jour.js';
+import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, voisin, dateCourte } from '../js/jour.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const colis = JSON.parse(readFileSync(new URL('../levels-jour.json', import.meta.url)));
@@ -93,4 +93,13 @@ test('joker : gagné tous les 7 jours d’affilée, 2 au plus, dépensé tout se
   assert.equal(bilanSerie(vingtEtUn, '2027-01-21').jokers, 2);
   // Aujourd'hui pas encore fait : rien n'est dépensé.
   assert.equal(bilanSerie(sept, '2027-01-08').jokers, 1);
+});
+
+test('jour voisin et date courte : mois, année et changement d’heure', () => {
+  assert.equal(voisin('2026-12-31', 1), '2027-01-01');
+  assert.equal(voisin('2026-03-01', -1), '2026-02-28');
+  assert.equal(voisin('2026-03-29', -1), '2026-03-28');
+  assert.equal(voisin('2026-10-25', 1), '2026-10-26');
+  assert.equal(dateCourte('2026-12-01'), '1 déc.');
+  assert.equal(dateCourte('2026-05-27'), '27 mai');
 });

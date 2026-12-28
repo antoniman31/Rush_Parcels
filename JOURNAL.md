@@ -465,3 +465,7 @@ Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les ca
 ### Maison sur tous les écrans — 28/12/2026
 
 À la demande d’Antoni, un bouton maison à côté de la roue ramène à l’accueil, en jeu, après chaque niveau et sur tous les autres écrans. La flèche disparaît là où elle ferait la même chose (listes, calendrier, collection, statistiques, camion, réglages, mode au hasard).
+
+### Colis du jour : d’un jour à l’autre — 28/12/2026
+
+À la demande d’Antoni, l’écran de fin du colis du jour propose le jour d’avant et le jour d’après, avec leur date, à côté de « Solution » et « Rejouer ». Un jour fermé (demain, ou avant le premier usage) reste affiché, grisé.
