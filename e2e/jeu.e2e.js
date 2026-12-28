@@ -2715,8 +2715,9 @@ test('sans faute : enchaîne les colis, compte la série, reprend où elle en es
   await page.getByRole('button', { name: 'Défis' }).click();
   await page.locator('#mode-sans').click();
   await page.waitForFunction(() => location.hash.startsWith('#sans/'));
-  assert.match(await page.locator('#titre').textContent(), /Sans faute/);
-  assert.match(await page.locator('#sous-titre').textContent(), /0 de suite/);
+  // L'adresse change un instant avant l'écran : attendre l'écran.
+  await page.locator('#titre', { hasText: 'Sans faute' }).waitFor();
+  await page.locator('#sous-titre', { hasText: '0 de suite' }).waitFor();
   for (const id of ['#annuler', '#indice', '#recommencer']) assert.equal(await page.locator(id).isVisible(), false, id);
   assert.equal(await page.locator('#retour').isVisible(), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= 568);
@@ -2727,7 +2728,7 @@ test('sans faute : enchaîne les colis, compte la série, reprend où elle en es
   // Recharger devant l'accusé ne redonne pas le colis déjà livré.
   await page.reload();
   await page.waitForFunction((h) => location.hash.startsWith('#sans/') && location.hash !== h, `#sans/${premier}`);
-  assert.match(await page.locator('#sous-titre').textContent(), /1 de suite · record 1/);
+  await page.locator('#sous-titre', { hasText: '1 de suite · record 1' }).waitFor();
   await livrerAffiche(page);
   await page.locator('#suivant').click();
   await page.locator('#sous-titre', { hasText: '2 de suite' }).waitFor();
