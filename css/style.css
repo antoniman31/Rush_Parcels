@@ -607,3 +607,27 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
   #ecran-stats .total strong { font-size: 2rem; }
   #ecran-stats .scores dd { font-size: 1.25rem; }
 }
+
+/* Calendrier : une page ; l'explication s'ouvre par-dessus, au toucher. */
+body:has(#ecran-calendrier:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
+body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+#ecran-calendrier:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--e2); }
+#ecran-calendrier > .fiche:not(#aide-jour) { flex: none; margin: 0; }
+#ecran-calendrier > .fiche:first-child { margin-top: var(--e2); }
+.barre .jouer-barre { flex: 1; max-width: var(--largeur); min-height: var(--tactile); margin: 0; }
+#ecran-calendrier > .joker { margin: 0; font-size: 0.8125rem; }
+#ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tete-mois { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--e2); }
+.tete-mois h2 { margin: 0; font-size: 1rem; text-transform: capitalize; }
+.tete-mois p { grid-column: 1; margin: 0; font-size: 0.8125rem; }
+.tete-mois button { grid-column: 2; grid-row: 1 / 3; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
+#ecran-calendrier .calendrier { flex: 0 1 auto; min-height: 0; margin: 0; grid-template-rows: auto; grid-auto-rows: minmax(var(--tactile), 1fr); }
+#ecran-calendrier > #aide-jour { position: fixed; inset: 0; margin: auto; width: min(20rem, calc(100vw - 2rem)); height: fit-content; color: var(--texte); }
+#ecran-calendrier > #aide-jour:not(:popover-open) { display: none; }
+#aide-jour::backdrop { background: rgb(0 0 0 / 0.5); }
+@media (max-height: 660px) {
+  /* Écran court : la fiche du jour s'efface, « Jouer » reste dans la barre. */
+  #ecran-calendrier > .fiche:first-child { display: none; }
+  #ecran-calendrier > .serree { padding: var(--e1) var(--e2); margin-top: var(--e2); }
+  #ecran-calendrier:has(#joker:not([hidden])) { gap: var(--e1); }
+}

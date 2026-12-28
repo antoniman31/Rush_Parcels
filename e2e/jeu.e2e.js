@@ -1522,3 +1522,34 @@ test('statistiques : trois onglets en bas, chacun sur une page', async () => {
     await fermer();
   }
 });
+
+test('calendrier : tout sur une page, même un mois de six semaines avec l’annonce du joker', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    // Août 2026 commence un samedi : six rangées. Sept jours livrés, le 8 manqué : le joker sert.
+    await page.clock.setFixedTime(new Date('2026-08-09T12:00:00+02:00'));
+    const jour = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`2026-08-0${n}`, 3]));
+    await page.evaluate((j) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: {}, jour: j, vus: ['tuto', 'jour'] })), jour);
+    await page.goto(`${url}#calendrier`);
+    await page.reload();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    await page.locator('#calendrier button').first().waitFor({ timeout: 5000 });
+    assert.ok(await page.locator('#joker').isVisible(), 'annonce du joker attendue');
+    const ou = `${width}×${height}`;
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
+    const barre = (await page.locator('.barre').boundingBox()).y;
+    const dernier = await page.locator('#calendrier button').last().boundingBox();
+    assert.ok(dernier.height >= 48 && dernier.y + dernier.height <= barre, `${ou} dernier jour : ${JSON.stringify(dernier)}, barre ${barre}`);
+    assert.ok((await page.locator('#jouer-jour').boundingBox()).height >= 48, ou);
+    // L’explication s’ouvre au toucher, par-dessus, et se referme.
+    assert.equal(await page.locator('#aide-jour').isVisible(), false);
+    const aide = page.getByRole('button', { name: 'Comment marchent la série et les jokers' });
+    assert.ok((await aide.boundingBox()).width >= 48, ou);
+    await aide.click();
+    assert.match(await page.locator('#aide-jour').innerText(), /joker/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} aide ouverte`);
+    await page.mouse.click(5, height - 100);
+    assert.equal(await page.locator('#aide-jour').isVisible(), false);
+    await fermer();
+  }
+});

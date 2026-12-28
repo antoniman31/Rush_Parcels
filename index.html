@@ -175,15 +175,17 @@
       <div class="fiche">
         <p class="entete"><b id="date-jour"></b><i id="coups-jour"></i></p>
         <ol class="bordereau" id="seuils-jour" aria-label="Tampons possibles"></ol>
-        <button type="button" class="principal" id="jouer-jour"></button>
       </div>
       <p class="joker" id="joker" hidden></p>
       <div class="fiche serree">
-        <h2 class="entete" id="mois"></h2>
-        <p class="entete"><b>Série : <span id="serie"></span></b><i>Jokers : <span id="jokers"></span></i></p>
+        <div class="tete-mois">
+          <h2 id="mois"></h2>
+          <p><b>Série : <span id="serie"></span></b> · Jokers : <span id="jokers"></span></p>
+          <button type="button" popovertarget="aide-jour" aria-label="Comment marchent la série et les jokers">?</button>
+        </div>
         <div class="calendrier" id="calendrier"></div>
       </div>
-      <p class="note">Un jour rattrapé rapporte son tampon, mais ne répare pas la série. Un joker est gagné tous les 7 jours livrés d’affilée, 2 au maximum ; il sert tout seul.</p>
+      <p class="fiche" id="aide-jour" popover>Un jour rattrapé rapporte son tampon, mais ne répare pas la série. Un joker est gagné tous les 7 jours livrés d’affilée, 2 au maximum ; il sert tout seul.</p>
     </section>
 
     <section id="ecran-stats" hidden>
@@ -270,6 +272,7 @@
     <button type="button" id="retour" aria-label="Retour"></button>
     <div class="chapitres" id="chapitres" role="group" aria-label="Chapitre" hidden></div>
     <div class="chapitres" id="rayons" role="group" aria-label="Catégorie" hidden></div>
+    <button type="button" class="principal jouer-barre" id="jouer-jour" hidden></button>
     <div class="chapitres" id="volets" role="group" aria-label="Statistiques" hidden>
       <button type="button" aria-pressed="true">Résumé</button>
       <button type="button" aria-pressed="false">Par mode</button>

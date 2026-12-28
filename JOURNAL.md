@@ -357,3 +357,7 @@ Aperçu et décompte resserrés, huit articles sur deux rangées, les trois cat�
 ### Statistiques : trois volets — 28/12/2026
 
 Résumé, Par mode et Records dans la barre du bas, chacun sur une page.
+
+### Calendrier : une seule page — 28/12/2026
+
+Explication derrière un bouton « ? », « Jouer » dans la barre du bas, semaines resserrées ; sous 660 px de haut, la fiche du jour (date et tampons) est masquée.
