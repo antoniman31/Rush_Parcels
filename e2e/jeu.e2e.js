@@ -1869,3 +1869,25 @@ test('tutoriels : tous disent de toucher deux fois le colis, et le tutoriel guid
   assert.match(await page.locator('#texte-chrono').textContent(), consigne);
   await fermer();
 });
+
+test('défis : la carte du camion se lit comme un chrono, sans défilement', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.locator('#apercu svg').first().waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    await page.locator('[data-vue=defis]').click();
+    const carte = page.locator('#mode-chrono');
+    assert.match(await carte.innerText(), /Course contre la montre/);
+    assert.equal(await carte.locator('.affiche > .icone').count(), 1);
+    const ou = `${width}×${height}`;
+    const jour = await page.locator('#carte-jour').boundingBox();
+    const ecart = (await carte.boundingBox()).y - jour.y - jour.height;
+    assert.ok(ecart >= 8, `${ou} : cartes collées (${ecart})`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
+    // Rien de coupé dans la carte, qui peut rétrécir avec l'écran.
+    assert.ok(await carte.evaluate((c) => c.scrollHeight <= c.clientHeight + 1), `${ou} : carte coupée`);
+    const bouton = await carte.locator('.action').boundingBox();
+    assert.ok(bouton.y + bouton.height <= height, `${ou} : « Choisir une série » hors écran`);
+    await fermer();
+  }
+});

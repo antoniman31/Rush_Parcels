@@ -421,3 +421,7 @@ Ils ne mentionnaient ni les réglages ajoutés, ni le retour en haut, ni les ic�
 ### Deux touches sur le colis express : au quai — 28/12/2026
 
 À la demande d’Antoni : chemin libre, deux touches l’envoient au quai (un coup), sinon rien. La consigne est dans les tutoriels guidés, au colis du jour et au camion.
+
+### Carte du camion : « Course contre la montre » — 28/12/2026
+
+À la demande d’Antoni, un grand chronomètre dit d’un coup d’œil que le temps compte ; la carte n’est plus collée à celle du colis du jour.

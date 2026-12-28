@@ -699,3 +699,14 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 
 /* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
 .sans-minimum :is(.visee, #minimum-reprise, #coups-jour) { display: none; }
+
+/* Carte du camion : un grand chronomètre dit d’un coup d’œil que le temps compte. */
+#vue-defis { margin-top: max(var(--e2), var(--air)); }
+.carte-camion .affiche { display: flex; justify-content: center; color: var(--accent); }
+.carte-camion .affiche .icone { width: clamp(2rem, 9dvh, 4.5rem); height: clamp(2rem, 9dvh, 4.5rem); }
+.carte-camion .accroche { display: block; text-align: center; font-weight: 800; font-size: clamp(0.875rem, 2.6dvh, 1.125rem); }
+/* Écran court : les quatre avancements passent deux par deux pour laisser la place à l’affiche. */
+@media (max-height: 660px) {
+  #barres-camion { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e3); }
+  .carte-camion .affiche .icone { width: 2rem; height: 2rem; }
+}
