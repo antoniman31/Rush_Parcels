@@ -533,3 +533,7 @@ La carte d’essayage montre la tenue portée (thème, caisses, colis) à côté
 ### Colis du jour, camion et sans faute enrichis — 28/12/2026
 
 Les trois écrans prennent la fiche à étiquette de l’accueil, sans rien perdre. Le colis du jour ajoute le record de série, le prochain joker et le bilan du mois ; ses jours reprennent les motifs des tampons. Le camion ajoute le meilleur temps, le temps cumulé et les minimums de la série choisie, et ses séries courues sont pleines. « Sans faute » montre les vies, le colis en cours, ce qui manque pour battre le record et les records des autres modes ; le parcours distingue les colis passés de ce que le record avait atteint. Sur les écrans courts, les records des autres modes et les jauges sont masqués ; pour un mois de six semaines avec annonce du joker, la série passe dans l’en-tête du mois.
+
+### Bordereau de l’accueil en étiquette — 28/12/2026
+
+La grande carte prend la construction des autres : étiquette à gauche avec le numéro et le code-barres debout. Rien n’est retiré ; s’y ajoutent les indices restants et le compte des tampons de la tournée. Les seuils des tampons, essayés dans la maquette, n’ont pas été gardés. Sur un écran court, le code-barres et le compte sont masqués.

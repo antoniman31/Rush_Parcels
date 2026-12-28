@@ -37,13 +37,17 @@
       <div id="vue-jouer">
       <div class="depart-bloc">
       <button type="button" class="fiche depart" id="jouer">
-        <span class="entete"><b id="numero-bordereau"></b><i id="tournee-bordereau"></i></span>
-        <span class="prochain">
-          <span class="apercu" id="apercu" aria-hidden="true"></span>
-          <span><small>Prochain colis</small><strong id="reprise"></strong><small id="minimum-reprise"></small><span class="codebarres" aria-hidden="true"></span></span>
+        <span class="etiquette" data-icone="local_shipping"><b id="numero-reprise"></b><small id="sur-reprise"></small><span class="codebarres" aria-hidden="true"></span></span>
+        <span class="corps">
+          <span class="entete"><b id="numero-bordereau"></b><i id="tournee-bordereau"></i></span>
+          <span class="prochain">
+            <span class="apercu" id="apercu" aria-hidden="true"></span>
+            <span><small>Prochain colis</small><strong id="reprise"></strong><small id="minimum-reprise"></small><small id="tournee-reprise"></small><small id="indices-reprise"></small></span>
+          </span>
+          <span class="avancee" id="avancee" aria-hidden="true"></span>
+          <span id="bilan-tournee"></span>
+          <span class="action" aria-hidden="true">Livrer</span>
         </span>
-        <span class="avancee" id="avancee" aria-hidden="true"></span>
-        <span class="action" aria-hidden="true">Livrer</span>
       </button>
       <button type="button" id="hasard" aria-label="Un niveau au hasard">Au hasard</button>
       </div>

@@ -19,6 +19,7 @@
 - [ ] Double appui sur une caisse : elle file du seul côté libre, tremble sinon ; tutoriels à jour.
 - [ ] Sans faute : les cinq derniers essais, par mode.
 - [ ] Colis du jour, camion et sans faute : fiches à étiquette, chiffres, couleurs des tampons dans le calendrier.
+- [ ] Accueil : bordereau à étiquette, plateau, compte des tampons, « Livrer » et « Au hasard » alignés.
 
 ## À vérifier sur un iPhone, si l’occasion se présente
 

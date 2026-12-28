@@ -505,7 +505,15 @@ function afficherAccueil() {
   $('numero-bordereau').textContent = `Bordereau n° ${String(n).padStart(4, '0')}`;
   const tournee = tournees(niveaux, progression)[Math.ceil(n / PAR_TOURNEE) - 1];
   const taille = tournee.fin - tournee.debut + 1;
-  $('tournee-bordereau').textContent = `Tournée ${tournee.numero} · ${tournee.livres}/${taille}`;
+  $('tournee-bordereau').textContent = `${tournee.livres}/${taille}`;
+  $('tournee-reprise').textContent = `Tournée ${tournee.numero}`;
+  $('numero-reprise').textContent = n;
+  $('sur-reprise').textContent = `sur ${niveaux.length}`;
+  const indices = resteIndices();
+  $('indices-reprise').textContent = indices === Infinity ? 'indices illimités' : `${indices} indice${indices > 1 ? 's' : ''}`;
+  const obtenus = niveaux.slice(tournee.debut - 1, tournee.fin).map((x, i) => [progression.meilleurs[tournee.debut + i], x.m]).filter(([coups]) => coups).map(([coups, m]) => tampon(coups, m).id);
+  const nombre = (id) => obtenus.filter((x) => x === id).length;
+  $('bilan-tournee').innerHTML = [`${nombre('express')} Express`, `${nombre('standard')} Standard`, `${nombre('differe')} Différé`, `${taille - obtenus.length} à livrer`].map((x) => `<span>${x}</span>`).join(' ');
   $('avancee').replaceChildren(...casesTournee(tournee, n));
   $('jouer').setAttribute('aria-label', `Livrer le niveau ${n}${progression.masquer ? '' : `, minimum ${niveaux[n - 1].m} coups`}`);
   const aujourdhui = dateParis(new Date());
