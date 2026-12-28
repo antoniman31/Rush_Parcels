@@ -37,6 +37,8 @@ const PAIRES = [
   ['cadre', 'fond', 3],
   ['encre', 'etiquette', 4.5],
   ['encre-accent', 'etiquette', 4.5],
+  ['encre', 'bande', 4.5],
+  ['bande-accent', 'bande', 4.5],
 ];
 
 export function verifier(jetons) {

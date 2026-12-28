@@ -505,3 +505,9 @@ Deux appuis rapprochés envoient une caisse au bout de son seul côté libre, en
 ### Sans faute : cinq derniers essais — 28/12/2026
 
 L’écran « Sans faute » montre, pour chaque mode, les cinq derniers parcours finis : colis passés et date, le record encadré. Un essai est noté au troisième raté ou au centième colis. L’historique entre dans la sauvegarde ; un import garde les cinq plus récents des deux.
+
+### Accueil en étiquettes, statistiques, réglages et 40 médailles — 28/12/2026
+
+Une seule PR à la demande d’Antoni, exception à « une PR, un sujet ». Les cartes de l’accueil prennent une étiquette de colis : icône et compte pour chaque mode, avec une pastille par chapitre ; le bandeau du colis du jour montre la date et les sept derniers jours, à la même hauteur qu’avant, et il est identique dans Jouer et Défis. En clair, l’étiquette est teintée à la couleur du thème pour se détacher de la carte. L’icône de l’en-tête est redessinée pour suivre le thème, elle aussi ; le colis reste en carton. Défis met le camion et le sans faute côte à côte ; Suivi montre la semaine en barres, puis la collection et les médailles.
+
+Statistiques en quatre pages. L’ancien contenu est gardé ; s’y ajoutent la précision, les défis par mode, l’activité et quatre records. Les compteurs d’activité partent de zéro à cette version et restent sur l’appareil. Sept réglages de plus, et « Jeu » coupé en deux avec « Confort ». Dix médailles « Exploits » : « Casse-tête », prévue dans la maquette, existait déjà ; « Infaillible » (50 Express d’affilée) la remplace.

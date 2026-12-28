@@ -6,7 +6,10 @@
 - [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.
 - [ ] Caisse fragile mal jouée : la fiche s’ouvre, « Revenir en arrière » et « Recommencer » ; aucun à-coup pendant le calcul.
 - [ ] Sans faute : enchaînement des colis, trois vies, reprise après fermeture, record par mode.
-- [ ] Médailles : carte dans Suivi, trois pages, détail au toucher, fiche à la victoire.
+- [ ] Médailles : carte dans Suivi, quatre pages, détail au toucher, fiche à la victoire.
+- [ ] Accueil : étiquettes des modes et du colis du jour, Défis et Suivi en deux colonnes, rien ne défile, thèmes clair et sombre.
+- [ ] Statistiques : après quelques colis, la page Activité compte juste ; une pause ne gonfle pas le temps de jeu.
+- [ ] Réglages : volume, animations rapides et coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
 - [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.
 - [ ] Double appui sur une caisse : elle file du seul côté libre, tremble sinon ; tutoriels à jour.
 - [ ] Sans faute : les cinq derniers essais, par mode.
