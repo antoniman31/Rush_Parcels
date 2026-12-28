@@ -759,7 +759,7 @@ test('défaite : le plateau ne saute pas, le tampon frappe, puis l’écran appa
 
 test('statistiques : registre avec total, prochain déblocage, tampons, modes et records', async () => {
   const { page, fermer } = await ouvrir('#stats');
-  await page.locator('#stat-modes > div').first().waitFor();
+  await page.locator('#stat-livres', { hasText: '0' }).waitFor();
   assert.match(await page.locator('#ecran-stats').innerText(), /colis livré sur 400/);
   assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 tampons Express.*Chambre froide/);
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
@@ -1497,4 +1497,28 @@ test('collection : un thème se montre comme en jeu, avec son sol et ses colis',
   assert.ok(motifs.every((m) => m !== 'none'), JSON.stringify(rendus.map((r) => [r.id, r.motif.slice(0, 20)])));
   assert.equal(new Set(motifs).size, motifs.length);
   await fermer();
+});
+
+test('statistiques : trois onglets en bas, chacun sur une page', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+    const { page, fermer } = await ouvrir('#stats', { viewport: { width, height } });
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    const onglets = page.locator('.barre #volets button');
+    await onglets.first().waitFor({ timeout: 5000 });
+    assert.deepEqual(await onglets.allTextContents(), ['Résumé', 'Par mode', 'Records']);
+    for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes']], [2, ['#stat-serie', '#stat-indices']]]) {
+      await onglets.nth(i).click();
+      const ou = `${width}×${height} onglet ${i + 1}`;
+      for (const id of visibles) assert.ok(await page.locator(id).isVisible(), `${ou} ${id}`);
+      assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), i ? 1 : 2, ou);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
+      const barre = (await page.locator('.barre').boundingBox()).y;
+      const bas = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#ecran-stats .fiche')].map((f) => f.getBoundingClientRect().bottom)));
+      assert.ok(bas <= barre, `${ou} : fiche jusqu’à ${bas}, barre à ${barre}`);
+      assert.ok(await onglets.nth(i).evaluate((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().height >= 48), ou);
+    }
+    await page.goto(`${url}#tournees`);
+    assert.equal(await page.locator('#volets').isVisible(), false);
+    await fermer();
+  }
 });
