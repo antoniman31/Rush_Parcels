@@ -670,3 +670,11 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: var(--barre); }
   #ecran-reglages .signature .version { margin: 0; }
 }
 #voir-rideau { font-size: 0.8125rem; line-height: 1.15; }
+
+/* Téléphone couché : les écrans n'y tiennent pas, on demande de le redresser (l'appli installée reste en portrait). */
+#paysage { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body > * { display: none !important; }
+  body > #paysage { display: grid !important; position: fixed; inset: 0; place-content: center; padding: var(--e3); text-align: center; background: var(--fond); color: var(--texte); }
+  html, body { height: 100dvh; overflow: hidden; }
+}
