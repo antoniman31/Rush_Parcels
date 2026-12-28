@@ -37,7 +37,7 @@ const DETAILS = {
   'chauffeur': 'Termine une série du camion dans chacun des quatre modes.',
   'camion-20': 'Termine 20 séries différentes dans « Le camion part ».',
   'camion-80': 'Termine les 80 séries du camion, dans les quatre modes.',
-  'sans-faute': 'Passe les 10 premiers colis d’un parcours « Sans faute », dans le mode de ton choix.',
+  'sans-faute': 'Boucle les 100 colis d’un parcours « Sans faute », dans le mode de ton choix. L’avancée montre ton meilleur record.',
 };
 
 export function medailles(p, lots, aujourdhui) {
@@ -83,7 +83,7 @@ export function medailles(p, lots, aujourdhui) {
     ['defis', 'chauffeur', 'swap_horiz', 'Chauffeur', 'Une série par mode', camions, 4],
     ['defis', 'camion-20', 'speed', 'Longue route', '20 séries du camion', series.length, 20],
     ['defis', 'camion-80', 'sports_score', 'Terminus', 'Les 80 séries', series.length, 80],
-    ['defis', 'sans-faute', 'local_fire_department', 'Sans faute', '10 colis d’un parcours', Math.max(0, ...Object.values(p.sans)), 10],
+    ['defis', 'sans-faute', 'local_fire_department', 'Sans faute', 'Un parcours de 100 colis', Math.max(0, ...Object.values(p.sans)), 100],
   ].map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but }));
 }
 

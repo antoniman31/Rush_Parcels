@@ -45,6 +45,6 @@ test('défis : jours d’affilée, dimanche, séries du camion, sans faute', () 
   assert.ok(gagnees({ jour: { '2026-12-27': 5 } }).includes('dimanche'));
   assert.ok(!gagnees({ jour: { '2026-12-28': 5 } }).includes('dimanche'));
   assert.deepEqual(gagnees({ series: { 'tournees-1': 9, 'palettes-1': 9, 'fragiles-1': 9, 'doubles-1': 9 } }), ['camion-1', 'chauffeur']);
-  assert.deepEqual(gagnees({ sans: { tournees: 9, doubles: 9 } }), []);
-  assert.deepEqual(gagnees({ sans: { doubles: 10 } }), ['sans-faute']);
+  assert.deepEqual(gagnees({ sans: { tournees: 99, doubles: 99 } }), []);
+  assert.deepEqual(gagnees({ sans: { doubles: 100 } }), ['sans-faute']);
 });
