@@ -8,6 +8,7 @@
 
 - [ ] Nouveaux colis express : chacun se repère d’un coup d’œil parmi ses caisses, et les deux colis de la double livraison se distinguent.
 - [ ] Collection : ce qui était déjà ouvert l’est toujours.
+- [ ] Barres d’avancée (accueil, en partie, accusé de livraison, colis du jour) : les trois tampons se distinguent.
 - [ ] « Annuler » rend le coup ; compteurs « livrés » avec le colis du jour ; la maison et le geste retour ouvrent « Jouer ».
 - [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.
 - [ ] Caisse fragile mal jouée : la fiche s’ouvre, « Revenir en arrière » et « Recommencer » ; aucun à-coup pendant le calcul.
