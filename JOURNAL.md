@@ -349,3 +349,7 @@ Le colis sorti dépassait le bord droit ; sur téléphone, la page s’élargiss
 ### Collection : une seule page — 28/12/2026
 
 Aperçu et décompte resserrés, huit articles sur deux rangées, les trois catégories dans la barre du bas. Sous 760 px de haut, l’aide et la phrase du prochain palier sont masquées.
+
+### Collection : les thèmes montrés comme en jeu — 28/12/2026
+
+À la demande d’Antoni, chaque vignette de thème montre son sol à motif avec la caisse et l’express portés, au lieu d’un rectangle de couleur.
