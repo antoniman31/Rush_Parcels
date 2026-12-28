@@ -3446,3 +3446,31 @@ test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien d
     await fermer();
   }
 });
+
+test('grande carte de l’accueil : étiquette, prochain colis, tampons de la tournée, du petit téléphone au PC', async () => {
+  // Tournée 2 : 12 Express, 3 Standard, 1 Différé ; prochain colis, le 37.
+  const note = (i) => (i < 32 ? niveaux[i].m : i < 35 ? niveaux[i].m + 1 : 99);
+  const p = { v: 1, meilleurs: Object.fromEntries(Array.from({ length: 36 }, (_, i) => [i + 1, note(i)])), vus: ['tuto', 'jour'], gardes: [] };
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 860], [412, 891], [1280, 800]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.evaluate((q) => localStorage.setItem('rush-parcels', q), JSON.stringify(p));
+    await page.reload();
+    await page.locator('#apercu svg').first().waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
+    const ou = `${width}×${height}`;
+    const texte = async (q) => (await page.locator(q).textContent()).replace(/\s+/g, ' ').trim();
+    assert.match(await texte('#jouer .etiquette'), /37\s?sur 100/, ou);
+    assert.deepEqual([await texte('#reprise'), await texte('#minimum-reprise'), await texte('#tournee-reprise'), await texte('#tournee-bordereau')], ['Niveau 37', `minimum ${niveaux[36].m}`, 'Tournée 2', '16/20'], ou);
+    assert.match(await texte('#indices-reprise'), /^\d+ indices$/);
+    assert.equal(await texte('#bilan-tournee'), '12 Express 3 Standard 1 Différé 4 à livrer');
+    assert.equal(await page.locator('#bilan-tournee').isVisible(), height > 660, `${ou} : bilan de la tournée`);
+    assert.doesNotMatch(await page.locator('#jouer').innerText(), /18 à|23 \+/, 'pas de seuils (demande d’Antoni)');
+    assert.deepEqual(await coupes(page, '#jouer, #jouer .corps, #jouer .etiquette, #jouer .prochain > span, #bilan-tournee'), [], ou);
+    const [a, b, carte, jour] = await Promise.all(['#jouer .action', '#hasard', '#vue-jouer .modes', '#carte-jour'].map((q) => page.locator(q).boundingBox()));
+    assert.ok(Math.abs(a.y - b.y) < 1 && Math.abs(a.height - b.height) < 1 && b.x >= a.x + a.width && a.height >= 48, `${ou} : boutons ${JSON.stringify([a, b])}`);
+    assert.ok(jour.y - carte.y - carte.height >= 4, `${ou} : colis du jour collé aux modes, ${jour.y - carte.y - carte.height} px`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
+    if (width === 412) assert.ok((await page.locator('#apercu').boundingBox()).width >= 155, `${ou} : plateau trop petit`);
+    await fermer();
+  }
+});

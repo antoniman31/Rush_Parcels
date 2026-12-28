@@ -349,7 +349,6 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .prochain { display: flex; align-items: center; gap: var(--e3); text-align: left; }
 .prochain > span:last-child { display: grid; min-width: 0; }
 .prochain strong { font-size: 1.875rem; font-weight: 900; line-height: 1.1; }
-.prochain .codebarres { display: block; width: 6.75rem; margin-top: var(--e2); }
 .apercu { --case: 1.25rem; position: relative; flex: none; width: calc(var(--case) * 6 + 4px); height: calc(var(--case) * 6 + 4px); border: 2px solid var(--cadre); border-radius: var(--e2); background: var(--sol); }
 .apercu > span { position: absolute; left: calc(var(--case) * var(--x) + 1px); top: calc(var(--case) * var(--y) + 1px); width: calc(var(--case) * var(--l) - 2px); height: calc(var(--case) - 2px); }
 .apercu > span.verticale { width: calc(var(--case) - 2px); height: calc(var(--case) * var(--l) - 2px); }
@@ -550,22 +549,44 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 /* « Au hasard » est posé sur le bordereau, à côté de « Livrer » : un bouton ne peut pas en contenir un autre. */
 .depart-bloc { display: grid; flex: 3 0 auto; max-height: 28rem; }
 .depart-bloc > * { grid-area: 1 / 1; }
-#vue-jouer #jouer { justify-content: space-between; gap: var(--air); padding-block: var(--air); }
+#vue-jouer #jouer { flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
+#jouer > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
+#jouer > .etiquette .icone { width: 2rem; height: 2rem; }
+#jouer > .etiquette small { font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+/* Le code-barres est debout, le long de l’étiquette. */
+#jouer .codebarres { flex: none; width: 2.25rem; height: clamp(2rem, 10dvh, 6rem); margin-top: var(--e2); background: repeating-linear-gradient(0deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
+#jouer > .corps { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--air); padding: var(--e2) var(--e3) var(--e3); }
+#jouer .prochain { gap: var(--e2); }
+#jouer .prochain strong { font-size: 1.25rem; }
+#jouer .prochain small { font-size: 0.8125rem; }
+#bilan-tournee { display: flex; justify-content: space-between; gap: var(--e1); font-size: 0.75rem; font-weight: 400; white-space: nowrap; }
 #jouer .action { margin-right: calc(7rem + var(--e2)); min-height: var(--tactile); display: grid; place-content: center; }
-#hasard { align-self: end; justify-self: end; width: 7rem; white-space: nowrap; padding-inline: var(--e1); margin: 0 calc(var(--e3) + 2px) calc(var(--air) + 2px) 0; border: 2px solid var(--accent); font-weight: 800; z-index: 1; }
+#hasard { align-self: end; justify-self: end; width: 7rem; white-space: nowrap; padding-inline: var(--e1); margin: 0 calc(var(--e3) + 2px) calc(var(--e3) + 2px) 0; border: 2px solid var(--accent); font-weight: 800; z-index: 1; }
 #vue-jouer .action { padding-block: clamp(0.5rem, 1.5dvh, 1rem); }
 #vue-jouer .groupe { margin: var(--air) 0 var(--e1); }
 #vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; gap: var(--air) var(--e2); }
 #vue-jouer .modes button { min-height: var(--tactile); }
 #ecran-accueil .carte-jour { margin: var(--air) 0 0; }
-#apercu { --case: clamp(0.9rem, 2.7dvh, 1.75rem); }
+#apercu { --case: clamp(0.8rem, 3.1dvh, 1.72rem); }
+@media (max-height: 760px) {
+  #apercu { --case: 2.5dvh; }
+  #jouer > .corps { gap: var(--e1); }
+}
+/* Téléphone étroit : le niveau et les noms de modes tiennent sur une ligne. */
+@media (max-width: 380px) {
+  #jouer > .etiquette { width: 3.5rem; font-size: 1.5rem; }
+  #jouer > .corps { padding-inline: var(--e2); }
+  #hasard { margin-right: calc(var(--e2) + 2px); }
+  #jouer .prochain strong { font-size: 1.125rem; white-space: nowrap; }
+  #bilan-tournee { font-size: 0.6875rem; letter-spacing: -0.02em; }
+  #vue-jouer .modes button { font-size: 0.8125rem; letter-spacing: -0.02em; gap: var(--e1); padding-right: var(--e1); }
+}
 /* Très petit écran : l’intertitre cède sa place, les tuiles parlent d’elles-mêmes. */
 @media (max-height: 660px) {
   #vue-jouer .groupe { display: none; }
-  #vue-jouer #jouer { padding-block: var(--e1); }
-  #hasard { margin-bottom: calc(var(--e1) + 2px); }
-  #apercu { --case: 0.875rem; }
-  #jouer .codebarres { display: none; }
+  #jouer > .corps { padding: var(--e1) var(--e2) var(--e2); gap: var(--e1); }
+  #hasard { margin: 0 calc(var(--e2) + 2px) calc(var(--e2) + 2px) 0; }
+  #jouer .codebarres, #bilan-tournee { display: none; }
   #vue-jouer > .modes { margin-top: var(--air); }
 }
 
