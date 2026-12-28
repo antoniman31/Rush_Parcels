@@ -433,3 +433,7 @@ Signalé par Antoni sur le S26 : la carte du chapitre s’étirait jusqu’à la
 ### Chapitres nommés comme leur mode — 28/12/2026
 
 À la demande d’Antoni : Tournée 1, Palette 1, Caisse fragile 1, Double livraison 1 (avant : Allée, Cargaison, Convoi). La mention est « Parfaite » partout.
+
+### Idées abandonnées : grades, jours spéciaux et ordre de livraison — 28/12/2026
+
+Décision d’Antoni. Restent les médailles et le défi de la semaine.

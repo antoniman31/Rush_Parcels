@@ -18,6 +18,4 @@
 ## Idées retenues, pas lancées
 
 - [ ] Médailles.
-- [ ] Grades et jours spéciaux.
 - [ ] Défi de la semaine.
-- [ ] Ordre de livraison.
