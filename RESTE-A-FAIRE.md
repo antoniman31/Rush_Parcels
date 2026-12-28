@@ -14,6 +14,8 @@
 - [ ] Sortie du colis : porte, élan et tampon, à la double touche, au glissement, en Double livraison et au camion ; caisses qui se calent en douceur.
 - [ ] Deux touches sur le colis express : il file au quai ; la consigne se lit dans les tutoriels.
 - [ ] Colis du jour livré : boutons des jours d’avant et d’après, grisés si le jour est fermé.
+- [ ] « Annuler » rend le coup ; compteurs « livrés » avec le colis du jour ; la maison et le geste retour ouvrent « Jouer ».
+- [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.
 - [ ] Mode au hasard : titre, enchaînement des tirages, flèche et geste retour vers l’accueil, aussi depuis le raccourci de l’icône.
 - [ ] « Au hasard », bandeau « À améliorer », mention « Parfaite », rideau de fin de chapitre (mode test, « Voir le rideau »).
 - [ ] Modes : course contre la montre, caisse fragile, double livraison, colis du jour.

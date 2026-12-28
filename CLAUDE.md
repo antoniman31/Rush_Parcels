@@ -52,7 +52,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Le camion part : un onglet par mode (Tournées, Palettes, Fragile, Double), 20 séries fixes de 5 niveaux existants, de plus en plus dures, les mêmes pour tous ; meilleur temps par série, ni tampon ni indice, pas de classement en ligne.
 - Colis du jour livré : « jour d’avant » et « jour d’après », avec leur date, grisés si le jour est fermé.
 - Calendrier du colis du jour : mois en cours, jours passés rejouables depuis le premier usage de l’appli (tous en mode test) ; un jour rattrapé rapporte son tampon sans réparer la série. Joker : 1 tous les 7 jours d’affilée, 2 au plus, dépensé tout seul.
-- Accueil : icône et titre, compteurs (livrés, Express, série), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques). L’accueil suit la hauteur de l’appareil, sans défiler ; la roue des réglages est à côté du titre.
+- Accueil : icône et titre, compteurs (livrés, Express, série ; le colis du jour compte dans les trois), onglets Jouer (bordereau avec « Livrer », modes à niveaux, colis du jour), Défis (colis du jour, camion) et Suivi (prochain déblocage, collection, statistiques). L’accueil suit la hauteur de l’appareil, sans défiler ; la roue des réglages est à côté du titre. Chaque retour à l’accueil ouvre « Jouer ».
 - Quai : une porte à deux battants dans le mur de droite, à la rangée de chaque colis express ; pas de quai dans l’aperçu de l’accueil.
 - Sortie du colis (double touche ou glissement) : la porte s’ouvre pendant que le colis prend son élan, il file au travers, elle se referme ; le tampon attend qu’il soit dehors. Au camion, la sortie tient avant l’arrivée du colis suivant. Rien ne bouge en animations réduites.
 - Écran de jeu : les gestes de la partie (et la suite après la fin) sont dans la barre du bas ; le plateau se dimensionne sur la place disponible.
@@ -65,11 +65,11 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - « Au hasard », à côté de « Livrer » : un niveau tiré parmi tous les niveaux ouverts des quatre modes à niveaux. Le titre (dé et « Au hasard ») l’annonce pendant la partie et à la fin ; « Au hasard » y remplace « Niveau suivant », jamais deux fois de suite le même niveau, et le retour mène toujours à l’accueil.
 - Habillage « Carton » (clair), version sombre douce, teintée comme le thème clair (pas presque noire), mêmes caisses et orange.
 - Note par tampon d’envoi : Express au minimum ; Standard jusqu’au minimum + un quart (au moins 2 coups) ; Différé au-delà.
-- Limite de coups : le seuil du Différé + 10 (pas en course) ; « Annuler » ne rend pas le coup. Elle n’est affichée nulle part.
+- Limite de coups : le seuil du Différé + 10 (pas en course) ; « Annuler » rend le coup. Elle n’est affichée nulle part.
 - Fin de chapitre : quand son dernier colis est livré, un rideau de quai (4 s, un toucher le passe) donne le bilan puis ouvre le chapitre suivant ; « Voir le rideau » dans les réglages en mode test.
 - Mode test : 7 touches sur la version (Réglages › À propos) ouvrent tout sans toucher à la progression ; les niveaux livrés pendant le test restent notés. Une pastille « TEST » à côté des réglages, sans prendre de hauteur, le signale et permet de quitter après confirmation.
 - Indice : montre la caisse et sa cible ; après un indice, pas d’Express pour cet essai. Stock : 3, plus 1 par tampon Express. Une question avant chaque indice dépensé, avec un message pour le premier et un autre pour les suivants.
-- Après une victoire, « Revoir la solution » rejoue la solution au minimum, sans toucher aux scores.
+- Après une victoire, « Revoir la solution » rejoue la solution au minimum, sans toucher aux scores ; la suite (« Niveau suivant », « Au hasard » ou le jour d’après s’il est ouvert) reste proposée dessous.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet.
 

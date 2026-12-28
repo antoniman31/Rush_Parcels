@@ -194,7 +194,7 @@
     <section id="ecran-stats" hidden>
       <div class="fiche" data-volet="0">
         <p class="entete"><b>Registre d’expédition</b><i id="stat-date"></i></p>
-        <p class="total"><strong id="stat-livres"></strong> colis <span id="stat-mot">livré</span> sur <span id="stat-total"></span></p>
+        <p class="total"><strong id="stat-livres"></strong> colis <span id="stat-mot">livré</span> <small>· <span id="stat-niveaux"></span> <span id="stat-mot-niveau">niveau</span> sur <span id="stat-total"></span></small></p>
         <i class="jauge" id="jauge-total" aria-hidden="true"></i>
         <p id="stat-prochain"></p>
         <i class="jauge deblocage" id="jauge-prochain" aria-hidden="true"></i>
@@ -303,6 +303,7 @@
       <button type="button" id="piece-precedente">Précédent</button>
       <button type="button" class="principal" id="relecture-lecture"></button>
       <button type="button" id="piece-suivante">Suivant</button>
+      <button type="button" class="principal" id="relecture-suite"></button>
     </div>
     <div class="actions" id="choix-defaite" hidden><button type="button" class="principal" id="reprendre">Recommencer</button></div>
       <div class="actions" id="choix-victoire" hidden>

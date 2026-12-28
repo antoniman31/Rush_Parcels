@@ -481,3 +481,7 @@ Défaut venu de l’animation de sortie : à l’ouverture d’un niveau, les ca
 ### Barre de notification assortie au thème — 28/12/2026
 
 À la demande d’Antoni, la barre de notification prend le fond du jeu. Elle ne suivait que le réglage du téléphone, pas le thème choisi dans l’appli ni ceux de la collection.
+
+### Annuler, compteurs, accueil et suite de la solution — 28/12/2026
+
+Quatre demandes d’Antoni, dans une seule PR à sa demande. « Annuler » rend le coup (il le coûtait jusque-là). Le colis du jour compte dans les « livrés » : l’accueil pouvait afficher 2 livrés pour 3 Express. Tout retour à l’accueil ouvre l’onglet « Jouer ». La solution rejouée propose la suite sous ses commandes.
