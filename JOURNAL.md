@@ -413,3 +413,7 @@ Coupé d’office ; verrou de veille (Screen Wake Lock) pendant une partie seule
 ### Réglage : masquer le minimum — 28/12/2026
 
 Coupé d’office ; cache le minimum et les seuils des tampons à l’accueil, en partie, au calendrier et après une défaite. Le tampon obtenu montre toujours le minimum.
+
+### README et reste à faire remis à jour — 28/12/2026
+
+Ils ne mentionnaient ni les réglages ajoutés, ni le retour en haut, ni les icônes d’onglets.
