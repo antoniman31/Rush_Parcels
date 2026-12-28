@@ -19,9 +19,18 @@ const colisDuJour = (date) => colisDu(colisJour, date);
 
 const TOUTES = JSON.stringify(medailles(vide(), { niveaux, palettes: niveaux, fragiles: niveaux, doubles: niveaux, colis: Array(7).fill([{ m: 3 }]) }, '2026-12-28').map((m) => m.id));
 
+// Hors des essais des paliers, tous les modes sont ouverts, sans annonce ni cadeau : le contexte porte un cookie, le serveur retouche la règle.
+function sansPaliers(chemin, corps, req) {
+  if (chemin !== '/js/paliers.js' || !req.headers.cookie?.includes('paliers=non')) return corps;
+  return [['atteint = (p, id) =>', 'atteint = () => true ||'], ['aAnnoncer = (p) =>', 'aAnnoncer = () => undefined &&'], ['offrir = (p, id) =>', 'offrir = (p, id) => p ||']].reduce((texte, [avant, apres]) => {
+    assert.equal(texte.split(avant).length, 2, avant);
+    return texte.replace(avant, apres);
+  }, String(corps));
+}
+
 let serveur, navigateur, url;
 before(async () => {
-  serveur = await servir();
+  serveur = await servir(0, sansPaliers);
   url = `http://127.0.0.1:${serveur.address().port}/`;
   navigateur = await chromium.launch();
 });
@@ -38,6 +47,7 @@ async function ouvrir(chemin = '', options = {}) {
   if (!options.tuto) await page.addInitScript(() => localStorage.getItem('rush-parcels') ?? localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto","tuto-pal","tuto-fra","tuto-dou"]}'));
   // Médailles déjà annoncées, sauf dans leurs tests : sinon leur fiche s'ouvrirait par-dessus les autres essais.
   if (!options.medailles) await page.addInitScript((ids) => localStorage.getItem('rush-parcels-medailles') ?? localStorage.setItem('rush-parcels-medailles', ids), TOUTES);
+  if (!options.paliers) await contexte.addCookies([{ name: 'paliers', value: 'non', url }]);
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
@@ -2408,7 +2418,7 @@ test('nouvelle version : l’appli se recharge seule, sauf en pleine partie ou a
   // Un déploiement ne change que ces deux fichiers : on les réécrit au passage.
   let version = 'un';
   const site = createServer(async (req, res) => {
-    const reponse = await fetch(new URL(req.url, url));
+    const reponse = await fetch(new URL(req.url, url), { headers: { cookie: req.headers.cookie ?? '' } }); // « paliers=non » compris
     let corps = Buffer.from(await reponse.arrayBuffer());
     if (/^\/(sw|js\/version)\.js/.test(req.url)) corps = String(corps).replace("'locale'", `'${version}'`);
     res.writeHead(reponse.status, { 'Content-Type': reponse.headers.get('content-type') ?? 'text/plain' }).end(corps);
@@ -3494,5 +3504,129 @@ test('collection : Express, Caisses, Thèmes, dans la barre comme dans Suivi, ou
   await page.goto(url);
   await page.getByRole('button', { name: 'Suivi' }).click();
   assert.match((await page.locator('#lignes-collection').textContent()).replace(/\s+/g, ' '), /Colis.*Caisses.*Thèmes/);
+  await fermer();
+});
+
+const livraisons = (n, plus = {}) => JSON.stringify({ v: 1, meilleurs: { 1: 2, 2: 2 }, gardes: [], depart: 0, compteurs: { livraisons: n }, vus: ['tuto', 'jour', 'tuto-pal', 'pal'], depuis: '2026-12-01', ...plus });
+async function ouvrirPaliers(n, options = {}, plus = {}, chemin = '') {
+  const o = await ouvrir('', { paliers: true, ...options });
+  await o.page.evaluate((p) => localStorage.setItem('rush-parcels', p), livraisons(n, plus));
+  await o.page.goto(`${url}?neuf${chemin}`); // adresse différente : la page se recharge au lieu de changer seulement de « # »
+  return o;
+}
+const annonces = (...ids) => ({ vus: ['tuto', 'jour', 'tuto-pal', 'pal', ...ids.map((i) => `ouvert-${i}`)] });
+
+test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui dit combien il manque', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891], [1280, 800]]) {
+    const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height } });
+    const ou = `${width}×${height}`;
+    await page.locator('#apercu svg').first().waitFor();
+    await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
+    for (const [id, seuil] of [['palettes', 10], ['fragiles', 20], ['doubles', 25]]) {
+      assert.match((await page.locator(`#mode-${id}`).innerText()).replace(/\s+/g, ' '), new RegExp(`^${seuil} .*encore ${seuil - 3} colis`), `${ou} ${id}`);
+    }
+    assert.match(await page.locator('#mode-jour').innerText(), /encore 2 colis/);
+    assert.equal(await page.locator('#jouer-aujourdhui').isVisible(), false);
+    const tient = async (ecran) => {
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} ${ecran} : défile`);
+      assert.deepEqual(await coupes(page, '.modes .texte, .modes .etiquette, .carte .corps, .carte .etiquette, #mode-jour, #question, #question .fiche'), [], `${ou} ${ecran}`);
+    };
+    await tient('jouer');
+    await page.locator('#mode-fragiles').click();
+    const fiche = page.locator('#question[open]');
+    await fiche.waitFor({ timeout: 5000 });
+    assert.match(await fiche.innerText(), /Caisse fragile[\s\S]*20 colis[\s\S]*encore 17/);
+    await tient('fiche');
+    await page.locator('#question-non').click();
+    assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'le mode reste fermé');
+    await page.getByRole('button', { name: 'Défis' }).click();
+    assert.match(await page.locator('#mode-chrono').innerText(), /encore 12 colis/);
+    assert.match(await page.locator('#mode-sans').innerText(), /encore 27 colis/);
+    await tient('défis');
+    await page.locator('#mode-chrono').click();
+    await page.locator('#question-oui').click(); // « Livrer le niveau 3 »
+    await page.waitForURL(/#jeu\/3$/, { timeout: 5000 });
+    await page.locator('#plateau .piece').first().waitFor();
+    await fermer();
+  }
+});
+
+test('paliers : une adresse directe ou un raccourci n’ouvre pas un mode fermé', async () => {
+  for (const hash of ['pal/1', 'palettes', 'fra/1', 'doubles', 'chrono', 'sans', 'sans/tournees', 'calendrier', 'jour/2026-12-28']) {
+    const { page, fermer } = await ouvrirPaliers(0, {}, {}, `#${hash}`);
+    await page.locator('#question[open]').waitFor({ timeout: 5000 });
+    assert.match(await page.locator('#question-sujet').textContent(), /Mode fermé/, hash);
+    assert.equal(await page.locator('#ecran-accueil').isVisible(), true, hash);
+    await fermer();
+  }
+  // Au quinzième colis, camion ouvert mais pas la caisse fragile : son onglet est grisé.
+  const { page, fermer } = await ouvrirPaliers(15, {}, annonces('jour', 'palettes', 'chrono'), '#chrono');
+  await page.locator('#onglets button').first().waitFor({ timeout: 5000 });
+  assert.deepEqual(await page.locator('#onglets button').evaluateAll((l) => l.map((b) => b.disabled)), [false, false, true, true]);
+  await page.goto(`${url}`);
+  for (let i = 0; i < 12; i++) {
+    await page.locator('#hasard').click();
+    await page.locator('#plateau .piece').first().waitFor();
+    assert.doesNotMatch(page.url(), /fra|dou/);
+    await page.goto(`${url}`);
+    await page.locator('#hasard').waitFor();
+  }
+  await fermer();
+});
+
+test('paliers : au dixième colis, l’annonce montre le mode, « Essayer » le lance, 2 indices au premier colis, une seule fois', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrirPaliers(9, { viewport: { width, height }, reducedMotion: 'reduce' }, annonces('jour'), '#jeu/1');
+    const ou = `${width}×${height}`;
+    await page.locator('#plateau .piece').first().waitFor();
+    await resoudreNiveau(page, 1);
+    const fiche = page.locator('#question.annonce[open]');
+    await fiche.waitFor({ timeout: 6000 });
+    assert.match(await fiche.innerText(), /10 colis livrés[\s\S]*Palettes[\s\S]*2 indices offerts/i);
+    assert.equal(await page.locator('#question-apercu > span').count(), lireNiveau(palettes[0].g).length, 'le premier plateau du mode');
+    const larges = await fiche.evaluate((d) => [d.querySelector('.fiche').clientWidth, d.querySelector('.entete').offsetWidth, d.querySelector('#question-cadeau .icone')?.getBoundingClientRect().width ?? 0]);
+    assert.ok(Math.abs(larges[0] - larges[1]) <= 1 && larges[2] >= 16, `${ou} : étiquette et ampoule ${larges}`);
+    assert.ok(await fiche.evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.getBoundingClientRect().top >= 0), `${ou} : la fiche tient`);
+    for (const b of await page.locator('#question .reponses button').all()) assert.ok((await b.boundingBox()).height >= 48, ou);
+    await page.locator('#question-oui').click();
+    await page.waitForURL(/#pal\/1$/, { timeout: 5000 });
+    await page.locator('#plateau .piece').first().waitFor();
+    let pieces = lireNiveau(palettes[0].g);
+    for (const coup of resoudre(pieces)) { await glisser(page, pieces, coup); pieces = jouer(pieces, coup); }
+    await page.locator('#astuce', { hasText: '3 indices gagnés' }).waitFor({ timeout: 6000 }); // 1 pour l’Express, 2 offerts
+    const p = await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')));
+    assert.deepEqual([p.cadeaux, p.vus.includes('ouvert-palettes')], [['palettes'], true]);
+    await page.goto(url);
+    await page.locator('#jouer').waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#question.annonce[open]').count(), 0, 'annoncé une seule fois');
+    await fermer();
+  }
+});
+
+test('paliers : une ancienne sauvegarde se referme sans perdre un score ; seul le mode test ouvre tout, et le quitter referme', async () => {
+  const vieux = { v: 1, meilleurs: { 1: 2 }, palettes: { 1: 3, 2: 3 }, series: { 'tournees-1': 48000 }, compteurs: { livraisons: 87 }, vus: ['tuto'], depuis: '2026-12-01' };
+  const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width: 320, height: 568 } });
+  await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify(vieux));
+  const fermes = async (nombre) => {
+    await page.goto(url);
+    await page.reload();
+    await page.locator('#apercu svg').first().waitFor();
+    assert.equal(await page.locator('#ecran-accueil .ferme').count(), nombre);
+    assert.equal(await page.locator('#question[open]').count(), 0, 'aucune annonce');
+  };
+  await fermes(7); // trois modes, la carte du jour et son bouton, deux défis
+  assert.match(await page.locator('#mode-palettes').innerText(), /encore 10 colis/);
+  assert.equal(await page.locator('#cpt-livres').textContent(), '3', 'les colis livrés restent');
+  assert.equal(await page.getByText('Ouvrir tous les modes').count(), 0, 'pas de réglage en double du mode test');
+  await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
+  await fermes(0);
+  for (const hash of ['palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'calendrier']) {
+    await page.goto(`${url}#${hash}`);
+    await page.locator(`#ecran-${hash}`).waitFor({ timeout: 5000 });
+    assert.equal(await page.locator('#onglets button:disabled').count(), 0, hash);
+  }
+  await page.evaluate(() => localStorage.removeItem('rush-parcels-test'));
+  await fermes(7);
   await fermer();
 });

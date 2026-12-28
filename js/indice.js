@@ -1,6 +1,7 @@
 // Indice : le premier coup d'une solution minimale depuis la position en cours.
 import { deplacer } from './engine.js';
 import { resoudre } from './solver.js';
+import { INDICES_OFFERTS } from './paliers.js';
 
 export function indice(pieces) {
   const coup = resoudre(pieces)?.[0];
@@ -17,4 +18,5 @@ export function indice(pieces) {
 export const scoreRetenu = (coups, min, aide) => (aide ? Math.max(coups, min + 1) : coups);
 
 // 3 indices au départ, puis 1 par tampon Express obtenu : seuls les indices dépensés sont sauvegardés.
-export const stock = (utilises, express) => Math.max(0, 3 + express - utilises);
+// « modes » : nombre de modes ouverts puis essayés, chacun offre ses indices.
+export const stock = (utilises, express, modes = 0) => Math.max(0, 3 + express + INDICES_OFFERTS * modes - utilises);

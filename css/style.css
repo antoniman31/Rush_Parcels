@@ -353,6 +353,8 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .apercu > span { position: absolute; left: calc(var(--case) * var(--x) + 1px); top: calc(var(--case) * var(--y) + 1px); width: calc(var(--case) * var(--l) - 2px); height: calc(var(--case) - 2px); }
 .apercu > span.verticale { width: calc(var(--case) - 2px); height: calc(var(--case) * var(--l) - 2px); }
 .apercu svg { display: block; width: 100%; height: 100%; }
+.apercu > .fragile { border-radius: 3px; box-shadow: 0 0 0 2px var(--fragile); }
+.apercu > .palette-fixe { background: url('../assets/palette.svg') center / 100% 100%; }
 .avancee { display: flex; gap: 2px; }
 .avancee i { flex: 1; height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
 .avancee i.livre { border: 0; background: var(--accent); }
@@ -838,6 +840,23 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question h2 { font-size: 1.125rem; margin: 0 0 var(--e1); }
 #question .enonce { display: flex; align-items: center; gap: var(--e3); }
 #question-app { width: 4rem; height: 4rem; border-radius: var(--rayon); flex: none; }
+/* Annonce d'un mode qui s'ouvre : l'en-tête devient une étiquette de colis. */
+#question.annonce .entete { width: auto; margin: calc(-1 * var(--e3)) calc(-1 * var(--e3)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); border-radius: var(--rayon) var(--rayon) 0 0; }
+#question.annonce .entete .icone { width: 2rem; height: 2rem; color: var(--bande-accent); }
+#question.annonce h2 { font-size: 1.375rem; }
+#question-apercu { flex: none; }
+#question-apercu[hidden], #question-cadeau[hidden] { display: none; }
+#question-apercu.apercu { --case: clamp(1.1rem, 6vw, 1.6rem); }
+#question-apercu.grande-icone { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border: 2px dashed var(--bande-accent); border-radius: var(--rayon); background: var(--bande); color: var(--bande-accent); }
+#question-apercu.grande-icone .icone { width: 3.5rem; height: 3.5rem; }
+#question-cadeau { display: flex; align-items: center; gap: var(--e2); margin: var(--e3) 0 0; padding: var(--e2); border: 1px dashed var(--accent); border-radius: var(--rayon); font-size: 0.875rem; }
+#question-cadeau .icone { flex: none; color: var(--accent); }
+/* Mode encore fermé : étiquette éteinte, bord en pointillés. */
+.ferme { border-style: dashed; }
+.ferme .etiquette { background: var(--sol); color: var(--texte); border-color: var(--bord); }
+.ferme .etiquette .icone { color: var(--texte); }
+.ferme .action { background: none; color: var(--texte); border: 2px solid var(--accent); border-radius: var(--rayon); }
+.neuf { margin-left: var(--e1); padding: 0 var(--e1); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); font-size: 0.6875rem; font-weight: 800; }
 #question-etapes { display: grid; gap: var(--e2); margin: var(--e3) 0 0; padding: 0; list-style: none; }
 #question-etapes[hidden] { display: none; }
 #question-etapes li { display: flex; align-items: center; gap: var(--e3); }

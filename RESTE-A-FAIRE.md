@@ -2,6 +2,7 @@
 
 ## À vérifier sur le S26
 
+- [ ] Déblocage : modes refermés, scores intacts ; tous les 5 colis, la fiche s’ouvre et « Essayer » lance le mode ; les 2 indices arrivent au premier colis ; le mode test ouvre tout.
 - [ ] Nouveaux colis express : chacun se repère d’un coup d’œil parmi ses caisses, et les deux colis de la double livraison se distinguent.
 - [ ] Collection : ce qui était déjà ouvert l’est toujours.
 - [ ] Collection, onglet Thèmes seulement : « Assortir » met les caisses et le colis du thème ; un thème dont la famille est fermée dit à combien d’Express elle s’ouvre.
