@@ -53,8 +53,7 @@ const ouvertA = (n, champ) => modeTest || prog.debloque(progression, n, champ);
 // Un jour déjà livré reste rejouable, même daté d'avant le premier usage (mode test).
 const jourOuvert = (date, aujourdhui) => date <= aujourdhui && (modeTest || date >= progression.depuis || progression.jour[date] !== undefined);
 const acquis = () => (modeTest ? Infinity : compterExpress());
-let annules = 0; // coups repris par « Annuler » : ils restent comptés, sinon la limite ne servirait à rien
-const joues = () => historique.length + annules;
+const joues = () => historique.length; // « Annuler » rend le coup
 const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= limite(actuel().m);
 let boutons = [];
 let aide = false; // un indice a été demandé pendant cet essai
@@ -108,7 +107,7 @@ function garderPartie() {
   if (mode === 'course') return; // une course ne se reprend pas, et n'écrase pas la partie en cours
   try {
     if (joues() === 0 && !aide) localStorage.removeItem(CLE_PARTIE);
-    else localStorage.setItem(CLE_PARTIE, noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye, annules }));
+    else localStorage.setItem(CLE_PARTIE, noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye }));
   } catch {
     signaler('Partie en cours non enregistrée : libère du stockage ou quitte la navigation privée.');
   }
@@ -365,13 +364,14 @@ function afficherStats() {
   const aujourdhui = dateParis(new Date());
   const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
   $('stat-date').textContent = `Au ${aujourdhui.slice(8)}/${aujourdhui.slice(5, 7)}`;
-  for (const nom of ['livres', 'total', 'express', 'standard', 'differe', 'indices']) $(`stat-${nom}`).textContent = s[nom];
+  for (const nom of ['livres', 'niveaux', 'total', 'express', 'standard', 'differe', 'indices']) $(`stat-${nom}`).textContent = s[nom];
   $('stat-mot').textContent = motLivre(s.livres);
+  $('stat-mot-niveau').textContent = s.niveaux > 1 ? 'niveaux' : 'niveau';
   $('stat-serie').textContent = `${s.serie} j`;
   $('stat-record').textContent = `${s.record} j`;
   $('stat-chrono').textContent = s.series ? `${s.series} / 80` : '—';
   const part = (id, v) => $(id).style.setProperty('--part', v);
-  part('jauge-total', s.total ? s.livres / s.total : 0);
+  part('jauge-total', s.total ? s.niveaux / s.total : 0);
   const p = s.prochain;
   $('jauge-prochain').hidden = !p;
   if (p) part('jauge-prochain', s.express / p.seuil);
@@ -395,7 +395,7 @@ function montrerApercu(n, cible = $('apercu'), caisse = actif(progression, 'cais
   }));
 }
 
-let vueAccueil = 'jouer'; // gardée tant que l'appli reste ouverte : on revient là d'où l'on est parti
+let vueAccueil = 'jouer'; // chaque arrivée à l'accueil repart de « Jouer »
 
 // La carte du colis du jour sert aux deux premiers onglets : en haut des défis, sous les niveaux sinon.
 function montrerVue() {
@@ -451,7 +451,7 @@ function afficherAccueil() {
   const ouverts = CATEGORIES.flatMap((c) => c.choix).filter((h) => acquis() >= h.seuil).length;
   const tous = CATEGORIES.flatMap((c) => c.choix).length;
   detail('collection', ouverts, tous, `${ouverts} / ${tous} ouverts`);
-  detail('stats', s.livres, s.total);
+  detail('stats', s.niveaux, s.total);
   const p = s.prochain;
   $('deblocage').querySelector('span').textContent = p
     ? `Prochain déblocage (${p.titre.toLowerCase()}) : « ${p.nom} » à ${p.seuil} tampons Express (${s.express} sur ${p.seuil}).`
@@ -658,6 +658,8 @@ function montrerGuide() {
 // Relecture de la solution au minimum : elle ne touche ni à la partie ni aux scores.
 let relecture = null; // { etats, coups, rang, minuteur }
 
+const suiteVictoire = () => $(mode === 'jour' ? 'lendemain' : 'suivant');
+
 function revoirSolution() {
   const depart = lireNiveau(actuel().g);
   const coups = resoudre(depart);
@@ -666,6 +668,11 @@ function revoirSolution() {
   for (const id of ['victoire', 'choix-victoire', 'fiche-score', 'actions']) $(id).hidden = true;
   document.querySelector('.saute').hidden = true;
   $('fiche-relecture').hidden = $('relecture').hidden = false;
+  // La même suite que l'accusé de livraison : niveau suivant, tirage ou jour d'après.
+  const suite = suiteVictoire();
+  $('relecture-suite').innerHTML = suite.innerHTML;
+  $('relecture-suite').setAttribute('aria-label', suite.getAttribute('aria-label') ?? suite.textContent);
+  $('relecture-suite').hidden = suite.hidden || suite.disabled;
   montrerRetour();
   montrerEtape(0);
   // Animations réduites : rien ne bouge tant qu'on ne le demande pas.
@@ -729,14 +736,13 @@ function commencer(n) {
   numero = n;
   pieces = lireNiveau(actuel().g);
   historique = [];
-  annules = 0;
   aide = false;
   gagne = false;
   let gardee = null;
   try {
     if (mode !== 'course') gardee = reprendre(localStorage.getItem(CLE_PARTIE), `${mode}/${n}`, actuel().g);
   } catch { /* stockage refusé : on repart du début */ }
-  if (gardee) ({ pieces, historique, aide, paye, annules } = gardee);
+  if (gardee) ({ pieces, historique, aide, paye } = gardee);
   effacerIndice();
   for (const b of boutons) b.remove();
   const caisse = actif(progression, 'caisse', acquis()).id;
@@ -1335,7 +1341,7 @@ function naviguer() {
   else if (vue === 'calendrier') afficherCalendrier();
   else if (vue === 'reglages') document.querySelector('#ecran-reglages details').open = true; // les autres se replient seules (même « name »)
   else if (vue === 'stats') afficherStats();
-  else if (vue === 'accueil') { afficherAccueil(); proposerInstallation(); }
+  else if (vue === 'accueil') { vueAccueil = 'jouer'; afficherAccueil(); proposerInstallation(); }
   gererVeille();
 }
 
@@ -1382,6 +1388,7 @@ function brancherCommandes() {
   $('maison').innerHTML = icone('home');
   $('maison').addEventListener('click', () => { location.hash = ''; });
   $('revoir').addEventListener('click', revoirSolution);
+  $('relecture-suite').addEventListener('click', () => suiteVictoire().click()); // rideau de fin de chapitre compris
   $('relecture-lecture').addEventListener('click', () => (relecture.minuteur ? pauseRelecture() : lireRelecture()));
   $('piece-precedente').addEventListener('click', () => pasRelecture(-1));
   $('piece-suivante').addEventListener('click', () => pasRelecture(1));
@@ -1406,7 +1413,7 @@ function brancherCommandes() {
   $('hasard').addEventListener('click', () => { location.hash = auHasard(); });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${prog.courant(progression, niveaux.length)}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
-  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); if (mode !== 'course') annules += 1; effacerIndice(); garderPartie(); dessiner(); } });
+  $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
   for (const b of document.querySelectorAll('[data-revoir]')) {
     b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });

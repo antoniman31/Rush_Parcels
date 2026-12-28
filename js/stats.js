@@ -30,8 +30,9 @@ export function statistiques(p, { niveaux, palettes, colis, fragiles = [], doubl
     .filter((h) => h.seuil > compte.express)
     .sort((a, b) => a.seuil - b.seuil);
   return {
+    livres: modes.reduce((n, m) => n + m.livres, 0),
     // Les niveaux seulement : le colis du jour n'a pas de total auquel se rapporter.
-    livres: bornes.reduce((n, m) => n + m.livres, 0),
+    niveaux: bornes.reduce((n, m) => n + m.livres, 0),
     total: bornes.reduce((n, m) => n + m.total, 0),
     ...compte,
     serie: serie.serie,

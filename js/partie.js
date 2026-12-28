@@ -8,18 +8,17 @@ function coupEntre(avant, apres) {
   return [c.piece, c.delta];
 }
 
-export function noter({ cle, g, historique, pieces, aide, paye, annules = 0 }) {
+export function noter({ cle, g, historique, pieces, aide, paye }) {
   const positions = [...historique, pieces];
   const coups = historique.map((p, i) => coupEntre(p, positions[i + 1]));
-  return JSON.stringify({ cle, g, coups, aide, paye, annules });
+  return JSON.stringify({ cle, g, coups, aide, paye });
 }
 
 // Le texte vient du stockage : au moindre écart (autre niveau, plateau régénéré, coup impossible), on repart de zéro.
 export function reprendre(texte, cle, g) {
   try {
     const o = JSON.parse(texte);
-    const annules = o.annules ?? 0;
-    if (o.cle !== cle || o.g !== g || !Number.isInteger(annules) || annules < 0) return null;
+    if (o.cle !== cle || o.g !== g) return null;
     let pieces = lireNiveau(g);
     const historique = [];
     for (const [piece, delta] of o.coups) {
@@ -27,7 +26,7 @@ export function reprendre(texte, cle, g) {
       historique.push(pieces);
       pieces = jouer(pieces, { piece, delta });
     }
-    return { pieces, historique, aide: o.aide === true, paye: typeof o.paye === 'string' ? o.paye : '', annules };
+    return { pieces, historique, aide: o.aide === true, paye: typeof o.paye === 'string' ? o.paye : '' };
   } catch {
     return null;
   }
