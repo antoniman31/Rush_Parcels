@@ -94,6 +94,7 @@ test('annuler, recommencer et clavier', async () => {
   assert.deepEqual(await piece.boundingBox(), avant);
   await piece.press(depart[coup.piece].vertical ? (coup.delta < 0 ? 'ArrowUp' : 'ArrowDown') : coup.delta < 0 ? 'ArrowLeft' : 'ArrowRight');
   assert.equal(await page.locator('#coups').textContent(), '2');
+  page.once('dialog', (d) => d.accept()); // « Confirmer Recommencer » est actif d’office
   await page.getByRole('button', { name: 'Recommencer' }).click();
   assert.equal(await page.locator('#coups').textContent(), '0');
   await fermer();
@@ -381,6 +382,7 @@ test('partie en cours : retrouvée après rechargement, oubliée après « Recom
   await page.reload();
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#coups').textContent(), '1');
+  page.once('dialog', (d) => d.accept());
   await page.locator('#recommencer').click();
   await page.reload();
   await page.locator('.piece').first().waitFor();
@@ -775,7 +777,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 4);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 2);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 3);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -1651,5 +1653,39 @@ test('raccourcis de l’icône : colis du jour, continuer et au hasard mènent d
   assert.match(titres[0], /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d/);
   assert.equal(titres[1], 'Niveau 3');
   assert.match(titres[2], /^(Niveau|Palettes|Fragile|Double) \d/);
+  await fermer();
+});
+
+test('réglage « Confirmer Recommencer » : demande avant d’effacer la partie, se coupe', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  const questions = [];
+  let reponse = false;
+  page.on('dialog', (d) => { questions.push(d.message()); return reponse ? d.accept() : d.dismiss(); });
+  // Un coup quelconque, pour avoir quelque chose à perdre.
+  const pieces = lireNiveau(niveaux[0].g);
+  await glisser(page, pieces, resoudre(pieces)[0]);
+  await page.locator('#coups', { hasText: '1' }).waitFor();
+  await page.locator('#recommencer').click();
+  assert.equal(await page.locator('#coups').textContent(), '1', 'refusé : la partie reste');
+  assert.match(questions[0], /Recommencer/);
+  reponse = true;
+  await page.locator('#recommencer').click();
+  await page.locator('#coups', { hasText: '0' }).waitFor();
+  // Coupé dans les réglages : plus de question.
+  await page.goto(`${url}#reglages`);
+  const reglage = page.getByRole('button', { name: /Confirmer « Recommencer »/ });
+  assert.equal(await reglage.getAttribute('aria-pressed'), 'true');
+  await reglage.click();
+  assert.equal(await reglage.getAttribute('aria-pressed'), 'false');
+  await page.goto(`${url}#jeu/1`);
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  await glisser(page, pieces, resoudre(pieces)[0]);
+  await page.locator('#coups', { hasText: '1' }).waitFor();
+  const avant = questions.length;
+  await page.locator('#recommencer').click();
+  await page.locator('#coups', { hasText: '0' }).waitFor();
+  assert.equal(questions.length, avant);
   await fermer();
 });

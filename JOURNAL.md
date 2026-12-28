@@ -385,3 +385,7 @@ Appui long sur l’icône : Colis du jour, Continuer, Au hasard.
 ### Réglages : « Bon de réglages », toujours une section ouverte — 28/12/2026
 
 La section ouverte est encadrée comme un bon de livraison ; une reste toujours ouverte, le bon en arrivant.
+
+### Réglage : confirmer « Recommencer » — 28/12/2026
+
+Activé d’office ; la question ne porte pas sur « Recommencer » après une défaite.

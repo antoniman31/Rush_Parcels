@@ -1252,7 +1252,11 @@ function brancherCommandes() {
     $('maj').disabled = false;
   });
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
-  for (const id of ['recommencer', 'reprendre']) $(id).addEventListener('click', () => { oublierPartie(); commencer(numero); });
+  const recommencer = () => { oublierPartie(); commencer(numero); };
+  $('recommencer').addEventListener('click', () => {
+    if (!progression.confirmer || confirm('Recommencer ce colis ? Les coups joués sont effacés.')) recommencer();
+  });
+  $('reprendre').addEventListener('click', recommencer); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', () => commencer(numero));
   $('suivant').addEventListener('click', () => {
     const suite = () => { location.hash = `${mode}/${numero + 1}`; };
@@ -1290,8 +1294,8 @@ function brancherCommandes() {
     if (!confirm('Une sauvegarde sera téléchargée, puis la progression effacée. Continuer ?')) return;
     exporter();
     oublierPartie();
-    const { theme, son, vibre, caisse, colis: colisChoisi, ambiance } = progression;
-    progression = { ...prog.vide(), theme, son, vibre, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
+    const { theme, son, vibre, confirmer, caisse, colis: colisChoisi, ambiance } = progression;
+    progression = { ...prog.vide(), theme, son, vibre, confirmer, caisse, colis: colisChoisi, ambiance, depuis: progression.depuis };
     afficherEffets();
     appliquerAmbiance();
     sauver();
