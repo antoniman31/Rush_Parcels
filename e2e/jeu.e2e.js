@@ -1321,23 +1321,22 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
   }
 });
 
-test('barre du bas : retour et onglets sous le pouce, la roue reste en haut à droite', async () => {
+test('retour en haut à gauche partout ; pas de barre quand elle n’aurait que lui', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 640 } });
   await page.locator('#apercu svg').first().waitFor();
-  const bas = async (q) => {
-    const b = await page.locator(q).boundingBox();
-    assert.ok(b.y >= 640 - 80 && b.height >= 48, `${q} pas en bas : ${JSON.stringify(b)}`);
-  };
-  // Accueil : onglets en haut, sous les compteurs, et aucune barre (demande d’Antoni).
+  // Accueil : onglets en haut, ni retour ni barre.
   assert.equal(await page.locator('.barre').isVisible(), false);
-  const onglets = await page.locator('[data-vue=jouer]').boundingBox();
-  assert.ok(onglets.y < 200 && onglets.height >= 48, `onglets : ${JSON.stringify(onglets)}`);
   assert.equal(await page.locator('#retour').isVisible(), false);
   for (const ecran of ['tournees', 'jeu/1', 'collection', 'stats', 'reglages', 'calendrier', 'chrono']) {
     await page.goto(`${url}#${ecran}`);
-    await bas('#retour');
-    assert.equal(await page.locator('[data-vue=jouer]').isVisible(), false, ecran);
+    await page.locator('#retour').waitFor();
+    const retour = await page.locator('#retour').boundingBox();
+    assert.ok(retour.y < 100 && retour.x <= 24 && retour.height >= 48 && retour.width >= 48, `${ecran} : retour ${JSON.stringify(retour)}`);
+    assert.equal(await page.locator('.barre').isVisible(), ecran !== 'reglages', ecran);
+    assert.equal(await page.locator('.barre #retour').count(), 0, ecran);
     if (ecran === 'reglages') continue;
+    // La barre garde ses autres boutons, et la roue reste en haut à droite.
+    assert.ok(await page.locator('.barre button:visible').count() > 0, `${ecran} : barre vide`);
     const roue = await page.locator('#ouvrir-reglages').boundingBox();
     assert.ok(roue.y < 100 && roue.x + roue.width >= 320 - 24, `${ecran} : roue`);
   }
@@ -1606,7 +1605,7 @@ test('réglages : chaque section ouverte tient sur une page, mode test compris',
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
         assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
-        const barre = (await page.locator('.barre').boundingBox()).y;
+        const barre = height; // pas de barre sur les réglages
         for (const b of await page.locator('#ecran-reglages details[open] :is(summary, button):visible').all()) {
           const boite = await b.boundingBox();
           assert.ok(boite.height >= 48 && boite.y + boite.height <= barre, `${ou} : ${(await b.textContent()).trim().slice(0, 30)} ${JSON.stringify(boite)}, barre ${barre}`);
