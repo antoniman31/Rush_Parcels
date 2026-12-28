@@ -1348,12 +1348,14 @@ test('chapitres : la même page dans les quatre modes, et « Livrer » lance le 
 });
 
 test('chapitres : cases carrées, au moins 48 px, rien de coupé, et la fiche pleine tient sans défiler', async () => {
-  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [375, 667], [412, 891], [1280, 720]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [375, 667], [390, 844], [412, 891], [1280, 720]]) {
     const { page, fermer } = await ouvrir('#tournees', { viewport: { width, height } });
     const rates = Object.fromEntries(Array.from({ length: 37 }, (_, i) => [i + 1, niveaux[i].m + 12]));
     await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), rates);
     await page.reload();
     await page.locator('.ameliorer').waitFor({ timeout: 5000 });
+    // Police large, comme celle de la CI : un nom de tampon qui tient ici tient aussi sur le téléphone.
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
     await page.locator('#chapitres button').first().click();
     const mesurer = (ou) => page.locator(`${ou} li`).evaluateAll((l) => l.map((li) => {
       const b = li.firstElementChild; const r = b.getBoundingClientRect(); const h = b.querySelector('.haut').getBoundingClientRect();

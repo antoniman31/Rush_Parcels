@@ -643,7 +643,7 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .niveaux .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
 .niveaux b { font-weight: 800; }
 .niveaux .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
-.niveaux .bas small { font-size: 0.75rem; font-weight: 700; }
+.niveaux .bas small { font-size: 0.6875rem; font-weight: 700; }
 .niveaux .express .milieu { background: var(--accent); color: var(--sur-accent); }
 .niveaux .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
 .niveaux .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
@@ -653,7 +653,7 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .niveaux .verrou { border-style: dashed; border-color: var(--bord); }
 .niveaux .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
 /* Case étroite (petit écran, texte agrandi) : le nom s'abrège au lieu d'être coupé. */
-@container (max-width: 4.5rem) {
+@container (max-width: 5rem) {
   .niveaux .long, .niveaux .bas small { display: none; }
   .niveaux .court { display: inline; }
   .niveaux .milieu { font-size: 1rem; }
