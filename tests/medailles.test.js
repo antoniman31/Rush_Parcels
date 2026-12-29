@@ -31,7 +31,7 @@ test('réf : chaque univers a ses deux caisses, sa médaille et une phrase par c
   assert.deepEqual(noms, [...noms].sort((a, b) => a.localeCompare(b, 'fr')), 'ordre alphabétique');
   const phrases = REFS.map((r) => raconter(vide(), r).texte);
   assert.equal(new Set(phrases).size, REFS.length);
-  assert.ok(phrases.every((p) => /[.»] Encore 2 réf à trouver/.test(p)));
+  assert.ok(phrases.every((p) => /[.»] Encore 2 réf dans cet univers/.test(p)));
 });
 
 test('réf : la première dévoile l’univers, la seconde gagne la médaille, un nombre gagne les paliers', () => {
@@ -101,4 +101,12 @@ test('exploits : parcours, Express d’affilée, niveaux durs et compteurs', () 
   const durs = { ...lots, palettes: cent(20) };
   const liste = (n) => medailles({ ...vide(), palettes: suite(n, 20) }, durs, jour).find((m) => m.id === 'cerveau');
   assert.deepEqual([liste(9).fait, liste(9).gagnee, liste(10).gagnee], [9, false, true]);
+});
+
+test('consignes courtes : rien de répété, une phrase ou deux', () => {
+  const l = medailles(vide(), lots, jour);
+  for (const m of l) {
+    assert.doesNotMatch(m.detail, /quel que soit|L’avancée montre|appuie longtemps/, m.id);
+    assert.ok(m.detail.split(/[.!?](?:\s|$)/).filter(Boolean).length <= 2, m.detail);
+  }
 });

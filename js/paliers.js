@@ -1,11 +1,11 @@
 // Modes et défis ouverts un par un, sans DOM. Une « livraison » est un colis sorti, dans n'importe quel mode, colis refaits compris :
 // ne compter que les niveaux neufs enfermerait dehors un joueur qui a déjà fini les tournées.
 export const PALIERS = [
-  { id: 'jour', seuil: 5, nom: 'Colis du jour', icone: 'calendar_month', texte: 'Un nouveau plateau chaque jour, de plus en plus dur du lundi au dimanche. Un colis par jour fait grandir ta série.' },
-  { id: 'palettes', seuil: 10, nom: 'Palettes', icone: 'pallet', texte: 'Des palettes fixes, qui ne bougent pas, bloquent le passage. À toi de les contourner.' },
-  { id: 'chrono', seuil: 15, nom: 'Le camion part', icone: 'timer', texte: 'Cinq colis à livrer d’affilée. Seul le temps compte : ni tampon ni indice.' },
-  { id: 'fragiles', seuil: 20, nom: 'Caisse fragile', icone: 'wine_bar', texte: 'Une des caisses ne supporte qu’un seul déplacement. Choisis bien le moment.' },
-  { id: 'doubles', seuil: 25, nom: 'Double livraison', icone: 'move_group', texte: 'Deux colis express, deux quais. Le premier sorti laisse la place au second.' },
+  { id: 'jour', seuil: 5, nom: 'Colis du jour', icone: 'calendar_month', texte: 'Un plateau par jour, de plus en plus dur du lundi au dimanche. Joue chaque jour pour allonger ta série.' },
+  { id: 'palettes', seuil: 10, nom: 'Palettes', icone: 'pallet', texte: 'Des palettes fixes bloquent le passage : contourne-les.' },
+  { id: 'chrono', seuil: 15, nom: 'Le camion part', icone: 'timer', texte: 'Cinq colis d’affilée, contre la montre. Ni tampon ni indice.' },
+  { id: 'fragiles', seuil: 20, nom: 'Caisse fragile', icone: 'wine_bar', texte: 'Une caisse ne bouge qu’une fois. Choisis bien le moment.' },
+  { id: 'doubles', seuil: 25, nom: 'Double livraison', icone: 'move_group', texte: 'Deux colis express, deux quais : le premier sorti part.' },
   { id: 'sans', seuil: 30, nom: 'Sans faute', icone: 'local_fire_department', texte: 'Cent colis d’affilée, tous en Express, avec trois vies.' },
 ];
 export const INDICES_OFFERTS = 2;
