@@ -512,7 +512,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
     await glisser(page, pieces, coup);
     pieces = jouer(pieces, coup);
   }
-  await page.locator('#victoire .entete', { hasText: 'Accusé de livraison' }).waitFor({ timeout: 5000 });
+  await page.locator('#victoire .accuse', { hasText: 'Colis expédié' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
   for (const [hash, fiches] of [['collection', 2], ['stats', 8], ['reglages', 7]]) {
     await page.goto(`${url}#${hash}`);
@@ -677,9 +677,7 @@ test('victoire : le tampon tombe, le bordereau apparaît, avec record et tourné
   await page.locator('#victoire').waitFor();
   assert.equal(await page.locator('#victoire').evaluate((e) => getComputedStyle(e).animationName), 'fondu');
   assert.equal(await page.locator('#saute').textContent(), 'Express');
-  assert.equal(await page.locator('#res-record').textContent(), `5 → ${niveaux[0].m}`);
-  assert.equal(await page.locator('#res-tournee').textContent(), '1 / 20');
-  assert.equal(await page.locator('#res-avancee i.livre').count(), 1);
+  assert.deepEqual(await page.locator('#res-bons li').allTextContents(), [`Minimum ${niveaux[0].m}`, `Record 5 → ${niveaux[0].m}`, 'Tournée 1 1 / 20']);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await page.locator('.saute').isVisible(), false);
   await fermer();
@@ -3439,7 +3437,7 @@ test('barres d’avancée : Express, Standard et Différé se distinguent à l�
   await page.goto(`${url}#jeu/1`);
   await page.locator('.piece').first().waitFor();
   await finirNiveau1(page);
-  assert.deepEqual((await notes('#res-avancee i')).slice(0, 4), ['express', 'standard', 'differe', '']);
+  assert.equal(await page.locator('#tampon.express').count(), 1);
   await fermer();
 });
 
@@ -3789,7 +3787,7 @@ test('fiches : la même étiquette claire partout, rien de coupé, du petit au g
   }
 });
 
-test('étiquette : tutoriel, accusé de livraison et rideau ont celle des fiches', async () => {
+test('étiquette : tutoriel et rideau ont celle des fiches, l’accusé la sienne à gauche', async () => {
   for (const [width, height] of [[320, 568], [412, 891]]) {
     const ou = `${width}×${height}`;
     const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height }, tuto: true, reducedMotion: 'reduce' });
@@ -3799,7 +3797,7 @@ test('étiquette : tutoriel, accusé de livraison et rideau ont celle des fiches
     await page.getByRole('button', { name: 'Passer le tuto' }).click();
     await resoudreNiveau(page, 1);
     await page.locator('#victoire').waitFor();
-    await verifierEtiquette(page, '#victoire .accuse', `${ou} accusé`);
+    await verifierAccuse(page, '#victoire .accuse', `${ou} accusé`);
     await fermer();
   }
 });
@@ -3945,4 +3943,73 @@ test('bandeau : camion, « Sans faute » et solution ont le même', async () => 
   await verifierBandeau(page, '#fiche-relecture', 'solution');
   assert.match(await page.locator('#bons-relecture').innerText(), /au minimum\s+2 coups\s+ton record\s+2 coups/i);
   await fermer();
+});
+
+// Accusé de livraison ou de défaite : étiquette à gauche, rien de coupé, en entier au-dessus de la barre, sans défiler.
+async function verifierAccuse(page, fiche, ou) {
+  await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect.getComputedTiming().iterations === Infinity));
+  const vu = await page.locator(fiche).evaluate((f) => {
+    const temoin = document.createElement('i'); temoin.style.color = 'var(--bande)'; f.append(temoin);
+    const attendu = getComputedStyle(temoin).color; temoin.remove();
+    const t = f.querySelector('.talon'); const cadre = f.getBoundingClientRect(); const e = t.getBoundingClientRect(); const n = f.querySelector('.cachet b').getBoundingClientRect();
+    return {
+      auBord: e.left - cadre.left <= 2.5 && e.top - cadre.top <= 2.5,
+      etiquette: getComputedStyle(t).backgroundColor === attendu, pointilles: getComputedStyle(t).borderRightStyle,
+      coupe: [f, ...f.querySelectorAll('p:not(.cachet), strong, i, li, li b, li span')].filter((x) => x.clientWidth && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+      cachetDehors: n.right > cadre.right || n.left < t.getBoundingClientRect().right,
+      cachee: cadre.top < 0 || cadre.bottom > document.querySelector('.barre').getBoundingClientRect().top + 1,
+      defile: document.documentElement.scrollHeight > innerHeight,
+    };
+  });
+  assert.deepEqual(vu, { auBord: true, etiquette: true, pointilles: 'dashed', coupe: [], cachetDehors: false, cachee: false, defile: false }, ou);
+}
+
+test('accusé : les quatre cachets, tous différents, le même sur le plateau, sans rien couper', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
+    const formes = new Set();
+    // Le niveau 1 se livre en deux coups : des allers-retours avant la fin donnent chaque tampon.
+    for (const [nom, avance] of [['Express', 0], ['Standard', 2], ['Différé', 4]]) {
+      const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height }, reducedMotion: 'reduce' });
+      await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+      await page.locator('.piece').first().waitFor();
+      let pieces = lireNiveau(niveaux[0].g);
+      const coup = coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c)));
+      for (let i = 0; i < avance; i++) {
+        const c = { piece: coup.piece, delta: i % 2 ? -coup.delta : coup.delta };
+        await glisser(page, pieces, c);
+        pieces = jouer(pieces, c);
+      }
+      for (const c of resoudre(pieces)) { await glisser(page, pieces, c); pieces = jouer(pieces, c); }
+      await page.locator('#victoire').waitFor({ timeout: 5000 });
+      const ou = `${width}×${height} ${nom}`;
+      assert.equal(await page.locator('#tampon').textContent(), nom, ou);
+      assert.equal(await page.locator('#saute').innerHTML(), await page.locator('#tampon').innerHTML(), ou);
+      await verifierAccuse(page, '#victoire .accuse', ou);
+      formes.add(await page.locator('#tampon svg').first().innerHTML());
+      await fermer();
+    }
+    assert.equal(formes.size, 3);
+  }
+});
+
+test('accusé de défaite : panneau stop, et le minimum au cadenas seulement s’il est masqué', async () => {
+  for (const masquer of [false, true]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: {}, masquer: m, vus: ['tuto'] })), masquer);
+    await page.goto(`${url}?neuf#jeu/1`);
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await page.locator('.piece').first().waitFor();
+    let pieces = lireNiveau(niveaux[0].g);
+    const coup = coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c)));
+    for (let i = 0; i < 15; i++) {
+      const c = { piece: coup.piece, delta: i % 2 ? -coup.delta : coup.delta };
+      await glisser(page, pieces, c);
+      pieces = jouer(pieces, c);
+    }
+    await page.locator('#defaite').waitFor({ timeout: 5000 });
+    assert.equal(await page.locator('#def-tampon polygon').count(), 2);
+    assert.deepEqual(await page.locator('#def-bons li').allTextContents(), [masquer ? 'Minimum masqué' : `Minimum ${niveaux[0].m}`, 'Tournée 1 0 / 20']);
+    await verifierAccuse(page, '#defaite .accuse', `défaite, masqué ${masquer}`);
+    await fermer();
+  }
 });
