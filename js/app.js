@@ -7,7 +7,7 @@ import { effet } from './effets.js';
 import { CATEGORIES, actif, ouvert, nouveautes, assortir } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
-import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
+import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine, semaines } from './compteurs.js';
 import { medailles, lireAnnoncees, COTES } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
@@ -491,14 +491,56 @@ function ligneMode(m) {
 const ICONES_ONGLETS = { caisse: 'inventory_2', colis: 'local_shipping', ambiance: 'palette', tournees: 'local_shipping', palettes: 'pallet', fragiles: 'wine_bar', doubles: 'move_group' };
 
 // Les statistiques tiennent en trois volets, choisis dans la barre du bas.
-function montrerVolet(n) {
-  [...$('volets').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
-  for (const fiche of $('ecran-stats').querySelectorAll('[data-volet]')) fiche.hidden = fiche.dataset.volet !== String(n);
+// Trop long pour l'écran, un volet se coupe en deux moitiés : rien ne défile et rien ne disparaît.
+const volet = { n: 0, moitie: 1, coupe: false };
+function montrerVolet(n, moitie = 1) {
+  const fiches = [...$('ecran-stats').querySelectorAll('[data-volet]')];
+  for (const f of fiches) f.hidden = f.dataset.volet !== String(n);
+  $('ecran-stats').classList.remove('coupe');
+  // Texte très agrandi : les fiches s'empilent et l'écran défile, comme partout ailleurs.
+  const coupe = !matchMedia('(max-width: 18em)').matches && document.documentElement.scrollHeight > innerHeight;
+  Object.assign(volet, { n, coupe, moitie: coupe ? moitie : 1 });
+  $('ecran-stats').classList.toggle('coupe', coupe);
+  if (coupe) for (const f of fiches) f.hidden ||= (f.dataset.moitie ?? '1') !== String(volet.moitie);
+  [...$('volets').children].forEach((b, i) => {
+    b.setAttribute('aria-pressed', String(i === n));
+    if (coupe && i === n) { b.dataset.moitie = `${volet.moitie}/2`; b.setAttribute('aria-label', `${b.textContent}, page ${volet.moitie} sur 2`); }
+    else { delete b.dataset.moitie; b.removeAttribute('aria-label'); }
+  });
+}
+// D'une moitié à l'autre, puis au volet voisin, par le bout qui le touche.
+function tournerVolet(sens) {
+  const { n, moitie, coupe } = volet;
+  if (coupe && moitie + sens >= 1 && moitie + sens <= 2) montrerVolet(n, moitie + sens);
+  else if ($('volets').children[n + sens]) montrerVolet(n + sens, sens < 0 ? 2 : 1);
+}
+
+function ligneDepot(x, i) {
+  const d = i + 1;
+  const ouvert = depotAccessible(d);
+  const ligne = document.createElement('div');
+  ligne.className = ouvert ? 'mode-stat' : 'mode-stat clos';
+  const fait = ouvert ? 0 : livresDepot(progression, 'meilleurs', d - 1);
+  const reste = SEUIL_DEPOT - fait;
+  ligne.innerHTML = `${icone(ouvert ? 'warehouse' : 'lock')}<b>Dépôt ${d}</b> <span>${ouvert ? `${x.livres}/${x.total} · ${x.express} Express` : `encore ${reste} Tournée${reste > 1 ? 's' : ''}`}</span>`
+    + `<i class="jauge" aria-hidden="true" style="--part:${ouvert ? x.livres / x.total : fait / SEUIL_DEPOT}"></i>`;
+  return ligne;
+}
+
+// Une colonne est un jour, comme dans les calendriers du jeu.
+function montrerSemaines(aujourdhui) {
+  const jours = semaines(progression.compteurs.jours, aujourdhui, 8);
+  const haut = Math.max(1, ...jours.map(([, n]) => n));
+  $('semaines-stats').innerHTML = [...'LMMJVSD'].map((l) => `<b>${l}</b>`).join('')
+    + jours.map(([d, n]) => `<i class="${[n && 'livre', d === aujourdhui && 'ici', d > aujourdhui && 'futur'].filter(Boolean).join(' ')}" style="--part:${n / haut}"></i>`).join('');
+  const joues = jours.filter(([, n]) => n);
+  $('semaines-stats').setAttribute('aria-label', `Huit dernières semaines : ${joues.reduce((s, [, n]) => s + n, 0)} colis en ${joues.length} jour${joues.length > 1 ? 's' : ''}`);
 }
 
 function afficherStats() {
   const aujourdhui = dateParis(new Date());
-  const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui);
+  const deuxOuvert = depotAccessible(2);
+  const s = statistiques(progression, { niveaux, palettes, colis, fragiles, doubles }, aujourdhui, deuxOuvert ? 2 : 1);
   $('stat-date').textContent = `Au ${aujourdhui.slice(8)}/${aujourdhui.slice(5, 7)}`;
   for (const nom of ['livres', 'niveaux', 'total', 'express', 'standard', 'differe', 'indices']) $(`stat-${nom}`).textContent = s[nom];
   $('stat-mot').textContent = motLivre(s.livres);
@@ -535,6 +577,28 @@ function afficherStats() {
   $('mot-parfaits').textContent = s.parfaits > 1 ? 'parfaits' : 'parfait';
   ecrire('meilleure', s.meilleureSerie ? duree(s.meilleureSerie) : '—');
   ecrire('journee', s.grosseJournee ? `${s.grosseJournee} colis` : '—');
+  $('stat-depots').replaceChildren(...s.depots.map(ligneDepot));
+  const mesM = mesMedailles();
+  const articles = CATEGORIES.flatMap((c) => c.choix);
+  ecrire('medailles', `${mesM.filter((m) => m.gagnee).length} / ${mesM.length}`);
+  ecrire('refs', `${progression.refs.length} / ${REFS.length}`);
+  ecrire('collection', `${articles.filter((h) => ouvert(h, acquis())).length} / ${articles.length}`);
+  // Le second dépôt encore fermé : un cadenas en tête de sa colonne et un tiret, jamais un zéro qu'on croirait mérité.
+  const cellule = (d, v) => `<td>${d === 1 || deuxOuvert ? v : '—'}</td>`;
+  const rangees = (suite) => ONGLETS.map(([id, nom, dessin], i) => `<tr><th scope="row">${icone(dessin)}${nom}</th>${suite(id, i)}</tr>`).join('');
+  $('stat-livres-depots').innerHTML = rangees((id, i) => s.modes[i].parDepot.map((n, k) => cellule(k + 1, `${n} / ${PAR_DEPOT}`)).join(''));
+  $('stat-sans-depots').innerHTML = rangees((id) => LOTS.map((lot) => cellule(lot, progression.sans[cleDefi(id, lot)] ?? 0)).join(''));
+  for (const th of $('ecran-stats').querySelectorAll('th.second')) { th.querySelector('.icone')?.remove(); if (!deuxOuvert) th.insertAdjacentHTML('afterbegin', icone('lock')); }
+  montrerSemaines(aujourdhui);
+  const decimale = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  ecrire('par-jour', s.parJour ? `${decimale(s.parJour)} colis` : '—');
+  const secondes = Math.round(s.tempsParColis / 1000);
+  ecrire('temps-colis', secondes ? (secondes < 60 ? `${secondes} s` : `${Math.floor(secondes / 60)} min ${String(secondes % 60).padStart(2, '0')}`) : '—');
+  ecrire('coups-colis', s.coupsParColis ? decimale(s.coupsParColis) : '—');
+  ecrire('normaux', s.normaux);
+  ecrire('speciaux', s.speciaux);
+  s.depots.forEach((x, i) => ecrire(`parfaits-${i + 1}`, depotAccessible(i + 1) ? `${x.parfaits} / ${x.chapitres}` : '—'));
+  montrerVolet(0); // en dernier : la coupe se mesure sur l'écran rempli
 }
 
 // Le prochain plateau en petit, avec les caisses et le colis choisis dans la Collection (le décor suit le thème).
@@ -1959,17 +2023,15 @@ function ouvrirVue(nom) {
   guetterRetour();
 }
 // Au doigt seulement : à la souris, un glissement finirait en clic sur la carte.
-function glisserVues() {
+function glisserEcran(e, faire) {
   let depart = null;
-  const e = $('ecran-accueil');
   e.addEventListener('pointerdown', (x) => { depart = x.pointerType === 'mouse' ? null : [x.clientX, x.clientY]; });
   e.addEventListener('pointercancel', () => { depart = null; });
   e.addEventListener('pointerup', (x) => {
     if (!depart) return;
     const [dx, dy] = [x.clientX - depart[0], x.clientY - depart[1]];
     depart = null;
-    const suivante = VUES[VUES.indexOf(vueAccueil) - Math.sign(dx)];
-    if (suivante && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) ouvrirVue(suivante);
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) faire(-Math.sign(dx));
   });
 }
 
@@ -2131,7 +2193,6 @@ function naviguer() {
   $('onglets').hidden = vue !== 'chrono' && vue !== 'sans';
   $('pages-medailles').hidden = vue !== 'medailles';
   $('jouer-jour').hidden = vue !== 'calendrier';
-  if (vue === 'stats') montrerVolet(0);
   if (!jeu) for (const id of ['actions', 'choix-victoire', 'choix-defaite']) $(id).hidden = true;
   $('ouvrir-reglages').style.visibility = vue === 'reglages' ? 'hidden' : 'visible';
   // Sur l'accueil, la grande marque tient lieu de titre.
@@ -2265,7 +2326,8 @@ function brancherCommandes() {
   $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
   $('jouer-aujourdhui').addEventListener('click', () => { const d = dateParis(new Date()); location.hash = progression.jour[d] === undefined ? `jour/${d}` : 'calendrier'; });
   for (const b of document.querySelectorAll('[data-vue]')) b.addEventListener('click', () => ouvrirVue(b.dataset.vue));
-  glisserVues();
+  glisserEcran($('ecran-accueil'), (sens) => { const suivante = VUES[VUES.indexOf(vueAccueil) + sens]; if (suivante) ouvrirVue(suivante); });
+  glisserEcran($('ecran-stats'), tournerVolet);
   $('mode-mois').addEventListener('click', () => { location.hash = 'calendrier'; });
   $('jouer-mois').addEventListener('click', () => $('jouer-aujourdhui').click());
   $('reserve-speciaux').addEventListener('click', async () => {
@@ -2278,7 +2340,8 @@ function brancherCommandes() {
   $('mode-doubles').addEventListener('click', () => { location.hash = 'doubles'; });
   $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
   $('depart').addEventListener('click', partir);
-  [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i)));
+  [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i, volet.n === i && volet.moitie === 1 ? 2 : 1)));
+  addEventListener('resize', () => { if (!$('ecran-stats').hidden) montrerVolet(volet.n, volet.moitie); });
   $('mode-collection').addEventListener('click', () => { if (collectionAccessible()) location.hash = 'collection'; else direCollectionFermee(); });
   $('mode-medailles').addEventListener('click', () => { location.hash = 'medailles'; });
   $('mode-sans').addEventListener('click', () => { bilanSans = ''; location.hash = 'sans'; });

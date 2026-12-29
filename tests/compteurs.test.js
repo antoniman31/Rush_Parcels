@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { neufs, noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine, lireCompteurs, fusionnerCompteurs, PAUSE } from '../js/compteurs.js';
+import { neufs, noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine, semaines, lireCompteurs, fusionnerCompteurs, PAUSE } from '../js/compteurs.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const J = '2026-12-28'; // un lundi
@@ -53,4 +53,12 @@ test('nouveaux réglages : valeurs de départ, gardés, valeurs inconnues refus�
   for (const faux of [{ double: 1 }, { enchainer: 'oui' }, { animations: 'folles' }, { volume: 11 }]) {
     assert.throws(() => lire(JSON.stringify({ v: 1, meilleurs: {}, ...faux })), /sauvegarde/i, JSON.stringify(faux));
   }
+});
+
+test('huit semaines entières, du lundi au dimanche, changement d’heure et d’année compris', () => {
+  const l = semaines({ '2027-01-02': 4, '2026-11-09': 2, '2026-11-08': 9 }, '2027-01-02', 8);
+  assert.equal(l.length, 56);
+  assert.deepEqual([l[0], l[55][0]], [['2026-11-09', 2], '2027-01-03']);
+  assert.equal(l.reduce((n, [, x]) => n + x, 0), 6);
+  assert.equal(new Set(semaines({}, '2027-03-31', 8).map(([d]) => d)).size, 56);
 });

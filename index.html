@@ -280,6 +280,18 @@
           <div data-icone="stars"><dt>Express d’affilée</dt><dd id="stat-affilee"></dd></div>
         </dl>
       </div>
+      <div class="fiche" data-volet="0" data-moitie="2">
+        <h2 class="entete">Par dépôt</h2>
+        <div id="stat-depots"></div>
+      </div>
+      <div class="fiche" data-volet="0" data-moitie="2">
+        <h2 class="entete">Trouvailles</h2>
+        <dl class="scores trois">
+          <div data-icone="trophy"><dt>Médailles</dt><dd id="stat-medailles"></dd></div>
+          <div data-icone="movie"><dt>Réf</dt><dd id="stat-refs"></dd></div>
+          <div data-icone="inventory_2"><dt>Collection</dt><dd id="stat-collection"></dd></div>
+        </dl>
+      </div>
       <div class="fiche carte large tete-fiche" data-volet="1">
         <span class="etiquette" data-icone="pallet"><b id="tete-express"></b><small>Express<br>sur <span id="tete-livres"></span></small></span>
         <div class="corps">
@@ -290,6 +302,10 @@
       <div class="fiche" data-volet="1">
         <h2 class="entete">Défis, par mode</h2>
         <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Camion</th><th scope="col">Sans faute</th></tr></thead><tbody id="stat-defis"></tbody></table>
+      </div>
+      <div class="fiche" data-volet="1" data-moitie="2">
+        <h2 class="entete">Livrés, par dépôt</h2>
+        <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Dépôt 1</th><th scope="col" class=second>Dépôt 2</th></tr></thead><tbody id="stat-livres-depots"></tbody></table>
       </div>
       <div class="fiche carte large tete-fiche" data-volet="2">
         <span class="etiquette" data-icone="date_range"><b id="stat-semaine"></b><small>colis</small></span>
@@ -310,6 +326,18 @@
         </dl>
         <p class="note">Compté depuis l’arrivée de ces statistiques.</p>
       </div>
+      <div class="fiche" data-volet="2" data-moitie="2">
+        <h2 class="entete">Huit semaines<i>Foncé : plus livré</i></h2>
+        <div class="semaines" id="semaines-stats" role="img"></div>
+      </div>
+      <div class="fiche" data-volet="2" data-moitie="2">
+        <h2 class="entete">Rythme</h2>
+        <dl class="scores trois">
+          <div data-icone="date_range"><dt>Par jour joué</dt><dd id="stat-par-jour"></dd></div>
+          <div data-icone="timer"><dt>Temps par colis</dt><dd id="stat-temps-colis"></dd></div>
+          <div data-icone="swap_horiz"><dt>Coups par colis</dt><dd id="stat-coups-colis"></dd></div>
+        </dl>
+      </div>
       <div class="fiche carte large tete-fiche" data-volet="3">
         <span class="etiquette" data-icone="trophy"><b id="stat-parfaits"></b><small><span id="mot-parfaits"></span><br>sur <span id="stat-chapitres"></span></small></span>
         <div class="corps">
@@ -328,6 +356,19 @@
           <div data-icone="lightbulb"><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
           <div data-icone="diamond"><dt>Express le plus dur</dt><dd id="stat-dur"></dd></div>
           <div data-icone="sports_score"><dt>Meilleure série camion</dt><dd id="stat-meilleure"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="3" data-moitie="2">
+        <h2 class="entete">Sans faute, par dépôt</h2>
+        <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Dépôt 1</th><th scope="col" class=second>Dépôt 2</th><th scope="col" class=second>1 + 2</th></tr></thead><tbody id="stat-sans-depots"></tbody></table>
+      </div>
+      <div class="fiche" data-volet="3" data-moitie="2">
+        <h2 class="entete">Aides et chapitres</h2>
+        <dl class="scores quatre">
+          <div data-icone="lightbulb"><dt>Indices normaux</dt><dd id="stat-normaux"></dd></div>
+          <div data-icone="stars"><dt>Indices spéciaux</dt><dd id="stat-speciaux"></dd></div>
+          <div data-icone="trophy"><dt>Parfaits, Dépôt 1</dt><dd id="stat-parfaits-1"></dd></div>
+          <div data-icone="trophy"><dt>Parfaits, Dépôt 2</dt><dd id="stat-parfaits-2"></dd></div>
         </dl>
       </div>
     </section>

@@ -30,6 +30,13 @@ export function semaine(jours, date) {
   });
 }
 
+// Les « nombre » dernières semaines entières, celle de « date » comprise.
+export const semaines = (jours, date, nombre) => Array.from({ length: nombre }, (_, i) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (nombre - 1 - i) * 7);
+  return semaine(jours, d.toISOString().slice(0, 10));
+}).flat();
+
 const entier = (n) => Number.isSafeInteger(n) && n >= 0;
 // null si la forme n'est pas la bonne : la sauvegarde est alors refusée en entier.
 export function lireCompteurs(o) {
