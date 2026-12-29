@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { resoudre } from '../js/solver.js';
 import { pathToFileURL } from 'node:url';
-import { TAILLE, RANGEE_SORTIE, RANGEES_DOUBLE, lireNiveau, versTexte } from '../js/engine.js';
+import { TAILLE, RANGEE_SORTIE, RANGEES_DOUBLE, coupsPossibles, deplacer, estResolu, lireNiveau, versTexte } from '../js/engine.js';
 
 const NOMBRE = 100;
 const GRAINE = 2026;
@@ -238,6 +238,50 @@ function genererFragiles({ nombre, tirages, graine, essais }) {
   return niveaux.sort((a, b) => a.m - b.m);
 }
 
+// Figée à sa place de départ, la fragile rend-elle le niveau impossible ? Sinon elle ne sert que de mur.
+const indispensable = (pieces) => !resoudre(pieces.map((p) => (p.fragile ? { ...p, use: true } : p)));
+
+// Part des déplacements de la fragile qui condamnent le colis : plus elle est haute, plus il faut réfléchir avant d'y toucher.
+function piege(depart) {
+  const positions = [depart];
+  const index = new Map([[versTexte(depart), 0]]);
+  const antecedents = [[]];
+  const essais = []; // positions juste après un déplacement de la fragile
+  for (let k = 0; k < positions.length; k++) {
+    for (const coup of coupsPossibles(positions[k])) {
+      const apres = deplacer(positions[k], coup);
+      const cle = versTexte(apres);
+      let v = index.get(cle);
+      if (v === undefined) {
+        v = positions.push(apres) - 1;
+        index.set(cle, v);
+        antecedents.push([]);
+      }
+      antecedents[v].push(k);
+      if (depart[coup.piece].fragile) essais.push(v);
+    }
+  }
+  const sauves = new Set(positions.flatMap((p, k) => (estResolu(p) ? [k] : [])));
+  for (const k of sauves) for (const a of antecedents[k]) sauves.add(a);
+  return essais.filter((v) => !sauves.has(v)).length / essais.length;
+}
+
+// Demande d'Antoni : la fragile est indispensable. Quand elle ne l'est pas, le plateau reste, une autre caisse devient fragile :
+// celle qui allonge le plus la solution, puis celle dont un mauvais déplacement bloque le plus souvent.
+export function rendreIndispensable({ g, m }) {
+  if (indispensable(lireNiveau(g))) return { g, m };
+  const solide = g.toUpperCase();
+  const choix = [...new Set(solide.replace(/[.A#]/g, ''))].flatMap((id) => {
+    const texte = solide.replaceAll(id, id.toLowerCase());
+    const pieces = lireNiveau(texte);
+    const solution = resoudre(pieces);
+    return solution && indispensable(pieces) ? [{ g: texte, m: solution.length, piege: piege(pieces) }] : [];
+  });
+  if (!choix.length) throw new Error(`Aucune caisse indispensable dans ${g}`);
+  choix.sort((a, b) => b.m - a.m || b.piege - a.piege || (a.g < b.g ? -1 : 1));
+  return { g: choix[0].g, m: choix[0].m };
+}
+
 // Colis du jour : une liste par jour de la semaine, 53 semaines, un minimum fixe du lundi au dimanche.
 const JOUR = { minimums: [3, 5, 7, 9, 11, 13, 15], semaines: 53, tirages: 6000, graine: 409 };
 
@@ -271,7 +315,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   };
   const ecrireFragiles = () => {
-    const niveaux = respirer(genererFragiles(FRAGILES));
+    const niveaux = respirer(genererFragiles(FRAGILES)).map(rendreIndispensable); // après « respirer » : chaque niveau garde son numéro
     writeFileSync('levels-fragiles.json', `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`levels-fragiles.json : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   };

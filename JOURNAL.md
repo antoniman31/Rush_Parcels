@@ -659,3 +659,14 @@ Relecture de tous les textes à la demande d’Antoni, avec un tableau avant/apr
 - Gardés tels quels : les messages d’erreur et les libellés pour lecteur d’écran, où chaque mot sert.
 - Une ligne du tableau n’est pas appliquée : « Une caisse aussi, si un seul côté est libre » laissait croire que la caisse file au quai.
 - Statistiques : « Compté à partir de cette mise à jour » ne voulait plus rien dire, remplacé.
+
+### Caisse fragile indispensable — 29/12/2026
+
+Mesuré : 18 des 100 niveaux se finissaient au minimum sans toucher à la caisse fragile, qui ne servait que de mur. Le générateur vérifiait seulement qu’elle allonge la solution, ce que fait aussi une caisse qu’il vaut mieux ne pas toucher.
+
+- Choix d’Antoni : garder ces 18 plateaux et rendre fragile une autre caisse, sans laquelle le niveau est impossible. À minimum égal, celle dont un mauvais déplacement bloque le plus souvent.
+- Leur minimum baisse de 1 à 4 coups. Scores laissés tels quels, à sa demande : un ancien Express peut y devenir Standard.
+- Les séries du camion et le parcours Sans faute de l’onglet Fragile sont triés par minimum : 19 séries sur 20 n’ont plus les mêmes niveaux, les temps gardés datent des anciennes.
+- Un test, vu échouer sur les 18, vérifie les 100 niveaux. Les deux contrôles d’avant (montée, solution allongée) ne font exception que pour ces 18.
+
+Essayé puis écarté : remplacer ces plateaux par d’autres au même minimum.

@@ -2,6 +2,7 @@
 
 ## À vérifier sur le S26
 
+- [ ] Caisse fragile : aux niveaux 1, 3, 5 et 6, impossible de finir sans déplacer la caisse cerclée de rouge ; anciens scores gardés.
 - [ ] Fiches : étiquette claire en tête partout (indice, recommencer, médailles, mode fermé, tout effacer), accusé de livraison, tutoriel et rideau compris.
 - [ ] Réf : l’appui long se déclenche au bon moment, sans gêner le glissement ni ouvrir le menu d’Android ; la fiche est lisible.
 - [ ] Médailles : côtés Jeu et Réf, trois appuis sur une cachée.
