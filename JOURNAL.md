@@ -709,3 +709,9 @@ Demandes d'Antoni : un tampon plus grand sur le plateau, un bouton vers la page 
 Demande d'Antoni, sur maquettes : étiquettes blanc pur dans tous les thèmes ; le caramel du thème sombre de départ passe au thème clair, et le sombre prend un kraft clair.
 
 Le caramel n'a que 1,8 de contraste sur le fond clair : il ne sert donc qu'aux aplats. Un second jeton, `--accent-trait`, garde le marron foncé pour les textes, les contours et le bord des barres ; dans les sept autres thèmes, il vaut l'accent. L'outil mesure ce jeton à la place de l'accent.
+
+### Rush d'amélioration — 29/12/2026
+
+Demande d'Antoni : pouvoir enchaîner les colis à améliorer, avec un plateau et un accusé à eux, en gardant le choix d'en jouer un seul.
+
+« Lancer le rush », dans la fiche « À améliorer », joue à la suite les colis sans Express du chapitre ouvert. Tout le rush tient dans une seule entrée de l'historique : la page du chapitre reste juste derrière. Une nouvelle version attend la fin du rush pour se charger.

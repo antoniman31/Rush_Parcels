@@ -54,6 +54,9 @@ const actuel = () => MODES[mode].niveau(numero);
 let mode = 'jeu';
 let progression = prog.vide();
 let numero = 1;
+let rush = null; // colis sans Express d'un chapitre, à la suite : { prefixe, chapitre, colis, rang, avant }
+let enRush = false; // le plateau affiché en fait partie
+let bilanRush = null; // fiche à montrer en revenant au chapitre
 let tirage = false; // niveau ouvert par « Au hasard » : la suite est un autre tirage, le retour est l'accueil
 let parcours = {}; // « Sans faute » en cours, par mode : { tournees: { n, vies } }
 let bilanSans = ''; // ce qu'affiche son écran quand un parcours vient d'être bouclé
@@ -741,11 +744,14 @@ function afficherGroupes(liste, prefixe) {
   if (progression[champ][actuel] === undefined) ajouter('principal', `Livrer le ${actuel}`, () => { location.hash = `${prefixe}/${actuel}`; });
   const aRefaire = Array.from({ length: taille(t) }, (_, i) => t.debut + i).filter((n) => progression[champ][n] > niveau(n).m);
   if (aRefaire.length) {
-    ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, () => demander({
-      image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', oui: 'Fermer',
-      texte: `Sans Express, avec ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
-      cases: aRefaire.map((n) => boutonNiveau(n, 0, prefixe)),
-    }));
+    ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, async () => {
+      if (await demander({
+        image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush',
+        texte: `Sans Express, avec ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
+        cases: aRefaire.map((n) => boutonNiveau(n, 0, prefixe)),
+        suite: 'Rush : tous à la suite, jusqu’à l’Express. Ou touche une case pour un seul.',
+      })) lancerRush(prefixe, t.numero);
+    });
   }
   if (!duo.children.length) duo.textContent = 'Tout est en Express.';
   const fiche = document.createElement('div');
@@ -924,6 +930,7 @@ function arreterEnchainement() {
 function enchainer() {
   const b = suiteVictoire();
   if (!progression.enchainer || b.hidden || b.disabled) return;
+  if (enRush && progression[MODES[mode].champ][numero] > actuel().m) return; // sans Express, réessayer ou passer se choisit
   const depart = location.hash;
   const sortie = parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300;
   b.classList.add('attend');
@@ -1019,6 +1026,15 @@ function montrerBandeau() {
   }
   const record = champ ? progression[champ]?.[numero] : undefined;
   const groupe = GROUPES[mode] ? groupeDe(numero) : null;
+  if (enRush) {
+    const gagnes = expressDuRush();
+    $('score-gauche').textContent = `Colis ${rush.rang + 1} sur ${rush.colis.length}`;
+    $('score-droite').textContent = `${gagnes} Express`;
+    $('bordereau').replaceChildren(
+      progression.masquer ? bon('Express', 'masqué', { vise: true, image: 'lock' }) : bon('Express', enCoups(min), bordereau(joues(), min, aide)[0]),
+      bon('À battre', enCoups(record)));
+    return;
+  }
   if (progression.masquer) {
     $('score-gauche').textContent = groupe ? `${GROUPES[mode]} ${groupe.numero}` : 'Colis du jour';
     $('score-droite').textContent = groupe ? `${groupe.livres} / ${groupe.fin - groupe.debut + 1}` : '';
@@ -1124,6 +1140,8 @@ function dessiner() {
     const { n, vies } = parcours[onglet] ?? neuf();
     $('def-titre').textContent = mode !== 'sans' ? 'Le camion est parti sans ton colis' : vies ? `Pas d’Express : il reste ${nombreVies(vies)}` : `Parcours fini : ${n} colis`;
     couper($('reprendre'), icone('refresh'), mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier');
+    $('passer').hidden = !enRush;
+    if (enRush) couper($('passer'), icone('chevron_right'), rush.rang + 1 < rush.colis.length ? 'Passer' : 'Voir le bilan');
     $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
     $('def-coups').textContent = joues();
     $('def-mot').textContent = joues() > 1 ? 'coups' : 'coup';
@@ -1176,9 +1194,18 @@ function dessiner() {
       bon('Record', recordAvant && record < recordAvant ? `${recordAvant} → ${record}` : record),
       ...(tournee ? [bon(`${GROUPES[mode]} ${tournee.numero}`, `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`)] : []));
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? (gagne > 1 ? `${gagne} indices gagnés.` : 'Indice gagné.') : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
-    $('suivant').hidden = mode === 'jour' || (!tirage && numero === MODES[mode].total());
+    $('res-titre').textContent = !enRush ? 'Colis expédié' : note.id === 'express' ? 'Express décroché !' : 'Pas encore l’Express';
+    $('suivant').hidden = !enRush && (mode === 'jour' || (!tirage && numero === MODES[mode].total()));
     couper($('vers-chapitre'), icone(mode === 'jour' ? 'calendar_today' : ICONES_ONGLETS[MODES[mode].retour]), tournee ? `${GROUPES[mode]} ${tournee.numero}` : 'Calendrier');
     couper($('suivant'), icone(tirage ? 'casino' : 'chevron_right'), tirage ? 'Au hasard' : 'Niveau suivant');
+    couper($('rejouer'), icone('refresh'), enRush && note.id !== 'express' ? 'Réessayer' : 'Rejouer');
+    if (enRush) {
+      const avant = rush.avant[numero];
+      $('res-bons').replaceChildren(bon('Avant', avant), bon('Express', min), bon('Rush', `${rush.rang + 1} sur ${rush.colis.length}`));
+      if (note.id !== 'express' && record < avant) $('astuce').textContent += ` Record : ${avant} → ${record}.`;
+      couper($('vers-chapitre'), icone(ICONES_ONGLETS[MODES[mode].retour]), 'Arrêter le rush');
+      couper($('suivant'), icone('chevron_right'), rush.rang + 1 === rush.colis.length ? 'Voir le bilan' : note.id === 'express' ? 'Colis suivant' : 'Passer');
+    }
     for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
       const b = $(id);
       b.hidden = mode !== 'jour';
@@ -1354,7 +1381,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [] }) {
+function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -1379,6 +1406,9 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   d.classList.toggle('avec-bons', bons.length > 0);
   $('question-niveaux').hidden = !bons.length;
   $('question-niveaux').replaceChildren(...bons);
+  $('question-suite').textContent = suite;
+  $('question-suite').hidden = !suite;
+  d.classList.toggle('avec-suite', Boolean(suite));
   $('question-jauge').hidden = jauge === null;
   $('question-jauge').style.setProperty('--part', jauge ?? 0);
   repondrePrecedente();
@@ -1667,6 +1697,55 @@ function allerAccueil() {
   else { history.replaceState({ pas: 0 }, '', location.pathname); naviguer(); }
 }
 
+// Rush d'amélioration : les colis sans Express d'un chapitre, à la suite. Un colis passé reste à améliorer.
+const sansExpress = (prefixe, t) => Array.from({ length: t.fin - t.debut + 1 }, (_, i) => t.debut + i).filter((n) => progression[MODES[prefixe].champ][n] > MODES[prefixe].niveau(n).m);
+const expressDuRush = () => rush.colis.filter((n) => progression[MODES[rush.prefixe].champ][n] <= MODES[rush.prefixe].niveau(n).m).length;
+function chapitreDe(prefixe, chapitreVoulu) {
+  const debut = (chapitreVoulu - 1) * PAR_TOURNEE + 1;
+  return { debut, fin: Math.min(debut + PAR_TOURNEE - 1, MODES[prefixe].total()) };
+}
+
+function lancerRush(prefixe, numeroChapitre) {
+  const colis = sansExpress(prefixe, chapitreDe(prefixe, numeroChapitre));
+  const scores = progression[MODES[prefixe].champ];
+  rush = { prefixe, chapitre: numeroChapitre, colis, rang: 0, avant: Object.fromEntries(colis.map((n) => [n, scores[n]])) };
+  oublierPartie(); // un colis commencé ailleurs fausserait le départ
+  location.hash = `rush/${prefixe}/${colis[0]}`;
+}
+
+function avancerRush() {
+  if (rush.rang + 1 >= rush.colis.length) { bilanRush = rush; quitterRush(); return; }
+  rush.rang += 1;
+  oublierPartie();
+  // Un seul pas dans l'historique pour tout le rush : la page du chapitre reste juste derrière.
+  history.replaceState(history.state, '', `#rush/${rush.prefixe}/${rush.colis[rush.rang]}`);
+  naviguer();
+}
+
+function quitterRush() {
+  chapitreVise = rush.chapitre;
+  if (!pas) { location.hash = MODES[rush.prefixe].retour; return; }
+  quitte = true;
+  history.back();
+}
+
+async function direBilanRush() {
+  const { prefixe, chapitre: voulu, colis } = bilanRush;
+  bilanRush = null;
+  const gagnes = expressDuRush();
+  const t = chapitreDe(prefixe, voulu);
+  const taille = t.fin - t.debut + 1;
+  const reste = sansExpress(prefixe, t).length;
+  const express = Object.entries(progression[MODES[prefixe].champ]).filter(([n, c]) => n >= t.debut && n <= t.fin && c <= MODES[prefixe].niveau(Number(n)).m).length;
+  const refaire = await demander({
+    image: 'stars', sujet: 'Rush terminé', note: `${gagnes} / ${colis.length}`, jauge: gagnes / colis.length,
+    titre: gagnes ? `${gagnes} Express gagné${gagnes > 1 ? 's' : ''}` : 'Aucun Express gagné',
+    texte: `${GROUPES[prefixe]} ${voulu} : ${express} Express sur ${taille}.${reste ? ` Il reste ${reste} colis à améliorer.` : ''}`,
+    ...(reste ? { non: 'Fermer', oui: 'Refaire le rush' } : { oui: 'Fermer' }),
+  });
+  if (refaire && reste) lancerRush(prefixe, voulu);
+}
+
 const enPartie = () => !$('ecran-jeu').hidden;
 // Rien à perdre avant le premier coup ni après la fin ; au camion, le temps court toujours.
 const aPerdre = () => enPartie() && !relecture && (mode === 'course' ? course?.fini === null : joues() > 0 && !estResolu(pieces) && !perdu());
@@ -1710,7 +1789,8 @@ function naviguer() {
   const chemin = location.hash.slice(1).split('/');
   // Dans l'adresse (« hasard/jeu/12 ») : recharger ou revenir des réglages garde le mode au hasard.
   const tire = chemin[0] === 'hasard';
-  if (tire) chemin.shift();
+  const encours = chemin[0] === 'rush';
+  if (tire || encours) chemin.shift();
   const [ecran, arg] = chemin;
   // Mode encore fermé, par l'adresse, un raccourci de l'icône ou une carte : l'accueil, et la fiche qui dit combien il manque.
   const ferme = [PALIER_DE[ecran], ecran === 'sans' && arg].find((id) => id && palier(id) && !modeOuvert(id));
@@ -1732,13 +1812,16 @@ function naviguer() {
   const enCourse = ecran === 'course' && course !== null && course.fini === null;
   if (ecran === 'course' && !enCourse) { location.hash = 'chrono'; return; }
   // Changer d'écran ne perd rien : c'est le moment de passer à la nouvelle version, sauf au camion, devant le temps d'une série ou en allant revoir un tutoriel.
-  if (majPrete && !enCourse && !revoir && !(ecran === 'chrono' && course?.fini)) { location.reload(); return; }
+  if (majPrete && !encours && !bilanRush && !enCourse && !revoir && !(ecran === 'chrono' && course?.fini)) { location.reload(); return; }
   if (!enCourse) arreterCourse();
   arreterRelecture();
   clearTimeout(suiteSans);
   const jeu = enListe || dateOuverte || enCourse || enSans;
   if (jeu) mode = ecran;
   tirage = tire && enListe;
+  // Page rechargée : le rush est perdu, son colis reste jouable seul.
+  enRush = encours && enListe && rush?.prefixe === ecran && rush.colis[rush.rang] === n;
+  if (encours && enListe && !enRush) history.replaceState(history.state, '', `#${ecran}/${n}`);
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   montrerRetour();
@@ -1768,6 +1851,7 @@ function naviguer() {
     ? enSans ? 'Sans faute' : ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile', dou: 'Double' }[mode] ?? 'Niveau'} ${n}`
     : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', sans: 'Sans faute', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', accueil: '' }[vue];
   if (tirage) $('titre').innerHTML = `${icone('casino')}Au hasard`;
+  if (enRush) $('titre').innerHTML = `${icone('stars')}Rush`;
   if (enSans) $('titre').innerHTML = `${icone('local_fire_department')}Sans faute`;
   scrollTo(0, 0);
   appliquerAmbiance();
@@ -1786,7 +1870,8 @@ function naviguer() {
   else if (vue === 'palettes') afficherPalettes();
   else if (vue === 'fragiles') afficherFragiles();
   else if (vue === 'doubles') afficherDoubles();
-  else if (vue === 'chrono') { afficherChrono(); if (course?.fini || refsEnAttente.length) annoncer(); }
+  if (bilanRush) direBilanRush();
+  if (vue === 'chrono') { afficherChrono(); if (course?.fini || refsEnAttente.length) annoncer(); }
   else if (vue === 'sans') { afficherSans(); annoncer(); }
   else if (vue === 'medailles') { afficherMedailles(pageMedailles); pageMedailles = 0; }
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
@@ -1852,7 +1937,7 @@ function brancherCommandes() {
       dessiner();
       return;
     }
-    location.hash = MODES[mode].retour;
+    if (enRush) quitterRush(); else location.hash = MODES[mode].retour;
   });
   document.addEventListener('transitionrun', accelerer);
   document.addEventListener('animationstart', accelerer);
@@ -1860,6 +1945,7 @@ function brancherCommandes() {
   // Un choix à l'écran, pas un geste : ne pas le prendre pour un recul.
   $('maison').addEventListener('click', () => { quitte = true; location.hash = ''; });
   $('vers-chapitre').addEventListener('click', () => {
+    if (enRush) { quitterRush(); return; }
     chapitreVise = mode === 'jour' ? 0 : groupeDe(numero).numero;
     location.hash = MODES[mode].retour;
   });
@@ -1922,7 +2008,9 @@ function brancherCommandes() {
   });
   $('reprendre').addEventListener('click', () => { if (mode === 'sans') commencerSans(); else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', recommencer);
+  $('passer').addEventListener('click', avancerRush);
   $('suivant').addEventListener('click', () => {
+    if (enRush) { avancerRush(); return; }
     // Un tirage remplace le précédent dans l'historique : le geste retour mène à l'accueil d'un coup.
     const suite = () => { if (tirage) { history.replaceState(history.state, '', `#${auHasard()}`); naviguer(); } else location.hash = `${mode}/${numero + 1}`; };
     if (!rideauDu) { suite(); return; }

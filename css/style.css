@@ -1006,6 +1006,11 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-niveaux:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; }
 #question-niveaux li { flex: 0 0 calc((100% - 3 * var(--ecart)) / 4); }
 #question-niveaux { width: min(100%, (100dvh - 17rem - 5 * var(--bandeau)) * 0.8 + 15px); margin: var(--e2) auto 0; }
+#question-suite { margin: var(--e2) 0 0; font-size: 0.8125rem; text-align: center; }
+#question-suite[hidden] { display: none; }
+/* La phrase du rush prend la place de l'autre sur un écran court : les cases gardent leur taille et leur numéro. */
+@media (max-height: 760px) { #question.avec-suite #question-texte { display: none; } }
+@media (min-height: 760.02px) { #question.avec-suite #question-niveaux { width: min(100%, (100dvh - 20rem - 5 * var(--bandeau)) * 0.8 + 15px); } }
 #question.avec-bons .reponses { margin-top: var(--e2); }
 #question-jauge { display: block; margin-top: var(--e3); }
 #question-jauge[hidden] { display: none; }
