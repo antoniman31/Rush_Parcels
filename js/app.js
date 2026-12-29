@@ -220,18 +220,6 @@ function appliquerAmbiance() {
   teinterBarre();
 }
 
-const cases = (liste) => liste.map((c) => {
-  const li = document.createElement('li');
-  const nom = document.createElement('strong');
-  nom.textContent = c.nom;
-  const seuil = document.createElement('span');
-  seuil.className = 'visee';
-  seuil.textContent = c.texte;
-  li.append(nom, ' ', seuil);
-  if (c.vise) li.setAttribute('aria-current', 'true');
-  if (c.perdu) li.className = 'perdu';
-  return li;
-});
 
 // Un bon coupé en deux : le nom en haut, la valeur sur l'étiquette claire. « vise » : celui en cours ; « perdu » : barré.
 function bon(nom, valeur, { vise = false, perdu = false, image = '' } = {}) {
@@ -408,27 +396,24 @@ function afficherCalendrier() {
     const b = document.createElement('button');
     b.type = 'button';
     b.disabled = !jourOuvert(date, aujourdhui);
-    b.innerHTML = `<b>${Number(date.slice(8))}</b>`;
-    if (note) b.className = note.id;
-    if (note || rate) {
-      const marque = document.createElement('small');
-      marque.className = note ? note.id : 'rate';
-      marque.textContent = note ? { express: 'EXP', standard: 'STD', differe: 'DIF' }[note.id] : 'raté';
-      b.append(marque);
-    }
+    const livrable = date === aujourdhui && !note;
+    b.className = note ? note.id : livrable ? 'a-livrer' : rate ? 'rate' : b.disabled ? 'verrou' : '';
+    const ecart = coupsEnTrop(coups, colisDu(colis, date).m, note);
+    b.innerHTML = interieurCase(note ? ABREGES[note.id] : livrable ? 'Ici' : rate ? 'raté' : '', Number(date.slice(8)), ecart);
     if (date === aujourdhui) b.setAttribute('aria-current', 'date');
-    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}` : date > aujourdhui ? 'à venir' : b.disabled ? 'fermé' : rate ? 'raté' : 'à jouer'}`);
+    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : date > aujourdhui ? 'à venir' : b.disabled ? 'fermé' : rate ? 'raté' : 'à jouer'}`);
     b.addEventListener('click', () => { location.hash = `jour/${date}`; });
     return b;
   }));
   const min = colisDu(colis, aujourdhui).m;
   $('date-jour').textContent = libelleDate(aujourdhui).toLowerCase();
-  $('coups-jour').textContent = `${min} coups au minimum`;
-  const rang = new Date(`${aujourdhui}T12:00:00Z`).getUTCDay();
-  // La difficulté monte du lundi au dimanche.
-  $('rang-jour').textContent = rang === 1 ? 'le plus facile de la semaine' : rang === 0 ? 'le plus dur de la semaine' : '';
   $('etiquette-jour').innerHTML = etiquetteJour(aujourdhui, true);
-  $('seuils-jour').replaceChildren(...cases(bordereau(0, min, false)));
+  // Le bandeau des niveaux, dans ses deux versions : minimum masqué, ni seuil ni écart.
+  const mien = progression.jour[aujourdhui];
+  $('jour-gauche').textContent = progression.masquer ? libelleMois(aujourdhui).replace(/ \d+$/, '') : `Minimum ${min}`;
+  $('jour-droite').textContent = progression.masquer ? `${notes.length} / ${Number(aujourdhui.slice(8))}` : `Record ${mien ?? '–'}`;
+  $('seuils-jour').setAttribute('aria-label', progression.masquer ? 'Record et minimum' : 'Tampons possibles');
+  $('seuils-jour').replaceChildren(...(progression.masquer ? [bon('Ton record', mien ? enCoups(mien) : 'à jouer'), bonMinimum()] : bordereau(0, min, false).map((c) => bon(c.nom, c.texte, c))));
   $('jouer-jour').textContent = `Jouer le ${Number(aujourdhui.slice(8))}`;
 }
 
@@ -666,6 +651,12 @@ const afficherDoubles = () => afficherGroupes('liste-doubles', 'dou');
 const ICONES_MODES = { jeu: 'local_shipping', pal: 'pallet', fra: 'wine_bar', dou: 'move_group' };
 const ABREGES = { express: 'Exp', standard: 'Std', differe: 'Dif' };
 
+// L'intérieur d'une case, le même dans les chapitres et au calendrier : bandeau, numéro, et le bas sous les pointillés.
+const motCoups = (ecart) => (/^\+?1$/.test(ecart) ? 'coup' : 'coups');
+const interieurCase = (haut, milieu, bas) => `${haut && `<span class="haut">${haut}</span>`}<span class="milieu"><b>${milieu}</b></span>${bas && `<span class="bas">${bas}</span>`}`;
+// Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
+const coupsEnTrop = (coups, min, note) => (!note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - min}`);
+
 // Une case de niveau : le nom du tampon en bandeau, le numéro, et les coups en trop s'il n'est pas en Express.
 function boutonNiveau(n, actuel, prefixe) {
   const { champ, niveau } = MODES[prefixe];
@@ -677,11 +668,9 @@ function boutonNiveau(n, actuel, prefixe) {
   b.disabled = !ouvert;
   b.className = note ? note.id : ouvert ? 'a-livrer' : 'verrou';
   const [long, court] = note ? [note.nom, ABREGES[note.id]] : ouvert ? ['À livrer', 'Ici'] : ['', ''];
-  // Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
-  const ecart = !note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - niveau(n).m}`;
-  b.innerHTML = `<span class="haut"><span class="long">${long}</span><span class="court">${court}</span></span>`
-    + `<span class="milieu"><b>${ouvert ? n : icone('lock')}</b></span>${ecart && `<span class="bas">${ecart}<small> coup${/^\+?1$/.test(ecart) ? '' : 's'}</small></span>`}`;
-  b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} coup${/^\+?1$/.test(ecart) ? '' : 's'}`}` : ouvert ? 'à livrer' : 'verrouillé'}`);
+  const ecart = coupsEnTrop(coups, niveau(n).m, note);
+  b.innerHTML = interieurCase(`<span class="long">${long}</span><span class="court">${court}</span>`, ouvert ? n : icone('lock'), ecart && `${ecart}<small> ${motCoups(ecart)}</small>`);
+  b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : ouvert ? 'à livrer' : 'verrouillé'}`);
   if (n === actuel && !note) b.setAttribute('aria-current', 'true');
   b.addEventListener('click', () => { location.hash = `${prefixe}/${n}`; });
   const li = document.createElement('li');

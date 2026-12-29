@@ -205,7 +205,7 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 .talon .icone { display: block; width: 1.5rem; height: 1.5rem; color: var(--bande-accent); }
 .talon .icone ~ strong, .talon [data-icone] ~ strong { font-size: 1.5rem; letter-spacing: -0.03em; }
 .bandeau .corps { display: grid; align-content: center; gap: var(--e2); min-width: 0; padding: var(--e2) var(--e3); }
-.bandeau .entete { margin: 0; padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); white-space: nowrap; }
+.bandeau .entete, #fiche-jour .entete { margin: 0; padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); white-space: nowrap; }
 .bons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin: 0; padding: 0; list-style: none; text-align: center; }
 .bons[hidden] { display: none; }
 .bons li { min-width: 0; overflow: hidden; border: 1px solid var(--accent); border-radius: var(--rayon); line-height: 1.15; white-space: nowrap; }
@@ -228,11 +228,6 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
   .bandeau .corps { gap: var(--e1); padding: var(--e1) var(--e2); }
   .bons b, .bons span { padding-block: 1px; }
 }
-.bordereau { display: flex; gap: var(--e2); margin-top: var(--e2); list-style: none; }
-.bordereau li { flex: 1; text-align: center; border: 2px dashed var(--bord); border-radius: var(--rayon); padding: var(--e1); font-size: 0.75rem; }
-.bordereau strong { display: block; font-size: 0.8125rem; text-transform: uppercase; }
-.bordereau li[aria-current] { background: var(--accent); color: var(--sur-accent); border: 2px solid var(--accent); }
-.bordereau .perdu { text-decoration: line-through; }
 
 /* Le quai est une porte dans le mur de droite : --quai est ce qui en dépasse dehors. */
 .plateau {
@@ -498,19 +493,9 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 
 /* Calendrier du colis du jour. */
 .mois { text-align: center; }
-.calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-bottom: var(--e3); text-align: center; }
-.calendrier button { flex-direction: column; gap: 0; min-width: 0; padding: 0; }
-.calendrier small { font-size: 0.625rem; font-weight: 800; }
-.calendrier small.rate { color: var(--danger); }
-.calendrier button b { font-weight: inherit; line-height: 1.25; }
-/* Mêmes repères que les barres : Express plein, Standard en rayures, Différé pâle. */
-.calendrier .express { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
-.calendrier .standard, .calendrier .differe { border-color: var(--accent); }
-.calendrier .standard { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, var(--carte)) 0 5px, var(--carte) 5px 9px); }
-.calendrier .standard > * { padding: 0 3px; border-radius: 3px; background: var(--carte); }
-.calendrier .differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
-.calendrier small.express, .calendrier small.differe { background: none; color: inherit; }
-.calendrier button[aria-current='date'] { border: 3px solid var(--accent); }
+.calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.calendrier > b { font-size: 0.75rem; }
+.calendrier button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; overflow: hidden; border-color: var(--accent); background: var(--carte); color: var(--texte); line-height: 1; }
 .joker { border: 2px dashed var(--accent); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
 /* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
@@ -690,20 +675,29 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .niveaux li::before { content: ''; display: block; padding-top: calc(100% + var(--bandeau)); }
 .niveaux button { position: absolute; inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; border-color: var(--accent); background: var(--carte); color: var(--texte); line-height: 1; }
 .niveaux span { min-width: 0; }
-.niveaux .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+:is(.niveaux, .calendrier) .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .niveaux .court { display: none; }
-.niveaux .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
-.niveaux b { font-weight: 800; }
-.niveaux .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
-.niveaux .bas small { font-size: 0.6875rem; font-weight: 700; }
-.niveaux .express .milieu { background: var(--accent); color: var(--sur-accent); }
-.niveaux .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
-.niveaux .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
-.niveaux .differe .milieu { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
-.niveaux .a-livrer { border-width: 3px; }
-.niveaux .a-livrer .haut { height: calc(1.125rem - 2px); background: var(--accent); color: var(--sur-accent); border: 0; }
-.niveaux .verrou { border-style: dashed; border-color: var(--bord); }
-.niveaux .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
+:is(.niveaux, .calendrier) .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
+:is(.niveaux, .calendrier) b { font-weight: 800; }
+:is(.niveaux, .calendrier) .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
+:is(.niveaux, .calendrier) .bas small { font-size: 0.6875rem; font-weight: 700; }
+:is(.niveaux, .calendrier) .express .milieu { background: var(--accent); color: var(--sur-accent); }
+:is(.niveaux, .calendrier) .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
+:is(.niveaux, .calendrier) .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
+:is(.niveaux, .calendrier) .differe .milieu { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+:is(.niveaux, .calendrier) .a-livrer { border-width: 3px; }
+:is(.niveaux, .calendrier) .a-livrer .haut { height: calc(1.125rem - 2px); background: var(--accent); color: var(--sur-accent); border: 0; }
+:is(.niveaux, .calendrier) .verrou { border-style: dashed; border-color: var(--bord); }
+:is(.niveaux, .calendrier) .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
+/* Les mêmes au calendrier, sept par ligne : tout y est plus petit. */
+.calendrier .haut { height: 0.9375rem; }
+.calendrier .a-livrer .haut { height: calc(0.9375rem - 2px); }
+.calendrier .milieu { font-size: 1rem; }
+.calendrier .standard b { padding: 0 0.3em; }
+.calendrier .bas { height: 0.9375rem; font-size: 0.75rem; }
+.calendrier .rate { border-style: dashed; }
+.calendrier .rate .haut { background: none; color: var(--texte); border-bottom: 1px dashed var(--accent); text-transform: none; }
+.calendrier button[aria-current='date'] { border-width: 3px; }
 /* Case étroite (petit écran, texte agrandi) : le nom s'abrège au lieu d'être coupé. */
 @container (max-width: 5rem) {
   .niveaux .long, .niveaux .bas small { display: none; }
@@ -823,7 +817,7 @@ body:has(#ecran-calendrier:not([hidden])) { display: flex; flex-direction: colum
 body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 #ecran-calendrier:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--e2); }
 #ecran-calendrier > .fiche:not(#aide-jour) { flex: none; margin: 0; }
-#ecran-calendrier > .fiche:first-child:not(#aide-jour) { margin-top: var(--e3); }
+#ecran-calendrier > .fiche:first-child:not(#aide-jour) { margin-top: var(--e3); border: 2px solid var(--accent); }
 .barre .jouer-barre { flex: 1; max-width: var(--largeur); min-height: var(--tactile); margin: 0; }
 #ecran-calendrier > .joker { margin: 0; font-size: 0.8125rem; }
 #ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -832,7 +826,7 @@ body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: 
 .tete-mois #serie-courte { display: none; }
 .tete-mois p { grid-column: 1; margin: 0; font-size: 0.8125rem; }
 .tete-mois button { grid-column: 2; grid-row: 1 / 3; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
-#ecran-calendrier .calendrier { flex: 0 1 auto; min-height: 0; margin: 0; grid-template-rows: auto; grid-auto-rows: minmax(var(--tactile), 1fr); }
+#ecran-calendrier .calendrier { flex: 0 1 auto; min-height: 0; margin: 0; grid-template-rows: auto; /* carrée sous son bandeau, ou 48 px si l'écran est court */ grid-auto-rows: minmax(var(--tactile), calc((min(100vw, var(--largeur)) - 55px) / 7 + 1.125rem)); }
 #ecran-calendrier > #aide-jour { position: fixed; inset: 0; margin: auto; width: min(20rem, calc(100vw - 2rem)); height: fit-content; color: var(--texte); }
 #ecran-calendrier > #aide-jour:not(:popover-open) { display: none; }
 #aide-jour::backdrop { background: rgb(0 0 0 / 0.5); }
@@ -909,7 +903,8 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 .barre :is(#rayons, #volets, #onglets, #pages-medailles) button, #onglets-accueil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; padding-block: 2px; }
 
 /* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
-.sans-minimum :is(.visee, #coups-jour) { display: none; }
+/* Prioritaire partout : un écran qui remontrerait le minimum trahirait le réglage. */
+.sans-minimum .visee { display: none !important; }
 
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
 @media (max-width: 340px) {
@@ -1010,7 +1005,7 @@ button.carte.large { flex-direction: row; text-align: left; }
 div.carte { display: flex; padding: 0; overflow: hidden; }
 div.carte > .corps { justify-content: center; gap: var(--e1); padding: var(--e2) var(--e3); }
 div.carte .etiquette small { color: var(--bande-accent); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
-div.carte p, div.carte .bordereau { margin: 0; }
+div.carte p { margin: 0; }
 div.carte p:not(.resultat) { font-size: 0.8125rem; line-height: 1.3; }
 div.carte .avancee i { height: 0.625rem; }
 .mesures { display: grid; gap: 2px; margin: 0; font-size: 0.8125rem; line-height: 1.35; }
@@ -1018,11 +1013,6 @@ div.carte .avancee i { height: 0.625rem; }
 .mesures div[hidden] { display: none; }
 .mesures dd { margin: 0; font-weight: 700; white-space: nowrap; }
 #sans-vies { width: 5.25rem; gap: 4px; }
-div.carte .bordereau { gap: var(--e1); }
-div.carte .bordereau li { min-width: 0; padding-inline: 1px; }
-@media (max-width: 380px) { div.carte .bordereau li { font-size: 0.6875rem; letter-spacing: -0.02em; } }
-#rang-jour:not(:empty)::before { content: ', '; }
-.sans-minimum #rang-jour::before { content: none; }
 /* Trois chiffres côte à côte. */
 .chiffres { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); margin: 0; text-align: center; }
 .chiffres div { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e1) 2px; line-height: 1.2; }
