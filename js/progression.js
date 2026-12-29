@@ -3,6 +3,7 @@ import { CATEGORIES, defauts, connu } from './habillages.js';
 import { PALIERS, marque } from './paliers.js';
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
+import { CLASSEMENT } from './classement.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
@@ -16,7 +17,7 @@ export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer',
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...PALIERS.map(({ id }) => marque(id))];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [] });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [] });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -67,6 +68,11 @@ export function lire(texte) {
   if (!Array.isArray(refs) || !refs.every((id) => REFS.some((r) => r.id === id))) throw refus();
   const revelees = o.revelees ?? [];
   if (!Array.isArray(revelees) || !revelees.every((id) => DEVOILABLES.includes(id))) throw refus();
+  // 0 : une sauvegarde d'avant le reclassement des niveaux. « acquises » : médailles qu'il aurait fait perdre.
+  const classement = o.classement ?? 0;
+  if (!Number.isInteger(classement) || classement < 0) throw refus();
+  const acquises = o.acquises ?? [];
+  if (!Array.isArray(acquises) || !acquises.every((id) => ['parfaite', 'parfaites'].includes(id))) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
@@ -86,7 +92,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  return { v: 1, classement, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;
@@ -104,7 +110,8 @@ export function reussir(p, niveau, coups, champ = 'meilleurs') {
   return { ...p, [champ]: { ...p[champ], [niveau]: Math.min(avant, coups) } };
 }
 
-export const debloque = (p, niveau, champ = 'meilleurs') => niveau === 1 || p[champ][niveau - 1] !== undefined;
+// Un niveau livré reste ouvert : le reclassement a laissé des trous avant certains.
+export const debloque = (p, niveau, champ = 'meilleurs') => niveau === 1 || p[champ][niveau] !== undefined || p[champ][niveau - 1] !== undefined;
 
 export function courant(p, total, champ = 'meilleurs') {
   for (let n = 1; n <= total; n++) if (p[champ][n] === undefined) return n;
@@ -135,6 +142,7 @@ const assembler = (ici, fichier) =>
       sans: Object.fromEntries([...new Set([...Object.keys(ici.sans), ...Object.keys(fichier.sans)])].map((id) => [id, Math.max(ici.sans[id] ?? 0, fichier.sans[id] ?? 0)])),
       essais: Object.fromEntries([...new Set([...Object.keys(ici.essais), ...Object.keys(fichier.essais)])].map((id) => [id, recents([...(ici.essais[id] ?? []), ...(fichier.essais[id] ?? [])])])),
       vus: [...new Set([...ici.vus, ...fichier.vus])],
+      acquises: [...new Set([...ici.acquises, ...fichier.acquises])],
       refs: [...new Set([...ici.refs, ...fichier.refs])],
       revelees: [...new Set([...ici.revelees, ...fichier.revelees])],
       depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',

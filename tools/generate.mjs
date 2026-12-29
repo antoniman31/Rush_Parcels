@@ -147,6 +147,24 @@ export function respirer(tries) {
   return tries.map((_, i) => (places.has(i) ? tries[places.get(i)] : reste.shift()));
 }
 
+// Ordre final, en dents de scie : dans chaque chapitre de vingt, une montée, une respiration aux 5e, 10e et 15e, le plus dur en dernier ;
+// le chapitre suivant repart plus bas. À minimum égal, le plateau dont une même caisse bouge le plus souvent vient après.
+// « a » garde le numéro d'avant : les scores des joueurs s'y rapportent, et le premier niveau, celui du tutoriel, ne bouge pas.
+export function ranger(niveaux) {
+  const vise = (i) => {
+    if (i === 0) return -Infinity;
+    const [chapitre, k] = [Math.floor(i / 20), i % 20];
+    return chapitre * 15 + k * 2 - ([4, 9, 14].includes(k) ? 16 + chapitre * 8 : 0) + (k === 19 ? 10 : 0);
+  };
+  const detours = (g) => { const coups = resoudre(lireNiveau(g)); return coups.length - new Set(coups.map((c) => c.piece)).size; };
+  const tries = niveaux.map((n, i) => ({ ...n, a: i + 1, d: detours(n.g) }))
+    .sort((x, y) => (x.a === 1 ? -1 : y.a === 1 ? 1 : x.m - y.m || x.d - y.d || x.a - y.a));
+  const places = niveaux.map((_, i) => i).sort((i, j) => (vise(i) < vise(j) ? -1 : vise(i) > vise(j) ? 1 : i - j));
+  const rendu = [];
+  places.forEach((place, rang) => { const { g, m, a } = tries[rang]; rendu[place] = { g, m, a }; });
+  return rendu;
+}
+
 // Une palette qui ne change rien au minimum ne sert à rien : ces positions sont écartées.
 const gene = (g, m) => resoudre(lireNiveau(g.replaceAll('#', '.'))).length < m;
 
@@ -310,12 +328,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     'levels-doubles.json': DOUBLES,
   };
   const ecrireLot = (fichier, reglages) => {
-    const niveaux = respirer(generer(reglages));
+    const niveaux = ranger(respirer(generer(reglages)));
     writeFileSync(fichier, `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`${fichier} : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   };
   const ecrireFragiles = () => {
-    const niveaux = respirer(genererFragiles(FRAGILES)).map(rendreIndispensable); // après « respirer » : chaque niveau garde son numéro
+    const niveaux = ranger(respirer(genererFragiles(FRAGILES)).map(rendreIndispensable));
     writeFileSync('levels-fragiles.json', `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`levels-fragiles.json : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   };

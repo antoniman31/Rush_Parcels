@@ -28,20 +28,13 @@ test('une palette devant la sortie est refusée', () => {
   assert.throws(() => lireNiveau(L(VIDE, VIDE, 'AA.#..', VIDE, VIDE, VIDE)), /sortie/);
 });
 
-test('100 niveaux à 1 ou 2 palettes, montée avec respiration, minimum exact', () => {
+test('100 niveaux à 1 ou 2 palettes, minimum exact', () => {
   assert.equal(niveaux.length, 100);
   assert.equal(new Set(niveaux.map((n) => n.g)).size, 100);
-  const respire = (n) => n >= 10 && n <= 95 && n % 5 === 0;
-  let dernier = 0;
   niveaux.forEach((n, i) => {
     const murs = n.g.split('#').length - 1;
     assert.ok(murs === 1 || murs === 2, `niveau ${i + 1}`);
     assert.equal(resoudre(lireNiveau(n.g))?.length, n.m, `niveau ${i + 1}`);
-    if (respire(i + 1)) assert.ok(n.m < niveaux[i - 1].m && n.m < niveaux[i + 1].m, `niveau ${i + 1}`);
-    else {
-      assert.ok(n.m >= dernier, `niveau ${i + 1}`);
-      dernier = n.m;
-    }
   });
 });
 

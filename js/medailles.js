@@ -120,7 +120,8 @@ export function medailles(p, lots, aujourdhui) {
     ['exploits', 'assidu', 'event_available', 'Assidu', '50 jours joués', s.joursJoues, 50],
     ['exploits', 'grosse-journee', 'local_shipping', 'Grosse journée', '30 colis en un jour', s.grosseJournee, 30],
     ['exploits', 'manutention', 'swap_horiz', 'Manutention', '10 000 coups joués', s.coups, 10000],
-  ].map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but, cachee: fait < but && CACHEES.includes(id) })), ...refs];
+  ].map(([page, id, icone, nom, texte, fait, but]) => [page, id, icone, nom, texte, p.acquises.includes(id) ? but : fait, but])
+    .map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but, cachee: fait < but && CACHEES.includes(id) })), ...refs];
 }
 
 // Les médailles déjà annoncées, ou null si le jeu n'en a jamais tenu la liste (elles sont alors acquises en silence).

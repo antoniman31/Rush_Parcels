@@ -19,6 +19,7 @@ import { ONGLETS, series, cleSerie, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, GROUPES } from './tournees.js';
+import { reclasser } from './classement.js';
 import { tampon, bordereau, limite } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
@@ -1910,12 +1911,31 @@ function exporter() {
   setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
 
+const reclasse = (p) => reclasser(p, { meilleurs: niveaux, palettes, fragiles, doubles });
+
+// Les niveaux ont changé de numéro : les scores suivent leur plateau, la partie en cours aussi.
+function suivreReclassement() {
+  const avant = progression;
+  progression = reclasse(avant);
+  if (progression === avant) return;
+  // Une copie d'avant reste sur l'appareil : c'est la seule opération qui déplace des scores.
+  try { localStorage.setItem(`${CLE}-avant-classement`, prog.ecrire(avant)); } catch { /* sans copie, le reclassement reste juste : il ne perd aucun score */ }
+  try {
+    const partie = JSON.parse(localStorage.getItem(CLE_PARTIE));
+    const [m] = partie?.cle?.split('/') ?? [];
+    const lot = { jeu: niveaux, pal: palettes, fra: fragiles, dou: doubles }[m];
+    const n = lot ? lot.findIndex(({ g }) => g === partie.g) + 1 : 0;
+    if (n) localStorage.setItem(CLE_PARTIE, JSON.stringify({ ...partie, cle: `${m}/${n}` }));
+  } catch { /* partie illisible : elle ne se reprendra pas, comme avant */ }
+  sauver();
+}
+
 async function importer(e) {
   const [fichier] = e.target.files;
   if (!fichier) return;
   try {
     if (fichier.size > 100000) throw new Error('Fichier trop gros pour une sauvegarde de Rush_Parcels.');
-    progression = prog.fusionner(progression, prog.lire(await fichier.text()));
+    progression = prog.fusionner(progression, reclasse(prog.lire(await fichier.text())));
     sauver();
     noterAnnoncees(gagnees().map((m) => m.id)); // importées : acquises sans annonce
     noterHabits(compterExpress());
@@ -2482,6 +2502,7 @@ async function demarrer() {
     signaler('Niveaux non chargés', 'Vérifie la connexion, puis recharge la page.', { sujet: 'Connexion', image: 'refresh', oui: 'Recharger' }).then((oui) => { if (oui) location.reload(); });
     return;
   }
+  suivreReclassement();
   // Après le chargement des niveaux : sans leurs minimums, on ne sait pas compter les Express. Enregistré avec le prochain colis, pas ici : rien n'a changé pour le joueur.
   // Un article porté dont le palier a reculé rend celui de départ, et ne revient pas seul une fois le palier atteint.
   if (!modeTest) progression = { ...progression, ...Object.fromEntries(CATEGORIES.map(({ cle }) => [cle, actif(progression, cle, compterExpress()).id])) };
