@@ -596,3 +596,12 @@ Demande d’Antoni : vérifier que les fenêtres du jeu se ressemblent et les me
 Demande d’Antoni, capture à l’appui : dans « À améliorer », une case seule restait collée à gauche. Quatre cases prennent toute la largeur ; une ligne incomplète se centre, sans changer la taille des cases. Même chose pour les cinq derniers essais du Sans faute. Le calendrier ne change pas : une colonne y est un jour de la semaine. Corrigé au passage dans ces cases : « +1 coups » devient « +1 coup ».
 
 Essayé puis écarté en maquette : des cases plus grandes quand il y en a moins de quatre.
+
+### Bandeau du plateau en bons coupés — 29/12/2026
+
+Demande d’Antoni : le bandeau des coups doit ressembler au reste. Étiquette claire à gauche, puis de petits bons coupés en deux. La rangée des vingt colis de la tournée a disparu à sa demande.
+
+- « Masquer le minimum » a sa propre version. Avant, voir l’Express se barrer donnait le minimum au coup près ; maintenant rien ne change dans le bandeau pendant la partie.
+- Le camion montre le temps de chaque colis livré, en plus du total.
+- Le Sans faute et la solution ont le même dessin.
+- Tests à 320×568, 360×640 et 412×891 avec une police plus large que celle du téléphone : ils ont montré « Standard » coupé et l’étiquette décollée du bord sur petit écran, corrigés avant publication.

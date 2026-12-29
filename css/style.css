@@ -196,12 +196,38 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 #ecran-jeu { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .zone-plateau { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; justify-content: center; }
 .fiche { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e3); margin: var(--e3) 0; }
-.compte { display: flex; align-items: baseline; gap: var(--e2); font-weight: 700; font-size: 0.875rem; }
-.compte strong { font-size: 2.5rem; font-weight: 900; line-height: 1; }
-.compte > span { margin-left: auto; text-align: right; }
-#record { display: block; }
-#tournee-jeu[hidden] { display: none; }
-#tournee-jeu { margin-top: var(--e2); }
+/* Bandeau du plateau : étiquette claire à gauche, puis des bons coupés en deux, comme les cases des chapitres. */
+#ecran-jeu .fiche.bandeau { flex: none; padding: 0; overflow: hidden; border: 2px solid var(--accent); }
+.bandeau:not([hidden]) { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); }
+.bandeau p { margin: 0; }
+.talon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bande); color: var(--encre); border-right: 2px dashed var(--bande-accent); font-size: 0.8125rem; font-weight: 700; line-height: 1; }
+.talon strong { font-size: 2.5rem; font-weight: 900; }
+.talon .icone { display: block; width: 1.5rem; height: 1.5rem; color: var(--bande-accent); }
+.talon .icone ~ strong, .talon [data-icone] ~ strong { font-size: 1.5rem; letter-spacing: -0.03em; }
+.bandeau .corps { display: grid; align-content: center; gap: var(--e2); min-width: 0; padding: var(--e2) var(--e3); }
+.bandeau .entete { margin: 0; padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); white-space: nowrap; }
+.bons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.bons[hidden] { display: none; }
+.bons li { min-width: 0; overflow: hidden; border: 1px solid var(--accent); border-radius: var(--rayon); line-height: 1.15; white-space: nowrap; }
+.bons b, .bons span { display: block; padding: 4px 1px; }
+.bons b { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; }
+.bons span { border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.75rem; font-weight: 800; }
+.bons .icone { width: 0.875rem; height: 0.875rem; margin-right: 3px; vertical-align: -2px; }
+.bons [aria-current] b { background: var(--accent); color: var(--sur-accent); }
+.bons .perdu { border: 1px dashed var(--bord); }
+.bons .perdu span { background: none; color: var(--texte); border-color: var(--bord); font-weight: 400; text-decoration: line-through; }
+/* « Standard » tient en entier dans un tiers de 320 px, même avec une police large. */
+@media (max-width: 380px) {
+  #ecran-jeu .bandeau .corps { padding-inline: var(--e1); }
+  .bons { gap: 3px; }
+  .bons b { letter-spacing: -0.04em; }
+}
+@media (max-height: 640px) {
+  .bandeau:not([hidden]) { grid-template-columns: 3.5rem minmax(0, 1fr); }
+  .talon strong { font-size: 1.75rem; }
+  .bandeau .corps { gap: var(--e1); padding: var(--e1) var(--e2); }
+  .bons b, .bons span { padding-block: 1px; }
+}
 .bordereau { display: flex; gap: var(--e2); margin-top: var(--e2); list-style: none; }
 .bordereau li { flex: 1; text-align: center; border: 2px dashed var(--bord); border-radius: var(--rayon); padding: var(--e1); font-size: 0.75rem; }
 .bordereau strong { display: block; font-size: 0.8125rem; text-transform: uppercase; }
@@ -609,9 +635,6 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
   #ecran-jeu .fiche { --mv: var(--e1); --mh: var(--e2); padding: var(--e1) var(--e2); }
   #ecran-jeu .guide .entete, .accuse .entete { margin-bottom: var(--e1); padding-block: 2px; }
   .accuse .entete .icone { width: 1.25rem; height: 1.25rem; }
-  #ecran-jeu .compte strong { font-size: 1.75rem; }
-  #ecran-jeu .bordereau { margin-top: var(--e1); gap: var(--e1); }
-  #tournee-jeu { display: none; }
   #ecran-jeu .guide { margin-bottom: var(--e1); font-size: 0.75rem; }
   .victoire { gap: var(--e1); padding-top: var(--e1); }
   .victoire .accuse { gap: var(--e1); }
@@ -746,7 +769,6 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 #sans-essais span { font-size: 0.75rem; white-space: nowrap; }
 #sans-essais .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 380px) { #sans-essais span { font-size: 0.6875rem; letter-spacing: -0.02em; } }
-#bordereau[hidden] { display: none; }
 
 /* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */
 body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }

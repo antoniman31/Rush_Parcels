@@ -233,6 +233,22 @@ const cases = (liste) => liste.map((c) => {
   return li;
 });
 
+// Un bon coupé en deux : le nom en haut, la valeur sur l'étiquette claire. « vise » : celui en cours ; « perdu » : barré.
+function bon(nom, valeur, { vise = false, perdu = false, image = '' } = {}) {
+  const li = document.createElement('li');
+  const b = document.createElement('b');
+  b.textContent = nom;
+  const v = document.createElement('span');
+  v.textContent = valeur;
+  if (image) v.insertAdjacentHTML('afterbegin', icone(image));
+  li.append(b, ' ', v);
+  if (vise) li.setAttribute('aria-current', 'true');
+  if (perdu) li.className = 'perdu';
+  return li;
+}
+const enCoups = (n) => `${n} coup${n > 1 ? 's' : ''}`;
+const bonMinimum = () => bon('Minimum', 'masqué', { image: 'lock' });
+
 // En-tête d'une fiche : deux mentions, comme sur un bordereau.
 function entete(balise, gauche, droite) {
   const e = document.createElement(balise);
@@ -813,6 +829,9 @@ function revoirSolution() {
   for (const id of ['victoire', 'choix-victoire', 'fiche-score', 'actions']) $(id).hidden = true;
   document.querySelector('.saute').hidden = true;
   $('fiche-relecture').hidden = $('relecture').hidden = false;
+  $('relecture-niveau').textContent = mode === 'jour' ? 'Colis du jour' : `Niveau ${numero}`;
+  const mien = MODES[mode].champ && progression[MODES[mode].champ][numero];
+  $('bons-relecture').replaceChildren(bon('Au minimum', enCoups(actuel().m), { vise: true }), bon('Ton record', mien ? enCoups(mien) : 'aucun'));
   // La même suite que l'accusé de livraison : niveau suivant, tirage ou jour d'après.
   const suite = suiteVictoire();
   $('relecture-suite').innerHTML = suite.innerHTML;
@@ -840,7 +859,8 @@ function montrerEtape(rang) {
     boutons[coups[rang - 1].piece].classList.add('indice');
     $('consigne').textContent = 'Le colis surligné vient de bouger.';
   }
-  $('relecture-compte').textContent = `${rang} sur ${coups.length}`;
+  $('relecture-rang').textContent = rang;
+  $('relecture-total').textContent = `sur ${coups.length}`;
   $('piece-precedente').disabled = rang === 0;
   $('piece-suivante').disabled = rang === coups.length;
 }
@@ -942,8 +962,7 @@ function commencer(n) {
     quai.hidden = q >= rangees.length;
     quai.style.setProperty('--y', rangees[q] ?? 0);
   }
-  $('minimum').textContent = actuel().m;
-  montrerRepere();
+  montrerBandeau();
   dessiner();
   surveillerBlocage();
 }
@@ -966,15 +985,31 @@ function casesTournee(tournee, n, champ = 'meilleurs') {
   });
 }
 
-// Sous le compte de coups : le record à battre, et pour les Tournées la place dans la tournée.
-function montrerRepere() {
+// Le bandeau du plateau : tes coups, et ce qu'on vise. Minimum masqué : rien n'y change en jouant, sinon le tampon perdu le donnerait.
+function montrerBandeau() {
+  $('coups').textContent = joues();
+  $('mot-coups').textContent = joues() > 1 ? 'coups' : 'coup';
   const champ = MODES[mode].champ;
+  const min = actuel().m;
+  if (mode === 'sans') {
+    const { n, vies } = parcours[onglet] ?? neuf();
+    $('score-gauche').textContent = `Colis ${Math.min(n + 1, 100)} sur 100`;
+    $('score-droite').textContent = `Record ${progression.sans[onglet] ?? 0}`;
+    $('bons-sans').replaceChildren(progression.masquer ? bon('Express', 'masqué', { vise: true, image: 'lock' }) : bon('Express', enCoups(min), { vise: true }), bon('Vies', `${vies} sur ${VIES}`));
+    return;
+  }
   const record = champ ? progression[champ]?.[numero] : undefined;
-  // Sans record, la ligne reste vide mais prend sa place : le plateau ne saute pas d'un niveau à l'autre.
-  $('record').textContent = record ? `ton record : ${record}` : '\u00a0';
   const groupe = GROUPES[mode] ? groupeDe(numero) : null;
-  $('tournee-jeu').hidden = !groupe;
-  if (groupe) $('tournee-jeu').replaceChildren(...casesTournee(groupe, numero, champ));
+  if (progression.masquer) {
+    $('score-gauche').textContent = groupe ? `${GROUPES[mode]} ${groupe.numero}` : 'Colis du jour';
+    $('score-droite').textContent = groupe ? `${groupe.livres} / ${groupe.fin - groupe.debut + 1}` : '';
+    $('bordereau').replaceChildren(bon('Ton record', record ? enCoups(record) : 'aucun'), bonMinimum());
+  } else {
+    $('score-gauche').textContent = `Minimum ${min}`;
+    $('score-droite').textContent = `Record ${record ?? '–'}`;
+    $('bordereau').replaceChildren(...bordereau(joues(), min, aide).map((c) => bon(c.nom, c.texte, c)));
+  }
+  $('bordereau').setAttribute('aria-label', progression.masquer ? 'Record et minimum' : 'Tampons possibles');
 }
 
 function groupeDe(n) {
@@ -1056,8 +1091,7 @@ function dessiner() {
   });
   requestAnimationFrame(accelerer);
   libelleIndice();
-  $('coups').textContent = joues();
-  $('bordereau').replaceChildren(...cases(bordereau(joues(), actuel().m, aide)));
+  montrerBandeau();
   $('annuler').disabled = historique.length === 0;
   $('recommencer').disabled = joues() === 0;
   // La barre du bas propose soit les gestes de la partie, soit la suite après la fin.
@@ -1085,6 +1119,7 @@ function dessiner() {
   $('fiche-course').hidden = mode !== 'course';
   $('indice').hidden = mode === 'course';
   $('bordereau').hidden = mode === 'sans'; // Express ou rien : pas de barème à montrer
+  $('bons-sans').hidden = mode !== 'sans';
   montrerGuide();
   if (mode === 'sans') {
     $('actions').hidden = true; // ni Annuler, ni indice, ni Recommencer
@@ -1393,10 +1428,8 @@ function brancher(bouton, i) {
 }
 
 function montrerEtapes() {
-  $('etapes').replaceChildren(...course.tirage.map((_, i) => {
-    const li = cases([{ nom: i + 1, texte: i < course.rang ? 'livré' : 'colis', vise: i === course.rang }])[0];
-    return li;
-  }));
+  $('rang-course').textContent = `Colis ${course.rang + 1} sur ${course.tirage.length}`;
+  $('etapes').replaceChildren(...course.tirage.map((_, i) => bon(i + 1, i < course.rang ? duree(course.temps[i]) : i === course.rang ? 'ici' : '–', { vise: i === course.rang })));
 }
 
 const record = (o, n) => (tempsDe(o, n) ? duree(tempsDe(o, n)) : 'aucun');
@@ -1409,7 +1442,7 @@ function arreterCourse() {
 
 function partir() {
   arreterCourse();
-  course = { onglet, serie: serieChoisie, tirage: series(lotDe(onglet))[serieChoisie - 1], rang: 0, debut: null, fini: null }; // debut : posé au « GO »
+  course = { onglet, serie: serieChoisie, tirage: series(lotDe(onglet))[serieChoisie - 1], rang: 0, temps: [], debut: null, fini: null }; // debut : posé au « GO »
   $('temps').textContent = duree(0);
   $('record-course').textContent = record(onglet, serieChoisie);
   location.hash = 'course';
@@ -1433,6 +1466,8 @@ function decompter(reste = 3) {
 
 // Colis suivant après la sortie du précédent ; au cinquième, le temps est arrêté et comparé au record.
 function avancer() {
+  // Le temps de ce colis seul : le total, moins ceux d'avant.
+  course.temps.push(performance.now() - course.debut - course.temps.reduce((n, x) => n + x, 0));
   if (course.rang < course.tirage.length - 1) {
     course.suite = setTimeout(() => {
       course.rang += 1;

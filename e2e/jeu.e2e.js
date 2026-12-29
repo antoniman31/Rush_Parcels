@@ -649,15 +649,13 @@ test('écran de jeu : record, avancement de la tournée et gros boutons', async 
   await page.goto(`${url}#jeu/1`);
   await page.reload();
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('#record').innerText(), 'ton record : 5');
-  assert.equal(await page.locator('#tournee-jeu i').count(), 20);
+  assert.match(await page.locator('#score-droite').innerText(), /^record 5$/i);
   // 48 px et non plus 72 : les gestes sont passés dans la barre du bas (demande d’Antoni, aucun défilement) ;
   // 48 reste le seuil tactile du dépôt.
   assert.ok((await page.locator('#annuler').boundingBox()).height >= 48);
   await page.goto(`${url}#dou/1`);
   await page.locator('.piece').first().waitFor();
-  assert.equal((await page.locator('#record').textContent()).trim(), '');
-  assert.equal(await page.locator('#tournee-jeu i').count(), 20); // convois de vingt, comme les tournées
+  assert.equal(await page.locator('#score-droite').textContent(), 'Record –');
   await fermer();
 });
 
@@ -738,7 +736,6 @@ test('chapitres : palettes, caisses fragiles et doubles livraisons de vingt, nom
     await page.goto(`${url}#${court}/1`);
     await page.locator('.piece').first().waitFor();
     assert.equal(await page.locator('#sous-titre').textContent(), `${nom} 1 · 1/20`);
-    assert.equal(await page.locator('#tournee-jeu i').count(), 20);
   }
   await fermer();
 });
@@ -1240,7 +1237,7 @@ test('jeu : le plateau ne bouge pas selon qu’il y a un record ou non', async (
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":4},"vus":["tuto"]}'));
   await page.goto(`${url}#jeu/1`);
   await page.reload();
-  await page.locator('#record', { hasText: 'ton record' }).waitFor();
+  await page.locator('#score-droite', { hasText: 'Record 4' }).waitFor();
   const avec = (await page.locator('#plateau').boundingBox()).y;
   await page.goto(`${url}#jeu/2`);
   await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
@@ -2011,8 +2008,8 @@ test('réglage « Masquer le minimum » : ni le score à viser ni les seuils ava
   await page.locator('.piece').first().waitFor();
   const passer = page.getByRole('button', { name: 'Passer le tuto' });
   if (await passer.isVisible()) await passer.click();
-  assert.doesNotMatch((await vu()).replace(/\d+ coups?\s/, ''), interdit, 'jeu');
-  assert.match(await vu(), /Express/i, 'les noms des tampons restent');
+  assert.doesNotMatch((await vu()).replace(/minimum\s+masqué/i, ''), interdit, 'jeu');
+  assert.match(await vu(), /ton record\s+aucun\s+minimum\s+masqué/i);
   await page.goto(`${url}#calendrier`);
   await page.locator('#coups-jour').waitFor({ state: 'attached' });
   assert.doesNotMatch(await vu(), interdit, 'colis du jour');
@@ -3438,10 +3435,6 @@ test('barres d’avancée : Express, Standard et Différé se distinguent à l�
     assert.equal(await forme(bas), await forme(haut), bas);
   }
   assert.equal(await page.locator('#mode-tournees i.suivant').evaluate((i) => i.style.getPropertyValue('--part')), '0.15');
-  await page.goto(`${url}#jeu/2`);
-  await page.locator('#tournee-jeu i').first().waitFor();
-  assert.deepEqual((await notes('#tournee-jeu i')).slice(0, 4), ['express', 'standard', 'differe', '']);
-  assert.equal(await fonds('#tournee-jeu i', [0, 4]), 4);
   // L'accusé de livraison, après une vraie partie.
   await page.goto(`${url}#jeu/1`);
   await page.locator('.piece').first().waitFor();
@@ -3876,5 +3869,80 @@ test('cases centrées : les derniers essais du Sans faute', async () => {
     await page.locator('#sans-essais li').first().waitFor();
     assert.deepEqual((await lignesDe(page, '#sans-essais ol')).lignes, [[combien, true]]);
   }
+  await fermer();
+});
+
+// Bandeau du plateau : même dessin partout, rien de coupé même avec une police large, et l'écran ne défile pas.
+async function verifierBandeau(page, id, ou) {
+  const vu = await page.locator(id).evaluate((f) => {
+    const t = f.querySelector('.talon'); const temoin = document.createElement('i'); temoin.style.color = 'var(--bande)'; f.append(temoin);
+    const attendu = getComputedStyle(temoin).color; temoin.remove();
+    return {
+      auBord: t.getBoundingClientRect().left - f.getBoundingClientRect().left <= 2.5,
+      etiquette: getComputedStyle(t).backgroundColor === attendu, pointilles: getComputedStyle(t).borderRightStyle,
+      coupe: [f, ...f.querySelectorAll('p, strong, b, i, li, li span')].filter((x) => x.clientWidth && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+      defile: document.documentElement.scrollHeight > innerHeight,
+    };
+  });
+  assert.deepEqual(vu, { auBord: true, etiquette: true, pointilles: 'dashed', coupe: [], defile: false }, ou);
+}
+
+test('bandeau : étiquette et bons coupés, tampon en cours puis perdu, à toutes les tailles', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height } });
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await page.locator('.piece').first().waitFor();
+    await verifierBandeau(page, '#fiche-score', `${width}×${height}`);
+    assert.deepEqual(await page.locator('#bordereau li b').allTextContents(), ['Express', 'Standard', 'Différé']);
+    assert.equal(await page.locator('#bordereau .perdu').count(), 0);
+    await page.locator('#indice').click();
+    await page.locator('#question-oui').click();
+    await page.locator('#bordereau .perdu', { hasText: 'Express' }).waitFor({ timeout: 5000 });
+    await verifierBandeau(page, '#fiche-score', `${width}×${height} perdu`);
+    await fermer();
+  }
+});
+
+test('bandeau, minimum masqué : record et cadenas, rien ne change en jouant', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: { 1: 4 }, masquer: true, vus: ['tuto'] })));
+  await page.goto(`${url}?neuf#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+  await verifierBandeau(page, '#fiche-score', 'masqué');
+  const corps = () => page.locator('#fiche-score .corps').innerText();
+  const avant = await corps();
+  assert.match(avant, /tournée 1\s+1 \/ 20\s+ton record\s+4 coups\s+minimum\s+masqué/i);
+  // Bien au-delà du minimum : le bandeau ne doit pas trahir que l'Express est perdu.
+  let pieces = lireNiveau(niveaux[0].g);
+  const coup = coupsPossibles(pieces).find((c) => !estResolu(jouer(pieces, c)));
+  for (let i = 0; i < 5; i++) {
+    await glisser(page, pieces, { piece: coup.piece, delta: i % 2 ? -coup.delta : coup.delta });
+    pieces = jouer(pieces, { piece: coup.piece, delta: i % 2 ? -coup.delta : coup.delta });
+    await page.locator('#coups', { hasText: new RegExp(`^${i + 1}$`) }).waitFor({ timeout: 5000 });
+  }
+  assert.equal(await corps(), avant);
+  await fermer();
+});
+
+test('bandeau : camion, « Sans faute » et solution ont le même', async () => {
+  const { page, fermer } = await ouvrir('#chrono', { viewport: { width: 320, height: 568 } });
+  await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+  await page.locator('#depart').click();
+  await page.locator('#etapes li').first().waitFor();
+  await verifierBandeau(page, '#fiche-course', 'camion');
+  assert.equal(await page.locator('#rang-course').textContent(), 'Colis 1 sur 5');
+  assert.deepEqual(await page.locator('#etapes li span').allTextContents(), ['ici', '–', '–', '–', '–']);
+  await page.goto(`${url}#sans/tournees`);
+  await page.locator('#bons-sans li').first().waitFor();
+  await verifierBandeau(page, '#fiche-score', 'sans faute');
+  assert.match(await page.locator('#fiche-score .corps').innerText(), /colis 1 sur 100\s+record 0\s+express\s+\d+ coups?\s+vies\s+3 sur 3/i);
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('#fiche-score').waitFor();
+  await resoudreNiveau(page, 1);
+  await page.locator('#revoir').click();
+  await page.locator('#fiche-relecture').waitFor();
+  await verifierBandeau(page, '#fiche-relecture', 'solution');
+  assert.match(await page.locator('#bons-relecture').innerText(), /au minimum\s+2 coups\s+ton record\s+2 coups/i);
   await fermer();
 });
