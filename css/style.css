@@ -299,6 +299,8 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 #titre .icone { width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em; color: var(--accent); }
 .barre .actions { flex: 1; max-width: var(--largeur); flex-wrap: nowrap; gap: var(--e1); margin: 0; }
 .barre .actions > * { flex: 1 1 0; }
+/* Boutons égaux tant que ça tient ; avec une police large, seul celui au texte long s'élargit, au lieu de le couper. */
+.barre .actions > .coupon { min-width: max-content; }
 .barre #relecture { flex-wrap: wrap; }
 .barre #relecture > * { flex-basis: 30%; }
 .barre #relecture-suite { flex: 1 0 100%; }
