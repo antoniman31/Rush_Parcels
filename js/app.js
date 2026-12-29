@@ -1860,6 +1860,8 @@ function naviguer() {
     : !jeu || ecran === 'jour' ? ''
     : `${GROUPES[ecran]} ${Math.ceil(n / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
   $('sous-titre').textContent = sous;
+  // Sur un écran très étroit, la place dans le chapitre s'efface : le numéro du niveau, juste au-dessus, la donne déjà.
+  if (enListe) $('sous-titre').innerHTML = sous.replace(/( · \d+\/\d+)$/, '<span class="rang">$1</span>');
   $('sous-titre').hidden = !sous;
   $('titre').textContent = jeu
     ? enSans ? 'Sans faute' : ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile', dou: 'Double' }[mode] ?? 'Niveau'} ${n}`

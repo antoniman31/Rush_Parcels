@@ -970,6 +970,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
   header { gap: 2px; }
   .bandeau-test { right: calc(var(--tactile) + 2px); }
   .en-test .titre { padding-right: calc(var(--tactile) + 2px); }
+  #sous-titre .rang { display: none; }
   #sous-titre { font-size: var(--t-mini); letter-spacing: -0.03em; white-space: nowrap; }
   .en-test #sous-titre { white-space: normal; }
 }
@@ -1239,7 +1240,7 @@ div.carte .avancee i { height: 0.625rem; }
   .barre { --coupon: auto; }
   .barre .coupon { min-width: 0 !important; height: auto !important; min-height: var(--tactile); }
   .barre .coupon .h { min-height: 1.25rem; }
-  .barre .coupon .n { height: auto; min-height: 1.1rem; font-size: min(0.625rem, 4vw); letter-spacing: -0.04em; }
+  .barre .coupon .n { height: auto; min-height: 1.1rem; font-size: min(0.625rem, 3.5vw); letter-spacing: -0.05em; }
   .barre #actions .coupon .n { font-size: min(0.5625rem, 3.7vw); }
   /* Réglages : une section par ligne, le titre passe à la ligne. */
   #ecran-reglages details { grid-column: 1 / -1; }
