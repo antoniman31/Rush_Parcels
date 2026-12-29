@@ -3837,3 +3837,44 @@ test('erreur : une fiche dit quoi faire, propose d’importer, et ne revient pas
   assert.equal(await page.locator('#question[open]').count(), 0, 'pas une fiche par coup');
   await fermer();
 });
+
+// Écart entre les marges gauche et droite de chaque ligne de cases : 0 quand elle est centrée.
+const lignesDe = (page, liste) => page.locator(liste).evaluate((u) => {
+  const c = u.getBoundingClientRect();
+  const rangs = Map.groupBy([...u.children].map((x) => x.getBoundingClientRect()), (r) => Math.round(r.top));
+  return { largeur: Math.round(u.children[0].getBoundingClientRect().width), lignes: [...rangs.values()].map((l) => [l.length, Math.abs(l[0].left - c.left - (c.right - l.at(-1).right)) < 1.5]) };
+});
+
+test('cases centrées : « À améliorer » de une à huit cases, même taille, et « +1 coup » au singulier', async () => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 412, height: 891 }]) {
+    const { page, fermer } = await ouvrir('', { viewport });
+    const largeurs = new Set();
+    for (const [combien, attendu] of [[1, [1]], [2, [2]], [3, [3]], [4, [4]], [5, [4, 1]], [7, [4, 3]], [8, [4, 4]]]) {
+      const meilleurs = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, niveaux[i].m + (i < combien ? 1 : 0)]));
+      await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
+      await page.goto(`${url}?n=${combien}#tournees`);
+      await page.locator('#chapitres button').first().click();
+      await page.locator('#liste .ameliorer').click();
+      await page.locator('#question-niveaux li').first().waitFor();
+      const { largeur, lignes } = await lignesDe(page, '#question-niveaux');
+      assert.deepEqual(lignes, attendu.map((n) => [n, true]), `${combien} à ${viewport.width}`);
+      largeurs.add(largeur);
+      assert.match(await page.locator('#question-niveaux .bas').first().textContent(), /^\+1 coup$/);
+      assert.match(await page.locator('#question-niveaux button').first().getAttribute('aria-label'), /, \+1 coup$/);
+      assert.equal(await page.locator('#question').evaluate((q) => q.scrollHeight > q.clientHeight + 1), false);
+    }
+    assert.equal(largeurs.size, 1, `tailles : ${[...largeurs]}`);
+    await fermer();
+  }
+});
+
+test('cases centrées : les derniers essais du Sans faute', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 412, height: 891 } });
+  for (const combien of [1, 2, 5]) {
+    await page.evaluate((k) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, 99])), sans: { tournees: 9 }, essais: { tournees: Array.from({ length: k }, (_, i) => ({ n: 9 - i, t: Date.now() - i * 864e5 })) }, vus: ['tuto'] })), combien);
+    await page.goto(`${url}?n=${combien}#sans`);
+    await page.locator('#sans-essais li').first().waitFor();
+    assert.deepEqual((await lignesDe(page, '#sans-essais ol')).lignes, [[combien, true]]);
+  }
+  await fermer();
+});

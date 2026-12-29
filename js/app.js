@@ -651,8 +651,8 @@ function boutonNiveau(n, actuel, prefixe) {
   // Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
   const ecart = !note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - niveau(n).m}`;
   b.innerHTML = `<span class="haut"><span class="long">${long}</span><span class="court">${court}</span></span>`
-    + `<span class="milieu"><b>${ouvert ? n : icone('lock')}</b></span>${ecart && `<span class="bas">${ecart}<small> coups</small></span>`}`;
-  b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} coups`}` : ouvert ? 'à livrer' : 'verrouillé'}`);
+    + `<span class="milieu"><b>${ouvert ? n : icone('lock')}</b></span>${ecart && `<span class="bas">${ecart}<small> coup${/^\+?1$/.test(ecart) ? '' : 's'}</small></span>`}`;
+  b.setAttribute('aria-label', `Niveau ${n}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} coup${/^\+?1$/.test(ecart) ? '' : 's'}`}` : ouvert ? 'à livrer' : 'verrouillé'}`);
   if (n === actuel && !note) b.setAttribute('aria-current', 'true');
   b.addEventListener('click', () => { location.hash = `${prefixe}/${n}`; });
   const li = document.createElement('li');

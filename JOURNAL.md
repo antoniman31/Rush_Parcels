@@ -590,3 +590,9 @@ Demande d’Antoni : vérifier que les fenêtres du jeu se ressemblent et les me
 - Les messages d’erreur, en rouge en haut de page, passaient sous la roue des réglages. Ils deviennent des fiches ; « Progression illisible » propose d’importer une sauvegarde.
 - Une même erreur ne s’affiche qu’une fois par lancement : un stockage plein échoue à chaque coup.
 - Tests à 320×568, 360×640 et 412×891, avec une police plus large que celle du téléphone.
+
+### Cases centrées — 29/12/2026
+
+Demande d’Antoni, capture à l’appui : dans « À améliorer », une case seule restait collée à gauche. Quatre cases prennent toute la largeur ; une ligne incomplète se centre, sans changer la taille des cases. Même chose pour les cinq derniers essais du Sans faute. Le calendrier ne change pas : une colonne y est un jour de la semaine. Corrigé au passage dans ces cases : « +1 coups » devient « +1 coup ».
+
+Essayé puis écarté en maquette : des cases plus grandes quand il y en a moins de quatre.
