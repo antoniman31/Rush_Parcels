@@ -11,18 +11,17 @@ import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine 
 import { medailles, lireAnnoncees, COTES } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
-import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, palier, avance, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert } from './paliers.js';
+import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, HASARD, REFS_CACHEES, TUTO_RUSH, SEUIL_COLLECTION, palier, toutLivre, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert, RUSH_MANQUES, visite, nouveau, collectionOuverte } from './paliers.js';
 import { surApple, lireVu, aProposer } from './installer.js';
 import { MAINTENANCE } from './maintenance.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree } from './chrono.js';
-import { indice, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxIci, SPECIAUX_PAR_NIVEAU } from './indice.js';
+import { indice, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE } from './indice.js';
 import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
-import { reclasser } from './classement.js';
-import { repartir, sansNiveaux, niveauxLivres, SPECIAUX_DEPART } from './depart.js';
+import { repartir, tropAncienne, dejaServi, SPECIAUX_DEPART, MEDAILLE_DEPART } from './depart.js';
 import { MIXTE, LOTS, defi, nomLot, cleDefi, lireCle } from './defis.js';
 import { tampon, bordereau, limite } from './notes.js';
 import { icone } from './icones.js';
@@ -86,6 +85,7 @@ let aide = false; // un indice normal a été demandé pendant cet essai : plus 
 let special = false; // un indice spécial a servi pendant cet essai : l'Express ne rapportera pas d'indice
 let lache = 0; // là où le doigt a laissé la pièce, en pixels : l'animation repart de là
 let gagne = 0; // indices rapportés par la victoire en cours
+let chapitreFini = false; // la dernière victoire vient d'en terminer un
 let rideauDu = null; // chapitre que la dernière victoire vient de terminer
 let minuteursRideau = [];
 let suiteRideau = null;
@@ -109,6 +109,14 @@ const abregeLot = (lot) => ({ 1: '', 2: 'D2 · ', [MIXTE]: 'D1 + 2 · ' })[lot];
 const nomDefi = (cle) => { const [m, lot] = lireCle(cle); return `${abregeLot(lot)}${ONGLETS.find(([id]) => id === m)[1]}`; };
 const nbDepots = () => niveaux.length / PAR_DEPOT;
 const PREFIXES = ['jeu', 'pal', 'fra', 'dou'];
+const hasardOuvert = () => modeOuvert('palettes');
+const collectionAccessible = () => modeTest || collectionOuverte(compterExpress());
+const rushAccessible = () => modeTest || rushOuvert(progression, plusDeManques());
+// Le plus de colis sans Express dans un même chapitre, tous modes confondus.
+const plusDeManques = () => Math.max(0, ...PREFIXES.flatMap((prefixe) => tournees(tousDe(CHAMP_ONGLET[MODES[prefixe].champ] ?? MODES[prefixe].champ), progression, MODES[prefixe].champ).map((t) => t.livres - t.express)));
+const CHAMP_ONGLET = { meilleurs: 'tournees' };
+// « Nouveau » : ouvert, mais l'écran n'a jamais été visité.
+const estNouveau = (id) => !modeTest && nouveau(progression, id);
 const depotAccessible = (d) => modeTest || depotOuvert(progression, d);
 // Le dépôt choisi à l'accueil vaut pour les quatre modes à niveaux.
 const depotChoisi = () => (progression.depot <= nbDepots() && depotAccessible(progression.depot) ? progression.depot : 1);
@@ -138,6 +146,7 @@ function charger() {
   try {
     brut = localStorage.getItem(CLE);
     if (brut !== null) progression = prog.lire(brut);
+    if (tropAncienne(progression)) remettreAZero();
     if (!progression.depuis) {
       progression = prog.dater(progression, dateParis(new Date()));
       sauver();
@@ -543,13 +552,11 @@ function montrerApercu(n, cible = $('apercu'), caisse = actif(progression, 'cais
   }));
 }
 
-let vueAccueil = 'jouer'; // chaque arrivée à l'accueil repart de « Jouer »
+let vueAccueil = 'jouer'; // la maison ramène à l'onglet d'où l'on est parti ; un lancement repart de « Quai »
 
-// La carte du colis du jour sert aux deux premiers onglets : en haut des défis, sous les niveaux sinon.
 function montrerVue() {
   for (const b of document.querySelectorAll('[data-vue]')) b.setAttribute('aria-pressed', String(b.dataset.vue === vueAccueil));
   for (const nom of ['jouer', 'defis', 'suivi']) $(`vue-${nom}`).hidden = nom !== vueAccueil;
-  $('carte-jour').hidden = vueAccueil === 'suivi';
   $('ecran-accueil').dataset.onglet = vueAccueil;
 }
 
@@ -580,7 +587,7 @@ const NOMS_MODES = { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Cai
 function fermer(b, id) {
   if (modeOuvert(id)) { b.classList.remove('ferme'); return false; }
   const { seuil, nom } = palier(id);
-  const fait = avance(progression);
+  const fait = toutLivre(progression);
   b.classList.add('ferme');
   b.querySelector('.etiquette').innerHTML = `${icone('lock')}<b>${seuil}</b>`;
   b.querySelector('small.texte, .texte > small').textContent = `encore ${seuil - fait} colis`;
@@ -589,9 +596,40 @@ function fermer(b, id) {
   return true;
 }
 
+// Ouvert mais jamais visité : cadenas ouvert sur l'étiquette, « Nouveau » à la place des cases.
+function signalerNouveau(b, id, nom) {
+  const neuf = estNouveau(id);
+  const mot = b.querySelector('.nouveau');
+  if (mot) mot.hidden = !neuf;
+  if (!neuf) return false;
+  b.querySelector('.etiquette').innerHTML = icone('lock_open_right') + [...b.querySelectorAll('.etiquette > b')].map((e) => `<b id="${e.id}" hidden></b>`).join('');
+  if (!mot) b.querySelector('.avancee').innerHTML = '<span class="nouveau">Nouveau</span>';
+  b.setAttribute('aria-label', nom);
+  return true;
+}
+
+// Le mois du colis du jour, aux couleurs des tampons ; sur un écran court, la semaine en cours seulement (css).
+function montrerMois(aujourdhui) {
+  const ici = new Set(semaine({}, aujourdhui).map(([d]) => d));
+  // La semaine entière sur un écran court, même à cheval sur deux mois.
+  const dates = [...ici].filter((d) => d < aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)).concat(mois(aujourdhui), [...ici].filter((d) => d > aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)));
+  const lettres = [...'LMMJVSD'].map((l) => { const b = document.createElement('b'); b.textContent = l; return b; });
+  $('mode-mois').querySelector('.mois').replaceChildren(...lettres, ...dates.map((d) => {
+    const i = document.createElement('i');
+    if (!d) { i.className = 'vide'; return i; }
+    const fait = progression.jour[d];
+    i.className = fait !== undefined ? `livre ${tampon(fait, colisDu(colis, d).m).id}` : d === aujourdhui ? 'suivant' : '';
+    if (ici.has(d)) i.classList.add('semaine-ici');
+    if (d.slice(0, 7) !== aujourdhui.slice(0, 7)) i.classList.add('hors');
+    i.innerHTML = `<b>${Number(d.slice(8))}</b>`;
+    return i;
+  }));
+}
+
 async function choisirDepot(d) {
   if (!depotAccessible(d)) { await direDepotFerme(d); return false; }
   if (d !== progression.depot) { progression = { ...progression, depot: d }; sauver(); }
+  if (d === 2 && nouveau(progression, DEPOT_2.id)) marquerVu(visite(DEPOT_2.id));
   return true;
 }
 
@@ -606,11 +644,12 @@ async function direDepotFerme(d) {
 }
 
 // Des onglets de dossier, posés sur une fiche. « choisir » rend « vrai » s'il a tout redessiné.
-function montrerIntercalaires(id, noms, choisi, ferme, choisir) {
+function montrerIntercalaires(id, noms, choisi, ferme, choisir, neuf = () => false) {
   $(id).replaceChildren(...noms.map((nom, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.innerHTML = `${nom}${ferme(i) ? icone('lock') : ''}`;
+    b.innerHTML = `${nom}${ferme(i) ? icone('lock') : neuf(i) ? icone('lock_open_right') : ''}`;
+    if (!ferme(i) && neuf(i)) b.setAttribute('aria-label', `${nom}, nouveau`);
     if (ferme(i)) b.setAttribute('aria-label', `${nom}, fermé`);
     b.classList.toggle('clos', ferme(i));
     b.setAttribute('aria-pressed', String(i === choisi));
@@ -623,9 +662,8 @@ const afficherDepots = () => montrerIntercalaires('depots-accueil', Array.from({
   if (!await choisirDepot(i + 1)) return false;
   afficherAccueil();
   return true;
-});
+}, (i) => i === 1 && estNouveau(DEPOT_2.id));
 
-const MOTS_CHAPITRE = { jeu: 'Tournée', pal: 'Palette', fra: 'Fragile', dou: 'Double' }; // courts : la ligne du bordereau est étroite
 function afficherAccueil() {
   if (progression.depot !== depotChoisi()) progression = { ...progression, depot: 1 }; // sauvegarde d'une autre version, ou scores effacés
   afficherDepots();
@@ -635,20 +673,25 @@ function afficherAccueil() {
   const n = suivantDe(prefixe, progression.depot);
   montrerApercu(n, undefined, undefined, undefined, lot);
   $('reprise').textContent = numeroAffiche(n);
-  $('minimum-reprise').textContent = niveau(n).m;
-  $('numero-bordereau').textContent = `Bordereau n° ${String(numeroAffiche(n)).padStart(4, '0')}`;
+  // Masqué : le cadenas garde la place, la fiche ne change pas de forme.
+  $('icone-minimum').innerHTML = icone(progression.masquer ? 'lock' : 'swipe');
+  $('minimum-reprise').innerHTML = progression.masquer ? 'minimum <br>masqué' : `<b>${niveau(n).m}</b> coup${niveau(n).m > 1 ? 's' : ''} <br>au minimum`;
+  $('numero-bordereau').textContent = `Bordereau n° ${String(numeroAffiche(n)).padStart(4, '0')} / ${nomDepot(progression.depot, nbDepots())}`;
   const tournee = tournees(lot, progression, champ)[Math.ceil(n / PAR_TOURNEE) - 1];
   const taille = tournee.fin - tournee.debut + 1;
   $('tournee-bordereau').textContent = `${tournee.livres}/${taille}`;
-  for (const id of ['icone-reprise', 'icone-tournee']) $(id).innerHTML = icone(ICONES_MODES[prefixe]);
-  $('mot-tournee').textContent = MOTS_CHAPITRE[prefixe];
-  $('tournee-reprise').textContent = tournee.rang;
+  $('icone-reprise').innerHTML = icone(ICONES_MODES[prefixe]);
+  $('chapitre-reprise').textContent = `${GROUPES[prefixe]} ${tournee.rang}`;
   // Le compte des livrés, comme sur la tuile du mode : le numéro à jouer est déjà en grand à côté du plateau.
   const livres = livresDepot(progression, champ, progression.depot);
   $('numero-reprise').textContent = livres;
   $('sur-reprise').innerHTML = `${motLivre(livres)}<br>sur ${PAR_DEPOT}`;
-  const indices = resteIndices();
-  $('indices-reprise').textContent = indices === Infinity ? '∞' : indices;
+  const indices = resteNormaux();
+  $('indices-reprise').textContent = modeTest || indices === Infinity ? '∞' : indices;
+  const ouverts = modeTest || speciauxOuverts(progression);
+  $('reserve-speciaux').disabled = ouverts; // ouverts, plus rien à expliquer : le toucher va à la fiche, qui lance le niveau
+  $('speciaux-reprise').innerHTML = ouverts ? speciauxRestants(progression) : icone('lock');
+  $('reserve-speciaux').setAttribute('aria-label', ouverts ? `Indices spéciaux : ${speciauxRestants(progression)}` : 'Indices spéciaux, fermés');
   const obtenus = lot.slice(tournee.debut - 1, tournee.fin).map((x, i) => [progression[champ][tournee.debut + i], x.m]).filter(([coups]) => coups).map(([coups, m]) => tampon(coups, m).id);
   const nombre = (id) => obtenus.filter((x) => x === id).length;
   $('bilan-tournee').innerHTML = [['livre express', `${nombre('express')} Express`], ['livre standard', `${nombre('standard')} Standard`], ['livre differe', `${nombre('differe')} Différé`], ['', `${taille - obtenus.length} à livrer`]].map(([classe, x]) => `<span><i class="${classe}" aria-hidden="true"></i>${x}</span>`).join(' ');
@@ -660,6 +703,7 @@ function afficherAccueil() {
   $('cpt-livres-mot').textContent = motLivre(s.livres);
   $('cpt-express').textContent = s.express;
   $('cpt-serie').textContent = s.serie;
+  $('cpt-serie-mot').textContent = `jour${s.serie > 1 ? 's' : ''} de série`;
   // Cinq cases, une par chapitre de vingt.
   for (const [nom, champ, lot, prefixe] of [['tournees', 'meilleurs', niveaux, 'jeu'], ['palettes', 'palettes', palettes, 'pal'], ['fragiles', 'fragiles', fragiles, 'fra'], ['doubles', 'doubles', doubles, 'dou']]) {
     const d = progression.depot;
@@ -670,8 +714,10 @@ function afficherAccueil() {
     b.classList.remove('ferme');
     b.querySelector('.etiquette').innerHTML = `${icone(ICONES_ONGLETS[nom])}<b></b>`;
     b.querySelector('.etiquette b').textContent = fait;
-    b.querySelector('.texte > b').innerHTML = `${NOMS_MODES[nom]}${fait === 0 && progression.vus.includes(marque(nom)) ? '<span class="neuf">Neuf</span>' : ''}`;
-    b.querySelector('small').textContent = `sur ${PAR_DEPOT} · chap. ${Math.ceil(numeroAffiche(suivant) / PAR_TOURNEE)}`;
+    b.querySelector('small').textContent = `sur ${PAR_DEPOT}`;
+    // Le nom vient du contenu, sauf fermé ou nouveau.
+    b.removeAttribute('aria-label');
+    if (signalerNouveau(b, nom, `${NOMS_MODES[nom]}, nouveau`)) continue;
     b.querySelector('.avancee').replaceChildren(...tournees(lot, progression, champ).filter((t) => t.depot === d).map((t) => {
       const part = t.livres / (t.fin - t.debut + 1);
       return part === 1 ? caseAvancee('livre') : caseAvancee(suivant >= t.debut && suivant <= t.fin ? 'suivant' : '', part);
@@ -681,18 +727,23 @@ function afficherAccueil() {
   const min = colisDu(colis, aujourdhui).m;
   const coups = progression.jour[aujourdhui];
   const etat = coups !== undefined ? `livré ${tampon(coups, min).nom}` : progression.masquer ? '' : `${min} coups`;
-  $('mode-jour').querySelector('.etiquette').innerHTML = etiquetteJour(aujourdhui);
-  $('mode-jour').querySelector('.texte').textContent = [etat, `série : ${s.serie}`].filter(Boolean).join(' · ');
-  $('mode-jour').setAttribute('aria-label', `Colis du jour, ${libelleDate(aujourdhui)}, ${etat ? `${etat}, ` : ''}série de ${s.serie}. Ouvrir le calendrier.`);
+  for (const id of ['mode-jour', 'mode-mois']) $(id).querySelector('.etiquette').innerHTML = etiquetteJour(aujourdhui, id === 'mode-mois');
+  for (const id of ['mode-jour', 'mode-mois']) $(id).querySelector('.texte').textContent = [etat, `série : ${s.serie}`].filter(Boolean).join(' · ');
+  for (const id of ['mode-jour', 'mode-mois']) $(id).setAttribute('aria-label', `Colis du jour, ${libelleDate(aujourdhui)}, ${etat ? `${etat}, ` : ''}série de ${s.serie}. Ouvrir le calendrier.`);
   // La semaine en cours, du lundi au dimanche, comme dans les statistiques.
   $('mode-jour').querySelector('.avancee').replaceChildren(...semaine({}, aujourdhui).map(([d]) => {
     const fait = progression.jour[d];
     return caseAvancee(fait !== undefined ? `livre ${tampon(fait, colisDu(colis, d).m).id}` : d === aujourdhui ? 'suivant' : '');
   }));
-  $('jouer-aujourdhui').textContent = coups === undefined ? 'Jouer' : 'Calendrier';
+  montrerMois(aujourdhui);
   const jourFerme = fermer($('mode-jour'), 'jour');
-  $('carte-jour').classList.toggle('ferme', jourFerme);
-  $('jouer-aujourdhui').hidden = jourFerme;
+  for (const id of ['jouer-aujourdhui', 'jouer-mois']) { $(id).textContent = coups === undefined ? 'Jouer' : 'Calendrier'; $(id).hidden = jourFerme; }
+  for (const id of ['carte-jour', 'carte-mois']) $(id).classList.toggle('ferme', jourFerme);
+  $('mode-mois').classList.toggle('ferme', jourFerme);
+  if (jourFerme) {
+    for (const quoi of ['.etiquette', '.texte']) $('mode-mois').querySelector(quoi).innerHTML = $('mode-jour').querySelector(quoi).innerHTML;
+    $('mode-mois').setAttribute('aria-label', $('mode-jour').getAttribute('aria-label'));
+  } else for (const id of ['mode-jour', 'mode-mois']) signalerNouveau($(id), 'jour', `Colis du jour, nouveau, ${libelleDate(aujourdhui)}. Ouvrir le calendrier.`);
 
   const lignes = (id, l) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part]) => {
     const e = document.createElement('span');
@@ -701,6 +752,10 @@ function afficherAccueil() {
   }));
   $('nb-camion').textContent = courues();
   lignes('lignes-camion', ONGLETS.map(([id, nom, dessin]) => { const n = seriesCourues(id); return [dessin, nom, `${n}/${20 * lotsOuverts()}`, n / (20 * lotsOuverts())]; }));
+  const temps = Math.min(...Object.values(progression.series));
+  $('reste-camion').innerHTML = `<b>${temps === Infinity ? '–' : duree(temps)}</b><span>Meilleur temps</span>`;
+  const enCours = Math.max(0, ...Object.values(parcours).map((p) => p?.n ?? 0));
+  $('reste-sans').innerHTML = `<b>${enCours ? enCours + 1 : '–'}</b><span>Colis en cours</span>`;
   $('nb-sans').textContent = Math.max(0, ...Object.values(progression.sans));
   lignes('lignes-sans', ONGLETS.map(([id, nom, dessin]) => { const n = recordSans(id); return [dessin, nom, n, n / 100]; }));
   $('action-camion').textContent = 'Choisir';
@@ -710,14 +765,17 @@ function afficherAccueil() {
     b.classList.toggle('ferme', ferme);
     b.querySelector('.etiquette .icone').outerHTML = icone(ferme ? 'lock' : dessin);
     b.querySelector('.corps > small').textContent = ferme ? `s’ouvre à ${seuil} colis livrés` : detail;
-    if (!ferme) continue;
+    $(`reste-${cle}`).hidden = ferme;
+    if (!ferme) { signalerNouveau(b, id, `${palier(id).nom}, nouveau`); continue; }
+    b.querySelector('.nouveau').hidden = true;
+    b.removeAttribute('aria-label');
     $(`nb-${cle}`).textContent = seuil;
-    lignes(`lignes-${cle}`, [[dessin, `encore ${seuil - avance(progression)} colis`, `${avance(progression)}/${seuil}`, avance(progression) / seuil]]);
+    lignes(`lignes-${cle}`, [[dessin, `encore ${seuil - toutLivre(progression)} colis`, `${toutLivre(progression)}/${seuil}`, toutLivre(progression) / seuil]]);
     $(`action-${cle}`).textContent = 'Voir';
   }
 
   $('nb-semaine').textContent = s.cetteSemaine;
-  $('texte-semaine').textContent = `colis cette semaine · ${s.taux} % Express`;
+  $('texte-semaine').textContent = `${s.taux} % en Express`;
   montrerSemaine('semaine-accueil', aujourdhui);
   const rayons = RAYONS.map((c, k) => [['local_shipping', 'category', 'palette'][k], ['Colis', 'Caisses', 'Thèmes'][k], c.choix.filter((h) => ouvert(h, acquis())).length, c.choix.length]);
   const somme = (l, k) => l.reduce((n, x) => n + x[k], 0);
@@ -725,12 +783,32 @@ function afficherAccueil() {
   $('total-collection').textContent = `ouverts sur ${somme(rayons, 3)}`;
   lignes('lignes-collection', rayons.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
   const p = s.prochain;
-  $('deblocage').textContent = p ? `${p.nom} : encore ${p.seuil - s.express} Express` : 'Tout est débloqué.';
+  const collection = $('mode-collection');
+  const fermee = !collectionAccessible();
+  collection.classList.toggle('ferme', fermee);
+  collection.querySelector('.etiquette .icone').outerHTML = icone(fermee ? 'lock' : 'inventory_2');
+  collection.querySelector('.action').innerHTML = 'Voir';
+  if (fermee) {
+    $('nb-collection').textContent = SEUIL_COLLECTION;
+    $('total-collection').textContent = `s’ouvre à ${SEUIL_COLLECTION} Express`;
+    lignes('lignes-collection', [['bolt', `encore ${SEUIL_COLLECTION - s.express} Express`, `${s.express}/${SEUIL_COLLECTION}`, s.express / SEUIL_COLLECTION]]);
+  }
+  $('hasard').classList.toggle('clos', !hasardOuvert());
+  $('hasard').innerHTML = `${hasardOuvert() ? '' : icone('lock')}<span>Au hasard</span>`;
+  $('hasard').setAttribute('aria-label', `Un niveau au hasard${hasardOuvert() ? '' : ', fermé'}`);
+  collection.querySelector('.nouveau').hidden = true;
+  collection.removeAttribute('aria-label');
+  if (!fermee) signalerNouveau(collection, 'collection', 'Collection, nouveau');
+  $('deblocage').hidden = fermee;
+  $('deblocage').innerHTML = p ? `<b>${p.seuil - s.express} Express</b><span>avant ${p.nom}</span>` : '<b>Tout</b><span>est débloqué</span>';
   const toutes = mesMedailles();
   const pages = COTES.map((c) => { const ici = duCote(toutes, c); return [c.icone, c.nom, ici.filter((m) => m.gagnee).length, ici.length]; });
   $('total-medailles').textContent = `gagnées sur ${toutes.length}`;
   $('nb-medailles').textContent = somme(pages, 2);
   lignes('lignes-medailles', pages.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
+  // « annoncees » suit l'ordre où elles ont été gagnées.
+  const derniere = annoncees.map((id) => toutes.find((m) => m.id === id)).filter((m) => m?.gagnee).at(-1);
+  $('reste-medailles').innerHTML = derniere ? `<b>${icone(derniere.icone)}</b><span>${derniere.nom}</span>` : '<b>–</b><span>Dernière gagnée</span>';
   montrerVue();
 }
 
@@ -850,8 +928,9 @@ function afficherGroupes(liste, prefixe) {
   };
   if (progression[champ][actuel] === undefined) ajouter('principal', `Livrer le ${numeroAffiche(actuel)}`, () => { location.hash = `${prefixe}/${actuel}`; });
   const aRefaire = Array.from({ length: taille(t) }, (_, i) => t.debut + i).filter((n) => progression[champ][n] > niveau(n).m);
-  // Le rush s'ouvre à la fin du premier chapitre : d'ici là, un colis se refait en touchant sa case.
-  if (aRefaire.length && (modeTest || rushOuvert(progression))) {
+  // Tant que le rush est fermé, un colis se refait en touchant sa case, et le bouton grisé dit ce qui vient.
+  if (aRefaire.length && !rushAccessible()) ajouter('ameliorer clos', `<span>${icone('lock')} À améliorer <small>S’ouvre à ${RUSH_MANQUES} colis</small></span>`, () => direRushFerme(prefixe));
+  else if (aRefaire.length) {
     ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, async () => {
       if (await demander({
         image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush',
@@ -1314,6 +1393,8 @@ function dessiner() {
       bon('Record', recordAvant && record < recordAvant ? `${recordAvant} → ${record}` : record),
       ...(tournee ? [bon(`${GROUPES[mode]} ${tournee.rang}`, `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`)] : []));
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? (gagne > 1 ? `${gagne} indices gagnés.` : 'Indice gagné.') : special && note.id === 'express' ? 'Indice spécial utilisé : Express gardé, pas d’indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
+    // Sans rideau, ou si le joueur part avant lui, ce gain ne se verrait nulle part.
+    if (chapitreFini) $('astuce').textContent = `${$('astuce').textContent} ${SPECIAUX_PAR_CHAPITRE} indices spéciaux gagnés.`.trim();
     $('res-titre').textContent = !enRush ? 'Colis expédié' : note.id === 'express' ? 'Express décroché !' : 'Pas encore l’Express';
     $('suivant').hidden = !enRush && (mode === 'jour' || (!tirage && dernierDuDepot(numero)));
     couper($('vers-chapitre'), icone(mode === 'jour' ? 'calendar_today' : ICONES_ONGLETS[MODES[mode].retour]), tournee ? `${GROUPES[mode]} ${tournee.rang}` : 'Calendrier');
@@ -1344,8 +1425,9 @@ const compterExpress = (p = progression) =>
     total + Object.entries(p[champ]).filter(([n, c]) => c <= (niveau(n)?.m ?? 0)).length, 0);
 
 const cleSpeciale = () => `${mode}/${numero}`;
+// Jamais au colis du jour (décidé par Antoni) : les indices normaux seulement.
+const speciauxDuColis = () => (modeTest || mode === 'jour' ? 0 : speciauxIci(progression, cleSpeciale()));
 const resteNormaux = () => (modeTest ? Infinity : normaux(progression, compterExpress()));
-const resteIndices = () => resteNormaux() + (modeTest ? 0 : speciauxRestants(progression));
 
 // Un spécial ne sert qu'à garder l'Express : une fois celui-ci perdu, un normal prend sa place, s'il en reste.
 const specialSert = (ici, possible) => ici > 0 && (possible || resteNormaux() === 0);
@@ -1353,9 +1435,9 @@ const specialSert = (ici, possible) => ici > 0 && (possible || resteNormaux() ==
 function libelleIndice() {
   // Les spéciaux d'abord ; quand le niveau a pris les siens, le bouton repasse aux normaux.
   // Le calcul exact (des dixièmes de seconde) attend le toucher ; ici, le minimum atteint suffit à dire l'Express perdu.
-  const speciaux = !modeTest && specialSert(speciauxIci(progression, cleSpeciale()), !aide && joues() < actuel().m);
+  const speciaux = specialSert(speciauxDuColis(), !aide && joues() < actuel().m);
   const n = speciaux ? speciauxRestants(progression) : resteNormaux();
-  couper($('indice'), icone('lightbulb'), speciaux ? `${n} ${n > 1 ? 'spéciaux' : 'spécial'}` : `${modeTest ? '∞' : n} indice${n > 1 ? 's' : ''}`);
+  couper($('indice'), icone(speciaux ? 'diamond' : 'lightbulb'), speciaux ? `${n} ${n > 1 ? 'spéciaux' : 'spécial'}` : `${modeTest ? '∞' : n} indice${n > 1 ? 's' : ''}`);
   $('indice').classList.toggle('vide', n === 0); // reste touchable : la fiche dit comment en gagner
 }
 
@@ -1375,12 +1457,12 @@ async function montrerIndice() {
     direBloque();
     return;
   }
-  const ici = modeTest ? 0 : speciauxIci(progression, cle);
+  const ici = speciauxDuColis();
   const possible = !aide && joues() + i.reste <= actuel().m;
   const avecSpecial = revu ? payeSpecial : specialSert(ici, possible);
   const n = avecSpecial ? speciauxRestants(progression) : resteNormaux();
-  const fiche = { image: 'lightbulb', sujet: avecSpecial ? 'Indice spécial' : 'Indice', note: modeTest ? '' : `${n} restant${n > 1 ? 's' : ''}` };
-  const limite = !modeTest && !avecSpecial && ici === 0 && speciauxRestants(progression) > 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} spéciaux de ce niveau sont utilisés. ` : '';
+  const fiche = { image: avecSpecial ? 'diamond' : 'lightbulb', sujet: avecSpecial ? 'Indice spécial' : 'Indice', note: modeTest ? '' : `${n} restant${n > 1 ? 's' : ''}` };
+  const limite = !modeTest && mode !== 'jour' && !avecSpecial && ici === 0 && speciauxRestants(progression) > 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} spéciaux de ce niveau sont utilisés. ` : '';
   if (!revu && n === 0) {
     demander({ ...fiche, titre: 'Plus d’indice', texte: `${limite}Décroche un tampon Express pour en gagner un.`, oui: 'Compris' });
     return;
@@ -1454,10 +1536,13 @@ function tenter(piece, delta) {
     sauver();
     gagne = gagnes() - avantIndices;
     rideauDu = null;
+    chapitreFini = false;
     if (chapitreAvant) {
       const g = groupeDe(numero);
       const taille = g.fin - g.debut + 1;
-      if (progression.rideau && chapitreAvant.livres < taille && g.livres === taille) rideauDu = g;
+      chapitreFini = chapitreAvant.livres < taille && g.livres === taille;
+      // Le premier explique les indices spéciaux : il se montre même coupé dans les réglages.
+      if (chapitreFini && (progression.rideau || premierRideau())) rideauDu = g;
     }
     oublierPartie();
     if (GROUPES[mode] && numero === 1) { marquerVu(cleTuto(mode)); if (TEXTES[mode]) marquerVu(mode); }
@@ -1478,30 +1563,39 @@ function tenter(piece, delta) {
   }
 }
 
+const TUTO_SPECIAUX = 'tuto-speciaux';
+const premierRideau = () => !progression.vus.includes(TUTO_SPECIAUX);
 // Textes du rideau : le chapitre fini, puis le suivant s'il existe.
 function bilanRideau(m, g) {
   const nom = GROUPES[m];
   const taille = g.fin - g.debut + 1;
   return {
-    avant: ['Chapitre livré', `${taille} / ${taille}`, `${nom} ${g.rang} livrée`, `${g.express} Express · ${g.standard} Standard · ${g.differe} Différé`],
+    attend: premierRideau(),
+    avant: ['Chapitre livré', `${taille} / ${taille}`, `${nom} ${g.rang} livrée`, `${g.express} Express · ${g.standard} Standard · ${g.differe} Différé`, `+ ${SPECIAUX_PAR_CHAPITRE} indices spéciaux`],
     apres: tirage ? ['À suivre', '', 'Au hasard', 'Un autre niveau'] : !dernierDuDepot(g.fin) ? ['À suivre', '', `${nom} ${g.rang + 1}`, `Niveaux ${numeroAffiche(g.fin) + 1} à ${numeroAffiche(g.fin) + PAR_TOURNEE}`] : null,
   };
 }
 
-function ecrireRideau([sujet, note, titre, texte]) {
+function ecrireRideau([sujet, note, titre, texte, don = '']) {
   $('rideau-sujet').textContent = sujet;
   $('rideau-note').textContent = note;
   $('rideau-titre').textContent = titre;
   $('rideau-texte').textContent = texte;
+  $('rideau-don').hidden = !don;
+  $('rideau-don').lastElementChild.textContent = don;
 }
 
-function jouerRideau({ avant, apres }, suite) {
+function jouerRideau({ avant, apres, attend = false }, suite) {
   fermerRideau();
   const depart = location.hash;
   // Rien ne force le niveau suivant si le joueur est parti ailleurs entre-temps.
   suiteRideau = suite && (() => { if (location.hash === depart) suite(); });
   ecrireRideau(avant);
+  for (const id of ['rideau-explication', 'rideau-compris']) $(id).hidden = !attend;
+  $('rideau').classList.toggle('attend', attend);
   $('rideau').hidden = false;
+  // Quatre secondes ne suffisent pas pour lire l'explication : ce rideau-là attend un toucher.
+  if (attend) { marquerVu(TUTO_SPECIAUX); $('rideau').focus({ preventScroll: true }); minuteursRideau = [setTimeout(passerSuite, 1200)]; return; }
   minuteursRideau = [
     setTimeout(passerSuite, 1200), // rideau fermé : le niveau change dessous
     setTimeout(() => { if (apres) ecrireRideau(apres); }, 2500),
@@ -1526,7 +1620,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '' }) {
+function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -1546,7 +1640,11 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   if (caisse) { $('question-apercu').className = 'caisse-trouvee'; $('question-apercu').innerHTML = caisse; }
   delete $('question-apercu').dataset.ambiance;
   if (apercu) illustrer(apercu);
+  $('question-sauver').hidden = !sauvegarde;
+  $('question-neuf').hidden = !neuves.length;
+  $('question-neuf').innerHTML = neuves.map(([dessin, nom, detail]) => `<li><span class="haut">${icone(dessin)}</span><span class="bas"><b>${nom}</b><small>${detail}</small></span></li>`).join('');
   $('question-cadeau').hidden = !cadeau;
+  $('question-cadeau').firstElementChild.outerHTML = icone(dessinCadeau);
   $('question-cadeau').lastElementChild.innerHTML = cadeau;
   d.classList.toggle('avec-bons', bons.length > 0);
   $('question-niveaux').hidden = !bons.length;
@@ -1554,6 +1652,10 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   $('question-suite').textContent = suite;
   $('question-suite').hidden = !suite;
   d.classList.toggle('avec-suite', Boolean(suite));
+  // La scène montre le texte pas à pas ; lui reste en entier pour un lecteur d'écran.
+  $('question-scene').hidden = !scene;
+  $('question-texte').classList.toggle('lu', Boolean(scene));
+  if (scene) animerRush(scene);
   $('question-jauge').hidden = jauge === null;
   $('question-jauge').style.setProperty('--part', jauge ?? 0);
   repondrePrecedente();
@@ -1850,6 +1952,27 @@ function noterPas() {
   pas = pasIci();
 }
 
+const VUES = ['jouer', 'defis', 'suivi'];
+function ouvrirVue(nom) {
+  vueAccueil = nom;
+  montrerVue();
+  guetterRetour();
+}
+// Au doigt seulement : à la souris, un glissement finirait en clic sur la carte.
+function glisserVues() {
+  let depart = null;
+  const e = $('ecran-accueil');
+  e.addEventListener('pointerdown', (x) => { depart = x.pointerType === 'mouse' ? null : [x.clientX, x.clientY]; });
+  e.addEventListener('pointercancel', () => { depart = null; });
+  e.addEventListener('pointerup', (x) => {
+    if (!depart) return;
+    const [dx, dy] = [x.clientX - depart[0], x.clientY - depart[1]];
+    depart = null;
+    const suivante = VUES[VUES.indexOf(vueAccueil) - Math.sign(dx)];
+    if (suivante && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) ouvrirVue(suivante);
+  });
+}
+
 let quitte = false; // retour déjà accepté : ne pas reposer la question en chemin
 function allerAccueil() {
   // Revenir sur l'accueil déjà ouvert plutôt qu'en ajouter un : de là, un second retour quitte le jeu.
@@ -1927,9 +2050,10 @@ let guetteur = null;
 function guetterRetour() {
   guetteur?.destroy();
   guetteur = null;
-  if (!enPartie() || !('CloseWatcher' in window) || !matchMedia('(pointer: coarse)').matches) return;
+  const ailleurs = !$('ecran-accueil').hidden && vueAccueil !== 'jouer'; // Missions ou Bureau : le geste ramène d'abord à Quai
+  if (!(enPartie() || ailleurs) || !('CloseWatcher' in window) || !matchMedia('(pointer: coarse)').matches) return;
   guetteur = new CloseWatcher();
-  guetteur.onclose = () => { guetteur = null; quitterPartie(); };
+  guetteur.onclose = () => { guetteur = null; if (enPartie()) quitterPartie(); else ouvrirVue('jouer'); };
 }
 
 // Ailleurs (iPhone, bouton du navigateur) : on a déjà reculé d'un pas. Rend « vrai » si la partie garde la main.
@@ -1962,6 +2086,12 @@ function naviguer() {
     direFerme(ferme);
     return;
   }
+  if ((ecran === 'collection' && !collectionAccessible()) || (tire && !hasardOuvert())) {
+    history.replaceState(null, '', location.pathname);
+    naviguer();
+    if (tire) direHasardFerme(); else direCollectionFermee();
+    return;
+  }
   const enSans = ecran === 'sans' && ONGLETS.some(([id]) => id === arg);
   if (enSans) onglet = arg;
   const n = enSans ? 0 : Number(arg);
@@ -1989,7 +2119,10 @@ function naviguer() {
   montrerRetour();
   guetterRetour();
   // Pas de barre quand elle n'aurait rien à montrer.
-  $('barre').hidden = vue === 'accueil' || vue === 'reglages';
+  $('barre').hidden = vue === 'reglages';
+  $('onglets-accueil').hidden = vue !== 'accueil';
+  const visitee = ecran === 'collection' ? 'collection' : PALIER_DE[ecran];
+  if (visitee && !modeTest && nouveau(progression, visitee)) marquerVu(visite(visitee));
   $('depots').hidden = $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
   chapitre = chapitreVise;
   chapitreVise = 0;
@@ -2044,9 +2177,9 @@ function naviguer() {
   else if (vue === 'medailles') { afficherMedailles(pageMedailles); pageMedailles = COTES[0].pages[0].id; }
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') afficherCalendrier();
-  else if (vue === 'reglages') { afficherEffets(); for (const b of document.querySelectorAll('[data-revoir]')) b.disabled = !modeOuvert(PALIER_DE[b.dataset.revoir]); document.querySelector('#ecran-reglages details').open = true; } // les autres se replient seules (même « name »)
+  else if (vue === 'reglages') { afficherEffets(); for (const b of document.querySelectorAll('[data-revoir]')) b.disabled = !modeOuvert(PALIER_DE[b.dataset.revoir]); $('revoir-rush').disabled = !rushAccessible(); document.querySelector('#ecran-reglages details').open = true; } // les autres se replient seules (même « name »)
   else if (vue === 'stats') afficherStats();
-  else if (vue === 'accueil') { vueAccueil = 'jouer'; afficherAccueil(); annoncer(); proposerInstallation(); }
+  else if (vue === 'accueil') { afficherAccueil(); annoncer(); proposerInstallation(); }
   gererVeille();
 }
 
@@ -2058,23 +2191,10 @@ function exporter() {
   setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
 
-const reclasse = (p) => reclasser(p, { meilleurs: lotDe('tournees'), palettes: lotDe('palettes'), fragiles: lotDe('fragiles'), doubles: lotDe('doubles') });
-
-// Les niveaux ont changé de numéro : les scores suivent leur plateau, la partie en cours aussi.
-function suivreReclassement() {
-  const avant = progression;
-  progression = reclasse(avant);
-  if (progression === avant) return;
-  // Une copie d'avant reste sur l'appareil : c'est la seule opération qui déplace des scores.
-  try { localStorage.setItem(`${CLE}-avant-classement`, prog.ecrire(avant)); } catch { /* sans copie, le reclassement reste juste : il ne perd aucun score */ }
-  try {
-    const partie = JSON.parse(localStorage.getItem(CLE_PARTIE));
-    const [m] = partie?.cle?.split('/') ?? [];
-    const lot = { jeu: niveaux, pal: palettes, fra: fragiles, dou: doubles }[m];
-    const n = lot ? lot.findIndex(({ g }) => g === partie.g) + 1 : 0;
-    if (n) localStorage.setItem(CLE_PARTIE, JSON.stringify({ ...partie, cle: `${m}/${n}` }));
-  } catch { /* partie illisible : elle ne se reprendra pas, comme avant */ }
-  sauver();
+function lireFichier(texte) {
+  const lue = prog.lire(texte);
+  if (tropAncienne(lue)) throw Object.assign(new Error('Elle date d’avant la grande mise à jour et ne peut plus être reprise. Ta progression n’a pas changé.'), { titre: 'Sauvegarde trop ancienne' });
+  return lue;
 }
 
 async function importer(e) {
@@ -2082,13 +2202,13 @@ async function importer(e) {
   if (!fichier) return;
   try {
     if (fichier.size > 100000) throw new Error('Fichier trop gros pour une sauvegarde de Rush_Parcels.');
-    progression = prog.fusionner(progression, reclasse(prog.lire(await fichier.text())));
+    progression = prog.fusionner(progression, lireFichier(await fichier.text()));
     sauver();
     noterAnnoncees(gagnees().map((m) => m.id)); // importées : acquises sans annonce
     noterHabits(compterExpress());
     appliquerAmbiance();
   } catch (erreur) {
-    signaler('Import impossible', erreur.message, { unique: false });
+    signaler(erreur.titre ?? 'Import impossible', erreur.message, { unique: false });
   }
   e.target.value = '';
 }
@@ -2144,7 +2264,14 @@ function brancherCommandes() {
   $('mode-jour').innerHTML = '<span class="etiquette"></span><span><b>Colis du jour</b><small class="texte"></small><span class="avancee" aria-hidden="true"></span></span>';
   $('mode-jour').addEventListener('click', () => { location.hash = 'calendrier'; });
   $('jouer-aujourdhui').addEventListener('click', () => { const d = dateParis(new Date()); location.hash = progression.jour[d] === undefined ? `jour/${d}` : 'calendrier'; });
-  for (const b of document.querySelectorAll('[data-vue]')) b.addEventListener('click', () => { vueAccueil = b.dataset.vue; montrerVue(); });
+  for (const b of document.querySelectorAll('[data-vue]')) b.addEventListener('click', () => ouvrirVue(b.dataset.vue));
+  glisserVues();
+  $('mode-mois').addEventListener('click', () => { location.hash = 'calendrier'; });
+  $('jouer-mois').addEventListener('click', () => $('jouer-aujourdhui').click());
+  $('reserve-speciaux').addEventListener('click', async () => {
+    const n = suivantDe('jeu');
+    if (await demander({ image: 'lock', sujet: 'Indices spéciaux', note: 'fermé', titre: 'Tu verras plus tard', texte: 'Continue à livrer : tu découvriras bientôt à quoi ils servent.', non: 'Fermer', oui: `Livrer le niveau ${numeroAffiche(n)}` })) location.hash = `jeu/${n}`;
+  });
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-fragiles').addEventListener('click', () => { location.hash = 'fragiles'; });
@@ -2152,18 +2279,20 @@ function brancherCommandes() {
   $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
   $('depart').addEventListener('click', partir);
   [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i)));
-  $('mode-collection').addEventListener('click', () => { location.hash = 'collection'; });
+  $('mode-collection').addEventListener('click', () => { if (collectionAccessible()) location.hash = 'collection'; else direCollectionFermee(); });
   $('mode-medailles').addEventListener('click', () => { location.hash = 'medailles'; });
   $('mode-sans').addEventListener('click', () => { bilanSans = ''; location.hash = 'sans'; });
   $('depart-sans').addEventListener('click', () => { bilanSans = ''; location.hash = `sans/${onglet}`; });
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   // Au hasard : un niveau déjà ouvert, tous modes à niveaux confondus.
-  $('hasard').addEventListener('click', () => { location.hash = auHasard(); });
+  $('hasard').addEventListener('click', () => { if (hasardOuvert()) location.hash = auHasard(); else direHasardFerme(); });
   $('jouer').addEventListener('click', () => { location.hash = `jeu/${suivantDe('jeu')}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); compter((c) => ajouter(c, 'annulations')); sauver(); effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
+  $('voir-neuf').addEventListener('click', direNouveautes);
+  $('revoir-rush').addEventListener('click', () => montrerRush(true));
   for (const b of document.querySelectorAll('[data-revoir]')) {
     b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });
   }
@@ -2205,7 +2334,7 @@ function brancherCommandes() {
   for (const [id, ecart] of [['veille', -1], ['lendemain', 1]]) $(id).addEventListener('click', () => { location.hash = `jour/${voisin(numero, ecart)}`; });
   $('rideau').addEventListener('click', fermerRideau);
   $('voir-rideau').hidden = !modeTest;
-  $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Chapitre livré', '20 / 20', 'Tournée 2 livrée', '7 Express · 9 Standard · 4 Différé'], apres: ['À suivre', '', 'Tournée 3', 'Niveaux 41 à 60'] }, null));
+  $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Chapitre livré', '20 / 20', 'Tournée 2 livrée', '7 Express · 9 Standard · 4 Différé', `+ ${SPECIAUX_PAR_CHAPITRE} indices spéciaux`], apres: ['À suivre', '', 'Tournée 3', 'Niveaux 41 à 60'] }, null));
   for (const b of document.querySelectorAll('[data-choix]')) {
     b.addEventListener('click', () => {
       progression = { ...progression, theme: b.dataset.choix };
@@ -2233,20 +2362,19 @@ function brancherCommandes() {
   for (const titre of document.querySelectorAll('#ecran-reglages summary')) {
     titre.addEventListener('click', (e) => { if (titre.parentElement.open) e.preventDefault(); });
   }
-  $('exporter').addEventListener('click', exporter);
+  for (const id of ['exporter', 'question-sauver']) $(id).addEventListener('click', exporter);
   $('importer').addEventListener('click', () => $('fichier').click());
   $('fichier').addEventListener('change', importer);
   $('effacer').addEventListener('click', async () => {
-    if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer ?', texte: 'Une sauvegarde se télécharge, puis tout repart de zéro.', non: 'Annuler', oui: 'Effacer', danger: true })) return;
-    exporter();
-    oublierPartie();
-    parcours = {};
-    bilanSans = '';
-    for (const cle of [CLE_SANS, ...ONGLETS.map(([id]) => `${CLE_SANS}-${id}`)]) try { localStorage.removeItem(cle); } catch { /* rien à retirer si le stockage est refusé */ }
-    noterDepart(); // plus rien d'avant à garder ni à effacer
-    noterAnnoncees([]);
+    if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer ?', texte: 'Tout repart de zéro, sauf tes réglages. Une sauvegarde permettrait de revenir en arrière.', non: 'Annuler', oui: 'Effacer', danger: true, sauvegarde: true })) return;
+    oublierTout();
+    noterDepart(false); // tout effacé avant d'avoir lu la fiche : elle parlerait d'indices qui n'y sont plus
+    // Seule la médaille du nouveau départ survit : elle ne pourrait plus jamais se regagner (décidé par Antoni).
+    const acquises = progression.acquises.filter((id) => id === MEDAILLE_DEPART);
+    noterAnnoncees(acquises);
     noterHabits(0);
-    progression = { ...prog.vide(), ...Object.fromEntries(prog.GOUTS.map((cle) => [cle, progression[cle]])), vus: tutosVus(progression) };
+    vueAccueil = 'jouer';
+    progression = { ...prog.vide(), acquises, ...Object.fromEntries(prog.GOUTS.map((cle) => [cle, progression[cle]])), vus: tutosVus(progression) };
     afficherEffets();
     appliquerAmbiance();
     sauver();
@@ -2383,48 +2511,53 @@ const peutAnnoncer = () => !$('question').open && $('rideau').hidden && !relectu
 
 const allerA = { jour: () => `jour/${dateParis(new Date())}`, palettes: () => `pal/${suivantDe('pal')}`, fragiles: () => `fra/${suivantDe('fra')}`, doubles: () => `dou/${suivantDe('dou')}`, chrono: () => 'chrono', sans: () => 'sans', [DEPOT_2.id]: () => `jeu/${suivantDe('jeu', 2)}`, [RUSH.id]: () => 'tournees' };
 
-// Les niveaux ont été reclassés : à qui avait des scores, proposer une fois de garder ses scores ou de repartir de zéro. Toucher à côté n'est pas répondre.
-const CLE_DEPART = `${CLE}-depart`;
-function noterDepart() {
-  try { localStorage.setItem(CLE_DEPART, '1'); } catch { /* au pire, la question revient au prochain lancement */ }
-}
-let departDemande = false; // une seule fois par lancement
-function departPropose() {
-  if (modeTest || departDemande || !niveauxLivres(progression)) return false;
-  // La copie d'avant le reclassement n'existe que chez un joueur d'avant.
-  try { return localStorage.getItem(`${CLE}-avant-classement`) !== null && localStorage.getItem(CLE_DEPART) === null; } catch { return false; }
+// Tout ce que l'appareil garde à côté de la progression : partie et parcours en cours, annonces déjà faites.
+function oublierTout() {
+  oublierPartie();
+  parcours = {};
+  bilanSans = '';
+  derniereAnnonce = null;
+  for (const cle of [CLE_ANNONCE, CLE_PARTIE, `${CLE}-avant-classement`, CLE_SANS, ...ONGLETS.map(([id]) => `${CLE_SANS}-${id}`)]) try { localStorage.removeItem(cle); } catch { /* rien à retirer si le stockage est refusé */ }
 }
 
-async function proposerDepart() {
-  if (!departPropose() || $('ecran-accueil').hidden || !peutAnnoncer()) return false;
-  departDemande = true;
-  // Au toucher, pas à la fermeture : la page peut se recharger entre les deux (nouvelle version), et la fiche reviendrait.
-  $('question-non').addEventListener('click', noterDepart);
-  const repart = await demander({
-    image: 'route', sujet: 'Mise à jour', note: '400 niveaux', titre: 'Les niveaux ont été reclassés',
-    texte: 'Chaque chapitre repart en douceur et finit sur son plus dur. Garde tes scores, ou repars de zéro.',
-    cadeau: `En repartant de zéro : <b>médaille « Nouveau départ » et ${SPECIAUX_DEPART} indices spéciaux</b>, qui laissent l’Express possible`,
-    non: 'Garder mes scores', oui: 'Repartir de zéro',
-  });
-  $('question-non').removeEventListener('click', noterDepart);
-  if (!repart) return false;
-  const n = niveauxLivres(progression);
-  if (!await demander({
-    image: 'refresh', sujet: 'Nouveau départ', titre: 'Effacer tes scores ?',
-    texte: `${n > 1 ? `Tes ${n} niveaux livrés seront effacés` : 'Ton niveau livré sera effacé'}, et la Collection se refermera avec les Express perdus. Une sauvegarde se télécharge d’abord.`,
-    non: 'Annuler', oui: 'Effacer et repartir', danger: true,
-  })) return true;
-  exporter();
-  noterDepart();
-  // Le colis du jour commencé reste ; un niveau commencé, non : il fausserait le départ.
-  try { if (/^(jeu|pal|fra|dou)\//.test(JSON.parse(localStorage.getItem(CLE_PARTIE))?.cle)) localStorage.removeItem(CLE_PARTIE); } catch { /* partie illisible : elle ne se reprendra pas */ }
-  progression = repartir(progression, compterExpress() - compterExpress(sansNiveaux(progression)));
-  noterAnnoncees(gagnees().map((m) => m.id)); // celle de la fiche qui suit comprise ; les autres se regagnent, donc s'annoncent de nouveau
-  noterHabits(compterExpress());
-  progression = { ...progression, ...Object.fromEntries(CATEGORIES.map(({ cle }) => [cle, actif(progression, cle, compterExpress()).id])) };
+// La grande mise à jour remet à zéro dès l'ouverture, avant tout écran : aucun colis ne se joue sur les anciens scores.
+const CLE_DEPART = `${CLE}-depart`; // la fiche qui l'explique reste à montrer
+let departADire = false;
+function noterDepart(aDire) {
+  departADire = aDire;
+  try { if (aDire) localStorage.setItem(CLE_DEPART, '1'); else localStorage.removeItem(CLE_DEPART); } catch { /* au pire, la fiche revient au prochain lancement, ou n'y revient pas */ }
+}
+function remettreAZero() {
+  const servi = dejaServi(progression);
+  progression = repartir(progression);
+  oublierTout();
+  noterAnnoncees(servi ? [MEDAILLE_DEPART] : []);
+  noterHabits(0);
+  noterDepart(servi);
   sauver();
-  appliquerAmbiance();
-  afficherAccueil();
+}
+
+const NOUVEAUTES = [
+  ['warehouse', 'Dépôt 2', `400 niveaux de plus, à ${SEUIL_DEPOT} Tournées`],
+  ['route', 'Niveaux reclassés', 'Chaque chapitre repart en douceur'],
+  ['lock_open_right', 'Nouveaux paliers', 'Modes et défis s’ouvrent un par un'],
+  ['timer', 'Défis des deux dépôts', 'Camion et Sans faute : 1, 2 ou 1 + 2'],
+  ['stars', 'Rush d’amélioration', `À ${RUSH_MANQUES} colis sans Express`],
+  ['military_tech', '136 médailles', '40 par dépôt, 30 de défis, 26 de réf'],
+  ['diamond', 'Indices spéciaux', `${SPECIAUX_PAR_CHAPITRE} par chapitre fini, l’Express reste possible`],
+];
+const direNouveautes = () => demander({ image: 'route', sujet: 'Grande mise à jour', note: '800 niveaux', titre: 'Quoi de neuf', texte: '', nouveautes: NOUVEAUTES, oui: 'Compris' });
+
+async function direDepart() {
+  if (!departADire || $('ecran-accueil').hidden || !peutAnnoncer()) return false;
+  await demander({
+    image: 'route', sujet: 'Grande mise à jour', note: '800 niveaux', titre: 'Tout le monde repart de zéro',
+    texte: 'Niveaux reclassés, paliers de déblocage réorganisés, second dépôt et 136 médailles. Tes réglages sont gardés.',
+    cadeau: `Pour bien repartir : <b>${SPECIAUX_DEPART} indices spéciaux et la médaille «\u00a0Nouveau départ\u00a0»</b>`, dessinCadeau: 'diamond',
+    oui: 'C’est parti',
+  });
+  noterDepart(false);
+  await direNouveautes();
   if (await demander({
     image: 'military_tech', sujet: 'Médaille gagnée', note: `+ ${SPECIAUX_DEPART} spéciaux`, titre: 'Nouveau départ',
     texte: `${SPECIAUX_DEPART} indices spéciaux t’attendent : ils ne font pas perdre l’Express.`, oui: 'Livrer le niveau 1',
@@ -2441,16 +2574,18 @@ function noterAnnonce() {
   try { localStorage.setItem(CLE_ANNONCE, String(derniereAnnonce)); } catch { /* au pire, deux fiches après une page rechargée */ }
 }
 async function annoncer() {
-  if (await proposerDepart()) return;
+  if (await direDepart()) return;
   while (refsEnAttente.length && peutAnnoncer()) if (!await direRef(refsEnAttente.shift(), true)) return;
   if (!annonceLibre() || !peutAnnoncer()) return;
-  const nouveau = !modeTest && aAnnoncer(progression);
+  const nouveau = !modeTest && aAnnoncer(progression, plusDeManques());
   if (!nouveau) { if (!await annoncerHabits()) annoncerMedailles(); return; }
   noterAnnonce();
-  marquerVu(marque(nouveau.id));
+  marquerVu(nouveau.vu ?? marque(nouveau.id));
+  if (nouveau.id === REFS_CACHEES.id) { await direRefsCachees(); return; }
+  if (nouveau.id === RUSH.id) { await montrerRush(); return; }
   const essayer = await demander({
     image: nouveau.icone, sujet: nouveau.sujet ?? 'Nouveau mode', note: nouveau.note ?? `${nouveau.seuil} colis`, titre: nouveau.nom, texte: nouveau.texte,
-    non: 'Plus tard', oui: nouveau.id === RUSH.id ? 'Voir' : 'Essayer', apercu: nouveau.id === RUSH.id ? undefined : nouveau.id,
+    non: 'Plus tard', oui: 'Essayer', apercu: nouveau.id, suite: nouveau.aussi,
     cadeau: !nouveau.seuil || progression.cadeaux.includes(nouveau.id) ? '' : `Premier colis livré : <b>${INDICES_OFFERTS} indices offerts</b>`,
   });
   if (essayer) {
@@ -2476,7 +2611,7 @@ async function annoncerHabits() {
   const deux = articles.length > 1;
   const tenue = Object.fromEntries(articles.map((h) => [h.cle, h.id]));
   const equiper = await demander({
-    image, sujet: deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
+    image, sujet: seuil === SEUIL_COLLECTION ? 'Collection ouverte' : deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
     titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
     non: 'Voir la collection', oui: 'Équiper', apercu: tenue,
   });
@@ -2493,13 +2628,84 @@ async function annoncerHabits() {
   return true;
 }
 
+// Un bouton fermé répond toujours : ce que c'est, combien il manque, et le prochain niveau à livrer.
+async function direClos({ sujet, titre, texte, n, sur, prefixe = 'jeu' }) {
+  const niveau = suivantDe(prefixe);
+  if (await demander({ image: 'lock', sujet, note: `${n} / ${sur}`, titre, texte, jauge: n / sur, non: 'Fermer', oui: `Livrer le niveau ${numeroAffiche(niveau)}` })) location.hash = `${prefixe}/${niveau}`;
+}
+const direHasardFerme = () => direClos({ sujet: 'Fermé', titre: HASARD.nom, texte: `${HASARD.texte} S’ouvre à ${HASARD.seuil} colis livrés, avec les Palettes.`, n: toutLivre(progression), sur: HASARD.seuil });
+const direCollectionFermee = () => direClos({ sujet: 'Fermée', titre: 'Collection', texte: `Des caisses, des colis et des thèmes à porter. S’ouvre à ${SEUIL_COLLECTION} Express.`, n: compterExpress(), sur: SEUIL_COLLECTION });
+const direRushFerme = (prefixe) => direClos({ sujet: 'Rush fermé', titre: RUSH.nom, texte: `Le rush enchaîne tous les colis sans Express d’un chapitre. Il s’ouvre à ${RUSH_MANQUES} colis sans Express, ou au premier chapitre fini.`, n: plusDeManques(), sur: RUSH_MANQUES, prefixe });
+
+// Une réf ne se remarque pas : sans cette fiche, un joueur pourrait ne jamais savoir qu'il y en a.
+async function direRefsCachees() {
+  await demander({ image: 'movie', sujet: 'À découvrir', note: `${REFS.length} réf`, titre: 'Des clins d’œil sont cachés', texte: 'Certaines caisses citent un film ou un jeu. Tu en repères une ? Appuie longtemps dessus.', non: 'Voir les médailles', oui: 'Compris' });
+  if ($('question').returnValue !== 'non') return;
+  pageMedailles = COTES.find(({ id }) => id === 'ref').pages[0].id;
+  location.hash = 'medailles';
+}
+
+// Le tutoriel du rush : quatre cases passent en Express l'une après l'autre, en boucle. Il montre les vrais colis à reprendre.
+function dernierARefaire() {
+  for (const [prefixe, { champ, niveau }] of Object.entries(MODES).filter(([prefixe]) => GROUPES[prefixe])) {
+    for (const t of tournees(tousDe(champ === 'meilleurs' ? 'tournees' : champ), progression, champ)) {
+      const colis = sansExpress(prefixe, t);
+      // Les deux façons d'ouvrir le rush : un chapitre fini, ou assez de colis à reprendre dans un chapitre en cours.
+      if (colis.length && (t.livres === t.fin - t.debut + 1 || colis.length >= RUSH_MANQUES)) return { prefixe, numero: t.numero, colis: colis.map((n) => [n, progression[champ][n] - niveau(n).m]) };
+    }
+  }
+  return null;
+}
+const ETAPES_RUSH = ['Ces colis sont livrés, mais sans l’Express.', 'Le rush te les redonne, l’un après l’autre.', 'Fais le minimum de coups pour gagner l’Express.'];
+function animerRush(exemples) {
+  const cases = exemples.map(([n]) => { const li = document.createElement('li'); li.append(document.createElement('button')); li.dataset.n = numeroAffiche(n); return li; });
+  const poser = (li, i, note, vif) => {
+    const express = note === 'express';
+    const c = li.firstElementChild;
+    c.className = note;
+    c.innerHTML = interieurCase(ABREGES[note], li.dataset.n, express ? '' : `+${exemples[i][1]}`);
+    li.classList.toggle('vif', vif);
+  };
+  const montrer = (pas) => { // 0 : tout est à refaire ; puis une case par pas ; enfin, tout est en Express
+    cases.forEach((li, i) => poser(li, i, i < pas ? 'express' : 'standard', i === pas - 1 && pas <= cases.length));
+    const etape = pas === 0 ? 0 : pas <= cases.length ? 1 : 2;
+    $('scene-texte').textContent = ETAPES_RUSH[etape];
+    [...$('scene-pas').children].forEach((x, i) => x.classList.toggle('on', i === etape));
+  };
+  $('scene-cases').replaceChildren(...cases);
+  // Sans mouvement, une seule image : la première case faite, les autres à venir.
+  if (sansMouvement()) { montrer(1); return; }
+  let pas = 0;
+  const suivre = () => {
+    if (!$('question').open || $('question-scene').hidden) return;
+    montrer(pas);
+    const pause = pas === 0 || pas > cases.length ? 1900 : 850;
+    pas = pas > cases.length ? 0 : pas + 1;
+    setTimeout(suivre, progression.animations === 'rapides' ? pause / 2 : pause);
+  };
+  requestAnimationFrame(suivre);
+}
+async function montrerRush(relu = false) {
+  const reste = dernierARefaire();
+  const anime = relu || !progression.vus.includes(TUTO_RUSH); // après un nouveau départ, le rush se rouvre mais son tutoriel est déjà connu
+  marquerVu(TUTO_RUSH);
+  const lancer = await demander({
+    image: RUSH.icone, sujet: relu ? 'Tutoriel' : RUSH.sujet, note: relu ? '' : RUSH.note, titre: RUSH.nom, texte: RUSH.texte,
+    // Tout est déjà en Express : quatre colis d'exemple, et rien à lancer.
+    scene: anime ? (reste?.colis.slice(0, 4) ?? [[1, 2], [2, 1], [3, 3], [4, 2]]) : null,
+    ...(reste ? { non: 'Plus tard', oui: 'Lancer le rush' } : { oui: 'Compris' }),
+  });
+  if (lancer && reste) lancerRush(reste.prefixe, reste.numero);
+  else if (!$('ecran-accueil').hidden) afficherAccueil();
+}
+
 async function direFerme(id) {
   const { nom, seuil, texte } = palier(id);
   const n = suivantDe('jeu');
   if (await demander({
-    image: 'lock', sujet: 'Mode fermé', note: `${avance(progression)} / ${seuil}`, titre: nom,
+    image: 'lock', sujet: 'Mode fermé', note: `${toutLivre(progression)} / ${seuil}`, titre: nom,
     texte: `${texte} S’ouvre à ${seuil} colis livrés.`,
-    jauge: avance(progression) / seuil, non: 'Fermer', oui: `Livrer le niveau ${numeroAffiche(n)}`,
+    jauge: toutLivre(progression) / seuil, non: 'Fermer', oui: `Livrer le niveau ${numeroAffiche(n)}`,
   })) location.hash = `jeu/${n}`;
 }
 
@@ -2515,7 +2721,7 @@ async function annoncerMedailles() {
     sujet: une ? 'Médaille gagnée' : `${neuves.length} médailles gagnées`,
     note: `${gagnees().length} / ${mesMedailles().length}`,
     titre: neuves.map((m) => m.nom).join(', '),
-    texte: une ? `${neuves[0].texte}.` : 'Retrouve-les dans Suivi.',
+    texte: une ? `${neuves[0].texte}.` : 'Retrouve-les dans Bureau.',
     non: 'Voir', oui: 'Continuer',
   });
   if ($('question').returnValue === 'non') voirMedaille(neuves[0].id);
@@ -2634,7 +2840,7 @@ function suivreRaccourci() {
   const cibles = {
     jour: () => `jour/${dateParis(new Date())}`,
     continuer: () => `jeu/${suivantDe('jeu')}`,
-    hasard: auHasard,
+    hasard: () => (hasardOuvert() ? auHasard() : 'hasard'),
   };
   if (!aller || !Object.hasOwn(cibles, aller)) return;
   const cible = cibles[aller]();
@@ -2715,7 +2921,6 @@ async function demarrer() {
     signaler('Niveaux non chargés', 'Vérifie la connexion, puis recharge la page.', { sujet: 'Connexion', image: 'refresh', oui: 'Recharger' }).then((oui) => { if (oui) location.reload(); });
     return;
   }
-  suivreReclassement();
   // Après le chargement des niveaux : sans leurs minimums, on ne sait pas compter les Express. Enregistré avec le prochain colis, pas ici : rien n'a changé pour le joueur.
   // Un article porté dont le palier a reculé rend celui de départ, et ne revient pas seul une fois le palier atteint.
   if (!modeTest) progression = { ...progression, ...Object.fromEntries(CATEGORIES.map(({ cle }) => [cle, actif(progression, cle, compterExpress()).id])) };
@@ -2731,6 +2936,7 @@ async function demarrer() {
     if (deja) annoncees = deja;
     else noterAnnoncees(gagnees().map((m) => m.id));
   } catch { annoncees = gagnees().map((m) => m.id); /* stockage refusé */ }
+  try { departADire = localStorage.getItem(CLE_DEPART) !== null; } catch { /* rien à dire */ }
   try { derniereAnnonce = JSON.parse(localStorage.getItem(CLE_ANNONCE)); } catch { /* aucune annonce connue */ }
   try {
     // Premier lancement avec ces annonces : ce qui est déjà ouvert l'est sans fiche (décidé par Antoni).

@@ -763,3 +763,21 @@ Les onglets de l'accueil n'affichent pas de compte : « 78 sur 400 » laissait c
 Demande d'Antoni, en attendant la grande mise à jour : le jeu en ligne montre un rideau de quai baissé au lieu de démarrer, raccourcis et adresses directes compris. La sauvegarde est seulement lue, pour garder le thème choisi. Il rouvre seul dès qu'une version avec `MAINTENANCE = false` est publiée, ou avec « Vérifier maintenant ».
 
 Les essais du jeu continuent de tourner derrière l'écran : le serveur d'essai l'ouvre, sauf pour l'essai de la maintenance elle-même.
+
+### Paliers, défis et médailles des deux dépôts — 29/12/2026
+
+Les modes et défis s'ouvrent à 3, 8, 13, 18, 23 et 28 colis, pour ne plus tomber sur le palier d'un article de la Collection ; une seule annonce par livraison. Une frise est jouée soixante fois au hasard par un test : tous les modes du Dépôt 1 s'ouvrent avant le Dépôt 2, et rien n'est annoncé deux fois. Chambre froide passe de 60 à 58 Express, 60 étant pris par le Dépôt 2.
+
+Le Dépôt 2 s'ouvre d'un coup à 60 Tournées, et non plus mode par mode. Le camion et le Sans faute ont gagné « Dépôt 2 » et « 1 + 2 », avec leurs propres records. Les médailles passent à 136 ; les anciennes, de carrière, disparaissent.
+
+### Grande mise à jour : tout le monde repart de zéro — 29/12/2026
+
+Décision d'Antoni, qui remplace « garder ou repartir » : la remise à zéro est imposée, réglages exceptés, et les sauvegardes d'avant ne se reprennent plus. Le code qui faisait suivre les scores d'un plateau à l'autre n'a plus de raison d'être : retiré. Vingt indices spéciaux et une médaille en échange, puis cinq indices spéciaux par chapitre fini.
+
+Le rush s'ouvre à 4 colis sans Express, ou au premier chapitre fini. Trouvé par les essais : dans le premier cas, sa fiche disait « Compris » au lieu de « Lancer le rush », parce qu'elle ne cherchait que dans les chapitres finis.
+
+### Accueil en trois onglets : Quai, Missions, Bureau — 29/12/2026
+
+Les onglets descendent dans la barre du bas et chaque page remplit l'écran. Les compteurs quittent le haut de l'accueil pour le Bureau, le bordereau regagne sa ligne d'en-tête et sa légende. « Nouveau », avec un cadenas ouvert, reste sur ce qui vient de s'ouvrir jusqu'à la première visite.
+
+Trouvé par les essais : de 800 à 860 px de haut, l'aperçu du plateau tombait à 125 px de large au lieu de 164.

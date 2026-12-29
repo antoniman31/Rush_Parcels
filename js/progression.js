@@ -1,11 +1,10 @@
 // Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées, speciaux : indices spéciaux reçus, speciales : { mode/niveau: spéciaux pris }, aidees : Express obtenus avec un spécial }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
-import { PALIERS, DEPOT_2, RUSH, marque, reparti, rushOuvert } from './paliers.js';
+import { PALIERS, DEPOT_2, RUSH, marque, REFS_CACHEES, TUTO_RUSH, VISITABLES, visite } from './paliers.js';
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
 import { depotDe, depotOuvert, numeroAffiche } from './depots.js';
 import { CLES_DEFIS, LOTS, cleSerieValable } from './defis.js';
-import { CLASSEMENT } from './classement.js';
 import { IDENTIFIANTS } from './medailles.js';
 import { SPECIAUX_PAR_NIVEAU } from './indice.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
@@ -19,9 +18,11 @@ const REGLAGES = { double: true, confirmerIndice: true, rideau: true, enchainer:
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
-export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id))];
+export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id)), ...VISITABLES.map(visite), REFS_CACHEES.vu, TUTO_RUSH, 'tuto-speciaux'];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], reparti: 0, offerts: 0, speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
+// La numérotation des niveaux, notée dans la sauvegarde : 2 depuis la grande mise à jour. Une plus petite ne se reprend pas (depart.js).
+export const CLASSEMENT = 2;
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
 
 const CHAMP_DE = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles', jour: 'jour' };
 const cleNiveau = (cle) => /^((jeu|pal|fra|dou)\/[1-9]\d{0,3}|jour\/\d{4}-\d{2}-\d{2})$/.test(cle);
@@ -78,16 +79,10 @@ export function lire(texte) {
   // Les médailles ont été refaites le 29/12/2026 : celles d'avant sont oubliées, pas refusées avec toute la sauvegarde.
   const connues = (l, liste) => { if (!Array.isArray(l) || !l.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id))) throw refus(); return l.filter((id) => liste.includes(id)); };
   const revelees = connues(o.revelees ?? [], DEVOILABLES);
-  // 0 : une sauvegarde d'avant le reclassement des niveaux. « acquises » : médailles gagnées avec des scores qui n'y sont plus.
+  // 0 ou 1 : une sauvegarde d'avant la grande mise à jour. « acquises » : médailles qui ne se déduisent pas des scores.
   const classement = o.classement ?? 0;
   if (!Number.isInteger(classement) || classement < 0) throw refus();
   const acquises = connues(o.acquises ?? [], IDENTIFIANTS);
-  // Livraisons d'avant le nouveau départ : les paliers repartent de là.
-  const repartis = o.reparti ?? 0;
-  if (!Number.isInteger(repartis) || repartis < 0) throw refus();
-  // Indices rendus et offerts par « Nouveau départ ».
-  const offerts = o.offerts ?? 0;
-  if (!Number.isInteger(offerts) || offerts < 0) throw refus();
   const speciaux = o.speciaux ?? 0;
   const speciales = o.speciales ?? {};
   const aidees = o.aidees ?? [];
@@ -117,9 +112,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  const lue = { v: 1, classement, reparti: repartis, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
-  // Le rush existait avant son palier : à qui l'a déjà, il ne s'annonce pas.
-  return o.reparti === undefined && rushOuvert(lue) && !vus.includes(marque(RUSH.id)) ? { ...lue, vus: [...vus, marque(RUSH.id)] } : lue;
+  return { v: 1, classement, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;
@@ -137,7 +130,7 @@ export function reussir(p, niveau, coups, champ = 'meilleurs') {
   return { ...p, [champ]: { ...p[champ], [niveau]: Math.min(avant, coups) } };
 }
 
-// Un niveau livré reste ouvert : le reclassement a laissé des trous avant certains.
+// Un niveau livré reste ouvert, même si une sauvegarde importée a un trou avant lui.
 export const debloque = (p, niveau, champ = 'meilleurs') => p[champ][niveau] !== undefined
   || (numeroAffiche(niveau) === 1 ? depotOuvert(p, depotDe(niveau)) : p[champ][niveau - 1] !== undefined);
 
@@ -160,8 +153,7 @@ const aideesCommunes = (a, b) => {
 
 // L'import complète la progression au lieu de l'écraser.
 export function fusionner(ici, fichier) {
-  const p = assembler(ici, fichier);
-  return { ...p, reparti: reparti(p, ici, fichier), cadeaux: [...new Set([...ici.cadeaux, ...fichier.cadeaux])] };
+  return { ...assembler(ici, fichier), cadeaux: [...new Set([...ici.cadeaux, ...fichier.cadeaux])] };
 }
 
 const assembler = (ici, fichier) =>
@@ -177,7 +169,6 @@ const assembler = (ici, fichier) =>
       essais: Object.fromEntries([...new Set([...Object.keys(ici.essais), ...Object.keys(fichier.essais)])].map((id) => [id, recents([...(ici.essais[id] ?? []), ...(fichier.essais[id] ?? [])])])),
       vus: [...new Set([...ici.vus, ...fichier.vus])],
       acquises: [...new Set([...ici.acquises, ...fichier.acquises])],
-      offerts: Math.max(ici.offerts, fichier.offerts),
       speciaux: Math.max(ici.speciaux, fichier.speciaux),
       speciales: Object.entries(fichier.speciales).reduce((s, [cle, n]) => ({ ...s, [cle]: Math.max(s[cle] ?? 0, n) }), { ...ici.speciales }),
       aidees: aideesCommunes(ici, fichier),

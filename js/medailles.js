@@ -1,5 +1,4 @@
 // Les médailles se déduisent de la progression : rien de plus à sauvegarder, et l'historique du joueur compte d'office.
-import { MEDAILLE_DEPART } from './depart.js';
 import { statistiques } from './stats.js';
 import { tournees, PAR_TOURNEE } from './tournees.js';
 import { ONGLETS } from './chrono.js';
@@ -13,6 +12,8 @@ const MODES = [['tournees', 'Tournées', 'route', 'meilleurs'], ['palettes', 'Pa
 const NOMS = { tournees: 'des Tournées', palettes: 'des Palettes', fragiles: 'de Caisse fragile', doubles: 'de Double livraison' };
 const deuxFois = (d) => MODES.map(([mode, nom, icone]) => ({ id: `d${d}-${mode}`, nom, icone, palier: mode }));
 // Les intercalaires du haut, et les pages de chacun dans la barre du bas. « palier » : le mode ou le défi qui les ouvre ; « depot » : le dépôt.
+export const MEDAILLE_DEPART = 'nouveau-depart'; // ici plutôt que dans depart.js, qui dépend déjà de ce fichier par la sauvegarde
+
 export const COTES = [
   { id: 'd1', nom: 'Dépôt 1', icone: 'warehouse', depot: 1, pages: deuxFois(1) },
   { id: 'd2', nom: 'Dépôt 2', icone: 'warehouse', depot: 2, pages: deuxFois(2) },
@@ -49,7 +50,7 @@ const objectifs = (dur) => [
 
 const DEFIS = {
   jour: [
-    ['today', 'Premier jour', '1 colis du jour', 'Livre un colis du jour, dans l’onglet Défis.', 1],
+    ['today', 'Premier jour', '1 colis du jour', 'Livre un colis du jour, dans l’onglet Missions.', 1],
     ['date_range', 'Semaine pleine', '7 jours d’affilée', 'Livre le colis du jour 7 jours d’affilée. Un jour rattrapé ne compte pas.', 7],
     ['date_range', 'Quinzaine', '14 jours d’affilée', 'Livre le colis du jour 14 jours d’affilée. Un jour rattrapé ne compte pas.', 14],
     ['calendar_month', 'Mois plein', '30 jours d’affilée', 'Livre le colis du jour 30 jours d’affilée. Un jour rattrapé ne compte pas.', 30],

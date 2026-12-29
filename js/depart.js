@@ -1,26 +1,23 @@
-// « Nouveau départ » : proposé une fois, après le reclassement du 29/12/2026, à qui avait déjà des scores. Sans DOM.
-import { toutLivre, tutosVus } from './paliers.js';
+// « Nouveau départ » : la grande mise à jour du 29/12/2026 remet tout le monde à zéro (décidé par Antoni). Sans DOM.
+import { vide, GOUTS, CLASSEMENT } from './progression.js';
+import { toutLivre } from './paliers.js';
+import { MEDAILLE_DEPART } from './medailles.js';
+
+export { MEDAILLE_DEPART };
 
 export const SPECIAUX_DEPART = 20;
-export const MEDAILLE_DEPART = 'nouveau-depart';
-export const CHAMPS_NIVEAUX = ['meilleurs', 'palettes', 'fragiles', 'doubles'];
-export const niveauxLivres = (p) => CHAMPS_NIVEAUX.reduce((n, champ) => n + Object.keys(p[champ]).length, 0);
 
-export const sansNiveaux = (p) => ({ ...p, ...Object.fromEntries(CHAMPS_NIVEAUX.map((champ) => [champ, {}])) });
+// Niveaux renumérotés et paliers déplacés : les scores d'avant ne correspondent plus à rien.
+export const tropAncienne = (p) => p.classement < CLASSEMENT;
 
-// Seuls les scores des niveaux partent. « perdus » : tampons Express qui partent avec eux.
-export function repartir(p, perdus) {
-  const q = {
-    ...sansNiveaux(p),
-    depot: 1, lotChrono: 1, lotSans: 1, // le second se referme avec les scores
-    // Les médailles des dépôts se déduisent des scores et repartent avec eux ; celles des défis et des réf restent.
-    acquises: [...new Set([...p.acquises, MEDAILLE_DEPART])],
-    // Tout se rejoue : modes, défis et Dépôt 2 se referment. Les niveaux livrés avant l'arrivée du compteur ne comptaient que par leur score : il les reprend.
-    compteurs: { ...p.compteurs, livraisons: toutLivre(p) },
-    reparti: toutLivre(p),
-    vus: tutosVus(p),
-  };
-  // Les indices normaux gagnés par ces Express sont rendus ; ceux du colis du jour restent comptés avec leurs scores.
-  const aidees = p.aidees.filter((cle) => cle.startsWith('jour/'));
-  return { ...q, aidees, offerts: p.offerts + perdus - (p.aidees.length - aidees.length), speciaux: p.speciaux + SPECIAUX_DEPART };
+// À qui n'a encore rien fait, il n'y a rien à annoncer.
+const TRACES = ['series', 'sans', 'essais'];
+export const dejaServi = (p) => toutLivre(p) > 0 || p.utilises > 0 || p.refs.length > 0 || TRACES.some((champ) => Object.keys(p[champ]).length > 0);
+
+// Seuls les réglages restent. « depuis » n'en est pas un : le calendrier repart du jour même.
+export function repartir(p) {
+  const q = { ...vide(), ...Object.fromEntries(GOUTS.filter((cle) => cle !== 'depuis').map((cle) => [cle, p[cle]])) };
+  // Les articles portés se referment avec les Express qui les ouvraient.
+  const { caisse, colis, ambiance } = vide();
+  return { ...q, caisse, colis, ambiance, ...(dejaServi(p) ? { acquises: [MEDAILLE_DEPART], speciaux: SPECIAUX_DEPART } : {}) };
 }
