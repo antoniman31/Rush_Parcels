@@ -2629,6 +2629,86 @@ async function finirNiveau1(page) {
   await page.locator('#suivant').waitFor();
 }
 
+// Texte agrandi : ce qui serait coupé, hors de l'écran ou débordant de son bouton.
+const COUPES = () => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const vus = new Set();
+  while ((n = w.nextNode())) { const t = n.textContent.trim(); const e = n.parentElement; if (!t || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('svg,.lu,body:has(#ecran-accueil:not([hidden])) #titre,[hidden],#paysage,.barre + *:empty')) continue;
+    const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (!b.width) continue; let k = '';
+    if (b.left < -1 || b.right > innerWidth + 1) k = 'hors écran';
+    for (let a = e; a && a !== document.documentElement && !k; a = a.parentElement) { const s = getComputedStyle(a); const q = a.getBoundingClientRect(); if ((s.overflowX !== 'visible' && s.overflowX !== 'auto' && s.overflowX !== 'scroll' && (b.left < q.left - 2 || b.right > q.right + 2)) || (s.overflowY !== 'visible' && !/auto|scroll/.test(s.overflowY) && (b.top < q.top - 4 || b.bottom > q.bottom + 4))) k = 'coupé par ' + (a.id || a.className); if (a.tagName === 'BUTTON' && (b.left < q.left - 1 || b.right > q.right + 1 || b.top < q.top - 4 || b.bottom > q.bottom + 4)) k = k || 'déborde du bouton'; if (s.position === 'fixed') break; }
+    if (k && !vus.has(t + k)) { vus.add(t + k); out.push(`${t.slice(0, 22)} (${e.className || e.id || e.tagName}) ${k}`); } }
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page trop large ' + document.documentElement.scrollWidth); return out; };
+// Et ce que la barre du bas, ou le bord de la fiche, cacherait une fois la page défilée jusqu'en bas.
+const CACHES = () => { const q = document.querySelector('#question'); if (q.open) { const f = q.querySelector('.fiche'); f.scrollTop = 1e5; q.scrollTop = 1e5; const b = document.querySelector('#question-oui').getBoundingClientRect(); return b.bottom > innerHeight ? ['bouton de la fiche hors écran'] : []; } const s = document.querySelector('main > section:not([hidden])'); if (s.id === 'ecran-jeu') { const p = document.querySelector('#plateau').getBoundingClientRect(), b = document.querySelector('.barre').getBoundingClientRect(); return p.bottom > b.top + 1 ? ['plateau caché ' + (p.bottom - b.top)] : []; } const y = scrollY; scrollTo(0, 1e6); const b = document.querySelector('.barre'); const l = Math.max(...[...s.querySelectorAll('button,.fiche,p')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect().bottom)); const h = b.hidden ? innerHeight : b.getBoundingClientRect().top; scrollTo(0, y); return l > h + 1 ? ['bas de page caché ' + Math.round(l - h)] : []; };
+
+for (const [nom, taille, police] of [['zoom à 200 %', { width: 206, height: 445 }, false], ['police doublée', { width: 412, height: 891 }, true]]) {
+  test(`texte agrandi, ${nom} : rien de coupé ni de caché, sur chaque écran`, async () => {
+    const progression = { v: 1, meilleurs: Object.fromEntries(niveaux.slice(0, 37).map((x, i) => [i + 1, x.m + (i % 4 === 1 ? 2 : 0)])), vus: CONSIGNES };
+    const ecrans = [[''], ['', '[data-vue=defis]'], ['', '[data-vue=suivi]'], ['#tournees'], ['#tournees', '.ameliorer'], ['#jeu/8'], ['#jeu/1', 'fini'], ['#calendrier'], ['#chrono'], ['#sans'], ['#stats'], ['#collection'], ['#medailles'], ['#reglages']];
+    for (let i = 0; i < ecrans.length; i += 4) {
+      await Promise.all(ecrans.slice(i, i + 4).map(async ([adresse, geste]) => {
+        const { page, fermer } = await ouvrir('', { viewport: taille, reducedMotion: 'reduce' });
+        await page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify(progression));
+        if (police) {
+          const cdp = await page.context().newCDPSession(page);
+          await cdp.send('Page.enable');
+          await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+        }
+        await page.goto(`${url}${adresse}`);
+        await page.reload();
+        await page.waitForFunction(() => document.querySelector('main > section:not([hidden])'));
+        if (geste === 'fini') await finirNiveau1(page);
+        else if (geste) await page.locator(geste).first().click();
+        await page.waitForTimeout(300);
+        const mal = [...await page.evaluate(COUPES), ...await page.evaluate(CACHES)];
+        assert.deepEqual(mal, [], `${adresse || 'accueil'} ${geste ?? ''}`);
+        await fermer();
+      }));
+    }
+  });
+}
+
+test('lecteur d’écran : chaque écran a son nom d’onglet et prend le focus, sauf au premier affichage', async () => {
+  const { page, fermer } = await ouvrir();
+  const etat = () => page.evaluate(() => [document.title, document.activeElement.id, document.querySelector('#titre').checkVisibility()]);
+  await page.locator('#apercu svg').first().waitFor();
+  assert.deepEqual(await etat(), ['Rush_Parcels', '', true]);
+  assert.match(await page.locator('header').ariaSnapshot(), /heading "Rush_Parcels" \[level=1\]/);
+  await page.locator('#jouer').click();
+  await page.locator('.piece').first().waitFor();
+  assert.deepEqual(await etat(), ['Niveau 1 · Rush_Parcels', 'titre', true]);
+  await page.locator('#ouvrir-reglages').click();
+  await page.waitForFunction(() => document.title.startsWith('Réglages'));
+  assert.deepEqual(await etat(), ['Réglages · Rush_Parcels', 'titre', true]);
+  await page.locator('#maison').click();
+  await page.waitForFunction(() => document.title === 'Rush_Parcels');
+  assert.equal((await etat())[1], 'titre');
+  await fermer();
+});
+
+test('lecteur d’écran : la fin d’une partie prend le focus et dit le résultat en entier', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await finirNiveau1(page);
+  await page.waitForFunction(() => document.activeElement.id);
+  const dit = () => page.evaluate(() => [document.activeElement.id, document.activeElement.getAttribute('aria-label')]);
+  const [ou, phrase] = await dit();
+  assert.equal(ou, 'victoire');
+  assert.match(phrase, new RegExp(`^Colis expédié\\. ${niveaux[0].m} coups?, tampon Express, minimum ${niveaux[0].m}`));
+  await fermer();
+});
+
+test('textes : jamais moins de 11 px, sur chaque écran, au plus petit téléphone', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    for (const h of ['', '#tournees', '#jeu/1', '#calendrier', '#chrono', '#sans', '#stats', '#collection', '#medailles', '#reglages']) {
+      await page.goto(url + h);
+      await page.waitForTimeout(150);
+      const petits = await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const l = new Set(); let n; while ((n = w.nextNode())) { const e = n.parentElement; if (n.textContent.trim() && !e.closest('svg,script,style') && e.checkVisibility() && parseFloat(getComputedStyle(e).fontSize) < 11) l.add(`${n.textContent.trim().slice(0, 20)} ${getComputedStyle(e).fontSize}`); } return [...l]; });
+      assert.deepEqual(petits, [], `${width} ${h}`);
+    }
+    await fermer();
+  }
+});
+
 test('mode au hasard : fin de chapitre, le rideau montre le bilan puis un autre tirage ; dernier niveau compris', async () => {
   const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
   const meilleurs = Object.fromEntries(niveaux.slice(0, 99).map((n, i) => [i + 1, n.m]));

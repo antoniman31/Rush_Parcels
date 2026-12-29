@@ -27,7 +27,7 @@ jobs:
       - name: Préparer le site
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js levels*.json js css assets logo icons _site/
+          cp -r index.html manifest.webmanifest sw.js levels*.json js css assets logo icons captures _site/
           commit=$(git rev-parse --short HEAD)
           date=$(TZ=Europe/Paris date +%Y-%m-%dT%H:%M:%S%:z)
           sed -i "s/COMMIT = 'locale'/COMMIT = '$commit'/; s/DATE_BUILD = ''/DATE_BUILD = '$date'/" _site/js/version.js

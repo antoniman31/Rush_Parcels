@@ -20,3 +20,17 @@ test('manifeste : plein écran autonome et icônes aux bonnes tailles', () => {
     assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, i.sizes, i.src);
   }
 });
+
+test('manifeste : captures pour la fiche d’installation, tailles annoncées justes', () => {
+  const { screenshots } = JSON.parse(lire('manifest.webmanifest'));
+  assert.deepEqual(screenshots.map((s) => s.form_factor), ['narrow', 'narrow', 'narrow', 'wide']);
+  for (const s of screenshots) {
+    const png = lire(s.src);
+    const [l, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    assert.equal(`${l}x${h}`, s.sizes, s.src);
+    assert.ok(Math.min(l, h) >= 320 && Math.max(l, h) <= Math.min(3840, 2.3 * Math.min(l, h)), `${s.src} : refusée par le navigateur`);
+    assert.ok(s.label, s.src);
+    // Hors du cache de l'appli : seul le magasin du navigateur les montre. Mais bien mises en ligne.
+    assert.ok(lire('.github/workflows/deploy.yml').toString().includes(` ${s.src.split('/')[0]} `), `${s.src} : pas déployée`);
+  }
+});
