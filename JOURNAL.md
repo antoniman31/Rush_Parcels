@@ -703,3 +703,9 @@ Demandes d'Antoni : un tampon plus grand sur le plateau, un bouton vers la page 
 - Le tampon du plateau prend presque toute sa largeur. Il était resté petit à cause d'une règle plus précise qui écrasait sa taille.
 - La barre de victoire a deux rangées : « Rejouer » et la suite en haut, le chapitre (ou le calendrier) et « Solution » en bas. La rangée du haut est posée au-dessus de la barre, pour que le plateau ne bouge pas pendant la sortie du colis.
 - Le geste retour mène à l'accueil depuis toute partie, avec un avertissement dès qu'un coup est joué, et toujours au camion. Sur Android, c'est `CloseWatcher` qui le reçoit ; ailleurs, l'historique. Chaque entrée de l'historique note sa distance à l'accueil.
+
+### Étiquettes blanches et couleurs de l'Entrepôt — 29/12/2026
+
+Demande d'Antoni, sur maquettes : étiquettes blanc pur dans tous les thèmes ; le caramel du thème sombre de départ passe au thème clair, et le sombre prend un kraft clair.
+
+Le caramel n'a que 1,8 de contraste sur le fond clair : il ne sert donc qu'aux aplats. Un second jeton, `--accent-trait`, garde le marron foncé pour les textes, les contours et le bord des barres ; dans les sept autres thèmes, il vaut l'accent. L'outil mesure ce jeton à la place de l'accent.

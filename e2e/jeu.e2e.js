@@ -3488,7 +3488,8 @@ test('en-tête : l’icône et les étiquettes suivent les couleurs du thème, l
       return [c('.marque .icone-fond', 'fill'), c('.marque .icone-mot', 'fill'), c('#mode-jour .etiquette', 'backgroundColor'), c('.marque .icone-colis', 'fill')];
     }, ambiance));
   }
-  for (const i of [0, 1, 2]) assert.equal(new Set(vus.map((v) => v[i])).size, 8, `${i} : ${vus.map((v) => v[i])}`);
+  for (const i of [0, 1]) assert.equal(new Set(vus.map((v) => v[i])).size, 8, `${i} : ${vus.map((v) => v[i])}`);
+  assert.deepEqual([...new Set(vus.map((v) => v[2]))], ['rgb(255, 255, 255)'], 'le même blanc dans tous les thèmes'); // choix d'Antoni, 29/12/2026
   assert.equal(new Set(vus.map((v) => v[3])).size, 1, 'le colis ne change pas');
   await fermer();
 });
@@ -3502,16 +3503,20 @@ test('statistiques : Express, Standard et Différé se distinguent dans tous les
     for (const ambiance of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) {
       const c = await page.evaluate((a) => {
         document.documentElement.dataset.ambiance = a;
-        const style = (q, pseudo) => { const s = getComputedStyle(document.querySelector(q), pseudo); return [s.backgroundColor, s.backgroundImage]; };
-        return { ...Object.fromEntries(['express', 'standard', 'differe'].flatMap((n) => [[n, style(`.repartition .${n}`)], [`${n}Legende`, style(`.legende .${n}`, '::before')]])), carte: style('#ecran-stats .fiche') };
+        const style = (q, pseudo) => { const s = getComputedStyle(document.querySelector(q), pseudo); return [s.backgroundColor, s.backgroundImage, s.boxShadow]; };
+        const sonde = document.body.appendChild(document.createElement('i')); sonde.style.color = 'var(--accent-trait)'; const trait = getComputedStyle(sonde).color; sonde.remove();
+        return { ...Object.fromEntries(['express', 'standard', 'differe'].flatMap((n) => [[n, style(`.repartition .${n}`)], [`${n}Legende`, style(`.legende .${n}`, '::before')]])), carte: style('#ecran-stats .fiche'), trait };
       }, ambiance);
       const ou = `${ambiance} ${colorScheme}`;
       // Le motif distingue Standard sans dépendre de la couleur ; ses rayures doivent se voir sur la carte.
       for (const l of ['', 'Legende']) {
         assert.deepEqual(['express', 'standard', 'differe'].map((n) => c[n + l][1].includes('repeating-linear-gradient')), [false, true, false], ou);
-        assert.ok(ratio(hexa(c[`express${l}`][0]), hexa(c[`differe${l}`][0])) >= 3, `${ou} : Express et Différé trop proches`);
+        // Le caramel est trop clair pour s'écarter seul de Différé : un contour les sépare, bien visible contre les deux.
+        for (const n of ['express', 'standard', 'differe']) assert.ok(c[n + l][2].includes(c.trait) && c[n + l][2].includes('inset'), `${ou} : ${n} sans contour`);
+        for (const n of ['express', 'differe']) assert.ok(ratio(hexa(c.trait), hexa(c[n + l][0])) >= 3 || (n === 'express' && ratio(hexa(c[`express${l}`][0]), hexa(c[`differe${l}`][0])) >= 3), `${ou} : contour de ${n} peu visible`);
+        assert.ok(c[`standard${l}`][1].includes(c.trait), `${ou} : rayures sans filet`);
       }
-      assert.ok(ratio(hexa(c.express[0]), hexa(c.carte[0])) >= 3, `${ou} : rayures peu visibles`);
+      assert.ok(ratio(hexa(c.trait), hexa(c.carte[0])) >= 3, `${ou} : rayures peu visibles`);
     }
     await fermer();
   }

@@ -29,11 +29,13 @@ export function lireJetons(css, ambiance = 'entrepot') {
 const PAIRES = [
   ['texte', 'fond', 4.5],
   ['texte', 'carte', 4.5],
-  ['accent', 'fond', 4.5],
+  // L'aplat (« accent ») peut être clair : textes, contours et bords des barres prennent sa teinte foncée.
+  ['accent-trait', 'fond', 4.5],
+  ['accent-trait', 'carte', 4.5],
   ['sur-accent', 'accent', 4.5],
   ['danger', 'carte', 4.5],
   ['danger', 'fond', 4.5],
-  ['accent', 'sol', 3],
+  ['accent-trait', 'sol', 3],
   ['cadre', 'fond', 3],
   ['encre', 'etiquette', 4.5],
   ['encre-accent', 'etiquette', 4.5],

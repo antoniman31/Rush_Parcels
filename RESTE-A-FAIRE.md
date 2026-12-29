@@ -35,6 +35,7 @@
 - [ ] Colis du jour, camion et sans faute : fiches à étiquette, chiffres, couleurs des tampons dans le calendrier.
 - [ ] Accueil : bordereau à étiquette (livrés à gauche, niveau à jouer en grand), plateau, compte des tampons sous la barre, « Livrer » et « Au hasard » alignés.
 - [ ] Collection : « Express » avant « Caisses ».
+- [ ] Couleurs : étiquettes blanches dans les huit thèmes, Entrepôt caramel en clair et kraft clair en sombre, barres lisibles.
 - [ ] Geste retour : depuis une partie il mène à l’accueil, avec l’avertissement dès un coup joué et au camion ; « Continuer » garde la partie, et un second geste redemande.
 - [ ] Victoire : tampon très grand sur le plateau, barre sur deux rangées, bouton du chapitre.
 - [ ] Fiche de déblocage : aperçu habillé du nouvel article, « Équiper » le porte aussitôt, « Voir la collection » ouvre son rayon.
