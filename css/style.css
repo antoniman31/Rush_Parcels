@@ -7,13 +7,15 @@
   --bord: light-dark(#c5a878, #6a5033);
   --sol: light-dark(#e0c9a3, #442e15);
   --trait: light-dark(#cbb088, #47331d);
-  --cadre: light-dark(#5b3f1f, #d8a266);
+  --cadre: light-dark(#5b3f1f, #ead2a0);
   --caisse: light-dark(#c4955b, #a87b47);
   --caisse-bord: light-dark(#7a5a32, #5f4526);
   --ruban: light-dark(#e8d3a8, #d4b684);
-  --accent: light-dark(#7a4a12, #e0a45a);
-  --sur-accent: light-dark(#ffffff, #160c05);
-  --bande: light-dark(#e1d2bd, #fffaf0);
+  /* Aplats en « accent » ; textes, contours et bords en « accent-trait », la même teinte assez foncée pour se lire. */
+  --accent: light-dark(#e0a45a, #ead2a0);
+  --accent-trait: light-dark(#7a4a12, #ead2a0);
+  --sur-accent: light-dark(#160c05, #160c05);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#7a4a12, #7a4a12);
   --motif-encre: light-dark(#b49567, #5b4226);
   --danger: light-dark(#b91c1c, #ff9a8f);
@@ -53,8 +55,9 @@
   --bord: light-dark(#dcb3ae, #714a44);
   --trait: light-dark(#dcc0bb, #4d2f2b);
   --accent: light-dark(#b3170f, #ff6b5e);
+  --accent-trait: light-dark(#b3170f, #ff6b5e);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --bande: light-dark(#f0cdca, #fffaf0);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#b3170f, #b3170f);
   --motif-encre: light-dark(#e3cbc6, #623c37);
 }
@@ -68,8 +71,9 @@
   --bord: light-dark(#a9c4d6, #375a71);
   --trait: light-dark(#bad1e0, #203b4d);
   --accent: light-dark(#14628f, #6cc4f5);
+  --accent-trait: light-dark(#14628f, #6cc4f5);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --bande: light-dark(#ccdee9, #fffaf0);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#14628f, #14628f);
   --motif-encre: light-dark(#bcd3e2, #2a4c62);
 }
@@ -83,8 +87,9 @@
   --bord: light-dark(#cbb894, #685032);
   --trait: light-dark(#cfbc9a, #46341d);
   --accent: light-dark(#b83c0a, #f97316);
+  --accent-trait: light-dark(#b83c0a, #f97316);
   --sur-accent: light-dark(#ffffff, #1d1005);
-  --bande: light-dark(#f7e5d7, #fffaf0);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#b83c0a, #b83c0a);
 }
 :root[data-ambiance='entrepot'] .plateau, #essai[data-ambiance='entrepot'] #essai-plateau, :is(.habit, .porte).ambiance[data-ambiance='entrepot'] { --motif: repeating-linear-gradient(0deg, transparent 0 calc(var(--case) - 1px), var(--motif-encre) 0 var(--case)), repeating-linear-gradient(90deg, transparent 0 calc(var(--case) * 3 - 1px), var(--motif-encre) 0 calc(var(--case) * 3)); }
@@ -97,8 +102,9 @@
   --bord: light-dark(#a3c1c8, #2e5d69);
   --trait: light-dark(#b7ced3, #193e47);
   --accent: light-dark(#0f6b7a, #5fd0e0);
+  --accent-trait: light-dark(#0f6b7a, #5fd0e0);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --bande: light-dark(#d0e3e6, #fffaf0);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#0f6b7a, #0f6b7a);
   --motif-encre: light-dark(#b2cbd0, #1f4f5b);
 }
@@ -112,8 +118,9 @@
   --bord: light-dark(#aab58c, #515a36);
   --trait: light-dark(#bfc8a6, #353b20);
   --accent: light-dark(#56660b, #c6dc4a);
+  --accent-trait: light-dark(#56660b, #c6dc4a);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --bande: light-dark(#dbdfc9, #fffaf0);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#56660b, #56660b);
   --motif-encre: light-dark(#a9b783, #444c29);
 }
@@ -127,8 +134,9 @@
   --bord: light-dark(#c9b974, #425674);
   --trait: light-dark(#d8c98b, #2a384f);
   --accent: light-dark(#1d4f9c, #ffd23f);
+  --accent-trait: light-dark(#1d4f9c, #ffd23f);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --bande: light-dark(#d2dae2, #fffaf0);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#1d4f9c, #1d4f9c);
   --motif-encre: light-dark(#d5c68a, #354865);
 }
@@ -142,8 +150,9 @@
   --bord: light-dark(#b4bbd6, #455574);
   --trait: light-dark(#c5cbe1, #2b384f);
   --accent: light-dark(#6d28d9, #c4b5fd);
+  --accent-trait: light-dark(#6d28d9, #c4b5fd);
   --sur-accent: light-dark(#ffffff, #160c05);
-  --bande: light-dark(#dfd2f7, #fffaf0);
+  --bande: light-dark(#ffffff, #ffffff);
   --bande-accent: light-dark(#6d28d9, #6d28d9);
   --motif-encre: light-dark(#c2c8e2, #384866);
 }
@@ -173,8 +182,8 @@ button, .bouton {
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 button:disabled { opacity: 0.45; cursor: default; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.principal, button[aria-pressed='true'], button[aria-current='true'] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent-trait); outline-offset: 2px; }
+.principal, button[aria-pressed='true'], button[aria-current='true'] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent-trait); }
 .icone { width: 1.5rem; height: 1.5rem; fill: currentColor; flex: none; }
 
 /* Écran court : chaque pixel compte pour tenir sans défiler, les barres restent à la cible minimale. */
@@ -184,8 +193,8 @@ button.coupon { flex-direction: column; align-items: stretch; justify-content: f
 .coupon .h { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.0625rem; }
 .coupon .h .icone { width: 1.375rem; height: 1.375rem; }
 .coupon .n { flex: none; display: grid; place-items: center; height: 1.375rem; padding: 0 1px; border-top: 2px dashed var(--bord); font-size: clamp(0.6875rem, 3vw, 0.75rem); white-space: nowrap; }
-.coupon.parfait { border: 2px solid var(--accent); }
-button.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) { border-color: var(--accent); }
+.coupon.parfait { border: 2px solid var(--accent-trait); }
+button.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) { border-color: var(--accent-trait); }
 .coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .h { background: var(--accent); color: var(--sur-accent); }
 .coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .n { background-color: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
 /* Un geste sans effet pour l'instant n'est jamais grisé : son haut pâlit, comme un tampon Différé. */
@@ -205,7 +214,7 @@ h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 
 #ecran-stats .scores { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }
 /* Le bon coupé des chapitres : l'icône et le nom en haut, le chiffre sous les pointillés. */
-#ecran-stats .scores div { display: flex; flex-direction: column; border: 1px solid var(--accent); border-radius: var(--rayon); overflow: hidden; text-align: center; }
+#ecran-stats .scores div { display: flex; flex-direction: column; border: 1px solid var(--accent-trait); border-radius: var(--rayon); overflow: hidden; text-align: center; }
 #ecran-stats .scores .icone { margin: 6px auto 0; }
 #ecran-stats .scores dt { flex: 1; display: grid; place-items: center; padding: 2px 2px 6px; font-size: 0.75rem; line-height: 1.2; }
 #ecran-stats .scores dd { margin: 0; padding: 3px 0; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 1.125rem; font-weight: 900; }
@@ -222,7 +231,7 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 /* Tous les écrans se rangent pareil : l'écart vient d'ici, jamais des marges des cartes. */
 :is(#ecran-chrono, #ecran-sans, #ecran-collection, #ecran-calendrier, #ecran-stats, #ecran-medailles, #ecran-reglages, .liste-niveaux):not([hidden]) { display: flex; flex-direction: column; gap: var(--entre); padding-block: var(--entre); }
 /* Bandeau du plateau : étiquette claire à gauche, puis des bons coupés en deux, comme les cases des chapitres. */
-#ecran-jeu .fiche.bandeau { flex: none; padding: 0; overflow: hidden; border: 2px solid var(--accent); }
+#ecran-jeu .fiche.bandeau { flex: none; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
 .bandeau:not([hidden]) { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); }
 .bandeau p { margin: 0; }
 .talon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bande); color: var(--encre); border-right: 2px dashed var(--bande-accent); font-size: 0.8125rem; font-weight: 700; line-height: 1; }
@@ -233,7 +242,7 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 .bandeau .entete, #fiche-jour .entete { margin: 0; padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); white-space: nowrap; }
 .bons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin: 0; padding: 0; list-style: none; text-align: center; }
 .bons[hidden] { display: none; }
-.bons li { min-width: 0; overflow: hidden; border: 1px solid var(--accent); border-radius: var(--rayon); line-height: 1.15; white-space: nowrap; }
+.bons li { min-width: 0; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); line-height: 1.15; white-space: nowrap; }
 .bons b, .bons span { display: block; padding: 4px 1px; }
 .bons b { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; }
 .bons span { border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.75rem; font-weight: 800; }
@@ -304,7 +313,7 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 .actions { display: flex; gap: var(--e2); margin-top: var(--e2); flex-wrap: wrap; }
 .consigne { flex: none; min-height: 2.5rem; margin-top: var(--e1); text-align: center; font-weight: 600; }
 /* Trois commandes de front : icône au-dessus du libellé. */
-#titre .icone { width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em; color: var(--accent); }
+#titre .icone { width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em; color: var(--accent-trait); }
 .barre .actions { flex: 1; max-width: var(--largeur); flex-wrap: nowrap; gap: var(--e1); margin: 0; }
 .barre .actions > * { flex: 1 1 0; }
 /* Boutons égaux tant que ça tient ; avec une police large, seul celui au texte long s'élargit, au lieu de le couper. */
@@ -348,7 +357,7 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 :is(#question, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
 :is(#question, .guide, .rideau) .entete i { margin-left: auto; white-space: nowrap; }
 /* Accusé de livraison : l'étiquette du bandeau en grand, le cachet, puis les bons au pied. */
-#ecran-jeu .accuse.fiche { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); margin-block: auto; padding: 0; overflow: hidden; border: 2px solid var(--accent); }
+#ecran-jeu .accuse.fiche { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); margin-block: auto; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
 #ecran-jeu .defaite .accuse.fiche { border-style: dashed; }
 .accuse p { margin: 0; }
 .accuse .talon { padding: var(--e3) 0; font-size: 1rem; }
@@ -372,7 +381,7 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
   font-size: 1.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; transform: rotate(-6deg);
   animation: frappe 0.3s ease-out;
 }
-.tampon.express { color: var(--accent); }
+.tampon.express { color: var(--accent-trait); }
 .tampon.differe { border-style: dashed; }
 .tampon.mini { border-width: 1px; border-style: solid; padding: 0 var(--e1); font-size: 0.5625rem; letter-spacing: 0; animation: none; }
 .tampon.mini.differe { border-style: dashed; }
@@ -406,7 +415,7 @@ button[aria-current='true'] .tampon { color: inherit; }
 .icone-ruban { fill: var(--logo-ruban); }
 .icone-adresse { fill: var(--etiquette); }
 .icone-bord { fill: none; stroke: var(--logo-bord); stroke-width: 10; }
-.marque em { display: block; font-size: 1.5rem; font-weight: 900; color: var(--accent); }
+.marque em { display: block; font-size: 1.5rem; font-weight: 900; color: var(--accent-trait); }
 .marque strong { display: block; font-size: 2.125rem; font-weight: 900; }
 .compteurs { display: flex; justify-content: space-around; flex-wrap: wrap; margin: 0 0 var(--e2); padding: var(--e1) var(--e2); font-size: 0.8125rem; }
 .compteurs b { font-size: 1.125rem; }
@@ -438,10 +447,10 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .apercu > .palette-fixe { background: url('../assets/palette.svg') center / 100% 100%; }
 .avancee { display: flex; gap: 2px; }
 .avancee i { flex: 1; height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
-.avancee i.livre, #bilan-tournee i.livre { border: 0; background: var(--accent); }
-.avancee i.suivant { border: 2px solid var(--accent); }
+.avancee i.livre, #bilan-tournee i.livre { border: 0; background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-trait); }
+.avancee i.suivant { border: 2px solid var(--accent-trait); }
 /* Un chapitre entamé se remplit à mesure. */
-.avancee i[style] { background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), transparent 0); }
+.avancee i[style] { background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100% - 2px), var(--accent-trait) 0 calc(var(--part) * 100%), transparent 0); }
 .codebarres { flex: 0 1 5rem; height: 1.5rem; background: repeating-linear-gradient(90deg, var(--texte) 0 2px, #0000 2px 5px, var(--texte) 5px 9px, #0000 9px 11px); }
 .action { background: var(--accent); color: var(--sur-accent); border-radius: var(--rayon); padding: var(--e3); font-size: 1.125rem; font-weight: 800; }
 .groupe { margin: var(--e3) 0 var(--e1); font: 700 0.6875rem ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -465,7 +474,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .danger { color: var(--danger); }
 
 .signature { display: grid; justify-items: center; gap: var(--e1); text-align: center; }
-.signature b { color: var(--accent); }
+.signature b { color: var(--accent-trait); }
 .version { font-size: 0.75rem; }
 /* Logo AM.31 : trois masques teintés à l'accent ; un double appui rend le bleu d'origine. */
 .am31 {
@@ -490,34 +499,34 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .aide { margin: var(--e2) 0 0; font-size: 0.8125rem; text-align: center; }
 #paliers p { margin: 0 0 var(--e2); }
 .collection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); list-style: none; }
-.collection button { display: flex; /* en ligne, la case descendait de 1,5 px */ flex-direction: column; justify-content: flex-start; gap: 0; width: 100%; height: 100%; min-width: 0; padding: 0; overflow: hidden; border-color: var(--accent); font-size: 0.8125rem; }
+.collection button { display: flex; /* en ligne, la case descendait de 1,5 px */ flex-direction: column; justify-content: flex-start; gap: 0; width: 100%; height: 100%; min-width: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); font-size: 0.8125rem; }
 .collection small { flex: none; display: flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 100%; height: 1.25rem; border-bottom: 1px solid var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .collection b { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 1.875rem; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); line-height: 1; }
 .cadenas .icone { display: block; width: 0.8rem; height: 0.8rem; }
 .collection button[data-verrou] { border-style: dashed; border-color: var(--bord); }
 .collection button[data-verrou] :is(small, b) { border-color: var(--bord); background: none; color: var(--texte); }
 .collection button[data-verrou] .habit { opacity: 0.55; }
-.collection button[aria-pressed='true'] { background: var(--carte); color: var(--texte); border: 2px solid var(--accent); }
+.collection button[aria-pressed='true'] { background: var(--carte); color: var(--texte); border: 2px solid var(--accent-trait); }
 .collection button[aria-pressed='true'] small { background: var(--accent); color: var(--sur-accent); }
 .collection .habit { width: calc(100% - 12px); height: 2.75rem; margin: auto; }
 .collection .habit.ambiance { --case: 1.25rem; overflow: hidden; border: 2px solid var(--cadre); background: var(--motif, none), var(--sol); }
 
 /* L'ombre reprend la taille d'une pièce, à la place visée. */
 .fantome {
-  position: absolute; z-index: 2; pointer-events: none; border: 3px dashed var(--accent); border-radius: var(--rayon);
+  position: absolute; z-index: 2; pointer-events: none; border: 3px dashed var(--accent-trait); border-radius: var(--rayon);
   left: calc(var(--case) * var(--x) + 2px); top: calc(var(--case) * var(--y) + 2px);
   width: calc(var(--case) * var(--l) - 4px); height: calc(var(--case) - 4px);
 }
 .fantome.verticale { width: calc(var(--case) - 4px); height: calc(var(--case) * var(--l) - 4px); }
-button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; animation: pulse 0.7s ease-in-out infinite alternate; }
+button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1px; animation: pulse 0.7s ease-in-out infinite alternate; }
 
 /* Tutoriel : la caisse à bouger reste éclairée, les autres s'effacent. */
-.guide { border: 2px solid var(--accent); margin-bottom: var(--e2); font-weight: 700; font-size: 0.875rem; }
+.guide { border: 2px solid var(--accent-trait); margin-bottom: var(--e2); font-weight: 700; font-size: 0.875rem; }
 .guide.fiche .entete { padding-block: 0; }
 .guide[hidden] { display: none; }
 .guide button { margin-left: auto; padding: 0 var(--e1); border: 0; background: none; color: inherit; font: 800 0.875rem/1 system-ui, sans-serif; letter-spacing: 0; text-decoration: underline; text-transform: none; }
 .guide-actif button.piece:not(.montree) { filter: brightness(0.55); }
-.guide-actif button.piece.montree { outline: 4px solid var(--accent); border-radius: var(--e2); z-index: 2; animation: pulse 0.7s ease-in-out infinite alternate; }
+.guide-actif button.piece.montree { outline: 4px solid var(--accent-trait); border-radius: var(--e2); z-index: 2; animation: pulse 0.7s ease-in-out infinite alternate; }
 @keyframes pulse { to { scale: 1.07; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -528,14 +537,14 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .mois { text-align: center; }
 .calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .calendrier > b { font-size: 0.75rem; }
-.calendrier button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; overflow: hidden; border-color: var(--accent); background: var(--carte); color: var(--texte); line-height: 1; }
-.joker { border: 2px dashed var(--accent); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
+.calendrier button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
+.joker { border: 2px dashed var(--accent-trait); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
 /* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
 
 /* Statistiques : le registre. */
 
-.jauge { display: block; height: 0.625rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100%), var(--sol) 0); }
+.jauge { display: block; height: 0.625rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100% - 2px), var(--accent-trait) 0 calc(var(--part) * 100%), var(--sol) 0); }
 #stat-prochain { margin: var(--e3) 0 var(--e1); font-size: 0.875rem; }
 .jauge[hidden] { display: none; }
 .repartition { display: flex; gap: 2px; height: 1.25rem; border-radius: var(--e2); overflow: hidden; background: var(--sol); }
@@ -545,13 +554,14 @@ button.piece.indice { outline: 3px solid var(--accent); outline-offset: -1px; an
 .legende div::before { content: ''; width: 0.75rem; height: 0.75rem; border-radius: 3px; }
 .legende dt { font-size: 0.8125rem; }
 .legende dd { font-weight: 900; margin: 0; }
-.repartition .express, .legende .express::before { background: var(--accent); }
-/* Rayures : Standard se reconnaît au motif, sans dépendre de la couleur du thème. */
-.repartition .standard, .legende .standard::before, :is(.avancee, #bilan-tournee) .livre.standard { background: repeating-linear-gradient(135deg, var(--accent) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
-.legende .standard::before { --raie: 2px; box-shadow: inset 0 0 0 1px var(--accent); }
+.repartition .express, .legende .express::before { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-trait); }
+/* Rayures : Standard se reconnaît au motif, sans dépendre de la couleur du thème. Un filet foncé les borde : le caramel seul se verrait mal sur la carte. */
+.repartition :is(.standard, .differe), .legende .differe::before { box-shadow: inset 0 0 0 1px var(--accent-trait); }
+.repartition .standard, .legende .standard::before, :is(.avancee, #bilan-tournee) .livre.standard { background: repeating-linear-gradient(135deg, var(--accent) 0 calc(var(--raie, 5px) - 1px), var(--accent-trait) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
+.legende .standard::before { --raie: 2px; box-shadow: inset 0 0 0 1px var(--accent-trait); }
 /* Petites cases : le contour garde leur forme quand le motif est clair. */
-:is(.avancee, #bilan-tournee) .livre.standard { --raie: 3px; box-shadow: inset 0 0 0 1px var(--accent); }
-:is(.avancee, #bilan-tournee) .livre.differe { box-shadow: inset 0 0 0 1px var(--accent); }
+:is(.avancee, #bilan-tournee) .livre.standard { --raie: 3px; box-shadow: inset 0 0 0 1px var(--accent-trait); }
+:is(.avancee, #bilan-tournee) .livre.differe { box-shadow: inset 0 0 0 1px var(--accent-trait); }
 .repartition .differe, .legende .differe::before, :is(.avancee, #bilan-tournee) .livre.differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
 .mode-stat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e1) var(--e2); align-items: center; padding: var(--e2) 0; line-height: 1.2; }
 .mode-stat span { font-size: 0.8125rem; white-space: nowrap; }
@@ -564,7 +574,7 @@ button.ligne-reglage, button.ligne-reglage[aria-pressed='true'] { margin-top: va
 .ligne-reglage small, .maj small { font-size: 0.75rem; font-weight: 400; }
 .interrupteur { position: relative; flex: none; width: 3.25rem; height: 1.875rem; border-radius: 1rem; background: var(--bord); }
 .interrupteur::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--carte); transition: left 0.15s; }
-[aria-pressed='true'] > .interrupteur { background: var(--accent); }
+[aria-pressed='true'] > .interrupteur { background: var(--accent); box-shadow: inset 0 0 0 2px var(--accent-trait); }
 [aria-pressed='true'] > .interrupteur::after { left: calc(100% - 1.5rem - 3px); }
 .grille { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }
 .grille button { display: flex; align-items: center; justify-content: center; gap: var(--e2); }
@@ -577,7 +587,7 @@ button.version { min-height: 3rem; min-width: 3rem; border: 0; background: none;
 main { position: relative; }
 .bandeau-test { position: absolute; top: 0; right: calc(var(--tactile) + var(--e2)); z-index: 6; }
 body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y est absente */
-.bandeau-test button { width: var(--tactile); height: var(--tactile); padding: 0; border: 2px dashed var(--accent); color: var(--accent); font-size: 0.75rem; font-weight: 900; }
+.bandeau-test button { width: var(--tactile); height: var(--tactile); padding: 0; border: 2px dashed var(--accent-trait); color: var(--accent-trait); font-size: 0.75rem; font-weight: 900; }
 /* Le titre partage la ligne avec la pastille : il rétrécit sur les écrans étroits, sans jamais la toucher. */
 .en-test h1 { font-size: clamp(0.8125rem, 4.4vw, 1.25rem); }
 .en-test .titre { padding-right: calc(var(--tactile) + var(--e2)); overflow-wrap: anywhere; }
@@ -585,11 +595,11 @@ body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y
 
 /* Rideau de quai entre deux chapitres. Le texte est sur une fiche : son contraste ne dépend pas des lames. */
 .rideau {
-  position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; width: 100%; padding: var(--e3); border: 0; border-bottom: var(--e3) solid var(--accent); border-radius: 0;
+  position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; width: 100%; padding: var(--e3); border: 0; border-bottom: var(--e3) solid var(--accent-trait); border-radius: 0;
   background: repeating-linear-gradient(var(--sol) 0 26px, var(--cadre) 26px 31px); color: var(--texte); animation: rideau 4s forwards;
 }
 .rideau[hidden] { display: none; }
-.rideau .fiche { display: grid; gap: var(--e2); min-width: 17rem; margin: 0; border: 2px solid var(--accent); text-align: center; }
+.rideau .fiche { display: grid; gap: var(--e2); min-width: 17rem; margin: 0; border: 2px solid var(--accent-trait); text-align: center; }
 .rideau .fiche .entete { margin-bottom: 0; }
 .rideau strong { font-size: 1.75rem; text-transform: uppercase; }
 /* Descente avec rebond, pause pour lire, remontée. */
@@ -629,9 +639,9 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 #jouer .prochain { gap: var(--e2); }
 #jouer .prochain > span:last-child { flex: 1; }
 #jouer .prochain small { font: 700 0.65rem ui-monospace, monospace; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
-#jouer .prochain strong { font-size: 3.25rem; line-height: 1; margin-bottom: var(--e1); color: var(--accent); }
+#jouer .prochain strong { font-size: 3.25rem; line-height: 1; margin-bottom: var(--e1); color: var(--accent-trait); }
 #jouer .ligne { display: flex; align-items: center; gap: var(--e1); padding: 0.3rem 0; border-top: 1px dashed var(--bord); font-size: 0.8125rem; font-weight: 400; white-space: nowrap; }
-#jouer .ligne .icone { width: 1.125rem; height: 1.125rem; color: var(--accent); }
+#jouer .ligne .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
 #jouer .ligne b { margin-left: auto; font-size: 0.9375rem; font-weight: 800; }
 .barre-tournee { display: grid; gap: 6px; }
 #bilan-tournee > span { display: flex; align-items: center; gap: 2px; }
@@ -639,7 +649,7 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 #bilan-tournee i.livre { border: 0; }
 #bilan-tournee { display: flex; justify-content: space-between; gap: 2px; font-size: clamp(0.6875rem, 2.7vw, 0.75rem); font-weight: 400; white-space: nowrap; }
 #jouer .action { margin-right: calc(7rem + var(--e2)); min-height: var(--tactile); display: grid; place-content: center; }
-#hasard { align-self: end; justify-self: end; width: 7rem; white-space: nowrap; padding-inline: var(--e1); margin: 0 calc(var(--e3) + 2px) calc(var(--e3) + 2px) 0; border: 2px solid var(--accent); font-weight: 800; z-index: 1; }
+#hasard { align-self: end; justify-self: end; width: 7rem; white-space: nowrap; padding-inline: var(--e1); margin: 0 calc(var(--e3) + 2px) calc(var(--e3) + 2px) 0; border: 2px solid var(--accent-trait); font-weight: 800; z-index: 1; }
 #vue-jouer .action { padding-block: clamp(0.5rem, 1.5dvh, 1rem); }
 #vue-jouer .groupe { margin: var(--air) 0 var(--e1); }
 #vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; gap: var(--air) var(--e2); }
@@ -689,7 +699,7 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .liste-niveaux > .note { flex: none; margin: 0; font-size: 0.8125rem; }
 .tete-liste.fiche { flex: none; touch-action: pan-y; }
 /* La fiche en tête d'un écran a toujours le même cadre. */
-:is(.tete-liste, .tete-fiche, #fiche-jour, #fiche-chrono, #fiche-sans).fiche { border: 2px solid var(--accent); }
+:is(.tete-liste, .tete-fiche, #fiche-jour, #fiche-chrono, #fiche-sans).fiche { border: 2px solid var(--accent-trait); }
 :is(.tete-liste, .tete-fiche) > .etiquette { font-size: 1.75rem; }
 :is(.tete-liste, .tete-fiche).carte .etiquette small { color: var(--encre); line-height: 1.15; text-align: center; text-transform: none; }
 :is(.tete-liste, .tete-fiche) > .etiquette .icone { width: 2rem; height: 2rem; }
@@ -699,7 +709,7 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .tete-liste .entete i { margin-left: auto; white-space: nowrap; }
 .duo { display: flex; gap: var(--e2); font-size: 0.875rem; }
 .duo button { flex: 1 1 0; min-width: 0; min-height: max(var(--tactile), 3.25rem); margin: 0; padding: 0 var(--e1); font-size: 1rem; font-weight: 800; line-height: 1.1; }
-.duo .ameliorer { border: 2px solid var(--accent); font-size: 0.9375rem; }
+.duo .ameliorer { border: 2px solid var(--accent-trait); font-size: 0.9375rem; }
 .duo .ameliorer small { display: block; font-size: 0.75rem; font-weight: 400; }
 
 /* Cases des niveaux : un carré, et le bandeau du tampon posé dessus. La fiche « À améliorer » a les mêmes. */
@@ -707,7 +717,7 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .niveaux[hidden] { display: none; }
 .niveaux li { container-type: inline-size; position: relative; min-width: 0; }
 .niveaux li::before { content: ''; display: block; padding-top: calc(100% + var(--bandeau)); }
-.niveaux button { position: absolute; inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; border-color: var(--accent); background: var(--carte); color: var(--texte); line-height: 1; }
+.niveaux button { position: absolute; inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
 .niveaux span { min-width: 0; }
 :is(.niveaux, .calendrier) .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .niveaux .court { display: none; }
@@ -730,7 +740,7 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .calendrier .standard b { padding: 0 0.3em; }
 .calendrier .bas { height: 0.9375rem; font-size: 0.75rem; }
 .calendrier .rate { border-style: dashed; }
-.calendrier .rate .haut { background: none; color: var(--texte); border-bottom: 1px dashed var(--accent); text-transform: none; }
+.calendrier .rate .haut { background: none; color: var(--texte); border-bottom: 1px dashed var(--accent-trait); text-transform: none; }
 .calendrier button[aria-current='date'] { border-width: 3px; }
 /* Case étroite (petit écran, texte agrandi) : le nom s'abrège au lieu d'être coupé. */
 @container (max-width: 5rem) {
@@ -799,14 +809,14 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 #ecran-sans > .fiche p { margin-block: var(--e1); }
 #sans-cases { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: var(--e2) 0; }
 #sans-cases i { height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
-#sans-cases .fait { border-style: solid; border-color: var(--accent); background: var(--accent); }
-#sans-cases .record { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
-#sans-cases .ici { border: 2px solid var(--accent); }
+#sans-cases .fait { border-style: solid; border-color: var(--accent-trait); background: var(--accent); }
+#sans-cases .record { border-style: solid; border-color: var(--accent-trait); background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+#sans-cases .ici { border: 2px solid var(--accent-trait); }
 #ecran-sans .resultat { margin-top: 0; font-size: 1.0625rem; }
 #sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: 1rem; }
 #sans-essais ol { display: flex; justify-content: center; gap: var(--e1); margin: 0; padding: 0; list-style: none; }
 #sans-essais li { position: relative; flex: 0 0 calc((100% - 4 * var(--e1)) / 5); min-width: 0; padding: 2px 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.25; }
-#sans-essais .record { border: 2px solid var(--accent); padding: 1px 0; }
+#sans-essais .record { border: 2px solid var(--accent-trait); padding: 1px 0; }
 #sans-essais b { display: block; font-size: 1.125rem; }
 #sans-essais span { font-size: 0.75rem; white-space: nowrap; }
 #sans-essais .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -826,11 +836,11 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
 #liste-medailles .icone { flex: none; width: 1.75rem; height: 1.75rem; }
 #liste-medailles b { min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
 #liste-medailles .ba { flex: none; display: grid; place-items: center; min-height: 1.625rem; padding: 1px 4px; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.75rem; font-weight: 700; text-align: center; }
-#liste-medailles .gagnee button { border-color: var(--accent); }
+#liste-medailles .gagnee button { border-color: var(--accent-trait); }
 #liste-medailles .gagnee .ha { background: var(--accent); color: var(--sur-accent); }
 #liste-medailles .cachee button { border-style: dashed; }
 #liste-medailles .cachee :is(.ha, .ba) { background: none; color: var(--texte); border-color: var(--bord); font-weight: 400; }
-.tete-liste .duo button { border: 2px solid var(--accent); }
+.tete-liste .duo button { border: 2px solid var(--accent-trait); }
 .duo button small { display: block; font-size: 0.75rem; font-weight: 400; }
 @media (max-width: 380px), (max-height: 640px) {
   #liste-medailles { gap: 4px; padding: var(--e1); }
@@ -916,12 +926,12 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-reglages summary.entete:focus-visible { outline-offset: -3px; } /* la fiche couperait un cadre posé dehors */
 #ecran-reglages summary > .icone { box-sizing: border-box; width: 4.125rem; height: 3.25rem; padding: 0.75rem calc((4.125rem - 1.75rem) / 2); border-right: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
 #ecran-reglages summary b { font: 800 1rem/1.2 system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
-#ecran-reglages details[open] { border: 2px solid var(--accent); }
+#ecran-reglages details[open] { border: 2px solid var(--accent-trait); }
 #ecran-reglages details[open] > summary.entete { border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); }
 #ecran-reglages details[open] > summary > .icone { border-right-color: transparent; }
 #ecran-reglages details[open] > :not(summary) { margin-inline: var(--e3); }
 #ecran-reglages .ligne-reglage, #ecran-reglages .maj { width: calc(100% - 2 * var(--e3)); }
-#ecran-reglages :is(.themes, .grille) button { border: 2px solid var(--accent); font-weight: 800; }
+#ecran-reglages :is(.themes, .grille) button { border: 2px solid var(--accent-trait); font-weight: 800; }
 /* Petit écran : six menus l’un sous l’autre ne tiennent pas ; les fermés passent deux par deux, l’ouvert garde la largeur. */
 @media (max-height: 780px) {
   #ecran-reglages summary.entete { min-height: 3rem; }
@@ -961,7 +971,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 /* Question du jeu (recommencer, effacer, quitter le test) : une fiche en bas de l’écran, sous le pouce. */
 #question { inset: auto 0 calc(var(--e3) + env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--e3)); max-width: var(--largeur); max-height: calc(100dvh - 2 * var(--e3)); margin: 0 auto; overflow: auto; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); }
 #question::backdrop { background: rgb(0 0 0 / 0.55); }
-#question .fiche { margin: 0; border: 2px solid var(--accent); }
+#question .fiche { margin: 0; border: 2px solid var(--accent-trait); }
 #question h2 { font-size: 1.125rem; margin: 0 0 var(--e1); }
 #question .enonce { display: flex; align-items: center; gap: var(--e3); }
 #question-app { width: 4rem; height: 4rem; border-radius: var(--rayon); flex: none; }
@@ -977,18 +987,18 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-apercu.porte { background: var(--motif, none), var(--sol); }
 #question-apercu.grande-icone { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border: 2px dashed var(--bande-accent); border-radius: var(--rayon); background: var(--bande); color: var(--bande-accent); }
 #question-apercu.grande-icone .icone { width: 3.5rem; height: 3.5rem; }
-#question-cadeau { display: flex; align-items: center; gap: var(--e2); margin: var(--e3) 0 0; padding: var(--e2); border: 1px dashed var(--accent); border-radius: var(--rayon); font-size: 0.875rem; }
-#question-cadeau .icone { flex: none; color: var(--accent); }
+#question-cadeau { display: flex; align-items: center; gap: var(--e2); margin: var(--e3) 0 0; padding: var(--e2); border: 1px dashed var(--accent-trait); border-radius: var(--rayon); font-size: 0.875rem; }
+#question-cadeau .icone { flex: none; color: var(--accent-trait); }
 /* Mode encore fermé : étiquette éteinte, bord en pointillés. */
 .ferme { border-style: dashed; }
 .ferme .etiquette { background: var(--sol); color: var(--texte); border-color: var(--bord); }
 .ferme .etiquette .icone { color: var(--texte); }
-.ferme .action { background: none; color: var(--texte); border: 2px solid var(--accent); border-radius: var(--rayon); }
+.ferme .action { background: none; color: var(--texte); border: 2px solid var(--accent-trait); border-radius: var(--rayon); }
 .neuf { margin-left: var(--e1); padding: 0 var(--e1); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); font-size: 0.6875rem; font-weight: 800; }
 #question-etapes { display: grid; gap: var(--e2); margin: var(--e3) 0 0; padding: 0; list-style: none; }
 #question-etapes[hidden] { display: none; }
 #question-etapes li { display: flex; align-items: center; gap: var(--e3); }
-#question-etapes [data-icone] { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bord); border-radius: var(--rayon); color: var(--accent); flex: none; }
+#question-etapes [data-icone] { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bord); border-radius: var(--rayon); color: var(--accent-trait); flex: none; }
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
 #question .reponses button { flex: 1 1 auto; padding-inline: var(--e2); font-size: clamp(0.8125rem, 4vw, 1rem); }
 /* Fiche « À améliorer » : vingt cases au plus, qui tiennent sans défiler. */
@@ -1039,7 +1049,7 @@ button.carte { flex-direction: column; align-items: stretch; justify-content: fl
 .carte small { font-size: 0.75rem; font-weight: 400; }
 .carte .lignes { display: grid; gap: var(--e1); margin: var(--e1) 0 var(--e2); font-size: 0.8125rem; font-weight: 400; text-align: left; }
 .lignes > span { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
-.lignes .icone { width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.lignes .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
 .lignes .jauge { grid-column: 1 / -1; height: 0.4375rem; }
 #deblocage { margin-bottom: var(--e2); }
 .carte .action { display: grid; place-content: center; min-height: var(--tactile); margin-top: auto; padding: 0 var(--e3); }
@@ -1064,8 +1074,8 @@ div.carte .avancee i { height: 0.625rem; }
 .chiffres dd { order: -1; margin: 0; font-size: 1.0625rem; font-weight: 800; }
 .chiffres dt { font-size: 0.6875rem; }
 /* La série choisie est cernée : pleine, elle se confondrait avec une série déjà courue. */
-#series .fait { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
-#series button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px var(--carte); }
+#series .fait { background: var(--accent); color: var(--sur-accent); border-color: var(--accent-trait); }
+#series button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent-trait), inset 0 0 0 5px var(--carte); }
 #series button[aria-pressed='true']:not(.fait) { background: var(--carte); color: var(--texte); }
 #sans-essais .jauge { height: 0.375rem; margin: 1px 6px 3px; }
 @media (max-height: 780px) {
@@ -1094,7 +1104,7 @@ div.carte .avancee i { height: 0.625rem; }
 .large .tete b, .large .tete small { display: block; }
 .semaine { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--e1); height: clamp(3rem, 11dvh, 6rem); margin-top: var(--e1); text-align: center; }
 .semaine > span { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; line-height: 1.2; }
-.semaine i { flex: 0 1 calc(var(--part) * 100%); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--accent); }
+.semaine i { flex: 0 1 calc(var(--part) * 100%); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-trait); }
 .semaine small, .semaine b { font-size: 0.6875rem; }
 .semaine .ici small { font-weight: 900; text-decoration: underline; }
 #semaine-stats { height: clamp(5rem, 18dvh, 9rem); }

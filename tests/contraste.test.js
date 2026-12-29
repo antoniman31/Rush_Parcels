@@ -28,10 +28,20 @@ test('thèmes sombres : sol teinté, pas presque noir, pour les huit ambiances',
   }
 });
 
-test('Entrepôt porte le brun, Menuiserie l’orange ; la barre de notification suit le thème de départ', () => {
+test('étiquettes : le même blanc pur dans les huit thèmes, en clair comme en sombre', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  for (const a of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) assert.deepEqual(lireJetons(css, a).bande, { clair: '#ffffff', sombre: '#ffffff' }, a);
+});
+
+test('l’accent, parfois clair, ne sert jamais de texte ni de contour', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.deepEqual(css.match(/(?<![\w-])(?:border[\w-]*|outline[\w-]*|color|stroke):[^;{}]*var\(--accent\)/g) ?? [], []);
+});
+
+test('Entrepôt porte le caramel en clair et le kraft en sombre, Menuiserie l’orange ; la barre de notification suit le thème de départ', () => {
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   const [entrepot, menuiserie] = ['entrepot', 'menuiserie'].map((a) => lireJetons(css, a));
-  assert.deepEqual([entrepot.accent.clair, entrepot.accent.sombre], ['#7a4a12', '#e0a45a']);
+  assert.deepEqual([entrepot.accent.clair, entrepot.accent.sombre], ['#e0a45a', '#ead2a0']);
   assert.deepEqual([menuiserie.accent.clair, menuiserie.accent.sombre], ['#b83c0a', '#f97316']);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const c of [entrepot.fond.clair, entrepot.fond.sombre]) assert.ok(html.includes(`content="${c}"`), c);
