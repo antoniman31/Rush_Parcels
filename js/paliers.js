@@ -16,7 +16,7 @@ export const INDICES_OFFERTS = 2;
 export const marque = (id) => `ouvert-${id}`; // note « déjà annoncé » dans « vus »
 
 // Deux ouvertures qui ne se comptent pas en colis livrés.
-export const DEPOT_2 = { id: 'depot-2', nom: 'Dépôt 2', icone: 'warehouse', sujet: 'Nouveau dépôt', note: `${SEUIL_DEPOT} Tournées`, texte: 'Cent niveaux de plus dans chaque mode, repartis du plus simple.' };
+export const DEPOT_2 = { id: 'depot-2', nom: 'Dépôt 2', icone: 'warehouse', sujet: 'Nouveau dépôt', note: `${SEUIL_DEPOT} Tournées`, texte: 'Cent niveaux de plus dans chaque mode, repartis du plus simple, et de nouveaux défis au camion et au Sans faute.' };
 export const RUSH = { id: 'rush', nom: 'Rush d’amélioration', icone: 'stars', sujet: 'Nouveau', note: 'Chapitre fini', texte: '« À améliorer », sur la page d’un chapitre, enchaîne ses colis sans Express.' };
 // À la fin du premier chapitre, quel que soit le mode ou le dépôt : avant, il n'y a rien à reprendre.
 const chapitreFini = (scores) => { const n = {}; for (const k of Object.keys(scores)) { const c = Math.ceil(k / PAR_TOURNEE); n[c] = (n[c] ?? 0) + 1; } return Object.values(n).some((x) => x >= PAR_TOURNEE); };

@@ -4,6 +4,7 @@ import { PALIERS, DEPOT_2, RUSH, marque, reparti, rushOuvert } from './paliers.j
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
 import { depotDe, depotOuvert, numeroAffiche } from './depots.js';
+import { CLES_DEFIS, LOTS, cleSerieValable } from './defis.js';
 import { CLASSEMENT } from './classement.js';
 import { IDENTIFIANTS } from './medailles.js';
 import { SPECIAUX_PAR_NIVEAU } from './indice.js';
@@ -20,7 +21,7 @@ export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer',
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id))];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], reparti: 0, offerts: 0, speciaux: 0, speciales: {}, aidees: [], depot: 1 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], reparti: 0, offerts: 0, speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
 
 const CHAMP_DE = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles', jour: 'jour' };
 const cleNiveau = (cle) => /^((jeu|pal|fra|dou)\/[1-9]\d{0,3}|jour\/\d{4}-\d{2}-\d{2})$/.test(cle);
@@ -58,12 +59,12 @@ export function lire(texte) {
   const sans = o.sans ?? {};
   if (typeof sans !== 'object' || sans === null || Array.isArray(sans)) throw refus();
   for (const [id, n] of Object.entries(sans)) {
-    if (!['tournees', 'palettes', 'fragiles', 'doubles'].includes(id) || !Number.isInteger(n) || n < 1 || n > 100) throw refus();
+    if (!CLES_DEFIS.includes(id) || !Number.isInteger(n) || n < 1 || n > 100) throw refus();
   }
   // Derniers parcours finis de « Sans faute », le plus récent d'abord : { mode: [{ n : colis passés, t : fin en ms }] }.
   const essais = o.essais ?? {};
   const essaiBon = (e) => estObjet(e) && Number.isInteger(e.n) && e.n >= 0 && e.n <= 100 && Number.isInteger(e.t) && e.t >= 0 && e.t <= 8.64e15;
-  if (!estObjet(essais) || !Object.entries(essais).every(([id, l]) => ['tournees', 'palettes', 'fragiles', 'doubles'].includes(id) && Array.isArray(l) && l.length <= ESSAIS && l.every(essaiBon))) throw refus();
+  if (!estObjet(essais) || !Object.entries(essais).every(([id, l]) => CLES_DEFIS.includes(id) && Array.isArray(l) && l.length <= ESSAIS && l.every(essaiBon))) throw refus();
   const reglages = Object.fromEntries(Object.entries(REGLAGES).map(([cle, depart]) => [cle, o[cle] ?? depart]));
   if (!ANIMATIONS.includes(reglages.animations) || !VOLUMES.includes(reglages.volume)) throw refus();
   if (Object.keys(REGLAGES).some((cle) => typeof reglages[cle] !== typeof REGLAGES[cle])) throw refus();
@@ -94,6 +95,9 @@ export function lire(texte) {
   if (!Object.entries(speciales).every(([cle, n]) => cleNiveau(cle) && Number.isInteger(n) && n >= 1 && n <= SPECIAUX_PAR_NIVEAU)) throw refus();
   const depot = o.depot ?? 1; // celui choisi à l'accueil
   if (!Number.isInteger(depot) || depot < 1 || depot > 99) throw refus();
+  // Le dépôt choisi au camion et au Sans faute, chacun le sien.
+  const { lotChrono = 1, lotSans = 1 } = o;
+  if (!LOTS.includes(lotChrono) || !LOTS.includes(lotSans)) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
@@ -101,7 +105,7 @@ export function lire(texte) {
   const depuis = o.depuis ?? '';
   if (depuis !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(depuis)) throw refus();
   const series = o.series ?? {};
-  if (!estObjet(series) || !Object.entries(series).every(([k, ms]) => /^(tournees|palettes|fragiles|doubles)-([1-9]|1\d|20)$/.test(k) && Number.isInteger(ms) && ms > 0)) throw refus();
+  if (!estObjet(series) || !Object.entries(series).every(([k, ms]) => cleSerieValable(k) && Number.isInteger(ms) && ms > 0)) throw refus();
   const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
   // Thèmes retirés au profit d'univers assortis aux caisses : une ancienne sauvegarde reste valable.
   habits.ambiance = { chantier: 'verrerie', foret: 'menuiserie' }[habits.ambiance] ?? habits.ambiance;
@@ -113,7 +117,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  const lue = { v: 1, classement, reparti: repartis, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  const lue = { v: 1, classement, reparti: repartis, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
   // Le rush existait avant son palier : à qui l'a déjà, il ne s'annonce pas.
   return o.reparti === undefined && rushOuvert(lue) && !vus.includes(marque(RUSH.id)) ? { ...lue, vus: [...vus, marque(RUSH.id)] } : lue;
 }

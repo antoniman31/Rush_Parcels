@@ -645,13 +645,19 @@ body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; 
 .depart-bloc { display: grid; grid-template-rows: auto 1fr; flex: 3 0 auto; max-height: 31rem; }
 .depart-bloc > * { grid-area: 2 / 1; }
 /* Les dépôts : les onglets d'un dossier, posés sur la fiche. */
-.depart-bloc > .depots { grid-area: 1 / 1; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: -2px; padding-inline: var(--e3); }
-.depots button { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: var(--tactile); margin: 0; padding: 0; border: 2px solid var(--bord); border-bottom-color: var(--accent-trait); border-radius: 12px 12px 0 0; background: none; font-size: 1.0625rem; font-weight: 800; }
+.dossier > .fiche { margin: 0; }
+:is(.depart-bloc, .dossier) > .depots { grid-area: 1 / 1; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: -2px; padding-inline: var(--e3); }
+.depots button { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: var(--tactile); margin: 0; padding: 0; border: 2px solid var(--bord); border-bottom-color: var(--accent-trait); border-radius: 12px 12px 0 0; background: none; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
 .depots button[aria-pressed="true"] { border-color: var(--accent-trait); background: var(--accent); color: var(--sur-accent); }
 /* Fermé : grisé, en pointillés, avec un cadenas ; assez foncé pour se lire dans les seize habillages. */
 button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-style: dashed; }
 .depots button.clos { border-bottom-style: solid; }
 .depots .icone { width: 1.125rem; height: 1.125rem; }
+.dossier { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; }
+/* Trois ou quatre onglets : sur toute la largeur, et un texte qui suit celle de l’écran. */
+.dossier > .depots { grid-auto-columns: auto; justify-content: stretch; padding-inline: 0; }
+.dossier > .depots button { gap: var(--e1); padding-inline: 2px; font-size: clamp(0.75rem, 3.7vw, 1rem); }
+.dossier > .depots .icone { width: 0.875rem; height: 0.875rem; }
 #vue-jouer #jouer { flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
 #jouer > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
 #jouer > .etiquette .icone { width: 2rem; height: 2rem; }
@@ -920,6 +926,10 @@ body:has(#ecran-chrono:not([hidden])) { display: flex; flex-direction: column; h
 body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 #ecran-chrono:not([hidden]) { flex: 1; min-height: 0; }
 #ecran-chrono > .fiche { flex: none; }
+@media (max-height: 640px) {
+  /* Les onglets du dépôt prennent la place d’une ligne : le titre du mode, déjà dans la barre du bas. */
+  #fiche-chrono .corps > b { display: none; }
+}
 #ecran-chrono > .fiche:not(.carte) { padding: var(--e2); }
 #ecran-chrono p { margin-block: var(--e1); }
 #ecran-chrono .series { gap: var(--e1); }
@@ -929,7 +939,7 @@ body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: colu
   #regle-chrono { display: none; }
 }
 /* Le premier passage : le guide seul prend la place de la liste des séries. */
-#ecran-chrono:has(#guide-chrono:not([hidden])) > :is(#fiche-chrono, #fiche-series) { display: none; }
+#ecran-chrono:has(#guide-chrono:not([hidden])) > :is(#dossier-chrono, #fiche-series) { display: none; }
 
 /* Réglages : chaque section ouverte tient sur la page. */
 body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
@@ -1133,6 +1143,8 @@ div.carte .avancee i { height: 0.625rem; }
   #sans-cases i { height: 0.5rem; }
   #sans-cases { gap: 2px; margin: var(--e1) 0; }
   #ecran-chrono > #fiche-series { padding: var(--e1); }
+  /* Le résultat prend la place de la règle : qui vient de jouer la connaît. */
+  #ecran-sans:has(#resultat-sans:not([hidden])) #regle-sans p { display: none; }
 }
 @media (max-height: 800px) {
   /* Joker annoncé, mois de six semaines : la série passe dans l'en-tête du mois, les cases montrent déjà les tampons. */
