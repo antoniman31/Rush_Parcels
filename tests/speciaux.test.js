@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPECIAUX_PAR_NIVEAU, speciauxRestants, speciauxIci, depenserSpecial, noterAide, normaux } from '../js/indice.js';
+import { SPECIAUX_PAR_NIVEAU, speciauxRestants, speciauxIci, speciauxOuverts, SPECIAUX_PAR_CHAPITRE, depenserSpecial, noterAide, normaux } from '../js/indice.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const riche = () => ({ ...vide(), speciaux: 20 });
@@ -45,4 +45,17 @@ test('indices spéciaux : gardés dans la sauvegarde, jamais doublés ni rendus 
   for (const faux of [{ speciaux: -1 }, { speciaux: '20' }, { speciales: { 'jeu/1': 6 } }, { speciales: { 'jeu/1': 0 } }, { speciales: { '<b>': 1 } }, { speciales: [] }, { aidees: ['x/1'] }, { aidees: {} }]) {
     assert.throws(() => lire(JSON.stringify({ v: 1, meilleurs: {}, ...faux })), /illisible/, JSON.stringify(faux));
   }
+});
+
+test('indices spéciaux : cinq par chapitre fini, une fois, dans tous les modes et les deux dépôts ; fermés avant', () => {
+  const chapitre = (debut, n = 20) => Object.fromEntries(Array.from({ length: n }, (_, i) => [debut + i, 9]));
+  assert.equal(SPECIAUX_PAR_CHAPITRE, 5);
+  const presque = { ...vide(), meilleurs: { ...chapitre(1, 19), ...chapitre(21, 19) } };
+  assert.deepEqual([speciauxOuverts(vide()), speciauxOuverts(presque), speciauxRestants(presque)], [false, false, 0]);
+  for (const champ of ['meilleurs', 'palettes', 'fragiles', 'doubles']) assert.deepEqual([speciauxOuverts({ ...vide(), [champ]: chapitre(1) }), speciauxRestants({ ...vide(), [champ]: chapitre(101) })], [true, 5], champ);
+  const deux = { ...vide(), meilleurs: chapitre(1), doubles: chapitre(121) };
+  assert.equal(speciauxRestants(deux), 10);
+  assert.equal(speciauxRestants({ ...deux, meilleurs: { ...deux.meilleurs, 3: 2 } }), 10, 'refaire un colis ne redonne rien');
+  assert.equal(speciauxOuverts(depenser(depenser(deux, 'jeu/1', 5), 'jeu/2', 5)), true, 'tout dépensé : ils restent ouverts');
+  assert.equal(speciauxRestants(fusionner(deux, deux)), 10);
 });

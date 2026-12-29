@@ -87,5 +87,5 @@ test('le dépôt choisi est gardé dans la sauvegarde ; une ancienne ouvre le pr
 });
 
 test('repartir de zéro ramène au Dépôt 1 : le 2 vient de se refermer', () => {
-  assert.equal(repartir({ ...vide(), depot: 2, meilleurs: { 1: 2 } }, 0).depot, 1);
+  assert.equal(repartir({ ...vide(), depot: 2, meilleurs: { 1: 2 } }).depot, 1);
 });

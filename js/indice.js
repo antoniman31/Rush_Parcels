@@ -1,7 +1,7 @@
 // Indice : le premier coup d'une solution minimale depuis la position en cours.
 import { deplacer } from './engine.js';
 import { resoudre } from './solver.js';
-import { INDICES_OFFERTS } from './paliers.js';
+import { INDICES_OFFERTS, chapitresFinis } from './paliers.js';
 
 export function indice(pieces) {
   const suite = resoudre(pieces);
@@ -20,13 +20,16 @@ export const scoreRetenu = (coups, min, aide) => (aide ? Math.max(coups, min + 1
 
 // 3 indices au départ, puis 1 par tampon Express obtenu : seuls les indices dépensés sont sauvegardés.
 // « modes » : nombre de modes ouverts puis essayés, chacun offre ses indices.
-// « offerts » : ceux de « Nouveau départ ».
-export const stock = (utilises, express, modes = 0, offerts = 0) => Math.max(0, 3 + express + INDICES_OFFERTS * modes + offerts - utilises);
+export const stock = (utilises, express, modes = 0) => Math.max(0, 3 + express + INDICES_OFFERTS * modes - utilises);
 
-// Indices spéciaux, offerts par « Nouveau départ » : ils laissent l'Express possible. « speciales » note combien chaque
+// Indices spéciaux, offerts par « Nouveau départ » (« speciaux ») et par chaque chapitre fini : ils laissent l'Express possible. « speciales » note combien chaque
 // niveau en a pris, pour toujours : une limite par essai se contournerait en recommençant.
 export const SPECIAUX_PAR_NIVEAU = 5;
-export const speciauxRestants = (p) => Math.max(0, p.speciaux - Object.values(p.speciales).reduce((s, n) => s + n, 0));
+// Déduits des scores, pas notés : refaire un chapitre fini n'en redonne pas.
+export const SPECIAUX_PAR_CHAPITRE = 5;
+export const speciauxRestants = (p) => Math.max(0, p.speciaux + SPECIAUX_PAR_CHAPITRE * chapitresFinis(p) - Object.values(p.speciales).reduce((s, n) => s + n, 0));
+// Fermés tant qu'aucun n'a été reçu : un « 0 » ne dirait rien à qui débute.
+export const speciauxOuverts = (p) => p.speciaux > 0 || chapitresFinis(p) > 0;
 export const speciauxIci = (p, cle) => Math.min(speciauxRestants(p), SPECIAUX_PAR_NIVEAU - (p.speciales[cle] ?? 0));
 export const depenserSpecial = (p, cle) => ({ ...p, speciales: { ...p.speciales, [cle]: (p.speciales[cle] ?? 0) + 1 } });
 
@@ -37,4 +40,4 @@ export function noterAide(p, cle, { avant, express, special }) {
   return avant || p.aidees.includes(cle) ? p : { ...p, aidees: [...p.aidees, cle] };
 }
 
-export const normaux = (p, express) => stock(p.utilises, express - p.aidees.length, p.cadeaux.length, p.offerts);
+export const normaux = (p, express) => stock(p.utilises, express - p.aidees.length, p.cadeaux.length);

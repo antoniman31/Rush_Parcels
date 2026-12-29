@@ -1,15 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { reclasser } from '../js/classement.js';
 import { series } from '../js/chrono.js';
-import { vide, lire, ecrire, fusionner, debloque, courant } from '../js/progression.js';
+import { vide, lire, debloque, courant } from '../js/progression.js';
 
 const lot = (f) => JSON.parse(readFileSync(new URL(`../${f}.json`, import.meta.url)));
 const FICHIERS = { meilleurs: 'levels', palettes: 'levels-palettes', fragiles: 'levels-fragiles', doubles: 'levels-doubles' };
 const lots = Object.fromEntries(Object.entries(FICHIERS).map(([champ, f]) => [champ, lot(f)]));
 const anciens = Object.fromEntries(Object.entries(lots).map(([champ, l]) => [champ, [...l].sort((a, b) => a.a - b.a)]));
-const ancienne = (plus) => lire(JSON.stringify({ v: 1, meilleurs: {}, ...plus }));
 
 test('courbe des quatre modes : montée par chapitre, trois respirations, un final, et un chapitre repart plus facile', () => {
   for (const [champ, l] of Object.entries(lots)) {
@@ -27,28 +25,9 @@ test('courbe des quatre modes : montée par chapitre, trois respirations, un fin
   }
 });
 
-test('reclassement : chaque score suit son plateau, dans les quatre modes, une seule fois', () => {
-  const p = ancienne(Object.fromEntries(Object.keys(lots).map((champ, k) => [champ, Object.fromEntries(anciens[champ].slice(0, 30 + k).map((n, i) => [i + 1, n.m + (i % 3)]))])));
-  const r = reclasser(p, lots);
-  for (const champ of Object.keys(lots)) {
-    assert.equal(Object.keys(r[champ]).length, Object.keys(p[champ]).length, champ);
-    for (const [n, coups] of Object.entries(p[champ])) {
-      const nouveau = lots[champ].findIndex((x) => x.g === anciens[champ][n - 1].g) + 1;
-      assert.equal(r[champ][nouveau], coups, `${champ} ${n}`);
-    }
-  }
-  assert.deepEqual(reclasser(r, lots), r);
-  assert.deepEqual(reclasser(lire(ecrire(r)), lots), r);
-  assert.deepEqual(reclasser(vide(), lots), vide());
-  // Des niveaux d'avant le reclassement, encore en cache : on attend les bons plutôt que de mélanger les scores.
-  assert.equal(reclasser(p, { ...lots, doubles: lots.doubles.map(({ g, m }) => ({ g, m })) }), p);
-});
-
-test('reclassement : une sauvegarde importée d’avant se fusionne avec une d’après', () => {
-  const p = reclasser(ancienne({ meilleurs: { 1: 2, 40: 9 } }), lots);
-  assert.deepEqual(fusionner(p, reclasser(ancienne({ meilleurs: { 1: 2, 40: 9 } }), lots)).meilleurs, p.meilleurs);
+test('une médaille d’avant la refonte est oubliée, la sauvegarde reste lisible', () => {
   assert.throws(() => lire('{"v":1,"meilleurs":{},"classement":"x"}'), /sauvegarde/i);
-  assert.deepEqual(lire('{"v":1,"meilleurs":{},"acquises":["parfaite"]}').acquises, [], 'médaille d’avant la refonte : oubliée, la sauvegarde reste lisible');
+  assert.deepEqual(lire('{"v":1,"meilleurs":{},"acquises":["parfaite"]}').acquises, []);
 });
 
 test('un niveau déjà livré reste ouvert, même après un trou ; « Livrer » mène au premier trou', () => {
