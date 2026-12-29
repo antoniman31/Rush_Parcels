@@ -298,12 +298,12 @@ function carteHabit(cle, h, express, choisi, porte) {
   const nom = document.createElement('b');
   nom.textContent = h.nom;
   const etat = document.createElement('small');
-  etat.textContent = h.id === choisi ? 'Choisi' : !verrou ? 'Débloqué'
-    : essai[cle] === h.id ? 'À l’essai' : `${h.seuil} Express`;
-  b.append(apercu, nom, etat);
-  if (verrou) { // cadenas en coin et seuil en étiquette : un cadre en pointillés seul se voyait à peine
+  etat.textContent = h.id === choisi ? 'Choisi' : !verrou ? 'Ouvert' : essai[cle] === h.id ? 'Essai' : `${h.seuil} Exp`;
+  b.append(etat, apercu, nom); // une case de chapitre : l'état en bandeau, le nom sous les pointillés
+  b.setAttribute('aria-label', `${h.nom}, ${h.id === choisi ? 'choisi' : !verrou ? 'ouvert' : `${essai[cle] === h.id ? 'à l’essai, ' : ''}s’ouvre à ${h.seuil} Express`}`);
+  if (verrou) { // un cadre en pointillés seul se voyait à peine
     etat.className = 'seuil';
-    b.insertAdjacentHTML('beforeend', `<span class="cadenas">${icone('lock')}</span>`);
+    etat.insertAdjacentHTML('afterbegin', `<span class="cadenas">${icone('lock')}</span>`);
   }
   b.addEventListener('click', () => {
     if (verrou) essai = { ...essai, [cle]: h.id };
@@ -333,7 +333,7 @@ function afficherCollection() {
   // Il assortit au thème : ailleurs, il prêterait à confusion.
   $('assortir').hidden = $('manque-famille').hidden = rayon !== 'ambiance';
   $('assortir').disabled = !Object.keys(porter).some(change);
-  $('assortir').textContent = Object.keys(famille).some(change) ? 'Assortir' : 'Tout est assorti';
+  $('assortir').textContent = Object.keys(famille).some(change) ? 'Assortir' : 'Assorti';
   $('manque-famille').textContent = manque ? `${manque.quoi.length === 2 ? 'Caisses et colis' : manque.quoi[0] === 'caisse' ? 'Caisses' : 'Colis'} à ${manque.seuil} Express` : '';
   montrerApercu(prog.courant(progression, niveaux.length), $('essai-plateau'), porte.caisse.id, porte.colis.id);
 
@@ -361,6 +361,8 @@ function afficherCollection() {
     });
     return b;
   }));
+  $('nb-ouverts').textContent = CATEGORIES.reduce((n, x) => n + x.choix.filter((h) => ouvert(progression, x.cle, h, acquis())).length, 0);
+  $('nb-articles').textContent = CATEGORIES.reduce((n, x) => n + x.choix.length, 0);
   const c = CATEGORIES.find((x) => x.cle === rayon);
   const grille = document.createElement('ul');
   grille.className = 'collection';
@@ -477,13 +479,17 @@ function afficherStats() {
   ecrire('trop', s.livres ? `+${s.trop.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}` : '—');
   ecrire('affilee', s.affilee);
   $('stat-defis').innerHTML = ONGLETS.map(([id, nom, dessin]) => `<tr><th scope="row">${icone(dessin)}${nom}</th><td>${Object.keys(progression.series).filter((k) => k.startsWith(`${id}-`)).length} / 20</td><td>${progression.sans[id] ?? 0} / 100</td></tr>`).join('');
-  ecrire('semaine', `${s.cetteSemaine} colis`);
+  ecrire('semaine', s.cetteSemaine);
+  $('tete-express').textContent = s.express;
+  $('tete-livres').textContent = s.livres;
   montrerSemaine('semaine-stats', aujourdhui, true);
   const minutes = Math.floor(s.temps / 60000);
   ecrire('temps', minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`);
   for (const [id, v] of [['livraisons', s.livraisons], ['coups', s.coups], ['jours', s.joursJoues], ['annulations', s.annulations], ['recommencees', s.recommencees]]) ecrire(id, nombre(v));
   ecrire('dur', s.dur ? `${s.dur} coups` : '—');
-  ecrire('parfaits', `${s.parfaits} / ${s.chapitres}`);
+  ecrire('parfaits', s.parfaits);
+  ecrire('chapitres', s.chapitres);
+  $('mot-parfaits').textContent = s.parfaits > 1 ? 'parfaits' : 'parfait';
   ecrire('meilleure', s.meilleureSerie ? duree(s.meilleureSerie) : '—');
   ecrire('journee', s.grosseJournee ? `${s.grosseJournee} colis` : '—');
 }

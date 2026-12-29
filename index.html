@@ -195,7 +195,9 @@
     </section>
 
     <section id="ecran-collection" hidden>
-      <div class="fiche" id="essai">
+      <div class="fiche carte large tete-fiche" id="essai">
+        <span class="etiquette" data-icone="inventory_2"><b id="nb-ouverts"></b><small>ouverts<br>sur <span id="nb-articles"></span></small></span>
+        <div class="corps">
         <p class="entete"><b>Essayage</b></p>
         <div class="tenue">
           <span class="apercu" id="essai-plateau" aria-hidden="true"></span>
@@ -210,6 +212,7 @@
           </div>
         </div>
         <p class="aide">Touche pour essayer, même verrouillé.</p>
+        </div>
       </div>
       <div class="fiche" id="paliers">
         <p><b id="bilan-collection"></b><br><small id="suivant-collection"></small></p>
@@ -245,12 +248,15 @@
     </section>
 
     <section id="ecran-stats" hidden>
-      <div class="fiche" data-volet="0">
-        <p class="entete"><b>Registre d’expédition</b><i id="stat-date"></i></p>
-        <p class="total"><strong id="stat-livres"></strong> colis <span id="stat-mot">livré</span> <small>· <span id="stat-niveaux"></span> <span id="stat-mot-niveau">niveau</span> sur <span id="stat-total"></span></small></p>
+      <div class="fiche carte large tete-fiche" data-volet="0">
+        <span class="etiquette" data-icone="bar_chart"><b id="stat-niveaux"></b><small><span id="stat-mot-niveau">niveau</span><br>sur <span id="stat-total"></span></small></span>
+        <div class="corps">
+        <p class="entete"><b>Registre</b><i id="stat-date"></i></p>
+        <p class="total"><b id="stat-livres"></b> colis <span id="stat-mot">livré</span></p>
         <i class="jauge" id="jauge-total" aria-hidden="true"></i>
         <p id="stat-prochain"></p>
         <i class="jauge deblocage" id="jauge-prochain" aria-hidden="true"></i>
+        </div>
       </div>
       <div class="fiche" data-volet="0">
         <h2 class="entete">Tampons</h2>
@@ -269,17 +275,23 @@
           <div data-icone="stars"><dt>Express d’affilée</dt><dd id="stat-affilee"></dd></div>
         </dl>
       </div>
-      <div class="fiche" data-volet="1">
+      <div class="fiche carte large tete-fiche" data-volet="1">
+        <span class="etiquette" data-icone="pallet"><b id="tete-express"></b><small>Express<br>sur <span id="tete-livres"></span></small></span>
+        <div class="corps">
         <h2 class="entete">Par mode</h2>
         <div id="stat-modes"></div>
+        </div>
       </div>
       <div class="fiche" data-volet="1">
         <h2 class="entete">Défis, par mode</h2>
         <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Camion</th><th scope="col">Sans faute</th></tr></thead><tbody id="stat-defis"></tbody></table>
       </div>
-      <div class="fiche" data-volet="2">
-        <p class="entete"><b>Cette semaine</b><i id="stat-semaine"></i></p>
+      <div class="fiche carte large tete-fiche" data-volet="2">
+        <span class="etiquette" data-icone="date_range"><b id="stat-semaine"></b><small>colis</small></span>
+        <div class="corps">
+        <h2 class="entete">Cette semaine</h2>
         <div class="semaine" id="semaine-stats" role="img"></div>
+        </div>
       </div>
       <div class="fiche" data-volet="2">
         <h2 class="entete">Activité</h2>
@@ -293,17 +305,24 @@
         </dl>
         <p class="note">Compté depuis l’arrivée de ces statistiques.</p>
       </div>
+      <div class="fiche carte large tete-fiche" data-volet="3">
+        <span class="etiquette" data-icone="trophy"><b id="stat-parfaits"></b><small><span id="mot-parfaits"></span><br>sur <span id="stat-chapitres"></span></small></span>
+        <div class="corps">
+        <h2 class="entete">Séries et chapitres parfaits</h2>
+        <dl class="mesures">
+          <div><dt>Série en cours</dt><dd id="stat-serie"></dd></div>
+          <div><dt>Série record</dt><dd id="stat-record"></dd></div>
+          <div><dt>Plus grosse journée</dt><dd id="stat-journee"></dd></div>
+        </dl>
+        </div>
+      </div>
       <div class="fiche" data-volet="3">
         <h2 class="entete">Records</h2>
         <dl class="scores">
-          <div data-icone="local_fire_department"><dt>Série en cours</dt><dd id="stat-serie"></dd></div>
-          <div data-icone="trophy"><dt>Série record</dt><dd id="stat-record"></dd></div>
           <div data-icone="timer"><dt>Le camion part</dt><dd id="stat-chrono"></dd></div>
           <div data-icone="lightbulb"><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
           <div data-icone="diamond"><dt>Express le plus dur</dt><dd id="stat-dur"></dd></div>
-          <div data-icone="workspace_premium"><dt>Chapitres parfaits</dt><dd id="stat-parfaits"></dd></div>
           <div data-icone="sports_score"><dt>Meilleure série camion</dt><dd id="stat-meilleure"></dd></div>
-          <div data-icone="today"><dt>Plus grosse journée</dt><dd id="stat-journee"></dd></div>
         </dl>
       </div>
     </section>
@@ -372,7 +391,7 @@
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="local_shipping"><b>Jeu</b><span class="chevron" aria-hidden="true"></span></summary>
-        <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer « Recommencer »</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer « Recommencer »</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="masquer" data-icone="lock"><span><b>Masquer le minimum</b><small>Jouer sans voir le score à viser</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="double" data-icone="swap_horiz"><span><b>Double appui</b><small>Envoie la caisse au bout</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="confirmerIndice" data-icone="lightbulb"><span><b>Confirmer l’indice</b><small>Demande avant d’en dépenser un</small></span><i class="interrupteur" aria-hidden="true"></i></button>
