@@ -47,18 +47,12 @@ test('une partie avec un colis déjà parti se reprend', () => {
   assert.equal(r.pieces[1].parti, true);
 });
 
-test('100 niveaux à deux colis, montée avec respiration, minimum exact', () => {
+test('100 niveaux à deux colis, minimum exact', () => {
   assert.equal(niveaux.length, 100);
   assert.equal(new Set(niveaux.map((n) => n.g)).size, 100);
-  const respire = (n) => n >= 10 && n <= 95 && n % 5 === 0;
-  let dernier = 0;
   niveaux.forEach((n, i) => {
     assert.equal(n.g.split('2').length - 1, 2, `niveau ${i + 1}`);
     assert.equal(resoudre(lireNiveau(n.g))?.length, n.m, `niveau ${i + 1}`);
-    if (!respire(i + 1)) {
-      assert.ok(n.m >= dernier, `niveau ${i + 1}`);
-      dernier = n.m;
-    }
   });
 });
 

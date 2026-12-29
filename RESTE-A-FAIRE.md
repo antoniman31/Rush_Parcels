@@ -2,6 +2,7 @@
 
 ## À vérifier sur le S26
 
+- [ ] Niveaux reclassés : même nombre de colis livrés et d’Express qu’avant, la partie en cours se reprend, « Livrer » mène au premier trou, les temps du camion n’ont pas bougé.
 - [ ] Réglages, Statistiques et Collection : même habillage que l’accueil et les chapitres, rien de coupé, en clair et en sombre.
 - [ ] Espacements : même écart entre les cartes sur tous les écrans, l’accueil ne saute pas d’un onglet à l’autre, rien ne touche la barre du bas.
 - [ ] Caisse fragile : aux niveaux 1, 3, 5 et 6, impossible de finir sans déplacer la caisse cerclée de rouge ; anciens scores gardés.
@@ -16,7 +17,6 @@
 - [ ] Caisses et colis : aucune caisse en double dans un niveau, les huit colis à deux chevrons se repèrent tout de suite, la malle de plutonium se voit en Chimie.
 - [ ] Déblocage : après la mise à jour, tout est rouvert, scores intacts ; une fiche présente chaque mode jamais joué et « Essayer » le lance ; les 2 indices arrivent au premier colis ; le mode test ouvre tout.
 - [ ] Nouveaux colis express : chacun se repère d’un coup d’œil parmi ses caisses, et les deux colis de la double livraison se distinguent.
-- [ ] Collection : ce qui était déjà ouvert l’est toujours.
 - [ ] Collection, onglet Thèmes seulement : « Assortir » met les caisses et le colis du thème ; un thème dont la famille est fermée dit à combien d’Express elle s’ouvre.
 - [ ] Barres d’avancée (accueil, en partie, accusé de livraison, colis du jour) : les trois tampons se distinguent.
 - [ ] « Annuler » rend le coup ; compteurs « livrés » avec le colis du jour ; la maison et le geste retour ouvrent « Jouer ».

@@ -729,3 +729,11 @@ Le champ `id` du manifeste, prévu par l'audit, n'est pas ajouté : il n'apporte
 Demande d'Antoni : ce qui avait été ouvert sous un ancien ordre doit suivre les nouveaux paliers. La liste des articles gardés disparaît de la sauvegarde ; une ancienne sauvegarde qui la contient reste lisible, la liste n'est plus lue.
 
 Les scores et les tampons ne bougent pas. Rien n'est annoncé pour ce qui s'ouvre ou se referme à la mise à jour, seulement les paliers suivants.
+
+### Les 400 niveaux reclassés en dents de scie — 29/12/2026
+
+Demande d'Antoni, d'après les conseils trouvés en ligne pour les jeux de puzzle. Mesuré avant : les chapitres 1 à 4 finissaient sur une respiration (4, 7, 10 et 14 coups aux Tournées), aucun ne repartait plus facile, et les Tournées restaient à 18 ou 19 coups du niveau 39 au 74, hors respirations.
+
+Mêmes plateaux, autre ordre. Les scores suivent leur plateau, la partie en cours aussi ; une copie de la progression d'avant reste sur l'appareil (`rush-parcels-avant-classement`). Des trous apparaissent dans les chapitres déjà passés : « Livrer » mène au premier.
+
+Le compte des chapitres parfaits, lui, suit le nouvel ordre ; seules les médailles déjà gagnées sont gardées.
