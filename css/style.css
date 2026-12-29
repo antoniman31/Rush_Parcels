@@ -185,12 +185,12 @@ button.coupon { flex-direction: column; align-items: stretch; justify-content: f
 .coupon .h .icone { width: 1.375rem; height: 1.375rem; }
 .coupon .n { flex: none; display: grid; place-items: center; height: 1.375rem; padding: 0 1px; border-top: 2px dashed var(--bord); font-size: clamp(0.6875rem, 3vw, 0.75rem); white-space: nowrap; }
 .coupon.parfait { border: 2px solid var(--accent); }
-button.coupon:is([aria-pressed='true'], .actions > *, .jouer-barre) { border-color: var(--accent); }
-.coupon:is([aria-pressed='true'], .actions > *, .jouer-barre) .h { background: var(--accent); color: var(--sur-accent); }
-.coupon:is([aria-pressed='true'], .actions > *, .jouer-barre) .n { background-color: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
+button.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) { border-color: var(--accent); }
+.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .h { background: var(--accent); color: var(--sur-accent); }
+.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .n { background-color: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
 /* Un geste sans effet pour l'instant n'est jamais grisé : son haut pâlit, comme un tampon Différé. */
-.actions > .coupon:disabled { opacity: 1; }
-.actions > .coupon:is(:disabled, .vide) .h { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
+:is(.actions, .rang) > .coupon:disabled { opacity: 1; }
+:is(.actions, .rang) > .coupon:is(:disabled, .vide) .h { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
 @media (max-width: 380px) { .coupon .n { letter-spacing: -0.03em; } }
 
 /* Flèche, maison, titre, roue : sans flèche, la maison glisse d'elle-même contre le bord. */
@@ -308,19 +308,24 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 .barre .actions { flex: 1; max-width: var(--largeur); flex-wrap: nowrap; gap: var(--e1); margin: 0; }
 .barre .actions > * { flex: 1 1 0; }
 /* Boutons égaux tant que ça tient ; avec une police large, seul celui au texte long s'élargit, au lieu de le couper. */
-.barre .actions > .coupon { min-width: max-content; }
+.barre :is(.actions, .rang) > .coupon { min-width: max-content; }
 .barre #relecture { flex-wrap: wrap; }
 .barre #relecture > * { flex-basis: 30%; }
 .barre #relecture-suite { flex: 1 0 100%; }
 /* Deux rangées dans la barre : le plateau leur laisse la place. */
 body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
-.barre #revoir { flex-basis: 0; }
+/* Fin gagnée : une seconde rangée, posée au-dessus de la barre. Elle ne prend pas de place au plateau, qui sauterait pendant la sortie du colis. */
+#choix-victoire .rang { display: flex; flex: 1; gap: var(--e1); }
+#choix-victoire .rang > * { flex: 1 1 0; }
+.barre #choix-victoire { position: relative; }
+#choix-victoire .dessus { position: absolute; left: 50%; bottom: 100%; width: 100vw; box-sizing: border-box; translate: -50%; padding: var(--e2) max(var(--cote), (100vw - var(--largeur)) / 2, env(safe-area-inset-right), env(safe-area-inset-left)) var(--e1); border-top: 2px solid var(--bord); background: var(--carte); }
+#victoire { padding-bottom: calc(var(--coupon) + var(--e1) + 2px); }
+.gaucher #choix-victoire .rang { flex-direction: row-reverse; }
 /* La suite après la fin arrive avec le bordereau, pas avant. */
 .barre #choix-victoire, .barre #choix-defaite { animation: fondu 0.35s ease-out calc(var(--sortie, 0.3s) + 0.8s) backwards; }
 body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .choix { display: flex; gap: var(--e2); flex-wrap: wrap; }
 .choix > * { flex: 1; }
-#revoir { flex-basis: 100%; }
 .victoire {
   position: absolute; inset: 0 calc(-1 * var(--e3)); padding-inline: var(--e3); z-index: 5; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e3);
   min-height: max-content; padding-top: var(--e3); background: var(--fond); text-align: center; animation: fondu 0.35s ease-out calc(var(--sortie, 0.3s) + 0.8s) backwards;
@@ -330,7 +335,8 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 /* Posé dans le plateau, et seul le tampon grossit : rien ne déborde, l’écran du téléphone ne peut plus le décaler. */
 .saute { position: absolute; inset: 0; z-index: 4; margin: 0; overflow: hidden; display: grid; place-content: center; pointer-events: none; animation: saute 1.2s var(--sortie, 0.3s) both; }
 .saute[hidden] { display: none; }
-.saute .tampon { font-size: 2.25rem; animation: tombe 0.3s var(--sortie, 0.3s) ease-out both; }
+/* Presque toute la largeur du plateau (demande d’Antoni) : suit la case, donc l’écran. */
+.saute .tampon.cachet { font-size: calc(var(--case) * 0.84); animation: tombe 0.3s var(--sortie, 0.3s) ease-out both; }
 @keyframes saute { 0% { opacity: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tombe { from { transform: rotate(-6deg) scale(2.4); } }
 @media (prefers-reduced-motion: reduce) { .saute { display: none; } }
