@@ -850,6 +850,9 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
 .duo button small { display: block; font-size: var(--t-petit); font-weight: 400; }
 @media (max-width: 380px), (max-height: 640px) {
   #liste-medailles { gap: 4px; padding: var(--e1); }
+  /* « Nouveau départ » ajoute une rangée : chacune garde sa propre hauteur, au lieu de suivre la plus haute. */
+  #liste-medailles:has(li:nth-child(11)) { row-gap: 3px; padding-block: 2px; grid-auto-rows: auto; }
+  #ecran-medailles:has(li:nth-child(11)) #tete-medailles > .corps { gap: 2px; padding-block: 4px; }
   #liste-medailles li:last-child:nth-child(odd) { width: calc(50% - 2px); }
   #liste-medailles .ha { height: 0.9375rem; }
   #liste-medailles .mi { gap: 4px; padding: 0 3px; font-size: var(--t-petit); line-height: 1; }

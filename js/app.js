@@ -20,6 +20,7 @@ import { indice, scoreRetenu, stock } from './indice.js';
 import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, GROUPES } from './tournees.js';
 import { reclasser } from './classement.js';
+import { repartir, niveauxLivres, INDICES_DEPART } from './depart.js';
 import { tampon, bordereau, limite } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
@@ -1235,7 +1236,7 @@ const compterExpress = () =>
   Object.values(MODES).filter((m) => m.champ).reduce((total, { champ, niveau }) =>
     total + Object.entries(progression[champ]).filter(([n, c]) => c <= (niveau(n)?.m ?? 0)).length, 0);
 
-const resteIndices = () => (modeTest ? Infinity : stock(progression.utilises, compterExpress(), progression.cadeaux.length));
+const resteIndices = () => (modeTest ? Infinity : stock(progression.utilises, compterExpress(), progression.cadeaux.length, progression.offerts));
 
 function libelleIndice() {
   const n = resteIndices();
@@ -2096,6 +2097,7 @@ function brancherCommandes() {
     parcours = {};
     bilanSans = '';
     for (const cle of [CLE_SANS, ...ONGLETS.map(([id]) => `${CLE_SANS}-${id}`)]) try { localStorage.removeItem(cle); } catch { /* rien à retirer si le stockage est refusé */ }
+    noterDepart(); // plus rien d'avant à garder ni à effacer
     noterAnnoncees([]);
     noterHabits(0);
     progression = { ...prog.vide(), ...Object.fromEntries(prog.GOUTS.map((cle) => [cle, progression[cle]])) };
@@ -2233,8 +2235,55 @@ const peutAnnoncer = () => !$('question').open && $('rideau').hidden && !relectu
 
 const allerA = { jour: () => `jour/${dateParis(new Date())}`, palettes: () => `pal/${prog.courant(progression, palettes.length, 'palettes')}`, fragiles: () => `fra/${prog.courant(progression, fragiles.length, 'fragiles')}`, doubles: () => `dou/${prog.courant(progression, doubles.length, 'doubles')}`, chrono: () => 'chrono', sans: () => 'sans' };
 
+// Les niveaux ont été reclassés : à qui avait des scores, proposer une fois de garder ses scores ou de repartir de zéro. Toucher à côté n'est pas répondre.
+const CLE_DEPART = `${CLE}-depart`;
+function noterDepart() {
+  try { localStorage.setItem(CLE_DEPART, '1'); } catch { /* au pire, la question revient au prochain lancement */ }
+}
+let departDemande = false; // une seule fois par lancement
+function departPropose() {
+  if (modeTest || departDemande || !niveauxLivres(progression)) return false;
+  // La copie d'avant le reclassement n'existe que chez un joueur d'avant.
+  try { return localStorage.getItem(`${CLE}-avant-classement`) !== null && localStorage.getItem(CLE_DEPART) === null; } catch { return false; }
+}
+
+async function proposerDepart() {
+  if (!departPropose() || $('ecran-accueil').hidden || !peutAnnoncer()) return false;
+  departDemande = true;
+  const repart = await demander({
+    image: 'route', sujet: 'Mise à jour', note: '400 niveaux', titre: 'Les niveaux ont été reclassés',
+    texte: 'Chaque chapitre repart en douceur et finit sur son plus dur. Garde tes scores, ou repars de zéro.',
+    cadeau: `En repartant de zéro : <b>médaille « Nouveau départ » et ${INDICES_DEPART} indices</b>`,
+    non: 'Garder mes scores', oui: 'Repartir de zéro',
+  });
+  if (!repart) { if ($('question').returnValue === 'non') noterDepart(); return false; }
+  const n = niveauxLivres(progression);
+  if (!await demander({
+    image: 'refresh', sujet: 'Nouveau départ', titre: 'Effacer tes scores ?',
+    texte: `${n > 1 ? `Tes ${n} niveaux livrés seront effacés` : 'Ton niveau livré sera effacé'}, et la Collection se refermera avec les Express perdus. Une sauvegarde se télécharge d’abord.`,
+    non: 'Annuler', oui: 'Effacer et repartir', danger: true,
+  })) return true;
+  exporter();
+  noterDepart();
+  // Le colis du jour commencé reste ; un niveau commencé, non : il fausserait le départ.
+  try { if (/^(jeu|pal|fra|dou)\//.test(JSON.parse(localStorage.getItem(CLE_PARTIE))?.cle)) localStorage.removeItem(CLE_PARTIE); } catch { /* partie illisible : elle ne se reprendra pas */ }
+  progression = repartir(progression, compterExpress(), gagnees().map((m) => m.id));
+  noterAnnoncees([...new Set([...annoncees, ...progression.acquises])]); // la fiche qui suit l'annonce déjà
+  noterHabits(compterExpress());
+  progression = { ...progression, ...Object.fromEntries(CATEGORIES.map(({ cle }) => [cle, actif(progression, cle, compterExpress()).id])) };
+  sauver();
+  appliquerAmbiance();
+  afficherAccueil();
+  if (await demander({
+    image: 'military_tech', sujet: 'Médaille gagnée', note: `+ ${INDICES_DEPART} indices`, titre: 'Nouveau départ',
+    texte: `Les niveaux t’attendent, avec ${INDICES_DEPART} indices de plus.`, oui: 'Livrer le niveau 1',
+  })) location.hash = 'jeu/1';
+  return true;
+}
+
 // Le mode qui vient de s'ouvrir passe avant les médailles : une seule fiche à la fois, les médailles attendent la suite.
 async function annoncer() {
+  if (await proposerDepart()) return;
   while (refsEnAttente.length && peutAnnoncer()) if (!await direRef(refsEnAttente.shift(), true)) return;
   const nouveau = !modeTest && aAnnoncer(progression);
   if (nouveau && peutAnnoncer()) {

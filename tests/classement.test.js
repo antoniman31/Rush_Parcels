@@ -49,7 +49,7 @@ test('reclassement : une sauvegarde importée d’avant se fusionne avec une d�
   const p = reclasser(ancienne({ meilleurs: { 1: 2, 40: 9 } }), lots);
   assert.deepEqual(fusionner(p, reclasser(ancienne({ meilleurs: { 1: 2, 40: 9 } }), lots)).meilleurs, p.meilleurs);
   assert.throws(() => lire('{"v":1,"meilleurs":{},"classement":"x"}'), /sauvegarde/i);
-  assert.throws(() => lire('{"v":1,"meilleurs":{},"acquises":["perfection"]}'), /sauvegarde/i);
+  assert.throws(() => lire('{"v":1,"meilleurs":{},"acquises":["inconnue"]}'), /sauvegarde/i);
 });
 
 test('reclassement : une médaille « Parfaite » déjà gagnée le reste', () => {

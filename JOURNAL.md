@@ -737,3 +737,9 @@ Demande d'Antoni, d'après les conseils trouvés en ligne pour les jeux de puzzl
 Mêmes plateaux, autre ordre. Les scores suivent leur plateau, la partie en cours aussi ; une copie de la progression d'avant reste sur l'appareil (`rush-parcels-avant-classement`). Des trous apparaissent dans les chapitres déjà passés : « Livrer » mène au premier.
 
 Le compte des chapitres parfaits, lui, suit le nouvel ordre ; seules les médailles déjà gagnées sont gardées.
+
+### Nouveau départ — 29/12/2026
+
+Demande d'Antoni : prévenir que les niveaux ont été reclassés, et récompenser qui repart de zéro. La fiche ne conseille pas d'effacer : les scores suivent déjà leur plateau, et effacer referme la Collection.
+
+Les médailles se déduisent des scores : celles déjà gagnées sont notées dans `acquises` avant d'effacer. Le compteur de livraisons reprend les niveaux effacés, sinon des modes se refermeraient. Les indices que rapportaient les Express effacés sont rendus, avec 50 de plus (`offerts`).

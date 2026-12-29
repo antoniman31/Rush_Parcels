@@ -1,4 +1,5 @@
 // Les médailles se déduisent de la progression : rien de plus à sauvegarder, et l'historique du joueur compte d'office.
+import { MEDAILLE_DEPART } from './depart.js';
 import { statistiques } from './stats.js';
 import { tournees, PAR_TOURNEE } from './tournees.js';
 import { ONGLETS } from './chrono.js';
@@ -55,6 +56,9 @@ const DETAILS = {
   'manutention': 'Joue 10 000 coups, tous modes et défis confondus.',
 };
 
+// Tous les identifiants possibles : une sauvegarde qui en cite un autre est refusée.
+export const IDENTIFIANTS = [...Object.keys(DETAILS), MEDAILLE_DEPART, ...Object.keys(UNIVERS).map(idUnivers), ...PALIERS_REFS.map(([but]) => `refs-${but}`)];
+
 export function medailles(p, lots, aujourdhui) {
   const s = statistiques(p, lots, aujourdhui);
   const niveaux = s.modes.filter((m) => m.total !== null); // sans le colis du jour
@@ -79,6 +83,8 @@ export function medailles(p, lots, aujourdhui) {
       detail: `Trouve ${but} réf : appui long sur une caisse qui te rappelle quelque chose.`, fait: trouvees,
     })),
   ].map((m) => ({ ...m, fait: Math.min(m.fait, m.but), gagnee: m.fait >= m.but, cachee: m.id.startsWith('ref-') && !m.fait })); // la première réf d'un univers le dévoile
+  // Elle ne se gagne qu'à la mise à jour qui a reclassé les niveaux : montrée seulement à qui l'a, sinon elle serait impossible à gagner.
+  const depart = p.acquises.includes(MEDAILLE_DEPART) ? [{ page: 'exploits', id: MEDAILLE_DEPART, icone: 'military_tech', nom: 'Nouveau départ', texte: 'Repartir de zéro', detail: 'Repars de zéro avec les niveaux reclassés.', fait: 1, but: 1, gagnee: true, cachee: false }] : [];
   return [...[
     ['livraisons', 'colis-1', 'package_2', 'Premier colis', '1 colis livré', s.livres, 1],
     ['livraisons', 'colis-50', 'inventory_2', 'Cinquante colis', '50 colis livrés', s.livres, 50],
@@ -121,7 +127,7 @@ export function medailles(p, lots, aujourdhui) {
     ['exploits', 'grosse-journee', 'local_shipping', 'Grosse journée', '30 colis en un jour', s.grosseJournee, 30],
     ['exploits', 'manutention', 'swap_horiz', 'Manutention', '10 000 coups joués', s.coups, 10000],
   ].map(([page, id, icone, nom, texte, fait, but]) => [page, id, icone, nom, texte, p.acquises.includes(id) ? but : fait, but])
-    .map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but, cachee: fait < but && CACHEES.includes(id) })), ...refs];
+    .map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but, cachee: fait < but && CACHEES.includes(id) })), ...depart, ...refs];
 }
 
 // Les médailles déjà annoncées, ou null si le jeu n'en a jamais tenu la liste (elles sont alors acquises en silence).

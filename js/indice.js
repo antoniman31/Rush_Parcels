@@ -19,4 +19,5 @@ export const scoreRetenu = (coups, min, aide) => (aide ? Math.max(coups, min + 1
 
 // 3 indices au départ, puis 1 par tampon Express obtenu : seuls les indices dépensés sont sauvegardés.
 // « modes » : nombre de modes ouverts puis essayés, chacun offre ses indices.
-export const stock = (utilises, express, modes = 0) => Math.max(0, 3 + express + INDICES_OFFERTS * modes - utilises);
+// « offerts » : ceux de « Nouveau départ ».
+export const stock = (utilises, express, modes = 0, offerts = 0) => Math.max(0, 3 + express + INDICES_OFFERTS * modes + offerts - utilises);

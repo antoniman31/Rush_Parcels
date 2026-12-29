@@ -4813,3 +4813,107 @@ test('reclassement : les scores et la partie en cours d’avant suivent leur pla
   await page.waitForFunction(() => document.querySelector('#coups').textContent === '1', null, { timeout: 3000 });
   await fermer();
 });
+
+// Un joueur d'avant le reclassement, qui ouvre la nouvelle version.
+async function ouvrirAvant(n, options = {}) {
+  const o = await ouvrir('', options);
+  await o.page.locator('#apercu svg').first().waitFor();
+  const anciens = [...niveaux].sort((a, b) => a.a - b.a);
+  await o.page.evaluate(([m, vus]) => {
+    for (const cle of ['-avant-classement', '-depart', '-medailles', '-habits']) localStorage.removeItem(`rush-parcels${cle}`);
+    localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus }));
+  }, [Object.fromEntries(anciens.slice(0, n).map((x, i) => [i + 1, x.m])), CONSIGNES]);
+  await o.page.goto(url); await o.page.reload();
+  await o.page.locator('#apercu svg').first().waitFor();
+  return o;
+}
+const sauvee = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')));
+
+test('mise à jour : la fiche des niveaux reclassés sort une fois, « Garder mes scores » ne touche à rien', async () => {
+  const { page, fermer } = await ouvrirAvant(12);
+  const fiche = page.locator('#question[open]');
+  await fiche.waitFor({ timeout: 5000 });
+  assert.match(await fiche.innerText(), /Mise à jour[\s\S]*400 niveaux[\s\S]*reclassés[\s\S]*Nouveau départ[\s\S]*50 indices/i);
+  // Toucher à côté n'est pas répondre : elle revient au lancement suivant.
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await fiche.waitFor({ timeout: 5000 });
+  await page.locator('#question-non').click();
+  await fiche.waitFor({ state: 'detached', timeout: 5000 });
+  await page.reload();
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await fiche.count(), 0);
+  assert.equal(Object.keys((await sauvee(page)).meilleurs).length, 12);
+  await fermer();
+});
+
+test('mise à jour : « Repartir de zéro » demande encore, télécharge une sauvegarde, puis offre médaille et indices', async () => {
+  const { page, fermer } = await ouvrirAvant(12);
+  const fiche = page.locator('#question[open]');
+  await fiche.waitFor({ timeout: 5000 });
+  const indices = Number(await page.locator('#indices-reprise').textContent());
+  await page.locator('#question-oui').click();
+  await page.waitForFunction(() => /Effacer tes scores/.test(document.querySelector('#question-titre').textContent));
+  assert.match(await fiche.innerText(), /12 niveaux livrés/);
+  // Renoncer ne perd ni les scores ni la proposition.
+  await page.locator('#question-non').click();
+  await fiche.waitFor({ state: 'detached', timeout: 5000 });
+  assert.equal(Object.keys((await sauvee(page)).meilleurs).length, 12);
+  await page.reload();
+  await fiche.waitFor({ timeout: 5000 });
+  await page.locator('#question-oui').click();
+  await page.waitForFunction(() => /Effacer tes scores/.test(document.querySelector('#question-titre').textContent));
+  const [fichier] = await Promise.all([page.waitForEvent('download'), page.locator('#question-oui').click()]);
+  assert.equal(fichier.suggestedFilename(), 'rush-parcels-progression.json');
+  await page.waitForFunction(() => /^Nouveau départ$/.test(document.querySelector('#question-titre').textContent) && document.querySelector('#question').open);
+  assert.match(await fiche.innerText(), /Médaille gagnée[\s\S]*50 indices/i);
+  await page.locator('#question-oui').click();
+  await page.waitForFunction(() => location.hash === '#jeu/1');
+  assert.deepEqual((await sauvee(page)).meilleurs, {});
+  await page.goto(url); await page.reload();
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await fiche.count(), 0, 'ni la fiche, ni une médaille annoncée deux fois');
+  assert.equal(Number(await page.locator('#indices-reprise').textContent()), indices + 50);
+  assert.equal(await page.locator('#cpt-livres').textContent(), '0');
+  await fermer();
+});
+
+test('mise à jour : aucune fiche pour un nouveau joueur, ni après « Tout effacer »', async () => {
+  const { page, fermer } = await ouvrir('');
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#question[open]').count(), 0);
+  await fermer();
+  const o = await ouvrirAvant(12);
+  await o.page.locator('#question[open]').waitFor({ timeout: 5000 });
+  await o.page.keyboard.press('Escape');
+  await o.page.goto(`${url}#reglages`);
+  await o.page.locator('#ecran-reglages summary', { hasText: 'Ma progression' }).click();
+  await o.page.locator('#effacer').click();
+  await o.page.locator('#question-oui').click();
+  await o.page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('rush-parcels')).meilleurs).length === 0);
+  await o.page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rush-parcels')); localStorage.setItem('rush-parcels', JSON.stringify({ ...p, meilleurs: { 1: 9 } })); });
+  await o.page.goto(url); await o.page.reload();
+  await o.page.locator('#apercu svg').first().waitFor();
+  await o.page.waitForTimeout(300);
+  assert.equal(await o.page.locator('#question[open]').filter({ hasText: 'reclassés' }).count(), 0);
+  await o.fermer();
+});
+
+test('médaille « Nouveau départ » : la page Exploits à onze médailles tient sans défiler, à toutes les tailles', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 800]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.locator('#apercu svg').first().waitFor();
+    await page.evaluate((vus) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 1, meilleurs: {}, vus, acquises: ['nouveau-depart'] })), CONSIGNES);
+    await page.goto(`${url}#medailles`); await page.reload();
+    await page.locator('#pages-medailles button').nth(3).click();
+    assert.equal(await page.locator('#liste-medailles li').count(), 11);
+    assert.match(await page.locator('#liste-medailles li').last().innerText(), /Gagnée[\s\S]*Nouveau départ/i);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} : défile`);
+    assert.deepEqual(await coupes(page, '#liste-medailles li button, #liste-medailles .mi, #liste-medailles .ba'), [], `${width}×${height}`);
+    for (const h of await page.locator('#liste-medailles button').evaluateAll((l) => l.map((b) => b.getBoundingClientRect().height))) assert.ok(h >= 48, `${width}×${height} : ${h}`);
+    await fermer();
+  }
+});

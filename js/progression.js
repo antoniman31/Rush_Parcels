@@ -4,6 +4,7 @@ import { PALIERS, marque } from './paliers.js';
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
 import { CLASSEMENT } from './classement.js';
+import { IDENTIFIANTS } from './medailles.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
@@ -17,7 +18,7 @@ export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer',
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...PALIERS.map(({ id }) => marque(id))];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [] });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], offerts: 0 });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -68,11 +69,14 @@ export function lire(texte) {
   if (!Array.isArray(refs) || !refs.every((id) => REFS.some((r) => r.id === id))) throw refus();
   const revelees = o.revelees ?? [];
   if (!Array.isArray(revelees) || !revelees.every((id) => DEVOILABLES.includes(id))) throw refus();
-  // 0 : une sauvegarde d'avant le reclassement des niveaux. « acquises » : médailles qu'il aurait fait perdre.
+  // 0 : une sauvegarde d'avant le reclassement des niveaux. « acquises » : médailles gagnées avec des scores qui n'y sont plus.
   const classement = o.classement ?? 0;
   if (!Number.isInteger(classement) || classement < 0) throw refus();
   const acquises = o.acquises ?? [];
-  if (!Array.isArray(acquises) || !acquises.every((id) => ['parfaite', 'parfaites'].includes(id))) throw refus();
+  if (!Array.isArray(acquises) || !acquises.every((id) => IDENTIFIANTS.includes(id))) throw refus();
+  // Indices rendus et offerts par « Nouveau départ ».
+  const offerts = o.offerts ?? 0;
+  if (!Number.isInteger(offerts) || offerts < 0) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
@@ -92,7 +96,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, classement, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  return { v: 1, classement, offerts, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;
@@ -143,6 +147,7 @@ const assembler = (ici, fichier) =>
       essais: Object.fromEntries([...new Set([...Object.keys(ici.essais), ...Object.keys(fichier.essais)])].map((id) => [id, recents([...(ici.essais[id] ?? []), ...(fichier.essais[id] ?? [])])])),
       vus: [...new Set([...ici.vus, ...fichier.vus])],
       acquises: [...new Set([...ici.acquises, ...fichier.acquises])],
+      offerts: Math.max(ici.offerts, fichier.offerts),
       refs: [...new Set([...ici.refs, ...fichier.refs])],
       revelees: [...new Set([...ici.revelees, ...fichier.revelees])],
       depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',
