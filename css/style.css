@@ -1199,7 +1199,29 @@ button.carte { flex-direction: column; align-items: stretch; justify-content: fl
 .carte .corps > b { font-size: var(--t-corps); }
 .carte small { font-size: var(--t-petit); font-weight: 400; }
 .carte .lignes { display: grid; gap: var(--e1); margin: var(--e1) 0 var(--e2); font-size: 0.8125rem; font-weight: 400; text-align: left; }
-.lignes > span { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
+/* Cartes fermées : la règle en images, puis la jauge au pied. */
+.lignes:has(> .regles) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.lignes > .regles { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; gap: 2px; min-height: 0; }
+.regles > span { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e2); font-size: 0.8125rem; line-height: 1.15; text-align: left; }
+.lignes .regles .icone { box-sizing: border-box; width: 2rem; height: 2rem; padding: 5px; border-radius: 6px; background: var(--sol); color: var(--texte); }
+.lignes > .but { margin-bottom: 0; }
+.but { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 3px var(--e1); font-size: var(--t-petit); }
+.but .jauge { grid-column: 1 / -1; height: 0.5rem; }
+#mode-mois.ferme .mois { display: none; }
+#attente-mois:empty { display: none; }
+#attente-mois { flex: 1; display: flex; flex-direction: column; gap: var(--e2); min-height: 0; }
+#mode-mois.ferme .tete { padding-right: 0; min-height: 0; }
+.regle { font-size: 0.8125rem; font-weight: 400; }
+@media (max-height: 700px) {
+  .regle { display: none; } /* les barres le disent déjà */
+  .lignes .regles .icone { width: 1.5rem; height: 1.5rem; padding: 3px; }
+  .regles > span { font-size: var(--t-petit); }
+}
+.prevu { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; min-height: 0; font-size: var(--t-mini); line-height: 1.2; text-align: center; }
+.prevu > span { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.prevu em { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; font-style: normal; }
+.prevu i { flex: none; height: calc(var(--part) * (100% - 1.3em)); /* la place du chiffre, sinon les plus hautes se valent */ min-height: 2px; border: 1px dashed var(--accent-trait); border-bottom: 0; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 30%, var(--carte)); }
+.lignes > span:not(.regles, .but) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
 .lignes .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
 .lignes .jauge { grid-column: 1 / -1; height: 0.4375rem; }
 .carte .action { display: grid; place-content: center; min-height: var(--tactile); margin-top: auto; padding: 0 var(--e3); }
