@@ -4838,7 +4838,8 @@ test('mise à jour : la fiche des niveaux reclassés sort une fois, « Garder me
   await page.keyboard.press('Escape');
   await page.reload();
   await fiche.waitFor({ timeout: 5000 });
-  await page.locator('#question-non').click();
+  // Notée au toucher même : la fermeture de la fiche n'est annoncée qu'à l'image suivante, trop tard si la page se recharge.
+  assert.equal(await page.evaluate(() => { document.querySelector('#question-non').click(); return localStorage.getItem('rush-parcels-depart'); }), '1');
   await fiche.waitFor({ state: 'detached', timeout: 5000 });
   await page.reload();
   await page.locator('#apercu svg').first().waitFor();

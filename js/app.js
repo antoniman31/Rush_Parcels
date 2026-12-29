@@ -2250,13 +2250,16 @@ function departPropose() {
 async function proposerDepart() {
   if (!departPropose() || $('ecran-accueil').hidden || !peutAnnoncer()) return false;
   departDemande = true;
+  // Au toucher, pas à la fermeture : la page peut se recharger entre les deux (nouvelle version), et la fiche reviendrait.
+  $('question-non').addEventListener('click', noterDepart);
   const repart = await demander({
     image: 'route', sujet: 'Mise à jour', note: '400 niveaux', titre: 'Les niveaux ont été reclassés',
     texte: 'Chaque chapitre repart en douceur et finit sur son plus dur. Garde tes scores, ou repars de zéro.',
     cadeau: `En repartant de zéro : <b>médaille « Nouveau départ » et ${INDICES_DEPART} indices</b>`,
     non: 'Garder mes scores', oui: 'Repartir de zéro',
   });
-  if (!repart) { if ($('question').returnValue === 'non') noterDepart(); return false; }
+  $('question-non').removeEventListener('click', noterDepart);
+  if (!repart) return false;
   const n = niveauxLivres(progression);
   if (!await demander({
     image: 'refresh', sujet: 'Nouveau départ', titre: 'Effacer tes scores ?',
