@@ -8,7 +8,7 @@ import { UNIVERS, PALIERS_REFS, CACHEES, idUnivers } from './refs.js';
 
 export const PAGES = [['livraisons', 'Livraisons', 'local_shipping'], ['express', 'Express', 'bolt'], ['defis', 'Défis', 'flag'], ['exploits', 'Exploits', 'workspace_premium']];
 // Côté réf : neuf univers par page au plus, puis les paliers du nombre de réf trouvées.
-export const PAGES_REF = [['univers-1', 'Univers 1', 'category'], ['univers-2', 'Univers 2', 'category'], ['univers-3', 'Univers 3', 'category'], ['trouvees', 'Trouvées', 'trophy']];
+export const PAGES_REF = [['univers-1', 'Univers 1', 'movie'], ['univers-2', 'Univers 2', 'movie'], ['univers-3', 'Univers 3', 'movie'], ['trouvees', 'Trouvées', 'trophy']];
 const PAR_PAGE = 9;
 
 // Ce qu'il faut faire, en entier : la case n'en montre qu'un résumé.

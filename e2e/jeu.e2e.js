@@ -7,7 +7,7 @@ import { lireNiveau, coupsPossibles, jouer, deplacer, estResolu, filer } from '.
 import { series } from '../js/chrono.js';
 import { resoudre } from '../js/solver.js';
 import { medailles } from '../js/medailles.js';
-import { vide } from '../js/progression.js';
+import { vide, CONSIGNES } from '../js/progression.js';
 import niveaux from '../levels.json' with { type: 'json' };
 import palettes from '../levels-palettes.json' with { type: 'json' };
 import fragiles from '../levels-fragiles.json' with { type: 'json' };
@@ -376,14 +376,14 @@ test('collection : verrouillée au départ, habillages appliqués après 10 Expr
   await page.goto(`${url}#collection`);
   await page.locator('#rayons button', { hasText: 'Caisses' }).click();
   const carte = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
-  assert.match(await carte('Frigo').textContent(), /À 10 Express/);
+  assert.match(await carte('Frigo').textContent(), /10 Express/);
   const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, gardes: [] })), meilleurs);
   await page.reload();
   const onglet = (nom) => page.locator('#rayons button', { hasText: nom }).click();
   for (const [rayon, nom] of [['Caisses', 'Frigo'], ['Express', 'Glacière'], ['Thèmes', 'Chambre froide']]) { await onglet(rayon); await carte(nom).click(); }
   await onglet('Caisses');
-  assert.match(await carte('Fragile').textContent(), /À 25 Express/);
+  assert.match(await carte('Fragile').textContent(), /25 Express/);
   assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'froid');
   await page.goto(`${url}#jeu/11`);
   await page.locator('.piece').first().waitFor();
@@ -1207,7 +1207,7 @@ test('en-tête : collection et camion ne collent pas aux boutons du haut', async
     const roue = await page.locator('#ouvrir-reglages').boundingBox();
     const bas = roue.y + roue.height;
     const haut = (await page.locator(bloc).boundingBox()).y;
-    assert.ok(haut - bas >= 10, `${ecran} : ${haut - bas} px`);
+    assert.equal(Math.round(haut - bas), 8, `${ecran} : ${haut - bas} px`); // 8 px sous le titre partout (décidé le 29/12/2026), 12 avant
   }
   await fermer();
 });
@@ -4260,4 +4260,62 @@ test('médailles cachées : trois appuis, une question, puis dévoilée sans êt
   await page.locator('#liste-medailles li', { hasText: 'Entrepôt vide' }).waitFor();
   assert.equal(await cachees.count(), 0);
   await fermer();
+});
+
+// Cartes de premier niveau d'un écran : ce qui a un cadre et n'est pas déjà dans une carte.
+const ecartsDe = (page) => page.evaluate(() => {
+  const vue = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 12; };
+  const cadre = (e) => { const c = getComputedStyle(e); return parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0; };
+  const cartes = [];
+  (function marcher(n) { for (const e of n.children) if (vue(e)) (cadre(e) ? cartes.push(e) : marcher(e)); })([...document.querySelectorAll('main > section')].find((s) => !s.hidden));
+  const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .chiffres div'), ...e.getBoundingClientRect().toJSON() }));
+  const dixieme = (v) => Math.round(v * 10) / 10;
+  const barre = document.querySelector('#barre');
+  const dessous = r.filter((a) => a.carte).flatMap((a) => {
+    const b = r.filter((o) => o !== a && o.carte && o.top >= a.bottom - 1 && o.left < a.right - 2 && a.left < o.right - 2).sort((x, y) => x.top - y.top)[0];
+    return b ? [[`${a.nom} > ${b.nom}`, dixieme(b.top - a.bottom)]] : [];
+  });
+  return {
+    ecran: innerHeight, dessous, titre: dixieme(Math.min(...[...document.querySelectorAll('main > section:not([hidden]) > *')].filter(vue).map((x) => x.getBoundingClientRect().top)) - document.querySelector('header').getBoundingClientRect().bottom),
+    barre: barre.hidden ? null : dixieme(barre.getBoundingClientRect().top - Math.max(...r.map((x) => x.bottom))),
+    cote: dixieme(Math.min(...r.map((x) => x.left))), boutons: barre.hidden ? null : dixieme(Math.min(...[...barre.querySelectorAll('button')].filter(vue).map((b) => b.getBoundingClientRect().left))),
+  };
+});
+
+test('espacements : le même écart entre les cartes, sous le titre et au-dessus de la barre, sur tous les écrans', async () => {
+  const passe = { v: 1, meilleurs: Object.fromEntries(Array.from({ length: 37 }, (_, i) => [i + 1, niveaux[i].m])), vus: CONSIGNES };
+  const clic = (s, n = 0) => (page) => page.locator(s).nth(n).click();
+  const ecrans = [['', clic('[data-vue="defis"]')], ['', clic('[data-vue="suivi"]')], ['tournees'], ['palettes'], ['chrono'], ['sans'], ['calendrier'], ['collection'],
+    ...[0, 1, 2, 3].map((n) => ['stats', clic('#volets button', n)]), ['medailles'], ['reglages'], ['jeu/2']];
+  const faux = [];
+  await Promise.all([[320, 568], [360, 740], [412, 891], [1280, 800]].map(async ([width, height]) => {
+    const attendu = height <= 640 ? 4 : 8;
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
+    // L'invitation à installer s'ouvrirait sur l'accueil et le couvrirait.
+    await page.evaluate((p) => { localStorage.setItem('rush-parcels', JSON.stringify(p)); localStorage.setItem('rush-parcels-installer', '9|9999999999999'); }, passe);
+    for (const [i, [hash, faire]] of ecrans.entries()) {
+      await page.goto(`${url}?${i}#${hash}`); // une vraie ouverture à chaque fois, pas un simple changement d'écran
+      await page.locator('main > section:not([hidden])').waitFor();
+      if (faire) await faire(page);
+      const e = await ecartsDe(page);
+      const ou = `${hash || 'accueil'} à ${width}×${height}`;
+      for (const [entre, ecart] of e.dessous) if (hash !== 'jeu/2' && Math.abs(ecart - attendu) > 0.2) faux.push(`${ou} : ${entre} ${ecart}`);
+      if (hash && e.titre !== attendu) faux.push(`${ou} : sous le titre ${e.titre}`);
+      if (e.barre !== null && e.barre < attendu - 0.2) faux.push(`${ou} : au-dessus de la barre ${e.barre}`);
+      if (e.boutons !== null && e.boutons !== e.cote) faux.push(`${ou} : barre à ${e.boutons} px, cartes à ${e.cote}`);
+    }
+    await fermer();
+  }));
+  assert.deepEqual(faux, []);
+});
+
+test('collection : le cadenas et le seuil tiennent en entier dans la page', async () => {
+  for (const width of [320, 360, 412]) {
+    const { page, fermer } = await ouvrir('#collection', { viewport: { width, height: 740 } });
+    const cadenas = await page.locator('.cadenas').evaluateAll((l) => { const bord = document.querySelector('main').getBoundingClientRect().right; return l.filter((c) => c.getBoundingClientRect().right > bord + 0.5).length; });
+    assert.equal(cadenas, 0, `${width} px : cadenas coupés`);
+    const lignes = await page.locator('.seuil').evaluateAll((l) => l.map((s) => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight))));
+    assert.ok(lignes.every((n) => n === 1), `${width} px : ${lignes}`);
+    await fermer();
+  }
 });
