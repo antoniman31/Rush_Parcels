@@ -670,3 +670,13 @@ Mesuré : 18 des 100 niveaux se finissaient au minimum sans toucher à la caisse
 - Un test, vu échouer sur les 18, vérifie les 100 niveaux. Les deux contrôles d’avant (montée, solution allongée) ne font exception que pour ces 18.
 
 Essayé puis écarté : remplacer ces plateaux par d’autres au même minimum.
+
+### Espacements uniformes — 29/12/2026
+
+Audit demandé par Antoni : 28 vues mesurées à quatre tailles. Chaque écran posait ses propres marges, d’où des écarts de 4 à 20 px entre les cartes et de 4 à 12 px sous le titre.
+
+- Un seul écart, `--entre`, posé par le conteneur de l’écran ; les marges propres à chaque écran sont retirées.
+- L’accueil ne saute plus d’un onglet à l’autre, le tableau des chapitres ne touche plus la barre du bas, dont les boutons s’alignent sur les cartes.
+- Camion et Sans faute : cadre épais sur la fiche du haut, comme les autres. Statistiques : cases à trait fin, les pointillés étant réservés au verrouillé et au vide.
+- Collection : cadenas en entier, seuil sur une ligne. Une icône par sens (tutoriel, À propos, réf).
+- Un test mesure les écarts sur 17 vues et quatre tailles, vu échouer sur l’ancien code. Le test de l’en-tête demandait au moins 10 px sous le titre : il en demande 8, la valeur choisie.

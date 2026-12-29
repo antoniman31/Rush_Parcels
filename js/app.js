@@ -299,7 +299,7 @@ function carteHabit(cle, h, express, choisi, porte) {
   nom.textContent = h.nom;
   const etat = document.createElement('small');
   etat.textContent = h.id === choisi ? 'Choisi' : !verrou ? 'Débloqué'
-    : essai[cle] === h.id ? `À l’essai · ${h.seuil} Express` : `À ${h.seuil} Express`;
+    : essai[cle] === h.id ? 'À l’essai' : `${h.seuil} Express`;
   b.append(apercu, nom, etat);
   if (verrou) { // cadenas en coin et seuil en étiquette : un cadre en pointillés seul se voyait à peine
     etat.className = 'seuil';
@@ -645,7 +645,7 @@ function afficherAccueil() {
   const coteRef = toutes.filter((m) => PAGES_REF.some(([id]) => id === m.page));
   const pages = PAGES.map(([id, nom, dessin]) => { const ici = toutes.filter((m) => m.page === id); return [dessin, nom, ici.filter((m) => m.gagnee).length, ici.length]; });
   $('total-medailles').textContent = `gagnées sur ${toutes.length}`;
-  pages.push(['category', 'Réf', coteRef.filter((m) => m.gagnee).length, coteRef.length]);
+  pages.push(['movie', 'Réf', coteRef.filter((m) => m.gagnee).length, coteRef.length]);
   $('nb-medailles').textContent = somme(pages, 2);
   lignes('lignes-medailles', pages.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
   montrerVue();
@@ -1416,7 +1416,7 @@ async function regarder(i) {
 async function direRef(ref, neuve) {
   const { nom, texte } = raconter(progression, ref);
   await demander({
-    image: 'category', sujet: neuve ? 'Réf trouvée' : 'Réf déjà trouvée', note: `${progression.refs.length} / ${REFS.length}`, titre: nom, texte,
+    image: 'movie', sujet: neuve ? 'Réf trouvée' : 'Réf déjà trouvée', note: `${progression.refs.length} / ${REFS.length}`, titre: nom, texte,
     caisse: dessinCaisse(ref.famille, ref.long, ref.variante, false), jauge: progression.refs.length / REFS.length, non: 'Mes réf', oui: 'Continuer',
   });
   if ($('question').returnValue !== 'non') return true;
