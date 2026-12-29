@@ -10,4 +10,4 @@ export function lireVu(brut) {
   return Number.isInteger(fois) && fois > 0 && Number.isFinite(quand) ? { fois, quand } : { fois: 0, quand: 0 };
 }
 
-export const aProposer = ({ livres, vu, maintenant }) => livres >= 3 && (vu.fois === 0 || (vu.fois === 1 && maintenant - vu.quand >= SEMAINE));
+export const aProposer = ({ livres, vu, maintenant }) => livres >= 6 && (vu.fois === 0 || (vu.fois === 1 && maintenant - vu.quand >= SEMAINE));

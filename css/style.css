@@ -648,6 +648,9 @@ body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; 
 .depart-bloc > .depots { grid-area: 1 / 1; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: -2px; padding-inline: var(--e3); }
 .depots button { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: var(--tactile); margin: 0; padding: 0; border: 2px solid var(--bord); border-bottom-color: var(--accent-trait); border-radius: 12px 12px 0 0; background: none; font-size: 1.0625rem; font-weight: 800; }
 .depots button[aria-pressed="true"] { border-color: var(--accent-trait); background: var(--accent); color: var(--sur-accent); }
+/* Fermé : grisé, en pointillés, avec un cadenas ; assez foncé pour se lire dans les seize habillages. */
+button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-style: dashed; }
+.depots button.clos { border-bottom-style: solid; }
 .depots .icone { width: 1.125rem; height: 1.125rem; }
 #vue-jouer #jouer { flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
 #jouer > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }

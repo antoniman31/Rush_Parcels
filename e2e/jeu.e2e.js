@@ -24,7 +24,7 @@ function sansPaliers(chemin, corps, req) {
   // Ouvert ou fermé en ligne, le jeu est essayé en entier : seul l'essai de la maintenance (cookie « maintenance=oui ») voit l'écran.
   if (chemin === '/js/maintenance.js') return String(corps).replace(/MAINTENANCE = \w+/, `MAINTENANCE = ${Boolean(req.headers.cookie?.includes('maintenance=oui'))}`);
   if (chemin !== '/js/paliers.js' || !req.headers.cookie?.includes('paliers=non')) return corps;
-  return [['atteint = (p, id) =>', 'atteint = () => true ||'], ['aAnnoncer = (p) =>', 'aAnnoncer = () => undefined &&'], ['offrir = (p, id) =>', 'offrir = (p, id) => p ||']].reduce((texte, [avant, apres]) => {
+  return [['atteint = (p, id) =>', 'atteint = () => true ||'], ['aAnnoncer = (p) =>', 'aAnnoncer = () => undefined &&'], ['offrir = (p, id) =>', 'offrir = (p, id) => p ||'], ['rushOuvert = (p) =>', 'rushOuvert = () => true ||']].reduce((texte, [avant, apres]) => {
     assert.equal(texte.split(avant).length, 2, avant);
     return texte.replace(avant, apres);
   }, String(corps));
@@ -2939,10 +2939,10 @@ const inviter = (page) => page.evaluate(() => {
   return e.defaultPrevented;
 });
 
-test('installer sur Android : proposé après 3 colis, une seconde fois 7 jours plus tard, puis dans les réglages', async () => {
+test('installer sur Android : proposé après 6 colis, une seconde fois 7 jours plus tard, puis dans les réglages', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
   const fiche = page.locator('#question[open]');
-  const arriver = async (date, n = 3) => {
+  const arriver = async (date, n = 6) => {
     await page.clock.setFixedTime(new Date(date));
     await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(n));
     await page.goto(url);
@@ -2952,7 +2952,7 @@ test('installer sur Android : proposé après 3 colis, une seconde fois 7 jours 
     await page.waitForTimeout(150);
     return fiche.isVisible();
   };
-  assert.equal(await arriver('2026-12-01T12:00:00Z', 2), false, 'deux colis : trop tôt');
+  assert.equal(await arriver('2026-12-01T12:00:00Z', 5), false, 'cinq colis : trop tôt');
   assert.equal(await arriver('2026-12-01T12:00:00Z'), true);
   assert.match(await fiche.textContent(), /écran d’accueil.*sans réseau, toujours à jour/s);
   assert.equal(await page.locator('#question-etapes').isVisible(), false, 'pas de consigne iPhone');
@@ -2995,7 +2995,7 @@ test('installer sur iPhone : la fiche montre les étapes et tient à l’écran'
   const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
   for (const [width, height] of [[320, 568], [393, 852]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height }, userAgent });
-    await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(3));
+    await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(6));
     await page.reload();
     await page.locator('#question-etapes').waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
@@ -3012,7 +3012,7 @@ test('installer sur iPhone : la fiche montre les étapes et tient à l’écran'
   // Ouvert depuis son icône : rien à proposer.
   const { page, fermer } = await ouvrir('', { userAgent });
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
-  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(3));
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), LIVRES(6));
   await page.reload();
   await page.locator('#apercu svg').first().waitFor();
   await page.waitForTimeout(150);
@@ -3999,14 +3999,14 @@ const annonces = (...ids) => ({ vus: ['tuto', 'jour', 'tuto-pal', 'pal', ...ids.
 
 test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui dit combien il manque', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891], [1280, 800]]) {
-    const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height } });
+    const { page, fermer } = await ouvrirPaliers(2, { viewport: { width, height } });
     const ou = `${width}×${height}`;
     await page.locator('#apercu svg').first().waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
-    for (const [id, seuil] of [['palettes', 10], ['fragiles', 20], ['doubles', 25]]) {
-      assert.match((await page.locator(`#mode-${id}`).innerText()).replace(/\s+/g, ' '), new RegExp(`^${seuil} .*encore ${seuil - 3} colis`), `${ou} ${id}`);
+    for (const [id, seuil] of [['palettes', 8], ['fragiles', 18], ['doubles', 23]]) {
+      assert.match((await page.locator(`#mode-${id}`).innerText()).replace(/\s+/g, ' '), new RegExp(`^${seuil} .*encore ${seuil - 2} colis`), `${ou} ${id}`);
     }
-    assert.match(await page.locator('#mode-jour').innerText(), /encore 2 colis/);
+    assert.match(await page.locator('#mode-jour').innerText(), /encore 1 colis/);
     assert.equal(await page.locator('#jouer-aujourdhui').isVisible(), false);
     const tient = async (ecran) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} ${ecran} : défile`);
@@ -4016,13 +4016,13 @@ test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui di
     await page.locator('#mode-fragiles').click();
     const fiche = page.locator('#question[open]');
     await fiche.waitFor({ timeout: 5000 });
-    assert.match(await fiche.innerText(), /3 \/ 20[\s\S]*Caisse fragile[\s\S]*20 colis/i);
+    assert.match(await fiche.innerText(), /2 \/ 18[\s\S]*Caisse fragile[\s\S]*18 colis/i);
     await tient('fiche');
     await page.locator('#question-non').click();
     assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'le mode reste fermé');
     await page.getByRole('button', { name: 'Défis' }).click();
-    assert.match(await page.locator('#mode-chrono').innerText(), /encore 12 colis/);
-    assert.match(await page.locator('#mode-sans').innerText(), /encore 27 colis/);
+    assert.match(await page.locator('#mode-chrono').innerText(), /encore 11 colis/);
+    assert.match(await page.locator('#mode-sans').innerText(), /encore 26 colis/);
     await tient('défis');
     await page.locator('#mode-chrono').click();
     await page.locator('#question-oui').click(); // « Livrer le niveau 3 »
@@ -4040,8 +4040,8 @@ test('paliers : une adresse directe ou un raccourci n’ouvre pas un mode fermé
     assert.equal(await page.locator('#ecran-accueil').isVisible(), true, hash);
     await fermer();
   }
-  // Au quinzième colis, camion ouvert mais pas la caisse fragile : son onglet est grisé.
-  const { page, fermer } = await ouvrirPaliers(15, {}, annonces('jour', 'palettes', 'chrono'), '#chrono');
+  // Au treizième colis, camion ouvert mais pas la caisse fragile : son onglet est grisé.
+  const { page, fermer } = await ouvrirPaliers(13, {}, annonces('jour', 'palettes', 'chrono'), '#chrono');
   await page.locator('#onglets button').first().waitFor({ timeout: 5000 });
   assert.deepEqual(await page.locator('#onglets button').evaluateAll((l) => l.map((b) => b.disabled)), [false, false, true, true]);
   await page.goto(`${url}`);
@@ -4055,15 +4055,15 @@ test('paliers : une adresse directe ou un raccourci n’ouvre pas un mode fermé
   await fermer();
 });
 
-test('paliers : au dixième colis, l’annonce montre le mode, « Essayer » le lance, 2 indices au premier colis, une seule fois', async () => {
+test('paliers : au huitième colis, l’annonce montre le mode, « Essayer » le lance, 2 indices au premier colis, une seule fois', async () => {
   for (const [width, height] of [[320, 568], [412, 891]]) {
-    const { page, fermer } = await ouvrirPaliers(9, { viewport: { width, height }, reducedMotion: 'reduce' }, annonces('jour'), '#jeu/1');
+    const { page, fermer } = await ouvrirPaliers(7, { viewport: { width, height }, reducedMotion: 'reduce' }, annonces('jour'), '#jeu/1');
     const ou = `${width}×${height}`;
     await page.locator('#plateau .piece').first().waitFor();
     await resoudreNiveau(page, 1);
     const fiche = page.locator('#question.annonce[open]');
     await fiche.waitFor({ timeout: 6000 });
-    assert.match(await fiche.innerText(), /Nouveau mode\s+10 colis[\s\S]*Palettes[\s\S]*2 indices offerts/i);
+    assert.match(await fiche.innerText(), /Nouveau mode\s+8 colis[\s\S]*Palettes[\s\S]*2 indices offerts/i);
     assert.equal(await page.locator('#question-apercu > span').count(), lireNiveau(palettes[0].g).length, 'le premier plateau du mode');
     const larges = await fiche.evaluate((d) => [d.querySelector('.fiche').clientWidth, d.querySelector('.entete').offsetWidth, d.querySelector('#question-cadeau .icone')?.getBoundingClientRect().width ?? 0]);
     assert.ok(Math.abs(larges[0] - larges[1]) <= 1 && larges[2] >= 16, `${ou} : étiquette et ampoule ${larges}`);
@@ -4086,7 +4086,7 @@ test('paliers : au dixième colis, l’annonce montre le mode, « Essayer » le 
 });
 
 test('paliers : les colis d’avant comptent et n’annoncent que les modes jamais joués ; seul le mode test ouvre tout, et le quitter referme', async () => {
-  const vieux = { v: 1, classement: 1, meilleurs: { 1: 2 }, palettes: { 1: 3, 2: 3 }, series: { 'tournees-1': 48000 }, compteurs: { livraisons: 0 }, vus: ['tuto'], depuis: '2026-12-01' };
+  const vieux = { v: 1, classement: 1, meilleurs: { 1: 2 }, palettes: { 1: 3, 2: 3 }, series: { 'tournees-1': 48000 }, compteurs: { livraisons: 0 }, vus: ['tuto', 'ouvert-jour'], depuis: '2026-12-01' };
   const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width: 320, height: 568 } });
   await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify(vieux));
   const fermes = async (nombre) => {
@@ -4096,8 +4096,8 @@ test('paliers : les colis d’avant comptent et n’annoncent que les modes jama
     assert.equal(await page.locator('#ecran-accueil .ferme').count(), nombre);
     assert.equal(await page.locator('#question[open]').count(), 0, 'aucune annonce');
   };
-  await fermes(7); // trois modes, la carte du jour et son bouton, deux défis
-  assert.match(await page.locator('#mode-palettes').innerText(), /encore 7 colis/, 'le compte de l’accueil fait foi');
+  await fermes(5); // trois modes et deux défis : à trois colis, celui du jour est ouvert
+  assert.match(await page.locator('#mode-palettes').innerText(), /encore 5 colis/, 'le compte de l’accueil fait foi');
   assert.equal(await page.locator('#cpt-livres').textContent(), '3', 'les colis livrés restent');
   assert.equal(await page.getByText('Ouvrir tous les modes').count(), 0, 'pas de réglage en double du mode test');
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
@@ -4108,11 +4108,19 @@ test('paliers : les colis d’avant comptent et n’annoncent que les modes jama
     assert.equal(await page.locator('#onglets button:disabled').count(), 0, hash);
   }
   await page.evaluate(() => localStorage.removeItem('rush-parcels-test'));
-  await fermes(7);
+  await fermes(5);
   // La sauvegarde d’Antoni : 87 colis, refermée par la version d’avant. Tout se rouvre, une fiche par mode jamais joué.
-  await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ ...vieux, depart: 87, compteurs: { livraisons: 87 } }));
+  await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ ...vieux, vus: ['tuto'], depart: 87, compteurs: { livraisons: 87 } }));
   for (const nom of ['Colis du jour', 'Caisse fragile', 'Double livraison', 'Sans faute']) {
     await page.reload();
+    if (nom !== 'Colis du jour') {
+      // Une seule annonce par livraison : la suivante attend un colis de plus.
+      await page.locator('#apercu svg').first().waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('#question[open]').count(), 0, nom);
+      await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rush-parcels')); p.compteurs.livraisons += 1; localStorage.setItem('rush-parcels', JSON.stringify(p)); });
+      await page.reload();
+    }
     await page.locator('#question.annonce[open]').waitFor({ timeout: 6000 });
     assert.equal(await page.locator('#question-titre').textContent(), nom);
     assert.equal(await page.locator('#ecran-accueil .ferme').count(), 0, 'tout est rouvert');
@@ -4147,7 +4155,7 @@ async function verifierEtiquette(page, fiche, ou) {
 
 test('fiches : la même étiquette claire partout, rien de coupé, du petit au grand téléphone', async () => {
   for (const [width, height, colorScheme] of [[320, 568, 'dark'], [360, 640, 'light'], [412, 891, 'dark']]) {
-    const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height }, colorScheme }, { meilleurs: { 1: 2, 2: 9 } });
+    const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height }, colorScheme }, { meilleurs: { 1: 2, 2: 9 }, ...annonces('jour', 'rush') });
     // La police de la CI est plus large que celle du téléphone : ce qui tient ici tient partout.
     const police = () => page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
     const ou = `${width}×${height}`;
@@ -4161,7 +4169,7 @@ test('fiches : la même étiquette claire partout, rien de coupé, du petit au g
     await page.locator('#apercu svg').first().waitFor();
     await police();
     await page.locator('#mode-doubles').click();
-    await voir('mode fermé', /^3 \/ 25$/);
+    await voir('mode fermé', /^3 \/ 23$/);
     await page.goto(`${url}?neuf#medailles`);
     await page.locator('#liste-medailles button').nth(1).click();
     await voir('médaille', /^(\d+ \/ \d+)?$/);
@@ -4169,7 +4177,11 @@ test('fiches : la même étiquette claire partout, rien de coupé, du petit au g
     await deplier(page, 'Ma progression');
     await page.getByRole('button', { name: 'Tout effacer' }).click();
     await voir('tout effacer', /^2 colis$/); // deux colis distincts : le troisième est un colis refait
+    // « À améliorer » n'apparaît qu'après un premier chapitre fini.
+    await page.evaluate((m) => { const p = JSON.parse(localStorage.getItem('rush-parcels')); localStorage.setItem('rush-parcels', JSON.stringify({ ...p, meilleurs: m })); }, Object.fromEntries(niveaux.slice(0, 21).map((x, i) => [i + 1, i === 20 ? 99 : x.m])));
     await page.goto(`${url}?neuf#tournees`);
+    await page.reload(); // la sauvegarde se relit au démarrage
+    await police();
     await page.locator('.ameliorer').click();
     await voir('à améliorer', /^1 colis$/);
     await page.goto(`${url}?neuf#jeu/3`);
@@ -4781,11 +4793,21 @@ test('déblocage : la fiche sort après la livraison, « Équiper » porte caiss
   await fermer();
 });
 
+// Une seule annonce par livraison : la suivante n'arrive qu'avec un colis de plus.
+async function livraisonDePlus(page) {
+  await page.waitForFunction(() => !document.querySelector('#question').open);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#question[open]').count(), 0, 'deux annonces pour une livraison');
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rush-parcels')); p.compteurs = { ...p.compteurs, livraisons: (p.compteurs?.livraisons ?? 0) + 1 }; localStorage.setItem('rush-parcels', JSON.stringify(p)); });
+  await page.reload();
+}
+
 test('déblocage : « Voir la collection » ouvre le bon rayon sans rien porter, à côté ferme, deux paliers font deux fiches', async () => {
   const { page, fermer } = await ouvrirHabits(10, 0);
   await page.locator('#question').waitFor();
   assert.match(await page.locator('#question-titre').textContent(), /Courrier et Enveloppe/);
-  await page.mouse.click(180, 5); // à côté : rien ne change, le palier suivant prend la suite
+  await page.mouse.click(180, 5); // à côté : rien ne change, le palier suivant attend la livraison suivante
+  await livraisonDePlus(page);
   await page.waitForFunction(() => document.querySelector('#question-titre').textContent === 'Bureau de tri');
   assert.equal(await page.locator('#question-apercu').getAttribute('data-ambiance'), 'tri');
   assert.match(await page.locator('#question').innerText(), /nouveau thème[\s\S]*10 Express/i);
@@ -4831,6 +4853,11 @@ test('déblocage : la fiche tient à toutes les tailles, avec une police large',
       const mal = await page.locator('#question-apercu').evaluate((e) => { const c = e.getBoundingClientRect(); const l = [...e.querySelectorAll('span')].map((s) => s.getBoundingClientRect()); return l.filter((r, i) => r.left < c.left || r.right > c.right || r.top < c.top || r.bottom > c.bottom || l.some((q, j) => j > i && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1)).length; });
       assert.equal(mal, 0, `${ou} : caisses hors de l’aperçu ou superposées`);
       await page.locator('#question-oui').click();
+      if (titre === 'Courrier et Enveloppe') { // le palier suivant attend la livraison suivante
+        await page.locator('#question').waitFor({ state: 'hidden' });
+        await livraisonDePlus(page);
+        await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
+      }
     }
     await fermer();
   }
@@ -4993,7 +5020,7 @@ test('dépôts : le Dépôt 2 fermé porte un cadenas, sa fiche dit combien il m
   assert.deepEqual(await onglets.evaluateAll((l) => l.map((b) => b.innerText.trim())), ['Dépôt 1', 'Dépôt 2']);
   assert.equal(await onglets.nth(1).getAttribute('aria-label'), 'Dépôt 2, fermé');
   await onglets.nth(1).click();
-  assert.match(await page.locator('#question').innerText(), /37 \/ 60[\s\S]*Encore 23 colis/i);
+  assert.match(await page.locator('#question').innerText(), /37 \/ 60[\s\S]*Encore 23 Tournées/i);
   await page.locator('#question-non').click();
   await fermer();
 
@@ -5004,11 +5031,9 @@ test('dépôts : le Dépôt 2 fermé porte un cadenas, sa fiche dit combien il m
   assert.equal(await p.locator('#reprise').textContent(), '1');
   assert.equal(await p.locator('#numero-reprise').textContent(), '0');
   assert.match(await p.locator('#mode-tournees').innerText(), /0[\s\S]*Tournées[\s\S]*sur 100/);
-  assert.match(await p.locator('#mode-palettes').innerText(), /60[\s\S]*encore 48 colis/);
-  // Un mode encore fermé dans ce dépôt dit ce qui lui manque, à lui.
-  await p.locator('#mode-palettes').click();
-  assert.match(await p.locator('#question').innerText(), /12 \/ 60[\s\S]*Encore 48 colis/i);
-  await p.locator('#question-non').click();
+  // Tout le dépôt s'ouvre d'un coup : les trois autres modes aussi, sans rien y avoir livré.
+  assert.equal(await p.locator('#vue-jouer .ferme').count(), 0);
+  assert.match(await p.locator('#mode-palettes').innerText(), /0[\s\S]*Palettes[\s\S]*sur 100/);
   // Le choix est gardé d'une fois sur l'autre.
   await p.reload();
   await p.locator('#apercu svg').first().waitFor();
@@ -5196,5 +5221,75 @@ test('« Tout effacer » : le tutoriel d’un niveau 1 déjà livré ne revient 
   await page.goto(`${url}#jeu/1`);
   await page.locator('.piece').first().waitFor();
   assert.equal(await page.locator('#guide-bouton').isVisible(), false);
+  await fermer();
+});
+
+test('dépôts : fermé, son bouton est grisé et en pointillés, à l’accueil comme aux chapitres, lisible dans les seize habillages', async () => {
+  const { page, fermer } = await ouvrirDepots({ meilleurs: scoresDe(niveaux, 37) });
+  for (const [hash, sel] of [['', '#depots-accueil button'], ['#tournees', '#depots button:not(.court)']]) {
+    await page.goto(`${url}${hash}`);
+    await page.locator(sel).nth(1).waitFor();
+    const mesures = await page.locator(sel).nth(1).evaluate((b) => {
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const lum = (couleur) => { c.clearRect(0, 0, 1, 1); c.fillStyle = couleur; c.fillRect(0, 0, 1, 1); const [r, g, v] = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => { const y = x / 255; return y <= 0.04045 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * v; };
+      const fond = (e) => { for (let x = e; x; x = x.parentElement) { const f = getComputedStyle(x).backgroundColor; if (!/, 0\)$|transparent/.test(f)) return f; } return getComputedStyle(document.body).backgroundColor; };
+      b.style.transition = 'none';
+      return ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero'].flatMap((ambiance) => ['clair', 'sombre'].map((theme) => {
+        Object.assign(document.documentElement.dataset, { ambiance, theme });
+        const [a, d] = [lum(getComputedStyle(b).color), lum(fond(b))].sort((x, y) => y - x);
+        return [`${ambiance} ${theme}`, (a + 0.05) / (d + 0.05)];
+      }));
+    });
+    assert.equal(mesures.length, 16);
+    for (const [ou, r] of mesures) assert.ok(r >= 4.5, `${hash} ${ou} : ${r.toFixed(2)}`);
+    const b = page.locator(sel).nth(1);
+    assert.equal(await b.evaluate((e) => getComputedStyle(e).borderTopStyle), 'dashed');
+    assert.equal(await b.locator('.icone').isVisible(), true);
+    await b.click();
+    assert.match(await page.locator('#question').innerText(), /Dépôt 2 fermé[\s\S]*37 \/ 60/i);
+    await page.locator('#question-non').click();
+    await page.waitForFunction(() => !document.querySelector('#question').open);
+  }
+  await fermer();
+});
+
+test('dépôts : à la soixantième Tournée, une fiche annonce tout le Dépôt 2, et « Essayer » y mène', async () => {
+  const { page, fermer } = await ouvrir('', { paliers: true, reducedMotion: 'reduce' });
+  await page.locator('#apercu svg').first().waitFor();
+  await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 1, meilleurs: scoresDe(niveaux, 60), vus: CONSIGNES.filter((c) => c !== 'ouvert-depot-2') }));
+  await page.reload();
+  const fiche = page.locator('#question.annonce[open]');
+  await fiche.waitFor({ timeout: 6000 });
+  assert.match(await fiche.innerText(), /Nouveau dépôt\s+60 Tournées[\s\S]*Dépôt 2/i);
+  await page.locator('#question-oui').click();
+  await page.waitForFunction(() => location.hash === '#jeu/101');
+  await page.goto(url); await page.reload();
+  assert.equal(await page.locator('#depots-accueil button').nth(1).getAttribute('aria-pressed'), 'true');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#question[open]').count(), 0, 'une seule fois');
+  await fermer();
+});
+
+test('rush : « À améliorer » n’apparaît qu’à la fin du premier chapitre, avec sa fiche d’annonce', async () => {
+  const ouvrirA = async (n) => {
+    const o = await ouvrir('', { paliers: true });
+    await o.page.locator('#apercu svg').first().waitFor();
+    await o.page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 1, reparti: 0, meilleurs: { ...scoresDe(niveaux, n), 3: 99 }, vus: CONSIGNES.filter((c) => c !== 'ouvert-rush') }));
+    await o.page.reload();
+    return o;
+  };
+  const avant = await ouvrirA(19);
+  await avant.page.goto(`${url}#tournees`);
+  await avant.page.locator('.niveaux button').first().waitFor();
+  assert.equal(await avant.page.locator('.ameliorer').count(), 0);
+  assert.equal(await avant.page.locator('#question[open]').count(), 0);
+  await avant.fermer();
+  const { page, fermer } = await ouvrirA(20);
+  await page.locator('#question[open]').waitFor({ timeout: 6000 });
+  assert.match(await page.locator('#question').innerText(), /Chapitre fini[\s\S]*Rush d’amélioration/i);
+  await page.locator('#question-oui').click();
+  await page.waitForFunction(() => location.hash === '#tournees');
+  await page.locator('#chapitres button').first().click();
+  assert.match(await page.locator('.ameliorer').innerText(), /À améliorer\s+1 sans Express/);
   await fermer();
 });

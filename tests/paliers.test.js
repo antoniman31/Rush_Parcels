@@ -1,14 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PALIERS, avance, atteint, aAnnoncer, offrir, marque } from '../js/paliers.js';
+import { PALIERS, avance, atteint, aAnnoncer, offrir, marque, rushOuvert } from '../js/paliers.js';
+import { CATEGORIES, nouveautes } from '../js/habillages.js';
+import { depotOuvert, SEUIL_DEPOT } from '../js/depots.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 import { stock } from '../js/indice.js';
 
 const avec = (livraisons, plus = {}) => { const p = vide(); return { ...p, compteurs: { ...p.compteurs, livraisons }, ...plus }; };
 
-test('un mode tous les cinq colis, dans l’ordre choisi', () => {
-  assert.deepEqual(PALIERS.map((p) => [p.id, p.seuil]), [['jour', 5], ['palettes', 10], ['chrono', 15], ['fragiles', 20], ['doubles', 25], ['sans', 30]]);
-  assert.deepEqual([0, 4, 5, 14, 15, 30].map((n) => PALIERS.filter((x) => atteint(avec(n), x.id)).length), [0, 0, 1, 2, 3, 6]);
+test('un mode tous les cinq colis, dans l’ordre choisi, jamais au palier d’un article', () => {
+  assert.deepEqual(PALIERS.map((p) => [p.id, p.seuil]), [['jour', 3], ['palettes', 8], ['chrono', 13], ['fragiles', 18], ['doubles', 23], ['sans', 28]]);
+  const articles = CATEGORIES.flatMap((c) => c.choix.map((h) => h.seuil));
+  assert.deepEqual([...PALIERS.map((p) => p.seuil), 20, SEUIL_DEPOT].filter((n) => articles.includes(n) && n !== 20), []);
+  assert.deepEqual([0, 2, 3, 12, 13, 28].map((n) => PALIERS.filter((x) => atteint(avec(n), x.id)).length), [0, 0, 1, 2, 3, 6]);
   assert.equal(atteint(vide(), 'tournees'), true, 'les tournées ne se ferment jamais');
 });
 
@@ -55,4 +59,41 @@ test('importer ne referme pas un mode ouvert et n’en offre pas deux fois', () 
 
 test('paliers abîmés refusés', () => {
   for (const t of ['"cadeaux":["x"]', '"cadeaux":3']) assert.throws(() => lire(`{"v":1,"meilleurs":{},${t}}`), /illisible/, t);
+});
+
+test('le rush s’ouvre à la fin du premier chapitre, de n’importe quel mode ou dépôt', () => {
+  const chapitre = (debut, n = 20) => Object.fromEntries(Array.from({ length: n }, (_, i) => [debut + i, 9]));
+  assert.equal(rushOuvert({ ...vide(), meilleurs: { ...chapitre(1, 19), ...chapitre(21, 19) } }), false, 'deux chapitres entamés');
+  for (const champ of ['meilleurs', 'palettes', 'fragiles', 'doubles']) assert.equal(rushOuvert({ ...vide(), [champ]: chapitre(41) }), true, champ);
+  assert.equal(rushOuvert({ ...vide(), palettes: chapitre(101) }), true);
+  // Une sauvegarde d'avant ce palier l'a déjà : pas d'annonce.
+  const vieux = lire(JSON.stringify({ v: 1, meilleurs: chapitre(1), vus: PALIERS.map(({ id }) => marque(id)) }));
+  assert.equal(aAnnoncer(vieux), undefined);
+});
+
+// La frise validée par Antoni, jouée livraison par livraison par des joueurs tirés au sort (graine fixe).
+test('frise : le Dépôt 2 après tous les modes du premier, une seule annonce par livraison, rien d’oublié', () => {
+  let graine = 7;
+  const hasard = () => { graine = (graine * 48271) % 2147483647; return graine / 2147483647; };
+  const CHAMPS = [['meilleurs', null], ['palettes', 'palettes'], ['fragiles', 'fragiles'], ['doubles', 'doubles']];
+  for (let partie = 0; partie < 60; partie++) {
+    const [envie, adresse] = [CHAMPS.map(() => 0.2 + 0.8 * hasard()), 0.3 + 0.7 * hasard()];
+    let p = vide(); let express = 0; let dits = 0; const ordre = [];
+    for (let livraison = 1; livraison <= 900 && ordre.filter((x) => !x.startsWith('article')).length < 8; livraison++) {
+      const ouverts = CHAMPS.map(([, id], i) => (!id || atteint(p, id) ? envie[i] : 0));
+      let t = hasard() * ouverts.reduce((a, b) => a + b, 0);
+      const k = Math.max(0, ouverts.findIndex((x) => (t -= x) <= 0));
+      const champ = CHAMPS[k][0];
+      p = { ...p, [champ]: { ...p[champ], [Object.keys(p[champ]).length + 1]: 9 }, compteurs: { ...p.compteurs, livraisons: livraison } };
+      if (hasard() < adresse) express += 1;
+      const nouveau = aAnnoncer(p);
+      const { seuil, articles } = nouveautes(dits, express);
+      if (nouveau) { ordre.push(nouveau.id); p = { ...p, vus: [...p.vus, marque(nouveau.id)] }; } else if (articles.length) { ordre.push(`article-${seuil}`); dits = seuil; }
+      if (depotOuvert(p, 2)) assert.ok(PALIERS.every(({ id }) => atteint(p, id)), `partie ${partie} : Dépôt 2 trop tôt`);
+    }
+    const modes = ordre.filter((x) => !x.startsWith('article'));
+    assert.deepEqual(modes.filter((x) => x !== 'rush' && x !== 'depot-2'), PALIERS.map(({ id }) => id), `partie ${partie}`);
+    assert.equal(modes.length, 8, `partie ${partie} : ${modes}`);
+    assert.equal(new Set(ordre).size, ordre.length);
+  }
 });

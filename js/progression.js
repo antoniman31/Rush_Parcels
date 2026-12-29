@@ -1,6 +1,6 @@
 // Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées, speciaux : indices spéciaux reçus, speciales : { mode/niveau: spéciaux pris }, aidees : Express obtenus avec un spécial }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
-import { PALIERS, marque } from './paliers.js';
+import { PALIERS, DEPOT_2, RUSH, marque, reparti, rushOuvert } from './paliers.js';
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
 import { depotDe, depotOuvert, numeroAffiche } from './depots.js';
@@ -18,9 +18,9 @@ const REGLAGES = { double: true, confirmerIndice: true, rideau: true, enchainer:
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
-export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...PALIERS.map(({ id }) => marque(id))];
+export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id))];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], offerts: 0, speciaux: 0, speciales: {}, aidees: [], depot: 1 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], reparti: 0, offerts: 0, speciaux: 0, speciales: {}, aidees: [], depot: 1 });
 
 const CHAMP_DE = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles', jour: 'jour' };
 const cleNiveau = (cle) => /^((jeu|pal|fra|dou)\/[1-9]\d{0,3}|jour\/\d{4}-\d{2}-\d{2})$/.test(cle);
@@ -81,6 +81,9 @@ export function lire(texte) {
   if (!Number.isInteger(classement) || classement < 0) throw refus();
   const acquises = o.acquises ?? [];
   if (!Array.isArray(acquises) || !acquises.every((id) => IDENTIFIANTS.includes(id))) throw refus();
+  // Livraisons d'avant le nouveau départ : les paliers repartent de là.
+  const repartis = o.reparti ?? 0;
+  if (!Number.isInteger(repartis) || repartis < 0) throw refus();
   // Indices rendus et offerts par « Nouveau départ ».
   const offerts = o.offerts ?? 0;
   if (!Number.isInteger(offerts) || offerts < 0) throw refus();
@@ -110,7 +113,9 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, classement, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  const lue = { v: 1, classement, reparti: repartis, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  // Le rush existait avant son palier : à qui l'a déjà, il ne s'annonce pas.
+  return o.reparti === undefined && rushOuvert(lue) && !vus.includes(marque(RUSH.id)) ? { ...lue, vus: [...vus, marque(RUSH.id)] } : lue;
 }
 
 const ESSAIS = 5;
@@ -130,7 +135,7 @@ export function reussir(p, niveau, coups, champ = 'meilleurs') {
 
 // Un niveau livré reste ouvert : le reclassement a laissé des trous avant certains.
 export const debloque = (p, niveau, champ = 'meilleurs') => p[champ][niveau] !== undefined
-  || (numeroAffiche(niveau) === 1 ? depotOuvert(p, champ, depotDe(niveau)) : p[champ][niveau - 1] !== undefined);
+  || (numeroAffiche(niveau) === 1 ? depotOuvert(p, depotDe(niveau)) : p[champ][niveau - 1] !== undefined);
 
 export function courant(p, total, champ = 'meilleurs', debut = 1) {
   for (let n = debut; n <= total; n++) if (p[champ][n] === undefined) return n;
@@ -152,7 +157,7 @@ const aideesCommunes = (a, b) => {
 // L'import complète la progression au lieu de l'écraser.
 export function fusionner(ici, fichier) {
   const p = assembler(ici, fichier);
-  return { ...p, cadeaux: [...new Set([...ici.cadeaux, ...fichier.cadeaux])] };
+  return { ...p, reparti: reparti(p, ici, fichier), cadeaux: [...new Set([...ici.cadeaux, ...fichier.cadeaux])] };
 }
 
 const assembler = (ici, fichier) =>

@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { surApple, lireVu, aProposer } from '../js/installer.js';
 
-test('proposer l’installation : après 3 colis, puis une seule fois 7 jours plus tard', () => {
+test('proposer l’installation : après 6 colis, puis une seule fois 7 jours plus tard', () => {
   const jour = 86400000;
   const quand = 1000 * jour;
   const propose = (livres, brut, maintenant = quand) => aProposer({ livres, vu: lireVu(brut), maintenant });
-  assert.equal(propose(2, null), false);
-  assert.equal(propose(3, null), true);
+  assert.equal(propose(5, null), false);
+  assert.equal(propose(6, null), true);
   assert.equal(propose(50, `1|${quand}`, quand + 7 * jour - 1), false);
   assert.equal(propose(50, `1|${quand}`, quand + 7 * jour), true);
   assert.equal(propose(50, `2|${quand}`, quand + 90 * jour), false);
