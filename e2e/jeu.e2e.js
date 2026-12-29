@@ -1294,7 +1294,7 @@ test('chapitres : « À améliorer » ouvre une fiche avec les mêmes cases, et 
   assert.equal(await page.locator('#question-niveaux button').count(), 2);
   assert.deepEqual(await cases('#question-niveaux'), tableau);
   // Un chapitre sans rien à refaire n'a pas le bouton.
-  await page.locator('#question-oui').click();
+  await page.locator('#question-non').click();
   await page.locator('#chapitres button').first().click();
   assert.equal(await page.locator('.ameliorer').count(), 0);
   await page.locator('#chapitres button').nth(1).click();
@@ -1305,6 +1305,110 @@ test('chapitres : « À améliorer » ouvre une fiche avec les mêmes cases, et 
   // Les questions suivantes n'en gardent pas les cases.
   assert.equal(await page.locator('#question-niveaux button:visible').count(), 0);
   await fermer();
+});
+
+test('rush d’amélioration : les colis sans Express à la suite, réessayer ou passer, puis le bilan', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  // Chapitre 1 livré : les niveaux 1, 2 et 3 sans Express.
+  const meilleurs = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [i + 1, niveaux[i].m + (i < 3 ? 3 : 0)]));
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), meilleurs);
+  await page.goto(`${url}?neuf#tournees`);
+  await page.locator('#chapitres button').first().click();
+  await page.locator('.ameliorer').click();
+  assert.match(await page.locator('#question-suite').innerText(), /Rush/);
+  await page.locator('#question-oui', { hasText: 'Lancer le rush' }).click();
+  const colis = (n) => page.locator('#score-gauche', { hasText: `Colis ${n} sur 3` }).waitFor({ timeout: 5000 });
+  const boutons = () => page.locator('#choix-victoire button:visible').allTextContents();
+  await colis(1);
+  assert.equal((await page.locator('#titre').innerText()).trim(), 'Rush');
+  assert.match((await page.locator('#bordereau').innerText()).replace(/\s+/g, ' '), new RegExp(`Express ${niveaux[0].m} coups? À battre ${niveaux[0].m + 3} coups`, 'i'));
+  // Express : la suite.
+  await resoudreNiveau(page, 1);
+  await page.locator('#res-titre', { hasText: 'Express décroché' }).waitFor();
+  assert.deepEqual(await boutons(), ['Rejouer', 'Colis suivant', 'Arrêter le rush', 'Solution']);
+  assert.match((await page.locator('#res-bons').innerText()).replace(/\s+/g, ' '), new RegExp(`Avant ${niveaux[0].m + 3} Express ${niveaux[0].m} Rush 1 sur 3`, 'i'));
+  await page.locator('#suivant').click();
+  await colis(2);
+  assert.match(await page.locator('#score-droite').innerText(), /1 Express/i);
+  // Un aller-retour de trop : pas d'Express, mais un meilleur score gardé.
+  let pieces = lireNiveau(niveaux[1].g);
+  const aller = coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c)));
+  await glisser(page, pieces, aller);
+  pieces = jouer(pieces, aller);
+  await glisser(page, pieces, { piece: aller.piece, delta: -aller.delta });
+  await page.locator('#coups', { hasText: /^2$/ }).waitFor();
+  await resoudreNiveau(page, 2);
+  await page.locator('#res-titre', { hasText: 'Pas encore' }).waitFor();
+  assert.deepEqual(await boutons(), ['Réessayer', 'Passer', 'Arrêter le rush', 'Solution']);
+  assert.match(await page.locator('#astuce').innerText(), new RegExp(`Record : ${niveaux[1].m + 3} → ${niveaux[1].m + 2}`));
+  await page.locator('#rejouer').click();
+  await page.locator('#coups', { hasText: /^0$/ }).waitFor();
+  await colis(2);
+  await resoudreNiveau(page, 2);
+  await page.locator('#suivant', { hasText: 'Colis suivant' }).click();
+  await colis(3);
+  // Dernier colis sans Express : le bilan, puis un nouveau rush avec ce qui reste.
+  pieces = lireNiveau(niveaux[2].g);
+  const autre = coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c)));
+  await glisser(page, pieces, autre);
+  await glisser(page, jouer(pieces, autre), { piece: autre.piece, delta: -autre.delta });
+  await page.locator('#coups', { hasText: /^2$/ }).waitFor();
+  await resoudreNiveau(page, 3);
+  await page.locator('#suivant', { hasText: 'Voir le bilan' }).click();
+  await page.locator('#question-titre', { hasText: '2 Express gagnés' }).waitFor({ timeout: 5000 });
+  assert.match(await page.locator('#question-texte').innerText(), /Tournée 1 : 19 Express sur 20\. Il reste 1 colis à améliorer\./);
+  assert.match(page.url(), /#tournees$/);
+  await page.locator('#question-oui', { hasText: 'Refaire le rush' }).click();
+  await page.locator('#score-gauche', { hasText: 'Colis 1 sur 1' }).waitFor({ timeout: 5000 });
+  // Arrêter ramène au chapitre du rush.
+  await page.locator('#retour').click();
+  await page.locator('#liste .tete-liste .entete', { hasText: 'Tournée 1' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#question').evaluate((q) => q.open), false);
+  await fermer();
+});
+
+test('rush d’amélioration : tient à toutes les tailles, fiche pleine, plateau, accusé, échec et minimum masqué', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
+    const meilleurs = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [i + 1, niveaux[i].m + 3]));
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'], masquer: true })), meilleurs);
+    await page.goto(`${url}?neuf#tournees`);
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await page.locator('#chapitres button').first().click();
+    await page.locator('.ameliorer').click();
+    await page.locator('#question-suite').waitFor();
+    const ou = `${width}×${height}`;
+    const f = await page.locator('#question .fiche').evaluate((e) => ({ haut: e.getBoundingClientRect().top, bas: e.getBoundingClientRect().bottom, defile: [e, e.parentElement].some((x) => x.scrollHeight > x.clientHeight + 1) }));
+    const numeros = await page.locator('#question-niveaux .milieu').evaluateAll((l) => l.filter((m) => m.clientHeight < parseFloat(getComputedStyle(m).fontSize)).length);
+    assert.equal(numeros, 0, `${ou} : numéros coupés`);
+    assert.ok(f.haut >= 0 && f.bas <= height && !f.defile, `${ou} fiche de 20 colis : ${JSON.stringify(f)}`);
+    await page.locator('#question-oui').click();
+    await page.locator('#score-gauche', { hasText: 'Colis 1 sur 20' }).waitFor();
+    assert.match(await page.locator('#bordereau').innerText(), /masqué/i);
+    const tient = async (quoi) => {
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} ${quoi} défile`);
+      assert.deepEqual(await coupes(page, '.bandeau:not([hidden]) .entete, .bandeau:not([hidden]) .bons li > *, .accuse .bons li > *, #titre'), [], `${ou} ${quoi}`);
+    };
+    await tient('plateau');
+    await resoudreNiveau(page, 1);
+    await page.locator('#choix-victoire').waitFor();
+    await verifierBarre(page, '#choix-victoire button', `${ou} accusé`);
+    await tient('accusé');
+    await page.locator('#suivant').click();
+    await page.locator('#score-gauche', { hasText: 'Colis 2 sur 20' }).waitFor();
+    // Des allers-retours jusqu'à la limite : on peut réessayer ou passer.
+    let pieces = lireNiveau(niveaux[1].g);
+    const c = coupsPossibles(pieces).find((x) => x.piece !== 0 && !estResolu(jouer(pieces, x)));
+    for (let i = 0; i < 40 && !(await page.locator('#choix-defaite').isVisible()); i++) {
+      const sens = i % 2 ? { piece: c.piece, delta: -c.delta } : c;
+      await glisser(page, pieces, sens);
+      pieces = jouer(pieces, sens);
+    }
+    await verifierBarre(page, '#choix-defaite button', `${ou} échec`);
+    await page.locator('#passer').click();
+    await page.locator('#score-gauche', { hasText: 'Colis 3 sur 20' }).waitFor();
+    await fermer();
+  }
 });
 
 test('chapitres : chaque case dit son tampon et les coups en trop, jamais l’écart si le minimum est masqué', async () => {
