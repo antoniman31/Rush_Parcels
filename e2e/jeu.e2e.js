@@ -21,6 +21,8 @@ const TOUTES = JSON.stringify(medailles(vide(), { niveaux, palettes: niveaux, fr
 
 // Hors des essais des paliers, tous les modes sont ouverts, sans annonce ni cadeau : le contexte porte un cookie, le serveur retouche la règle.
 function sansPaliers(chemin, corps, req) {
+  // Ouvert ou fermé en ligne, le jeu est essayé en entier : seul l'essai de la maintenance (cookie « maintenance=oui ») voit l'écran.
+  if (chemin === '/js/maintenance.js') return String(corps).replace(/MAINTENANCE = \w+/, `MAINTENANCE = ${Boolean(req.headers.cookie?.includes('maintenance=oui'))}`);
   if (chemin !== '/js/paliers.js' || !req.headers.cookie?.includes('paliers=non')) return corps;
   return [['atteint = (p, id) =>', 'atteint = () => true ||'], ['aAnnoncer = (p) =>', 'aAnnoncer = () => undefined &&'], ['offrir = (p, id) =>', 'offrir = (p, id) => p ||']].reduce((texte, [avant, apres]) => {
     assert.equal(texte.split(avant).length, 2, avant);
@@ -2803,6 +2805,59 @@ test('colis du jour livré : jour d’avant et jour d’après, grisés s’ils 
   await finirNiveau1(page);
   assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Rejouer', 'Niveau suivant', 'Tournée 1', 'Solution']);
   await fermer();
+});
+
+test('maintenance : le jeu est fermé, la sauvegarde intacte, et il rouvre seul avec la version suivante', async () => {
+  let [version, ferme] = ['un', true];
+  const site = createServer(async (req, res) => {
+    const reponse = await fetch(new URL(req.url, url), { headers: { cookie: `paliers=non; maintenance=${ferme ? 'oui' : 'non'}` } });
+    let corps = Buffer.from(await reponse.arrayBuffer());
+    if (/^\/(sw|js\/version)\.js/.test(req.url)) corps = String(corps).replace("'locale'", `'${version}'`);
+    res.writeHead(reponse.status, { 'Content-Type': reponse.headers.get('content-type') ?? 'text/plain' }).end(corps);
+  });
+  await new Promise((ok) => site.listen(0, '127.0.0.1', ok));
+  const sauvegarde = '{"v":1,"classement":1,"meilleurs":{"1":3},"vus":["tuto"],"theme":"sombre"}';
+  try {
+    for (const [width, height] of [[320, 568], [412, 891], [440, 956], [1280, 720]]) {
+      const contexte = await navigateur.newContext({ viewport: { width, height }, hasTouch: true });
+      const page = await contexte.newPage();
+      const erreurs = [];
+      page.on('pageerror', (e) => erreurs.push(e.message));
+      await page.addInitScript((s) => localStorage.getItem('rush-parcels') ?? localStorage.setItem('rush-parcels', s), sauvegarde);
+      [version, ferme] = ['un', true];
+      // Un raccourci de l'icône ou une adresse directe ne contourne pas l'écran.
+      await page.goto(`http://127.0.0.1:${site.address().port}/#jeu/1`);
+      const ecran = page.locator('#maintenance');
+      await ecran.waitFor({ timeout: 5000 });
+      const ou = `${width}x${height}`;
+      assert.match(await ecran.innerText(), /On réorganise l’entrepôt/i, ou);
+      assert.equal(await page.locator('main').evaluate((m) => m.inert), true, ou);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'sombre', `${ou} : le thème choisi`);
+      const b = await page.locator('#maintenance-verifier').boundingBox();
+      assert.ok(b.height >= 48 && b.y + b.height <= height && b.x >= 0 && b.x + b.width <= width, `${ou} : le bouton est entier`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, `${ou} : sans défiler`);
+      if (width === 412) {
+        await page.evaluate(() => navigator.serviceWorker.ready);
+        await page.locator('#maintenance-verifier').click();
+        await page.locator('#maintenance-etat', { hasText: 'Pas encore' }).waitFor({ timeout: 5000 });
+        await contexte.setOffline(true);
+        await page.locator('#maintenance-verifier').click();
+        await page.locator('#maintenance-etat', { hasText: 'réseau' }).waitFor({ timeout: 5000 });
+        await contexte.setOffline(false);
+        [version, ferme] = ['deux', false];
+        // Revenir dans l'appli suffit : pas besoin de toucher le bouton.
+        await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        await page.locator('.piece').first().waitFor({ timeout: 10000 });
+        assert.equal(await ecran.isVisible(), false);
+      }
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')).meilleurs), { 1: 3 }, `${ou} : scores intacts`);
+      if (width !== 412) assert.equal(await page.evaluate(() => localStorage.getItem('rush-parcels')), sauvegarde, `${ou} : rien n’est écrit`);
+      assert.deepEqual(erreurs, []);
+      await contexte.close();
+    }
+  } finally {
+    site.close();
+  }
 });
 
 test('nouvelle version : l’appli se recharge seule, sauf en pleine partie ou au camion', async () => {

@@ -13,6 +13,7 @@ import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, ordre, lireParcours } from './sansfaute.js';
 import { PALIERS, INDICES_OFFERTS, palier, avance, atteint, aAnnoncer, offrir, marque } from './paliers.js';
 import { surApple, lireVu, aProposer } from './installer.js';
+import { MAINTENANCE } from './maintenance.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree } from './chrono.js';
@@ -2579,4 +2580,25 @@ async function demarrer() {
   naviguer();
 }
 
-demarrer();
+// Rien du jeu ne démarre : la sauvegarde est lue pour le thème, jamais écrite.
+function fermerLeQuai() {
+  try { progression = prog.lire(localStorage.getItem(CLE)); } catch { /* aucune sauvegarde, ou illisible : le thème du système suffit */ }
+  appliquerTheme();
+  for (const e of document.body.children) if (e.id !== 'maintenance' && e.id !== 'paysage') e.inert = true;
+  document.querySelector('#maintenance [data-icone]').innerHTML = icone('warehouse');
+  $('maintenance').hidden = false;
+  document.title = 'Maintenance · Rush_Parcels';
+  $('maintenance-titre').focus({ preventScroll: true });
+  // Rouvre seul : la version suivante recharge la page dès qu'elle est prête.
+  surveillerMaj(navigator.serviceWorker, document, () => location.reload());
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  $('maintenance-verifier').addEventListener('click', async () => {
+    $('maintenance-etat').textContent = 'Recherche…';
+    const resultat = await chercherMaj(navigator.serviceWorker, navigator.onLine);
+    if (resultat === 'mise-a-jour') { location.reload(); return; }
+    $('maintenance-etat').textContent = { 'a-jour': 'Pas encore prête : reviens un peu plus tard.', 'hors-ligne': 'Pas de réseau : reconnecte-toi puis réessaie.', echec: 'Recherche impossible : ferme puis rouvre l’appli.' }[resultat];
+  });
+}
+
+if (MAINTENANCE) fermerLeQuai();
+else demarrer();
