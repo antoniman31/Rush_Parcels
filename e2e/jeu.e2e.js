@@ -376,14 +376,14 @@ test('collection : verrouillée au départ, habillages appliqués après 10 Expr
   await page.goto(`${url}#collection`);
   await page.locator('#rayons button', { hasText: 'Caisses' }).click();
   const carte = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
-  assert.match(await carte('Frigo').textContent(), /10 Express/);
+  assert.match(await carte('Frigo').textContent(), /10 Exp/);
   const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, gardes: [] })), meilleurs);
   await page.reload();
   const onglet = (nom) => page.locator('#rayons button', { hasText: nom }).click();
   for (const [rayon, nom] of [['Caisses', 'Frigo'], ['Express', 'Glacière'], ['Thèmes', 'Chambre froide']]) { await onglet(rayon); await carte(nom).click(); }
   await onglet('Caisses');
-  assert.match(await carte('Fragile').textContent(), /25 Express/);
+  assert.match(await carte('Fragile').textContent(), /25 Exp/);
   assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'froid');
   await page.goto(`${url}#jeu/11`);
   await page.locator('.piece').first().waitFor();
@@ -514,7 +514,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .accuse', { hasText: 'Colis expédié' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 2], ['stats', 8], ['reglages', 7]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 9], ['reglages', 7]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -817,12 +817,12 @@ test('défaite : le plateau ne saute pas, le tampon frappe, puis l’écran appa
 test('statistiques : registre avec total, prochain déblocage, tampons, modes et records', async () => {
   const { page, fermer } = await ouvrir('#stats');
   await page.locator('#stat-livres', { hasText: '0' }).waitFor();
-  assert.match(await page.locator('#ecran-stats').innerText(), /0 colis livré · 0 niveau sur 400/);
+  assert.match(await page.locator('#ecran-stats').innerText(), /^\s*0\s+niveau\s+sur 400[^]*0 colis livré\n/);
   assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 Express pour.*Chambre froide/);
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
   assert.equal(await page.locator('#stat-modes .icone').count(), 5);
   assert.equal(await page.locator('#stat-chrono').textContent(), '—');
-  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 17);
+  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 13); // 3, 6 et 4 cases ; quatre chiffres sont passés dans les fiches de tête
   assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
   await fermer();
 });
@@ -1038,7 +1038,7 @@ test('collection : essayage sur le plateau, un article verrouillé n’est pas g
   await bois.click();
   // La couleur des planches, pas un mot : une réf peut remplacer celui d'une caisse.
   assert.match(await page.locator('#essai-plateau').innerHTML(), /#b98d55/);
-  assert.match(await bois.textContent(), /À l’essai/);
+  assert.match(await bois.textContent(), /Essai/);
   assert.equal(await bois.getAttribute('aria-pressed'), 'false');
   await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
   await page.getByRole('button', { name: /^Port/ }).click();
@@ -1218,7 +1218,7 @@ test('accord : « livré » au singulier à 0 et 1, sur l’accueil et les stati
   assert.match(await page.locator('.compteurs').innerText(), /0 livré\s/);
   await page.goto(`${url}#stats`);
   await page.locator('#stat-livres', { hasText: '0' }).waitFor();
-  assert.match(await page.locator('#ecran-stats').innerText(), /0 colis livré · 0 niveau sur 400/);
+  assert.match(await page.locator('#ecran-stats').innerText(), /^\s*0\s+niveau\s+sur 400[^]*0 colis livré\n/);
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{"1":2,"2":9},"vus":["tuto"]}'));
   await page.goto(`${url}#`);
   await page.reload();
@@ -1663,7 +1663,8 @@ test('victoire sur téléphone : le colis sorti n’élargit pas la page, la bar
 test('collection : tout sur une page, les trois catégories dans la barre du bas', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
     const { page, fermer } = await ouvrir('#collection', { viewport: { width, height } });
-    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    // Police large : la CI n'a pas la nôtre, et c'est là que les noms débordent.
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; font-family: "DejaVu Sans" !important; }' });
     const rayons = page.locator('.barre #rayons button');
     await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
     assert.equal(await rayons.count(), 3);
@@ -1718,7 +1719,7 @@ test('statistiques : quatre onglets en bas, chacun sur une page', async () => {
       await onglets.nth(i).click();
       const ou = `${width}×${height} onglet ${i + 1}`;
       for (const id of visibles) assert.ok(await page.locator(id).isVisible(), `${ou} ${id}`);
-      assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), [3, 2, 2, 1][i], ou);
+      assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), [3, 2, 2, 2][i], ou);
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
       const barre = (await page.locator('.barre').boundingBox()).y;
       const bas = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#ecran-stats .fiche')].map((f) => f.getBoundingClientRect().bottom)));
@@ -2701,7 +2702,7 @@ test('compteurs : le colis du jour compte dans les livrés, à l’accueil comme
   await page.evaluate(() => { location.hash = 'stats'; });
   await page.locator('#stat-livres', { hasText: '3' }).waitFor();
   await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
-  assert.match(await page.locator('.total').innerText(), /3 colis livrés[^]*2 niveaux sur 400/);
+  assert.match(await page.locator('#ecran-stats .tete-fiche').first().innerText(), /2\s+niveaux\s+sur 400[^]*3 colis livrés/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= 568);
   await fermer();
 });
@@ -3487,7 +3488,7 @@ test('collection : « Assortir » met les caisses et le colis du thème, garde l
     assert.deepEqual(await tenue(), ['Chambre froide', 'Frigo', 'Glacière']);
     assert.deepEqual(await sauve(), ['froid', 'frigo', 'medical']);
     assert.equal(await bouton.isDisabled(), true);
-    assert.equal(await bouton.textContent(), 'Tout est assorti');
+    assert.equal(await bouton.textContent(), 'Assorti');
     // Laboratoire est ouvert à 40, pas ses caisses ni son colis : rien ne change, le palier s'affiche.
     await page.getByRole('button', { name: /^Laboratoire/ }).click();
     assert.equal(await bouton.isDisabled(), true);
@@ -4314,8 +4315,57 @@ test('collection : le cadenas et le seuil tiennent en entier dans la page', asyn
     const { page, fermer } = await ouvrir('#collection', { viewport: { width, height: 740 } });
     const cadenas = await page.locator('.cadenas').evaluateAll((l) => { const bord = document.querySelector('main').getBoundingClientRect().right; return l.filter((c) => c.getBoundingClientRect().right > bord + 0.5).length; });
     assert.equal(cadenas, 0, `${width} px : cadenas coupés`);
-    const lignes = await page.locator('.seuil').evaluateAll((l) => l.map((s) => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight))));
+    const lignes = await page.locator('.seuil').evaluateAll((l) => l.map((s) => { const texte = document.createRange(); texte.selectNodeContents(s.lastChild); return texte.getClientRects().length; })); // le bandeau a une hauteur fixe : on compte les lignes du texte
     assert.ok(lignes.every((n) => n === 1), `${width} px : ${lignes}`);
     await fermer();
   }
+});
+
+// Réglages, Statistiques et Collection portent le même habillage que l'accueil et les chapitres (demande d'Antoni).
+test('habillage : étiquettes claires, bons coupés et cases des chapitres dans les trois écrans', async () => {
+  await Promise.all([[320, 568], [360, 740], [412, 891], [1280, 800]].map(async ([width, height]) => {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    const ou = `${width}×${height}`;
+    const meilleurs = Object.fromEntries(niveaux.slice(0, 40).map((n, i) => [i + 1, n.m]));
+    await page.evaluate((d) => localStorage.setItem('rush-parcels', JSON.stringify(d)), { v: 1, meilleurs, vus: CONSIGNES });
+    // Une police plus large que celle d'ici, comme sur la CI : les textes doivent encore tenir.
+    const ouvrirEcran = async (i, hash) => { await page.goto(`${url}?${i}#${hash}`); await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", sans-serif !important; }' }); };
+    const claire = (sel) => page.locator(sel).evaluateAll((l) => {
+      const ref = document.createElement('i'); ref.style.background = 'var(--bande)'; document.body.append(ref);
+      const bande = getComputedStyle(ref).backgroundColor; ref.remove();
+      return l.filter((e) => e.checkVisibility()).map((e) => getComputedStyle(e).backgroundColor === bande);
+    });
+    const tient = async (nom) => assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${ou} ${nom} : déborde`);
+
+    await ouvrirEcran(1, 'reglages');
+    await page.locator('#ecran-reglages summary').first().waitFor();
+    assert.deepEqual(await claire('#ecran-reglages summary > .icone'), Array(7).fill(true), `${ou} : icône de section`);
+    for (const titre of ['Affichage', 'Jeu', 'Confort', 'Ma progression', 'À propos']) {
+      await deplier(page, titre);
+      assert.deepEqual(await claire('#ecran-reglages details[open] > summary'), [true], `${ou} : ${titre}`);
+      await tient(titre);
+    }
+
+    await ouvrirEcran(2, 'stats');
+    for (const [i, nom, cases] of [[0, 'Résumé', 3], [1, 'Par mode', 0], [2, 'Activité', 6], [3, 'Records', 4]]) {
+      await page.locator('#volets button').nth(i).click();
+      assert.deepEqual(await claire('#ecran-stats .tete-fiche > .etiquette'), [true], `${ou} : ${nom}`);
+      assert.deepEqual(await claire('#ecran-stats .scores dd'), Array(cases).fill(true), `${ou} : cases de ${nom}`);
+      assert.deepEqual(await coupes(page, '#ecran-stats .fiche, #ecran-stats .etiquette, #ecran-stats .scores div, #ecran-stats .scores dt, #ecran-stats .mode-stat span'), [], `${ou} ${nom}`);
+      await tient(nom);
+    }
+
+    await ouvrirEcran(3, 'collection');
+    await page.locator('#liste-collection button').first().waitFor();
+    assert.deepEqual(await claire('#essai > .etiquette'), [true], ou);
+    for (const i of [0, 1, 2]) {
+      await page.locator('#rayons button').nth(i).click();
+      // L'état en haut, l'image, puis le nom : l'ordre d'une case de chapitre.
+      const ordre = await page.locator('#liste-collection button').evaluateAll((l) => l.every((b) => { const [e, h, n] = ['small', '.habit', 'b'].map((s) => b.querySelector(s).getBoundingClientRect()); return e.bottom <= h.top + 0.5 && h.bottom <= n.top + 0.5; }));
+      assert.ok(ordre, `${ou} rayon ${i}`);
+      assert.deepEqual(await coupes(page, '#essai .etiquette, #assortir, #liste-collection small, #liste-collection button > b'), [], `${ou} rayon ${i}`);
+      await tient(`rayon ${i}`);
+    }
+    await fermer();
+  }));
 });

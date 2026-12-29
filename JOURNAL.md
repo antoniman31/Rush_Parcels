@@ -680,3 +680,12 @@ Audit demandé par Antoni : 28 vues mesurées à quatre tailles. Chaque écran p
 - Camion et Sans faute : cadre épais sur la fiche du haut, comme les autres. Statistiques : cases à trait fin, les pointillés étant réservés au verrouillé et au vide.
 - Collection : cadenas en entier, seuil sur une ligne. Une icône par sens (tutoriel, À propos, réf).
 - Un test mesure les écarts sur 17 vues et quatre tailles, vu échouer sur l’ancien code. Le test de l’en-tête demandait au moins 10 px sous le titre : il en demande 8, la valeur choisie.
+
+### Habillage commun de Réglages, Statistiques et Collection — 29/12/2026
+
+Demande d’Antoni : ces trois écrans n’avaient pas l’habillage du reste. Version A retenue sur maquettes (étiquettes et bons coupés).
+
+- Étiquette claire à gauche des fiches de tête et des sections des Réglages, chiffres des Statistiques en bons coupés, articles de la Collection dessinés comme les cases des chapitres.
+- Records : séries et plus grosse journée passent en lignes dans la fiche de tête, les chapitres parfaits sur l’étiquette.
+- « Tout est assorti » devient « Assorti » et « Registre d’expédition » « Registre », pour tenir sur une ligne à 320 px.
+- Un test vérifie l’habillage et l’absence de débordement à quatre tailles, avec une police large ; vu échouer sur l’ancien code. Les tests qui citaient les anciens textes ou l’ancien nombre de fiches suivent.
