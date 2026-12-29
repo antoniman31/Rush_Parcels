@@ -605,3 +605,13 @@ Demande d’Antoni : le bandeau des coups doit ressembler au reste. Étiquette c
 - Le camion montre le temps de chaque colis livré, en plus du total.
 - Le Sans faute et la solution ont le même dessin.
 - Tests à 320×568, 360×640 et 412×891 avec une police plus large que celle du téléphone : ils ont montré « Standard » coupé et l’étiquette décollée du bord sur petit écran, corrigés avant publication.
+
+### Accusé de livraison et cachets — 29/12/2026
+
+Demande d’Antoni : une fiche de victoire et de défaite plus jolie, dans le thème. Elle reprend l’étiquette à gauche et les bons du bandeau ; les quatre tampons deviennent des cachets de la poste, dessinés en SVG.
+
+- « Non livré », d’abord rond et en pointillés, ressemblait trop à Différé (remarque d’Antoni) : c’est un panneau stop.
+- Le cachet qui tombe sur le plateau est le même que celui de la fiche.
+- Au Sans faute, une défaite montre les vies restantes, puis le record quand le parcours est fini.
+
+Essayés puis écartés en maquette : un grand bon à fond plein, une petite scène au quai ; pour les tampons, des cases pleines, un bon à icône, un timbre ; pour « Non livré », un cachet plein, barré, cassé ou un rectangle.

@@ -167,30 +167,29 @@
       <p class="consigne" id="consigne" role="status"></p>
       <div class="victoire defaite" id="defaite" role="status" hidden>
         <div class="fiche accuse">
-          <p class="entete"><span data-icone="package_2"></span><b>Accusé de livraison</b><i id="def-numero"></i></p>
-          <strong id="def-titre"></strong>
-          <p class="tampon non">Non livré</p>
-          <dl class="lignes">
-            <div><dt>Coups</dt><dd id="def-coups"></dd></div>
-            <div class="visee"><dt>Minimum</dt><dd id="def-min"></dd></div>
-          </dl>
-          <span class="codebarres" aria-hidden="true"></span>
+          <p class="talon"><span data-icone="package_2"></span><strong id="def-coups"></strong><span id="def-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
+          <div class="corps">
+            <strong id="def-titre"></strong>
+            <p class="tampon cachet" id="def-tampon"></p>
+            <i id="def-numero"></i>
+          </div>
+          <div class="pied">
+            <ul class="bons" id="def-bons"></ul>
+          </div>
         </div>
       </div>
       <div class="victoire" id="victoire" role="status" hidden>
         <div class="fiche accuse">
-          <p class="entete"><span data-icone="package_2"></span><b>Accusé de livraison</b><i id="res-numero"></i></p>
-          <strong>Colis expédié</strong>
-          <p class="tampon" id="tampon"></p>
-          <dl class="lignes">
-            <div><dt>Coups</dt><dd id="res-coups"></dd></div>
-            <div><dt>Minimum</dt><dd id="res-min"></dd></div>
-            <div><dt>Ton record</dt><dd id="res-record"></dd></div>
-            <div id="res-ligne-tournee"><dt id="res-nom-tournee"></dt><dd id="res-tournee"></dd></div>
-          </dl>
-          <div class="avancee" id="res-avancee" aria-hidden="true"></div>
-          <p id="astuce"></p>
-          <span class="codebarres" aria-hidden="true"></span>
+          <p class="talon"><span data-icone="package_2"></span><strong id="res-coups"></strong><span id="res-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
+          <div class="corps">
+            <strong id="res-titre">Colis expédié</strong>
+            <p class="tampon cachet" id="tampon"></p>
+            <i id="res-numero"></i>
+          </div>
+          <div class="pied">
+            <ul class="bons" id="res-bons"></ul>
+            <p id="astuce"></p>
+          </div>
         </div>
       </div>
     </section>

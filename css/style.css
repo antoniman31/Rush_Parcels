@@ -310,22 +310,33 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 /* Posé dans le plateau, et seul le tampon grossit : rien ne déborde, l’écran du téléphone ne peut plus le décaler. */
 .saute { position: absolute; inset: 0; z-index: 4; margin: 0; overflow: hidden; display: grid; place-content: center; pointer-events: none; animation: saute 1.2s var(--sortie, 0.3s) both; }
 .saute[hidden] { display: none; }
-.saute .tampon { background: var(--carte); font-size: 2.5rem; white-space: nowrap; animation: tombe 0.3s var(--sortie, 0.3s) ease-out both; }
+.saute .tampon { font-size: 2.25rem; animation: tombe 0.3s var(--sortie, 0.3s) ease-out both; }
 @keyframes saute { 0% { opacity: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tombe { from { transform: rotate(-6deg) scale(2.4); } }
 @media (prefers-reduced-motion: reduce) { .saute { display: none; } }
-#res-ligne-tournee[hidden], #res-avancee[hidden] { display: none; }
 .revue .victoire { animation: none; }
 .revue .saute { display: none; }
-.tampon.non { color: var(--danger); }
-/* Étiquette claire en tête d'une fiche : questions, erreurs, accusé, tutoriel et rideau ont la même. */
-#question .fiche, .accuse.fiche, .guide.fiche, .rideau .fiche { --mv: var(--e3); --mh: var(--e3); padding: var(--mv) var(--mh); overflow: hidden; }
-#question .entete, .accuse .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); }
-:is(#question, .accuse, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
-:is(#question, .accuse, .guide, .rideau) .entete i { margin-left: auto; white-space: nowrap; }
-.accuse { display: grid; gap: var(--e3); margin-block: auto; border: 2px solid var(--cadre); }
-.accuse > strong { font-size: 1.75rem; }
-.accuse .codebarres { flex: none; justify-self: center; width: 12rem; height: 1.75rem; }
+/* Étiquette claire en tête d'une fiche : questions, erreurs, tutoriel et rideau ont la même. */
+#question .fiche, .guide.fiche, .rideau .fiche { --mv: var(--e3); --mh: var(--e3); padding: var(--mv) var(--mh); overflow: hidden; }
+#question .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); }
+:is(#question, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
+:is(#question, .guide, .rideau) .entete i { margin-left: auto; white-space: nowrap; }
+/* Accusé de livraison : l'étiquette du bandeau en grand, le cachet, puis les bons au pied. */
+#ecran-jeu .accuse.fiche { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); margin-block: auto; padding: 0; overflow: hidden; border: 2px solid var(--accent); }
+#ecran-jeu .defaite .accuse.fiche { border-style: dashed; }
+.accuse p { margin: 0; }
+.accuse .talon { padding: var(--e3) 0; font-size: 1rem; }
+.accuse .talon .icone { width: 1.75rem; height: 1.75rem; }
+.accuse .talon #res-coups, .accuse .talon #def-coups { font-size: 3.25rem; letter-spacing: 0; }
+.accuse .codebarres { flex: none; width: 4rem; height: 1.5rem; margin-top: var(--e2); background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
+.accuse .corps { display: grid; align-content: center; justify-items: center; gap: var(--e2); min-width: 0; padding: var(--e3) var(--e2); }
+.accuse .corps > strong { font-size: 1.25rem; line-height: 1.2; }
+.accuse .corps > i { font-style: normal; font-size: 0.9375rem; }
+.accuse .pied { grid-column: 1 / -1; display: grid; gap: var(--e2); padding: var(--e3); border-top: 2px dashed var(--bord); }
+.accuse .bons b { padding: 6px 2px; font-size: 0.75rem; }
+.accuse .bons span { padding: 6px 2px; font-size: 1.0625rem; font-weight: 900; }
+#astuce { font-size: 0.9375rem; }
+#astuce:empty { display: none; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
 #ecran-reglages .fiche + .fiche, #ecran-stats .fiche + .fiche { margin-top: var(--e3); }
 .note + [id^='liste-'] { margin-top: var(--e3); }
@@ -342,6 +353,21 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .tampon.mini.differe { border-style: dashed; }
 /* Sur le niveau courant, déjà en accent, l'encre Express ne se verrait pas. */
 button[aria-current='true'] .tampon { color: inherit; }
+/* Cachet rond : le nom sur un bandeau qui dépasse, l'icône au-dessus. Tout suit la taille du texte. */
+.tampon.cachet { position: relative; width: 5em; height: 5em; padding: 0; border: 0; font-size: 1.25rem; font-weight: 900; line-height: 1; letter-spacing: 0.04em; }
+.cachet .rond { display: block; width: 100%; height: 100%; overflow: visible; }
+.cachet .icone { position: absolute; left: 50%; top: 0.75em; width: 1.1em; height: 1.1em; transform: translateX(-50%); }
+.cachet b { position: absolute; left: 50%; top: 50%; min-width: 6.4em; padding: 0.25em 0.3em; transform: translate(-50%, -50%); background: var(--carte); border-block: 0.15em solid; text-align: center; white-space: nowrap; }
+.cachet.standard b { border-block-width: 0.1em; }
+.cachet.differe b { border-block-style: dashed; }
+.tampon.non { color: var(--danger); }
+@media (max-height: 640px) {
+  .accuse .corps, .accuse .pied { gap: var(--e1); padding: var(--e2); }
+  .accuse .talon #res-coups, .accuse .talon #def-coups { font-size: 2.5rem; }
+  .accuse .corps > strong { font-size: 1.0625rem; }
+  .accuse .tampon.cachet { font-size: 1.0625rem; }
+  .accuse .bons b, .accuse .bons span { padding-block: 3px; }
+}
 @keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
 
 /* Accueil : la marque, puis le bordereau du prochain colis. */
@@ -633,13 +659,9 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 /* Écran de jeu court : fiches resserrées, pour laisser la place au plateau. */
 @media (max-height: 760px) {
   #ecran-jeu .fiche { --mv: var(--e1); --mh: var(--e2); padding: var(--e1) var(--e2); }
-  #ecran-jeu .guide .entete, .accuse .entete { margin-bottom: var(--e1); padding-block: 2px; }
-  .accuse .entete .icone { width: 1.25rem; height: 1.25rem; }
+  #ecran-jeu .guide .entete { margin-bottom: var(--e1); padding-block: 2px; }
   #ecran-jeu .guide { margin-bottom: var(--e1); font-size: 0.75rem; }
   .victoire { gap: var(--e1); padding-top: var(--e1); }
-  .victoire .accuse { gap: var(--e1); }
-  .victoire .accuse > strong { font-size: 1.25rem; }
-  .victoire .accuse .codebarres, #res-avancee { display: none; }
 }
 
 /* Listes de niveaux : un chapitre par page, qui tient dans la hauteur de l'écran. */

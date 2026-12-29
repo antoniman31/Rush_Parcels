@@ -246,6 +246,19 @@ function bon(nom, valeur, { vise = false, perdu = false, image = '' } = {}) {
   if (perdu) li.className = 'perdu';
   return li;
 }
+// Un cachet de la poste par tampon ; « Non livré » est un panneau stop, pour ne pas le confondre avec Différé.
+const CACHETS = { express: ['bolt', 4], standard: ['local_shipping', 2], differe: ['timer', 4], non: ['', 4] };
+const OCTOGONE = (r) => Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return `${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
+function cacheter(id, { id: note, nom }) {
+  const [dessin, trait] = CACHETS[note];
+  const contour = note === 'non'
+    ? `<polygon points="${OCTOGONE(50)}" stroke-width="4"/><polygon points="${OCTOGONE(42)}" stroke-width="1.5"/><path d="M43 17l14 14M57 17L43 31" stroke-width="5" stroke-linecap="round"/>`
+    : `<circle cx="50" cy="50" r="47" stroke-width="${trait}"${note === 'differe' ? ' stroke-dasharray="8 5"' : ''}/><circle cx="50" cy="50" r="40" stroke-width="1.5"/>`;
+  $(id).className = `tampon cachet ${note}`;
+  $(id).innerHTML = `<svg class="rond" viewBox="0 0 100 100" fill="var(--carte)" stroke="currentColor" aria-hidden="true">${contour}<path d="M32 78h36M38 84h24" stroke-width="2"/></svg>${dessin && icone(dessin)}<b>${nom}</b>`;
+}
+const NON_LIVRE = { id: 'non', nom: 'Non livré' };
+
 const enCoups = (n) => `${n} coup${n > 1 ? 's' : ''}`;
 const bonMinimum = () => bon('Minimum', 'masqué', { image: 'lock' });
 
@@ -1107,13 +1120,19 @@ function dessiner() {
     $('reprendre').textContent = mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier';
     $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
     $('def-coups').textContent = joues();
-    $('def-min').textContent = actuel().m;
+    $('def-mot').textContent = joues() > 1 ? 'coups' : 'coup';
+    cacheter('def-tampon', NON_LIVRE);
+    const groupe = GROUPES[mode] && groupeDe(numero);
+    $('def-bons').replaceChildren(
+      progression.masquer ? bonMinimum() : bon('Minimum', actuel().m),
+      groupe ? bon(`${GROUPES[mode]} ${groupe.numero}`, `${groupe.livres} / ${groupe.fin - groupe.debut + 1}`)
+        : mode !== 'sans' ? bon('Record', progression.jour[numero] ?? '–')
+          : vies ? bon('Vies', `${vies} sur ${VIES}`) : bon('Record', `${progression.sans[onglet] ?? 0} colis`));
   }
   $('victoire').hidden = !fini;
   document.querySelector('.saute').hidden = !(fini || perdu()) || mode === 'course' || (mode === 'sans' && fini);
   if (perdu()) {
-    $('saute').textContent = 'Non livré';
-    $('saute').className = 'tampon non';
+    cacheter('saute', NON_LIVRE);
   }
   $('fiche-score').hidden = mode === 'course'; // gardé sous la victoire : le plateau ne saute pas
   $('fiche-course').hidden = mode !== 'course';
@@ -1139,22 +1158,17 @@ function dessiner() {
     for (const b of boutons) b.disabled = true;
     const min = actuel().m;
     const note = tampon(scoreRetenu(joues(), min, aide), min);
-    $('tampon').textContent = note.nom;
-    $('tampon').className = `tampon ${note.id}`;
+    cacheter('tampon', note);
+    cacheter('saute', note);
     $('res-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
     $('res-coups').textContent = joues();
-    $('res-min').textContent = min;
-    $('saute').textContent = note.nom;
-    $('saute').className = `tampon ${note.id}`;
+    $('res-mot').textContent = joues() > 1 ? 'coups' : 'coup';
     const record = progression[MODES[mode].champ][numero];
-    $('res-record').textContent = recordAvant && record < recordAvant ? `${recordAvant} → ${record}` : String(record);
-    $('res-ligne-tournee').hidden = $('res-avancee').hidden = !GROUPES[mode];
-    if (GROUPES[mode]) {
-      const tournee = groupeDe(numero);
-      $('res-nom-tournee').textContent = `${GROUPES[mode]} ${tournee.numero}`;
-      $('res-tournee').textContent = `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`;
-      $('res-avancee').replaceChildren(...casesTournee(tournee, numero, MODES[mode].champ));
-    }
+    const tournee = GROUPES[mode] && groupeDe(numero);
+    $('res-bons').replaceChildren(
+      bon('Minimum', min),
+      bon('Record', recordAvant && record < recordAvant ? `${recordAvant} → ${record}` : record),
+      ...(tournee ? [bon(`${GROUPES[mode]} ${tournee.numero}`, `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`)] : []));
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? (gagne > 1 ? `${gagne} indices gagnés.` : 'Indice gagné.') : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = mode === 'jour' || (!tirage && numero === MODES[mode].total());
     $('suivant').textContent = tirage ? 'Au hasard' : 'Niveau suivant';
