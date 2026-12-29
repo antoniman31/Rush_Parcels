@@ -138,16 +138,28 @@
     </section>
 
     <section id="ecran-jeu" hidden>
-      <div class="fiche" id="fiche-course" hidden>
-        <p class="compte"><strong id="temps">0:00</strong> <span>record <span id="record-course"></span></span></p>
-        <ol class="bordereau" id="etapes" aria-label="Colis de la course"></ol>
+      <div class="fiche bandeau" id="fiche-course" hidden>
+        <p class="talon"><span data-icone="timer"></span><strong id="temps">0:00</strong><span>temps</span></p>
+        <div class="corps">
+          <p class="entete"><b id="rang-course"></b><i>Record <span id="record-course"></span></i></p>
+          <ol class="bons" id="etapes" aria-label="Colis de la course"></ol>
+        </div>
       </div>
-      <div class="fiche" id="fiche-score">
-        <p class="compte"><strong id="coups">0</strong> coups <span><span class="visee">minimum <span id="minimum">0</span></span><span id="record">&nbsp;</span></span></p>
-        <ol class="bordereau" id="bordereau" aria-label="Tampons possibles"></ol>
-        <div class="avancee" id="tournee-jeu" aria-hidden="true" hidden></div>
+      <div class="fiche bandeau" id="fiche-score">
+        <p class="talon"><strong id="coups">0</strong><span id="mot-coups">coup</span></p>
+        <div class="corps">
+          <p class="entete"><b id="score-gauche"></b><i id="score-droite"></i></p>
+          <ol class="bons" id="bordereau"></ol>
+          <ol class="bons" id="bons-sans" aria-label="Sans faute" hidden></ol>
+        </div>
       </div>
-      <div class="fiche" id="fiche-relecture" hidden><p class="compte"><strong id="relecture-compte"></strong> <span>Solution au minimum</span></p></div>
+      <div class="fiche bandeau" id="fiche-relecture" hidden>
+        <p class="talon" id="relecture-compte"><span data-icone="lightbulb"></span><strong id="relecture-rang"></strong> <span id="relecture-total"></span></p>
+        <div class="corps">
+          <p class="entete"><b>Solution</b><i id="relecture-niveau"></i></p>
+          <ol class="bons" id="bons-relecture" aria-label="Solution"></ol>
+        </div>
+      </div>
       <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><span data-icone="lightbulb"></span><b id="guide-titre"></b><button type="button" id="guide-bouton"></button></p><p id="guide-texte"></p></div>
       <div class="zone-plateau">
         <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
