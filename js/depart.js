@@ -1,5 +1,5 @@
 // « Nouveau départ » : proposé une fois, après le reclassement du 29/12/2026, à qui avait déjà des scores. Sans DOM.
-import { avance, atteint, marque, PALIERS, tutosVus } from './paliers.js';
+import { toutLivre, tutosVus } from './paliers.js';
 
 export const SPECIAUX_DEPART = 20;
 export const MEDAILLE_DEPART = 'nouveau-depart';
@@ -15,12 +15,12 @@ export function repartir(p, perdus, gagnees) {
     depot: 1, // le second se referme avec les scores
     // Les médailles se déduisent des scores : sans cette note, elles partiraient avec eux.
     acquises: [...new Set([...p.acquises, ...gagnees, MEDAILLE_DEPART])],
-    // Les niveaux livrés avant l'arrivée du compteur ne comptent que par leur score : le compteur les reprend, sinon des modes se refermeraient.
-    compteurs: { ...p.compteurs, livraisons: avance(p) },
+    // Tout se rejoue : modes, défis et Dépôt 2 se referment. Les niveaux livrés avant l'arrivée du compteur ne comptaient que par leur score : il les reprend.
+    compteurs: { ...p.compteurs, livraisons: toutLivre(p) },
+    reparti: toutLivre(p),
+    vus: tutosVus(p),
   };
-  // Un mode ouvert dont les scores partent ressemblerait à un mode neuf, donc à annoncer.
-  const vus = [...new Set([...p.vus, ...tutosVus(p), ...PALIERS.filter(({ id }) => atteint(p, id)).map(({ id }) => marque(id))])];
   // Les indices normaux gagnés par ces Express sont rendus ; ceux du colis du jour restent comptés avec leurs scores.
   const aidees = p.aidees.filter((cle) => cle.startsWith('jour/'));
-  return { ...q, vus, aidees, offerts: p.offerts + perdus - (p.aidees.length - aidees.length), speciaux: p.speciaux + SPECIAUX_DEPART };
+  return { ...q, aidees, offerts: p.offerts + perdus - (p.aidees.length - aidees.length), speciaux: p.speciaux + SPECIAUX_DEPART };
 }

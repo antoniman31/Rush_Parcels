@@ -11,7 +11,7 @@ import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine 
 import { medailles, lireAnnoncees, PAGES, PAGES_REF } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, ordre, lireParcours } from './sansfaute.js';
-import { PALIERS, INDICES_OFFERTS, palier, avance, atteint, aAnnoncer, offrir, marque, tutosVus } from './paliers.js';
+import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, palier, avance, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert } from './paliers.js';
 import { surApple, lireVu, aProposer } from './installer.js';
 import { MAINTENANCE } from './maintenance.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
@@ -96,10 +96,10 @@ let serieChoisie = null;
 const lotDe = (o) => premierDepot({ tournees: niveaux, palettes, fragiles, doubles }[o]);
 const nbDepots = () => niveaux.length / PAR_DEPOT;
 const PREFIXES = ['jeu', 'pal', 'fra', 'dou'];
-const depotAccessible = (prefixe, d) => modeTest || depotOuvert(progression, MODES[prefixe].champ, d);
-// Le dépôt choisi vaut pour tout le jeu ; un mode qui n'y est pas encore reste au premier.
-const depotDuMode = (prefixe) => (progression.depot <= nbDepots() && depotAccessible(prefixe, progression.depot) ? progression.depot : 1);
-const suivantDe = (prefixe, d = depotDuMode(prefixe)) => prog.courant(progression, bornes(d).fin, MODES[prefixe].champ, bornes(d).debut);
+const depotAccessible = (d) => modeTest || depotOuvert(progression, d);
+// Le dépôt choisi à l'accueil vaut pour les quatre modes à niveaux.
+const depotChoisi = () => (progression.depot <= nbDepots() && depotAccessible(progression.depot) ? progression.depot : 1);
+const suivantDe = (prefixe, d = depotChoisi()) => prog.courant(progression, bornes(d).fin, MODES[prefixe].champ, bornes(d).debut);
 const tempsDe = (o, n) => progression.series[cleSerie(o, n)];
 const courues = () => Object.keys(progression.series).length;
 let paye = ''; // dernière position dont l'indice a été payé : la revoir est gratuit
@@ -563,43 +563,29 @@ const NOMS_MODES = { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Cai
 function fermer(b, id) {
   if (modeOuvert(id)) { b.classList.remove('ferme'); return false; }
   const { seuil, nom } = palier(id);
-  cadenasser(b, nom, avance(progression), seuil, 'colis livrés');
-  return true;
-}
-
-function cadenasser(b, nom, fait, seuil, quoi) {
+  const fait = avance(progression);
   b.classList.add('ferme');
   b.querySelector('.etiquette').innerHTML = `${icone('lock')}<b>${seuil}</b>`;
   b.querySelector('small.texte, .texte > small').textContent = `encore ${seuil - fait} colis`;
   b.querySelector('.avancee').replaceChildren(...Array.from({ length: 5 }, (_, i) => caseAvancee('', Math.min(1, Math.max(0, fait / seuil * 5 - i)))));
-  b.setAttribute('aria-label', `${nom}, fermé. S’ouvre à ${seuil} ${quoi}, encore ${seuil - fait}.`);
-}
-
-// Le mode que montre le bordereau : les Tournées, ou le premier mode ouvert dans le dépôt choisi.
-const modeDepart = () => PREFIXES.find((p) => depotAccessible(p, progression.depot)) ?? 'jeu';
-const depotVisible = (d) => PREFIXES.some((p) => depotAccessible(p, d));
-
-// Un mode encore fermé par son palier passe par l'adresse, qui dit déjà pourquoi.
-function ouvrirMode(prefixe) {
-  if (modeOuvert(PALIER_DE[prefixe]) && !depotAccessible(prefixe, progression.depot)) direDepotFerme(progression.depot, prefixe);
-  else location.hash = MODES[prefixe].retour;
+  b.setAttribute('aria-label', `${nom}, fermé. S’ouvre à ${seuil} colis livrés, encore ${seuil - fait}.`);
+  return true;
 }
 
 async function choisirDepot(d) {
-  if (!depotVisible(d)) { await direDepotFerme(d); return false; }
+  if (!depotAccessible(d)) { await direDepotFerme(d); return false; }
   if (d !== progression.depot) { progression = { ...progression, depot: d }; sauver(); }
   return true;
 }
 
-// Sans mode précis, celui qui en est le plus près.
-async function direDepotFerme(d, prefixe = PREFIXES.filter((p) => modeOuvert(PALIER_DE[p])).sort((a, b) => livresDepot(progression, MODES[b].champ, d - 1) - livresDepot(progression, MODES[a].champ, d - 1))[0]) {
-  const fait = livresDepot(progression, MODES[prefixe].champ, d - 1);
-  const n = suivantDe(prefixe, d - 1);
+async function direDepotFerme(d) {
+  const fait = livresDepot(progression, 'meilleurs', d - 1);
+  const n = suivantDe('jeu', d - 1);
   if (await demander({
-    image: 'lock', sujet: `${nomDepot(d, nbDepots())} fermé`, note: `${fait} / ${SEUIL_DEPOT}`, titre: `Encore ${SEUIL_DEPOT - fait} colis`,
-    texte: `Livre ${SEUIL_DEPOT} colis du ${nomDepot(d - 1, nbDepots())} dans un mode : cent niveaux de plus s’y ouvrent, repartis du plus simple. Le plus avancé : ${NOMS_MODES[MODES[prefixe].retour]}.`,
+    image: 'lock', sujet: `${nomDepot(d, nbDepots())} fermé`, note: `${fait} / ${SEUIL_DEPOT}`, titre: `Encore ${SEUIL_DEPOT - fait} Tournée${SEUIL_DEPOT - fait > 1 ? 's' : ''}`,
+    texte: `Livre ${SEUIL_DEPOT} Tournées du ${nomDepot(d - 1, nbDepots())} : tout le ${nomDepot(d, nbDepots())} s’ouvre d’un coup, cent niveaux de plus par mode.`,
     jauge: fait / SEUIL_DEPOT, non: 'Fermer', oui: `Livrer le niveau ${numeroAffiche(n)}`,
-  })) location.hash = `${prefixe}/${n}`;
+  })) location.hash = `jeu/${n}`;
 }
 
 function afficherDepots() {
@@ -607,8 +593,9 @@ function afficherDepots() {
     const d = i + 1;
     const b = document.createElement('button');
     b.type = 'button';
-    b.innerHTML = `${nomDepot(d, nbDepots())}${depotVisible(d) ? '' : icone('lock')}`;
-    b.setAttribute('aria-label', `Dépôt ${d}${depotVisible(d) ? '' : ', fermé'}`);
+    b.innerHTML = `${nomDepot(d, nbDepots())}${depotAccessible(d) ? '' : icone('lock')}`;
+    b.setAttribute('aria-label', `Dépôt ${d}${depotAccessible(d) ? '' : ', fermé'}`);
+    b.classList.toggle('clos', !depotAccessible(d));
     b.setAttribute('aria-pressed', String(d === progression.depot));
     b.addEventListener('click', async () => { if (await choisirDepot(d)) { afficherAccueil(); $('depots-accueil').children[i].focus(); } });
     return b;
@@ -617,9 +604,9 @@ function afficherDepots() {
 
 const MOTS_CHAPITRE = { jeu: 'Tournée', pal: 'Palette', fra: 'Fragile', dou: 'Double' }; // courts : la ligne du bordereau est étroite
 function afficherAccueil() {
-  if (progression.depot > nbDepots() || !depotVisible(progression.depot)) progression = { ...progression, depot: 1 }; // sauvegarde d'une autre version, ou scores effacés
+  if (progression.depot !== depotChoisi()) progression = { ...progression, depot: 1 }; // sauvegarde d'une autre version, ou scores effacés
   afficherDepots();
-  const prefixe = modeDepart();
+  const prefixe = 'jeu';
   const { champ, niveau, total } = MODES[prefixe];
   const lot = Array.from({ length: total() }, (_, i) => niveau(i + 1));
   const n = suivantDe(prefixe, progression.depot);
@@ -657,7 +644,6 @@ function afficherAccueil() {
     const suivant = suivantDe(prefixe, d);
     const b = $(`mode-${nom}`);
     if (fermer(b, nom)) continue;
-    if (!depotAccessible(prefixe, d)) { cadenasser(b, NOMS_MODES[nom], livresDepot(progression, champ, d - 1), SEUIL_DEPOT, `colis livrés au ${nomDepot(d - 1, nbDepots())}`); continue; }
     b.classList.remove('ferme');
     b.querySelector('.etiquette').innerHTML = `${icone(ICONES_ONGLETS[nom])}<b></b>`;
     b.querySelector('.etiquette b').textContent = fait;
@@ -771,9 +757,7 @@ function montrerDepots(prefixe, d, redessiner) {
   const nombre = nbDepots();
   const compte = (x) => livresDepot(progression, MODES[prefixe].champ, x);
   const aller = async (x, cible) => {
-    if (!depotAccessible(prefixe, x)) { await direDepotFerme(x, prefixe); return; }
-    progression = { ...progression, depot: x };
-    sauver();
+    if (!await choisirDepot(x)) return;
     chapitre = 0;
     redessiner();
     $('depots').querySelector(cible).focus();
@@ -787,9 +771,10 @@ function montrerDepots(prefixe, d, redessiner) {
     return b;
   };
   $('depots').replaceChildren(...Array.from({ length: nombre }, (_, i) => i + 1).map((x) => {
-    const ouvert = depotAccessible(prefixe, x);
-    const b = bouton(nomDepot(x, nombre), ouvert ? `${compte(x)} / ${PAR_DEPOT}` : `à ${SEUIL_DEPOT} livrés`, `Dépôt ${x}, ${ouvert ? `${compte(x)} livrés sur ${PAR_DEPOT}` : `fermé, s’ouvre à ${SEUIL_DEPOT} livrés`}`, () => aller(x, '[aria-pressed="true"]'));
+    const ouvert = depotAccessible(x);
+    const b = bouton(nomDepot(x, nombre), ouvert ? `${compte(x)} / ${PAR_DEPOT}` : `${icone('lock')} ${livresDepot(progression, 'meilleurs', x - 1)} / ${SEUIL_DEPOT}`, `Dépôt ${x}, ${ouvert ? `${compte(x)} livrés sur ${PAR_DEPOT}` : `fermé, s’ouvre à ${SEUIL_DEPOT} Tournées livrées`}`, () => aller(x, '[aria-pressed="true"]'));
     b.setAttribute('aria-pressed', String(x === d));
+    b.classList.toggle('clos', !ouvert);
     return b;
   }), (() => {
     const b = bouton(`D${d}`, String(compte(d)), `Dépôt ${d}, ${compte(d)} livrés sur ${PAR_DEPOT}. Changer de dépôt`, () => aller((d % nombre) + 1, '.court'));
@@ -802,7 +787,7 @@ function afficherGroupes(liste, prefixe) {
   const { champ, niveau, total } = MODES[prefixe];
   const tous = Array.from({ length: total() }, (_, i) => niveau(i + 1));
   // Un chapitre demandé (retour d'une partie au hasard) peut être d'un autre dépôt que celui choisi.
-  const d = chapitre ? Math.ceil(chapitre / TOURNEES_DEPOT) : depotDuMode(prefixe);
+  const d = chapitre ? Math.ceil(chapitre / TOURNEES_DEPOT) : depotChoisi();
   const actuel = suivantDe(prefixe, d);
   const groupes = tournees(tous, progression, champ).filter((t) => t.depot === d);
   montrerDepots(prefixe, d, () => afficherGroupes(liste, prefixe));
@@ -844,7 +829,8 @@ function afficherGroupes(liste, prefixe) {
   };
   if (progression[champ][actuel] === undefined) ajouter('principal', `Livrer le ${numeroAffiche(actuel)}`, () => { location.hash = `${prefixe}/${actuel}`; });
   const aRefaire = Array.from({ length: taille(t) }, (_, i) => t.debut + i).filter((n) => progression[champ][n] > niveau(n).m);
-  if (aRefaire.length) {
+  // Le rush s'ouvre à la fin du premier chapitre : d'ici là, un colis se refait en touchant sa case.
+  if (aRefaire.length && (modeTest || rushOuvert(progression))) {
     ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, async () => {
       if (await demander({
         image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush',
@@ -1573,9 +1559,9 @@ function illustrer(id) {
     montrerApercu(suivantDe('jeu'), cible, tenue('caisse'), tenue('colis'));
     return;
   }
-  const lot = { palettes, fragiles, doubles }[id];
+  const lot = { palettes, fragiles, doubles, [DEPOT_2.id]: niveaux }[id];
   cible.className = lot ? 'apercu' : 'grande-icone';
-  if (lot) montrerApercu(1, cible, undefined, undefined, lot); else cible.innerHTML = icone(palier(id).icone);
+  if (lot) montrerApercu(id === DEPOT_2.id ? PAR_DEPOT + 1 : 1, cible, undefined, undefined, lot); else cible.innerHTML = icone(palier(id).icone);
 }
 
 const APPUI_LONG = 500;
@@ -2124,9 +2110,9 @@ function brancherCommandes() {
   $('jouer-aujourdhui').addEventListener('click', () => { const d = dateParis(new Date()); location.hash = progression.jour[d] === undefined ? `jour/${d}` : 'calendrier'; });
   for (const b of document.querySelectorAll('[data-vue]')) b.addEventListener('click', () => { vueAccueil = b.dataset.vue; montrerVue(); });
   $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
-  $('mode-palettes').addEventListener('click', () => ouvrirMode('pal'));
-  $('mode-fragiles').addEventListener('click', () => ouvrirMode('fra'));
-  $('mode-doubles').addEventListener('click', () => ouvrirMode('dou'));
+  $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
+  $('mode-fragiles').addEventListener('click', () => { location.hash = 'fragiles'; });
+  $('mode-doubles').addEventListener('click', () => { location.hash = 'doubles'; });
   $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
   $('depart').addEventListener('click', partir);
   [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i)));
@@ -2135,10 +2121,10 @@ function brancherCommandes() {
   $('mode-sans').addEventListener('click', () => { bilanSans = ''; location.hash = 'sans'; });
   $('depart-sans').addEventListener('click', () => { bilanSans = ''; location.hash = `sans/${onglet}`; });
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
-  $('mode-tournees').addEventListener('click', () => ouvrirMode('jeu'));
+  $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   // Au hasard : un niveau déjà ouvert, tous modes à niveaux confondus.
   $('hasard').addEventListener('click', () => { location.hash = auHasard(); });
-  $('jouer').addEventListener('click', () => { const p = modeDepart(); location.hash = `${p}/${suivantDe(p, progression.depot)}`; });
+  $('jouer').addEventListener('click', () => { location.hash = `jeu/${suivantDe('jeu')}`; });
   $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); compter((c) => ajouter(c, 'annulations')); sauver(); effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
@@ -2357,7 +2343,7 @@ function noterAnnoncees(ids) {
 // Une fiche s'ouvre sur l'accueil, l'écran d'un défi ou une victoire, jamais par-dessus une partie ou une autre fiche.
 const peutAnnoncer = () => !$('question').open && $('rideau').hidden && !relecture && ($('ecran-jeu').hidden || (mode !== 'course' && mode !== 'sans' && estResolu(pieces)));
 
-const allerA = { jour: () => `jour/${dateParis(new Date())}`, palettes: () => `pal/${suivantDe('pal')}`, fragiles: () => `fra/${suivantDe('fra')}`, doubles: () => `dou/${suivantDe('dou')}`, chrono: () => 'chrono', sans: () => 'sans' };
+const allerA = { jour: () => `jour/${dateParis(new Date())}`, palettes: () => `pal/${suivantDe('pal')}`, fragiles: () => `fra/${suivantDe('fra')}`, doubles: () => `dou/${suivantDe('dou')}`, chrono: () => 'chrono', sans: () => 'sans', [DEPOT_2.id]: () => `jeu/${suivantDe('jeu', 2)}`, [RUSH.id]: () => 'tournees' };
 
 // Les niveaux ont été reclassés : à qui avait des scores, proposer une fois de garder ses scores ou de repartir de zéro. Toucher à côté n'est pas répondre.
 const CLE_DEPART = `${CLE}-depart`;
@@ -2408,26 +2394,34 @@ async function proposerDepart() {
   return true;
 }
 
-// Le mode qui vient de s'ouvrir passe avant les médailles : une seule fiche à la fois, les médailles attendent la suite.
+// Une seule annonce par livraison : un mode, puis un article ou une médaille à la suivante. Deux fiches de suite embrouillent.
+const CLE_ANNONCE = `${CLE}-annonce`; // le compte des livraisons à la dernière annonce
+let derniereAnnonce = null;
+const annonceLibre = () => derniereAnnonce !== progression.compteurs.livraisons;
+function noterAnnonce() {
+  derniereAnnonce = progression.compteurs.livraisons;
+  try { localStorage.setItem(CLE_ANNONCE, String(derniereAnnonce)); } catch { /* au pire, deux fiches après une page rechargée */ }
+}
 async function annoncer() {
   if (await proposerDepart()) return;
   while (refsEnAttente.length && peutAnnoncer()) if (!await direRef(refsEnAttente.shift(), true)) return;
+  if (!annonceLibre() || !peutAnnoncer()) return;
   const nouveau = !modeTest && aAnnoncer(progression);
-  if (nouveau && peutAnnoncer()) {
-    marquerVu(marque(nouveau.id));
-    const essayer = await demander({
-      image: nouveau.icone, sujet: 'Nouveau mode', note: `${nouveau.seuil} colis`, titre: nouveau.nom, texte: nouveau.texte,
-      non: 'Plus tard', oui: 'Essayer', apercu: nouveau.id,
-      cadeau: progression.cadeaux.includes(nouveau.id) ? '' : `Premier colis livré : <b>${INDICES_OFFERTS} indices offerts</b>`,
-    });
-    if (essayer) { location.hash = allerA[nouveau.id](); return; }
-    if (!$('ecran-accueil').hidden) afficherAccueil();
-  }
-  if (await annoncerHabits()) return; // parti voir la collection
-  annoncerMedailles();
+  if (!nouveau) { if (!await annoncerHabits()) annoncerMedailles(); return; }
+  noterAnnonce();
+  marquerVu(marque(nouveau.id));
+  const essayer = await demander({
+    image: nouveau.icone, sujet: nouveau.sujet ?? 'Nouveau mode', note: nouveau.note ?? `${nouveau.seuil} colis`, titre: nouveau.nom, texte: nouveau.texte,
+    non: 'Plus tard', oui: nouveau.id === RUSH.id ? 'Voir' : 'Essayer', apercu: nouveau.id === RUSH.id ? undefined : nouveau.id,
+    cadeau: !nouveau.seuil || progression.cadeaux.includes(nouveau.id) ? '' : `Premier colis livré : <b>${INDICES_OFFERTS} indices offerts</b>`,
+  });
+  if (essayer) {
+    if (nouveau.id === DEPOT_2.id) { progression = { ...progression, depot: 2 }; sauver(); }
+    location.hash = allerA[nouveau.id]();
+  } else if (!$('ecran-accueil').hidden) afficherAccueil();
 }
 
-// Un article de la collection qui vient de s'ouvrir : le porter tout de suite, ou aller le voir. Une fiche par palier.
+// Un article de la collection qui vient de s'ouvrir : le porter tout de suite, ou aller le voir. Une fiche par palier. Rend « vrai » s'il y en avait une.
 const CLE_HABITS = `${CLE}-habits`; // nombre d'Express jusqu'où tout est annoncé
 let habitsAnnonces = Infinity;
 function noterHabits(n) {
@@ -2436,31 +2430,29 @@ function noterHabits(n) {
 }
 const NOUVEAUX = { caisse: ['inventory_2', 'Nouvelles caisses', 'Pour tous les niveaux.'], colis: ['local_shipping', 'Nouveau colis', 'Pour tous les niveaux.'], ambiance: ['palette', 'Nouveau thème', 'Le sol, le cadre et les couleurs du jeu.'] };
 async function annoncerHabits() {
-  while (!modeTest && peutAnnoncer()) {
-    const { seuil, articles } = nouveautes(habitsAnnonces, compterExpress());
-    if (!articles.length) return false;
-    noterHabits(seuil);
-    const [image, sujet, texte] = NOUVEAUX[articles[0].cle];
-    const deux = articles.length > 1;
-    const tenue = Object.fromEntries(articles.map((h) => [h.cle, h.id]));
-    const equiper = await demander({
-      image, sujet: deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
-      titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
-      non: 'Voir la collection', oui: 'Équiper', apercu: tenue,
-    });
-    if (equiper) {
-      for (const cle of Object.keys(tenue)) delete essai[cle];
-      progression = { ...progression, ...tenue };
-      sauver();
-      appliquerAmbiance();
-      if (!$('ecran-accueil').hidden) afficherAccueil();
-    } else if ($('question').returnValue === 'non') {
-      rayon = articles[0].cle;
-      location.hash = 'collection';
-      return true;
-    }
+  const { seuil, articles } = nouveautes(habitsAnnonces, compterExpress());
+  if (modeTest || !articles.length) return false;
+  noterAnnonce();
+  noterHabits(seuil);
+  const [image, sujet, texte] = NOUVEAUX[articles[0].cle];
+  const deux = articles.length > 1;
+  const tenue = Object.fromEntries(articles.map((h) => [h.cle, h.id]));
+  const equiper = await demander({
+    image, sujet: deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
+    titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
+    non: 'Voir la collection', oui: 'Équiper', apercu: tenue,
+  });
+  if (equiper) {
+    for (const cle of Object.keys(tenue)) delete essai[cle];
+    progression = { ...progression, ...tenue };
+    sauver();
+    appliquerAmbiance();
+    if (!$('ecran-accueil').hidden) afficherAccueil();
+  } else if ($('question').returnValue === 'non') {
+    rayon = articles[0].cle;
+    location.hash = 'collection';
   }
-  return false;
+  return true;
 }
 
 async function direFerme(id) {
@@ -2477,6 +2469,7 @@ async function direFerme(id) {
 async function annoncerMedailles() {
   const neuves = gagnees().filter((m) => !annoncees.includes(m.id));
   if (!neuves.length || !peutAnnoncer()) return;
+  noterAnnonce();
   noterAnnoncees([...annoncees, ...neuves.map((m) => m.id)]);
   const une = neuves.length === 1;
   await demander({
@@ -2698,6 +2691,7 @@ async function demarrer() {
     if (deja) annoncees = deja;
     else noterAnnoncees(gagnees().map((m) => m.id));
   } catch { annoncees = gagnees().map((m) => m.id); /* stockage refusé */ }
+  try { derniereAnnonce = JSON.parse(localStorage.getItem(CLE_ANNONCE)); } catch { /* aucune annonce connue */ }
   try {
     // Premier lancement avec ces annonces : ce qui est déjà ouvert l'est sans fiche (décidé par Antoni).
     const deja = localStorage.getItem(CLE_HABITS);

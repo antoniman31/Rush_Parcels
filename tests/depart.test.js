@@ -5,7 +5,8 @@ import { repartir, sansNiveaux, SPECIAUX_DEPART, MEDAILLE_DEPART } from '../js/d
 import { medailles, IDENTIFIANTS } from '../js/medailles.js';
 import { statistiques } from '../js/stats.js';
 import { normaux, speciauxRestants } from '../js/indice.js';
-import { atteint, aAnnoncer, tutosVus } from '../js/paliers.js';
+import { atteint, avance, aAnnoncer, tutosVus, rushOuvert, PALIERS } from '../js/paliers.js';
+import { depotOuvert } from '../js/depots.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const f = (nom) => JSON.parse(readFileSync(new URL(`../${nom}.json`, import.meta.url)));
@@ -49,12 +50,29 @@ test('nouveau départ : aucune médaille perdue, la sienne en plus, invisible po
   assert.equal(medailles(q, lots, JOUR).length, medailles(p, lots, JOUR).length + 1);
 });
 
-test('nouveau départ : aucun mode ne se referme ni ne s’annonce de nouveau', () => {
-  // Le compteur de livraisons est plus récent que les premiers colis : ici il n'en a vu aucun.
-  const p = joueur();
-  const q = repartir(p, perdus(p), gagnees(p));
-  for (const id of ['jour', 'palettes', 'chrono', 'fragiles', 'doubles', 'sans']) assert.ok(atteint(q, id), id);
+test('nouveau départ : modes, défis, Dépôt 2 et rush se referment, puis se rouvrent et s’annoncent de nouveau', () => {
+  const p = { ...joueur(), meilleurs: premiers(lots.niveaux, 70), vus: PALIERS.map(({ id }) => `ouvert-${id}`) };
+  assert.ok(depotOuvert(p, 2) && rushOuvert(p));
+  let q = repartir(p, perdus(p), gagnees(p));
+  assert.equal(avance(q), 0, 'le colis du jour, gardé, n’avance pas les paliers');
+  assert.equal(PALIERS.filter(({ id }) => atteint(q, id)).length, 0);
+  assert.equal(depotOuvert(q, 2) || rushOuvert(q), false);
   assert.equal(aAnnoncer(q), undefined);
+  assert.equal(statistiques(q, lots, JOUR).totalLivraisons ?? q.compteurs.livraisons, 83, 'le total des livraisons reste');
+  q = { ...q, meilleurs: premiers(lots.niveaux, 3), compteurs: { ...q.compteurs, livraisons: q.compteurs.livraisons + 3 } };
+  assert.equal(aAnnoncer(q).id, 'jour', 'annoncé malgré les colis du jour gardés');
+  assert.deepEqual(lire(ecrire(q)), q);
+});
+
+test('nouveau départ : un import garde la meilleure avancée des deux, sans tout ouvrir', () => {
+  const p = joueur();
+  const q0 = repartir(p, perdus(p), gagnees(p));
+  const q = { ...q0, meilleurs: premiers(lots.niveaux, 4), compteurs: { ...q0.compteurs, livraisons: q0.compteurs.livraisons + 4 } };
+  assert.equal(avance(q), 4);
+  assert.equal(avance(fusionner(vide(), q)), 4, 'téléphone neuf');
+  assert.equal(avance(fusionner(q, q)), 4, 'sa propre sauvegarde');
+  assert.ok(avance(fusionner(q, p)) >= 68, 'la sauvegarde d’avant rend tout');
+  for (const reparti of [-1, 1.5, '4']) assert.throws(() => lire(JSON.stringify({ v: 1, meilleurs: {}, reparti })), /illisible/);
 });
 
 test('nouveau départ : la sauvegarde garde le cadeau et la médaille, un import ne les double pas', () => {

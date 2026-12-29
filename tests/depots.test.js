@@ -49,18 +49,20 @@ test('dépôt 2 : le minimum noté est exact, palettes et caisse fragile servent
   }
 });
 
-test('un dépôt s’ouvre à soixante livrés dans celui d’avant, mode par mode', () => {
+test('à la soixantième Tournée, tout le Dépôt 2 s’ouvre d’un coup', () => {
   assert.equal(SEUIL_DEPOT, 60);
   const p = { ...vide(), meilleurs: livres(59) };
-  assert.equal(depotOuvert(p, 'meilleurs', 1), true);
-  assert.equal(depotOuvert(p, 'meilleurs', 2), false);
+  assert.equal(depotOuvert(p, 1), true);
+  assert.equal(depotOuvert(p, 2), false);
   assert.equal(debloque(p, 101), false);
   // Livrer le centième n'ouvre rien à lui seul.
   assert.equal(debloque({ ...vide(), meilleurs: { 100: 9 } }, 101), false);
   const q = { ...p, meilleurs: livres(60) };
   assert.equal(debloque(q, 101), true);
   assert.equal(debloque(q, 102), false);
-  assert.equal(debloque(q, 101, 'palettes'), false);
+  for (const champ of ['palettes', 'fragiles', 'doubles']) assert.equal(debloque(q, 101, champ), true, champ);
+  // Les autres modes n'ouvrent rien, si nombreux soient-ils.
+  assert.equal(depotOuvert({ ...vide(), palettes: livres(100), doubles: livres(100) }, 2), false);
   assert.equal(debloque({ ...vide(), meilleurs: { 101: 9 } }, 101), true, 'un niveau livré le reste');
   assert.equal(livresDepot({ ...vide(), meilleurs: { ...livres(3), ...livres(2, 101) } }, 'meilleurs', 2), 2);
 });
