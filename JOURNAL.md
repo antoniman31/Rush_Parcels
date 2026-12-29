@@ -715,3 +715,11 @@ Le caramel n'a que 1,8 de contraste sur le fond clair : il ne sert donc qu'aux a
 Demande d'Antoni : pouvoir enchaîner les colis à améliorer, avec un plateau et un accusé à eux, en gardant le choix d'en jouer un seul.
 
 « Lancer le rush », dans la fiche « À améliorer », joue à la suite les colis sans Express du chapitre ouvert. Tout le rush tient dans une seule entrée de l'historique : la page du chapitre reste juste derrière. Une nouvelle version attend la fin du rush pour se charger.
+
+### Accessibilité : texte agrandi, lecteur d'écran, textes trop petits — 29/12/2026
+
+Suites de l'audit, corrections 1, 2, 3, 5, 7 et 8. Sur quatorze vues, à 200 %, une mesure trouvait 171 textes coupés ou hors de l'écran : 59 en zoom, 112 en police doublée. Il n'en reste aucun.
+
+Le résultat ne prend le focus qu'une fois affiché : la carte attend la sortie du colis, et rien d'invisible ne peut prendre le focus. Il n'est plus une zone d'annonce, sinon il serait lu deux fois.
+
+Le champ `id` du manifeste, prévu par l'audit, n'est pas ajouté : il n'apporterait rien et risquerait de couper l'appli déjà installée de ses mises à jour. L'affichage sur deux colonnes sur PC est écarté par Antoni.

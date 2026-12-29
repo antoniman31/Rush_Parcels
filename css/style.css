@@ -37,6 +37,10 @@
   --entre: var(--e2);
   --cote: var(--e3);
   --rayon: 0.625rem;
+  /* Textes : 11 px au moins, jamais en dessous. */
+  --t-mini: 0.6875rem;
+  --t-petit: 0.75rem;
+  --t-corps: 1rem;
   --tactile: 48px;
   --coupon: max(var(--tactile), 3.25rem);
   --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom));
@@ -216,9 +220,9 @@ h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 /* Le bon coupé des chapitres : l'icône et le nom en haut, le chiffre sous les pointillés. */
 #ecran-stats .scores div { display: flex; flex-direction: column; border: 1px solid var(--accent-trait); border-radius: var(--rayon); overflow: hidden; text-align: center; }
 #ecran-stats .scores .icone { margin: 6px auto 0; }
-#ecran-stats .scores dt { flex: 1; display: grid; place-items: center; padding: 2px 2px 6px; font-size: 0.75rem; line-height: 1.2; }
+#ecran-stats .scores dt { flex: 1; display: grid; place-items: center; padding: 2px 2px 6px; font-size: var(--t-petit); line-height: 1.2; }
 #ecran-stats .scores dd { margin: 0; padding: 3px 0; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 1.125rem; font-weight: 900; }
-.titre p { text-align: center; font-size: 0.75rem; font-weight: 600; }
+.titre p { text-align: center; font-size: var(--t-petit); font-weight: 600; }
 
 /* L'écran de jeu prend toute la hauteur : commandes en bas, sous le pouce. */
 /* Écran de jeu : exactement la hauteur disponible ; le plateau prend ce que les fiches lui laissent. */
@@ -244,8 +248,8 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 .bons[hidden] { display: none; }
 .bons li { min-width: 0; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); line-height: 1.15; white-space: nowrap; }
 .bons b, .bons span { display: block; padding: 4px 1px; }
-.bons b { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; }
-.bons span { border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.75rem; font-weight: 800; }
+.bons b { font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; }
+.bons span { border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: var(--t-petit); font-weight: 800; }
 .bons .icone { width: 0.875rem; height: 0.875rem; margin-right: 3px; vertical-align: -2px; }
 .bons [aria-current] b { background: var(--accent); color: var(--sur-accent); }
 .bons .perdu { border: 1px dashed var(--bord); }
@@ -360,7 +364,7 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 #ecran-jeu .accuse.fiche { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); margin-block: auto; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
 #ecran-jeu .defaite .accuse.fiche { border-style: dashed; }
 .accuse p { margin: 0; }
-.accuse .talon { padding: var(--e3) 0; font-size: 1rem; }
+.accuse .talon { padding: var(--e3) 0; font-size: var(--t-corps); }
 .accuse .talon .icone { width: 1.75rem; height: 1.75rem; }
 .accuse .talon #res-coups, .accuse .talon #def-coups { font-size: 3.25rem; letter-spacing: 0; }
 .accuse .codebarres { flex: none; width: 4rem; height: 1.5rem; margin-top: var(--e2); background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
@@ -368,7 +372,7 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .accuse .corps > strong { font-size: 1.25rem; line-height: 1.2; }
 .accuse .corps > i { font-style: normal; font-size: 0.9375rem; }
 .accuse .pied { grid-column: 1 / -1; display: grid; gap: var(--e2); padding: var(--e3); border-top: 2px dashed var(--bord); }
-.accuse .bons b { padding: 6px 2px; font-size: 0.75rem; }
+.accuse .bons b { padding: 6px 2px; font-size: var(--t-petit); }
 .accuse .bons span { padding: 6px 2px; font-size: 1.0625rem; font-weight: 900; }
 #astuce { font-size: 0.9375rem; }
 #astuce:empty { display: none; }
@@ -383,7 +387,7 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 }
 .tampon.express { color: var(--accent-trait); }
 .tampon.differe { border-style: dashed; }
-.tampon.mini { border-width: 1px; border-style: solid; padding: 0 var(--e1); font-size: 0.5625rem; letter-spacing: 0; animation: none; }
+.tampon.mini { border-width: 1px; border-style: solid; padding: 0 var(--e1); font-size: var(--t-mini); letter-spacing: 0; animation: none; }
 .tampon.mini.differe { border-style: dashed; }
 /* Sur le niveau courant, déjà en accent, l'encre Express ne se verrait pas. */
 button[aria-current='true'] .tampon { color: inherit; }
@@ -467,7 +471,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .onglets, .series { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e1); }
 .series { gap: var(--e2); }
 .series button { min-width: 0; flex-direction: column; gap: 0; }
-.series small { font-size: 0.75rem; }
+.series small { font-size: var(--t-petit); }
 .colonne { display: grid; gap: var(--e2); }
 .themes { display: flex; gap: var(--e2); }
 .themes button { flex: 1; }
@@ -475,7 +479,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 
 .signature { display: grid; justify-items: center; gap: var(--e1); text-align: center; }
 .signature b { color: var(--accent-trait); }
-.version { font-size: 0.75rem; }
+.version { font-size: var(--t-petit); }
 /* Logo AM.31 : trois masques teintés à l'accent ; un double appui rend le bleu d'origine. */
 .am31 {
   --contour: color-mix(in srgb, var(--accent) 58%, black);
@@ -500,7 +504,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 #paliers p { margin: 0 0 var(--e2); }
 .collection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); list-style: none; }
 .collection button { display: flex; /* en ligne, la case descendait de 1,5 px */ flex-direction: column; justify-content: flex-start; gap: 0; width: 100%; height: 100%; min-width: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); font-size: 0.8125rem; }
-.collection small { flex: none; display: flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 100%; height: 1.25rem; border-bottom: 1px solid var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.collection small { flex: none; display: flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 100%; height: 1.25rem; border-bottom: 1px solid var(--bande-accent); background: var(--bande); color: var(--encre); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .collection b { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 1.875rem; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); line-height: 1; }
 .cadenas .icone { display: block; width: 0.8rem; height: 0.8rem; }
 .collection button[data-verrou] { border-style: dashed; border-color: var(--bord); }
@@ -536,7 +540,7 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 /* Calendrier du colis du jour. */
 .mois { text-align: center; }
 .calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
-.calendrier > b { font-size: 0.75rem; }
+.calendrier > b { font-size: var(--t-petit); }
 .calendrier button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
 .joker { border: 2px dashed var(--accent-trait); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
@@ -571,7 +575,7 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 .ligne-reglage, .maj { display: flex; align-items: center; gap: var(--e2); width: 100%; min-height: 3.5rem; border-bottom: 1px dashed var(--bord); text-align: left; }
 button.ligne-reglage, button.ligne-reglage[aria-pressed='true'] { margin-top: var(--e2); padding-inline: 0; background: none; color: inherit; border-width: 0 0 1px; border-radius: 0; border-color: var(--bord); }
 .ligne-reglage > span, .maj > span { flex: 1; display: grid; }
-.ligne-reglage small, .maj small { font-size: 0.75rem; font-weight: 400; }
+.ligne-reglage small, .maj small { font-size: var(--t-petit); font-weight: 400; }
 .interrupteur { position: relative; flex: none; width: 3.25rem; height: 1.875rem; border-radius: 1rem; background: var(--bord); }
 .interrupteur::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--carte); transition: left 0.15s; }
 [aria-pressed='true'] > .interrupteur { background: var(--accent); box-shadow: inset 0 0 0 2px var(--accent-trait); }
@@ -587,7 +591,7 @@ button.version { min-height: 3rem; min-width: 3rem; border: 0; background: none;
 main { position: relative; }
 .bandeau-test { position: absolute; top: 0; right: calc(var(--tactile) + var(--e2)); z-index: 6; }
 body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y est absente */
-.bandeau-test button { width: var(--tactile); height: var(--tactile); padding: 0; border: 2px dashed var(--accent-trait); color: var(--accent-trait); font-size: 0.75rem; font-weight: 900; }
+.bandeau-test button { width: var(--tactile); height: var(--tactile); padding: 0; border: 2px dashed var(--accent-trait); color: var(--accent-trait); font-size: var(--t-petit); font-weight: 900; }
 /* Le titre partage la ligne avec la pastille : il rétrécit sur les écrans étroits, sans jamais la toucher. */
 .en-test h1 { font-size: clamp(0.8125rem, 4.4vw, 1.25rem); }
 .en-test .titre { padding-right: calc(var(--tactile) + var(--e2)); overflow-wrap: anywhere; }
@@ -618,7 +622,9 @@ body:has(#ecran-accueil:not([hidden])) {
 body:has(#ecran-accueil:not([hidden])) main { position: relative; display: flex; flex-direction: column; flex: 1; width: 100%; }
 /* La roue des réglages passe sur la ligne du titre. */
 body:has(#ecran-accueil:not([hidden])) header { position: absolute; right: 0; display: block; z-index: 1; }
-body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display: none; }
+body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages, .titre) { display: none; }
+/* La marque dessinée tient lieu de titre à l'œil ; le vrai titre reste pour le lecteur d'écran. */
+body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 #ecran-accueil, #vue-jouer { display: flex; flex-direction: column; flex: 1; }
 #ecran-accueil { gap: var(--air); }
 #ecran-accueil .marque { justify-content: flex-start; min-height: var(--tactile); margin-bottom: 0; padding-right: calc(var(--tactile) + var(--e2)); }
@@ -632,13 +638,13 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 #vue-jouer #jouer { flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
 #jouer > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
 #jouer > .etiquette .icone { width: 2rem; height: 2rem; }
-#jouer > .etiquette small { font-size: 0.75rem; font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
+#jouer > .etiquette small { font-size: var(--t-petit); font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
 /* Le code-barres est debout, le long de l’étiquette. */
 #jouer .codebarres { flex: none; width: 2.25rem; height: clamp(2rem, 10dvh, 6rem); margin-top: var(--e2); background: repeating-linear-gradient(0deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
 #jouer > .corps { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--air); padding: var(--e2) var(--e3) var(--e3); }
 #jouer .prochain { gap: var(--e2); }
 #jouer .prochain > span:last-child { flex: 1; }
-#jouer .prochain small { font: 700 0.65rem ui-monospace, monospace; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
+#jouer .prochain small { font: 700 var(--t-mini) ui-monospace, monospace; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
 #jouer .prochain strong { font-size: 3.25rem; line-height: 1; margin-bottom: var(--e1); color: var(--accent-trait); }
 #jouer .ligne { display: flex; align-items: center; gap: var(--e1); padding: 0.3rem 0; border-top: 1px dashed var(--bord); font-size: 0.8125rem; font-weight: 400; white-space: nowrap; }
 #jouer .ligne .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
@@ -667,7 +673,7 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
   #jouer > .etiquette { width: 3.5rem; font-size: 1.5rem; }
   #jouer > .corps { padding-inline: var(--e2); }
   #hasard { margin-right: calc(var(--e2) + 2px); }
-  #bilan-tournee { font-size: 0.6875rem; letter-spacing: -0.02em; }
+  #bilan-tournee { font-size: var(--t-mini); letter-spacing: -0.02em; }
   #bilan-tournee i { display: none; } /* pas la place des quatre cases : l'ordre suit celui des tampons */
   #vue-jouer .modes button { font-size: 0.8125rem; letter-spacing: -0.02em; gap: var(--e1); padding-right: var(--e1); }
 }
@@ -677,9 +683,9 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
   #jouer > .corps { padding: var(--e1) var(--e2) var(--e2); gap: var(--e1); }
   #hasard { margin: 0 calc(var(--e2) + 2px) calc(var(--e2) + 2px) 0; }
   #jouer .codebarres, #bilan-tournee { display: none; }
-  #jouer .prochain small { font-size: 0.625rem; }
+  #jouer .prochain small { font-size: var(--t-mini); }
   #jouer .prochain strong { font-size: 1.75rem; margin: 0; }
-  #jouer .ligne { padding: 1px 0; font-size: 0.75rem; }
+  #jouer .ligne { padding: 1px 0; font-size: var(--t-petit); }
   #vue-jouer > .modes { margin-top: var(--air); }
 }
 
@@ -687,7 +693,7 @@ body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages) { display
 @media (max-height: 760px) {
   #ecran-jeu .fiche { --mv: var(--e1); --mh: var(--e2); padding: var(--e1) var(--e2); }
   #ecran-jeu .guide .entete { margin-bottom: var(--e1); padding-block: 2px; }
-  #ecran-jeu .guide { margin-bottom: var(--e1); font-size: 0.75rem; }
+  #ecran-jeu .guide { margin-bottom: var(--e1); font-size: var(--t-petit); }
   .victoire { gap: var(--e1); padding-top: var(--e1); }
 }
 
@@ -708,9 +714,9 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .tete-liste h2 { margin: 0; font: inherit; }
 .tete-liste .entete i { margin-left: auto; white-space: nowrap; }
 .duo { display: flex; gap: var(--e2); font-size: 0.875rem; }
-.duo button { flex: 1 1 0; min-width: 0; min-height: max(var(--tactile), 3.25rem); margin: 0; padding: 0 var(--e1); font-size: 1rem; font-weight: 800; line-height: 1.1; }
+.duo button { flex: 1 1 0; min-width: 0; min-height: max(var(--tactile), 3.25rem); margin: 0; padding: 0 var(--e1); font-size: var(--t-corps); font-weight: 800; line-height: 1.1; }
 .duo .ameliorer { border: 2px solid var(--accent-trait); font-size: 0.9375rem; }
-.duo .ameliorer small { display: block; font-size: 0.75rem; font-weight: 400; }
+.duo .ameliorer small { display: block; font-size: var(--t-petit); font-weight: 400; }
 
 /* Cases des niveaux : un carré, et le bandeau du tampon posé dessus. La fiche « À améliorer » a les mêmes. */
 .niveaux { --bandeau: 1.125rem; --ecart: 5px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ecart); margin: 0; padding: 0; list-style: none; }
@@ -719,12 +725,12 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .niveaux li::before { content: ''; display: block; padding-top: calc(100% + var(--bandeau)); }
 .niveaux button { position: absolute; inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
 .niveaux span { min-width: 0; }
-:is(.niveaux, .calendrier) .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+:is(.niveaux, .calendrier) .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .niveaux .court { display: none; }
 :is(.niveaux, .calendrier) .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
 :is(.niveaux, .calendrier) b { font-weight: 800; }
 :is(.niveaux, .calendrier) .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
-:is(.niveaux, .calendrier) .bas small { font-size: 0.6875rem; font-weight: 700; }
+:is(.niveaux, .calendrier) .bas small { font-size: var(--t-mini); font-weight: 700; }
 :is(.niveaux, .calendrier) .express .milieu { background: var(--accent); color: var(--sur-accent); }
 :is(.niveaux, .calendrier) .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
 :is(.niveaux, .calendrier) .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
@@ -736,9 +742,9 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 /* Les mêmes au calendrier, sept par ligne : tout y est plus petit. */
 .calendrier .haut { height: 0.9375rem; }
 .calendrier .a-livrer .haut { height: calc(0.9375rem - 2px); }
-.calendrier .milieu { font-size: 1rem; }
+.calendrier .milieu { font-size: var(--t-corps); }
 .calendrier .standard b { padding: 0 0.3em; }
-.calendrier .bas { height: 0.9375rem; font-size: 0.75rem; }
+.calendrier .bas { height: 0.9375rem; font-size: var(--t-petit); }
 .calendrier .rate { border-style: dashed; }
 .calendrier .rate .haut { background: none; color: var(--texte); border-bottom: 1px dashed var(--accent-trait); text-transform: none; }
 .calendrier button[aria-current='date'] { border-width: 3px; }
@@ -746,7 +752,7 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 @container (max-width: 5rem) {
   .niveaux .long, .niveaux .bas small { display: none; }
   .niveaux .court { display: inline; }
-  .niveaux .milieu { font-size: 1rem; }
+  .niveaux .milieu { font-size: var(--t-corps); }
   .niveaux .bas { height: 1.125rem; font-size: 0.875rem; }
 }
 /* La fiche fait juste la hauteur de ses cinq rangées ; si l'écran est trop court, ce sont les cases qui rétrécissent. */
@@ -774,17 +780,17 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 .tenue > #essai-plateau { flex: none; margin: 0; }
 .tenue > div { flex: 1; min-width: 0; max-width: 18rem; display: grid; gap: var(--e1); }
 .tenue dl { display: grid; gap: var(--e1); margin: 0; font-size: 0.875rem; line-height: 1.2; }
-.tenue dt { font-size: 0.75rem; }
+.tenue dt { font-size: var(--t-petit); }
 .tenue dd { margin: 0; font-weight: 700; }
 #assortir { width: 100%; }
 /* Désactivé, le texte reste lisible : « Tout est assorti » est une information. */
 #assortir:disabled { opacity: 1; background: none; color: var(--texte); border-color: var(--bord); }
-#manque-famille { font-size: 0.75rem; line-height: 1.2; }
+#manque-famille { font-size: var(--t-petit); line-height: 1.2; }
 #manque-famille:empty, #manque-famille[hidden] { display: none; }
 #liste-collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #liste-collection .collection { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 8rem)); align-content: start; }
 #liste-collection li { min-height: 0; }
-#liste-collection button { min-height: var(--tactile); font-size: clamp(0.625rem, 2.8vw, 0.8125rem); }
+#liste-collection button { min-height: var(--tactile); font-size: clamp(0.6875rem, 2.8vw, 0.8125rem); }
 /* « Laboratoire » dépassait de sa case à 320 px avec une police plus large que la nôtre : le mot se coupe. */
 #liste-collection button > b { hyphens: auto; overflow-wrap: break-word; }
 #liste-collection .habit { flex: 0 1 2.75rem; min-height: 1.5rem; height: auto; }
@@ -813,14 +819,14 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 #sans-cases .record { border-style: solid; border-color: var(--accent-trait); background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
 #sans-cases .ici { border: 2px solid var(--accent-trait); }
 #ecran-sans .resultat { margin-top: 0; font-size: 1.0625rem; }
-#sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: 1rem; }
+#sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: var(--t-corps); }
 #sans-essais ol { display: flex; justify-content: center; gap: var(--e1); margin: 0; padding: 0; list-style: none; }
 #sans-essais li { position: relative; flex: 0 0 calc((100% - 4 * var(--e1)) / 5); min-width: 0; padding: 2px 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.25; }
 #sans-essais .record { border: 2px solid var(--accent-trait); padding: 1px 0; }
 #sans-essais b { display: block; font-size: 1.125rem; }
-#sans-essais span { font-size: 0.75rem; white-space: nowrap; }
+#sans-essais span { font-size: var(--t-petit); white-space: nowrap; }
 #sans-essais .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 380px) { #sans-essais span { font-size: 0.6875rem; letter-spacing: -0.02em; } }
+@media (max-width: 380px) { #sans-essais span { font-size: var(--t-mini); letter-spacing: -0.02em; } }
 
 /* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */
 body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
@@ -831,24 +837,24 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
 #liste-medailles li { display: grid; min-width: 0; }
 #liste-medailles li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 3px); } /* seule sur sa ligne : centrée, à la même taille */
 #liste-medailles button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; margin: 0; padding: 0; overflow: hidden; line-height: 1.1; }
-#liste-medailles .ha { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; }
+#liste-medailles .ha { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; }
 #liste-medailles .mi { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, var(--carte)) calc(var(--part, 0) * 100%), transparent 0); font-size: 0.875rem; text-align: left; }
 #liste-medailles .icone { flex: none; width: 1.75rem; height: 1.75rem; }
 #liste-medailles b { min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
-#liste-medailles .ba { flex: none; display: grid; place-items: center; min-height: 1.625rem; padding: 1px 4px; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.75rem; font-weight: 700; text-align: center; }
+#liste-medailles .ba { flex: none; display: grid; place-items: center; min-height: 1.625rem; padding: 1px 4px; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: var(--t-petit); font-weight: 700; text-align: center; }
 #liste-medailles .gagnee button { border-color: var(--accent-trait); }
 #liste-medailles .gagnee .ha { background: var(--accent); color: var(--sur-accent); }
 #liste-medailles .cachee button { border-style: dashed; }
 #liste-medailles .cachee :is(.ha, .ba) { background: none; color: var(--texte); border-color: var(--bord); font-weight: 400; }
 .tete-liste .duo button { border: 2px solid var(--accent-trait); }
-.duo button small { display: block; font-size: 0.75rem; font-weight: 400; }
+.duo button small { display: block; font-size: var(--t-petit); font-weight: 400; }
 @media (max-width: 380px), (max-height: 640px) {
   #liste-medailles { gap: 4px; padding: var(--e1); }
   #liste-medailles li:last-child:nth-child(odd) { width: calc(50% - 2px); }
   #liste-medailles .ha { height: 0.9375rem; }
-  #liste-medailles .mi { gap: 4px; padding: 0 3px; font-size: 0.75rem; line-height: 1; }
+  #liste-medailles .mi { gap: 4px; padding: 0 3px; font-size: var(--t-petit); line-height: 1; }
   #liste-medailles .icone { width: 1.125rem; height: 1.125rem; }
-  #liste-medailles .ba { min-height: 1rem; padding: 0 2px; font-size: 0.6875rem; line-height: 1.05; letter-spacing: -0.02em; }
+  #liste-medailles .ba { min-height: 1rem; padding: 0 2px; font-size: var(--t-mini); line-height: 1.05; letter-spacing: -0.02em; }
 }
 
 /* Calendrier : une page ; l'explication s'ouvre par-dessus, au toucher. */
@@ -860,7 +866,7 @@ body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: 
 #ecran-calendrier > .joker { margin: 0; font-size: 0.8125rem; }
 #ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tete-mois { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--e2); }
-.tete-mois h2 { margin: 0; font-size: 1rem; text-transform: capitalize; }
+.tete-mois h2 { margin: 0; font-size: var(--t-corps); text-transform: capitalize; }
 .tete-mois #serie-courte { display: none; }
 .tete-mois p { grid-column: 1; margin: 0; font-size: 0.8125rem; }
 .tete-mois button { grid-column: 2; grid-row: 1 / 3; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
@@ -964,7 +970,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
   header { gap: 2px; }
   .bandeau-test { right: calc(var(--tactile) + 2px); }
   .en-test .titre { padding-right: calc(var(--tactile) + 2px); }
-  #sous-titre { font-size: 0.625rem; white-space: nowrap; }
+  #sous-titre { font-size: var(--t-mini); letter-spacing: -0.03em; white-space: nowrap; }
   .en-test #sous-titre { white-space: normal; }
 }
 
@@ -994,7 +1000,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 .ferme .etiquette { background: var(--sol); color: var(--texte); border-color: var(--bord); }
 .ferme .etiquette .icone { color: var(--texte); }
 .ferme .action { background: none; color: var(--texte); border: 2px solid var(--accent-trait); border-radius: var(--rayon); }
-.neuf { margin-left: var(--e1); padding: 0 var(--e1); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); font-size: 0.6875rem; font-weight: 800; }
+.neuf { margin-left: var(--e1); padding: 0 var(--e1); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); font-size: var(--t-mini); font-weight: 800; }
 #question-etapes { display: grid; gap: var(--e2); margin: var(--e3) 0 0; padding: 0; list-style: none; }
 #question-etapes[hidden] { display: none; }
 #question-etapes li { display: flex; align-items: center; gap: var(--e3); }
@@ -1029,15 +1035,15 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 .modes .avancee, #mode-jour .avancee { margin-top: 4px; }
 .modes .avancee i, #mode-jour .avancee i { height: 0.625rem; }
 .modes button { justify-content: flex-start; align-items: stretch; gap: var(--e2); min-width: 0; padding: 0 var(--e2) 0 0; overflow: hidden; text-align: left; font-size: 0.875rem; }
-.modes .etiquette { flex: none; flex-direction: column; gap: 1px; width: 2.875rem; border-right: 2px dashed var(--bande-accent); font-size: 1rem; }
+.modes .etiquette { flex: none; flex-direction: column; gap: 1px; width: 2.875rem; border-right: 2px dashed var(--bande-accent); font-size: var(--t-corps); }
 .modes .etiquette .icone { width: 1.75rem; height: 1.75rem; }
 .modes .texte { flex: 1; min-width: 0; align-self: center; line-height: 1.2; }
 .modes .texte > b, .modes small { display: block; }
-.modes small { font-size: 0.75rem; font-weight: 400; }
+.modes small { font-size: var(--t-petit); font-weight: 400; }
 .carte-jour { display: flex; align-items: center; gap: var(--e2); padding: 0 var(--air) 0 0; overflow: hidden; }
 #mode-jour { flex: 1; align-self: stretch; justify-content: flex-start; align-items: stretch; gap: var(--e3); min-width: 0; min-height: max(var(--tactile) + 2 * var(--air), 8.7dvh); padding: 0; border: 0; border-radius: 0; background: none; text-align: left; }
 #mode-jour .etiquette { flex: none; flex-direction: column; gap: 2px; width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.625rem; }
-#mode-jour .etiquette small { color: var(--bande-accent); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+#mode-jour .etiquette small { color: var(--bande-accent); font-size: var(--t-petit); font-weight: 800; text-transform: uppercase; }
 #mode-jour > span:last-child { align-self: center; min-width: 0; line-height: 1.2; }
 #mode-jour .texte { display: block; font-size: 0.8125rem; font-weight: 400; }
 #mode-jour .avancee i { flex: 0 1 1.375rem; }
@@ -1050,8 +1056,8 @@ button.carte { flex-direction: column; align-items: stretch; justify-content: fl
 .carte > .etiquette { padding: var(--e1); border-bottom: 2px dashed var(--bande-accent); font-size: 1.625rem; }
 .carte > .etiquette .icone { width: 2.125rem; height: 2.125rem; }
 .carte > .corps { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: var(--e2); line-height: 1.2; }
-.carte .corps > b { font-size: 1rem; }
-.carte small { font-size: 0.75rem; font-weight: 400; }
+.carte .corps > b { font-size: var(--t-corps); }
+.carte small { font-size: var(--t-petit); font-weight: 400; }
 .carte .lignes { display: grid; gap: var(--e1); margin: var(--e1) 0 var(--e2); font-size: 0.8125rem; font-weight: 400; text-align: left; }
 .lignes > span { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
 .lignes .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
@@ -1064,7 +1070,7 @@ button.carte.large { flex-direction: row; text-align: left; }
 /* Fiches à étiquette du colis du jour, du camion et de « Sans faute » : la carte de l'accueil, sans être un bouton. */
 div.carte { display: flex; padding: 0; overflow: hidden; }
 div.carte > .corps { justify-content: center; gap: var(--e1); padding: var(--e2) var(--e3); }
-div.carte .etiquette small { color: var(--bande-accent); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+div.carte .etiquette small { color: var(--bande-accent); font-size: var(--t-petit); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 div.carte p { margin: 0; }
 div.carte p:not(.resultat) { font-size: 0.8125rem; line-height: 1.3; }
 div.carte .avancee i { height: 0.625rem; }
@@ -1077,7 +1083,7 @@ div.carte .avancee i { height: 0.625rem; }
 .chiffres { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); margin: 0; text-align: center; }
 .chiffres div { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e1) 2px; line-height: 1.2; }
 .chiffres dd { order: -1; margin: 0; font-size: 1.0625rem; font-weight: 800; }
-.chiffres dt { font-size: 0.6875rem; }
+.chiffres dt { font-size: var(--t-mini); }
 /* La série choisie est cernée : pleine, elle se confondrait avec une série déjà courue. */
 #series .fait { background: var(--accent); color: var(--sur-accent); border-color: var(--accent-trait); }
 #series button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent-trait), inset 0 0 0 5px var(--carte); }
@@ -1089,7 +1095,7 @@ div.carte .avancee i { height: 0.625rem; }
 @media (max-height: 700px) {
   div.carte > .corps { padding: var(--e1) var(--e2); gap: 2px; }
   div.carte > .etiquette { width: 3.75rem; }
-  .mesures, #regle-sans p { font-size: 0.75rem; }
+  .mesures, #regle-sans p { font-size: var(--t-petit); }
   #ecran-sans > .fiche:not(.carte) { padding: var(--e1) var(--e2); }
   #sans-cases i { height: 0.5rem; }
   #sans-cases { gap: 2px; margin: var(--e1) 0; }
@@ -1110,7 +1116,7 @@ div.carte .avancee i { height: 0.625rem; }
 .semaine { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--e1); height: clamp(3rem, 11dvh, 6rem); margin-top: var(--e1); text-align: center; }
 .semaine > span { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; line-height: 1.2; }
 .semaine i { flex: 0 1 calc(var(--part) * 100%); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-trait); }
-.semaine small, .semaine b { font-size: 0.6875rem; }
+.semaine small, .semaine b { font-size: var(--t-mini); }
 .semaine .ici small { font-weight: 900; text-decoration: underline; }
 #semaine-stats { height: clamp(5rem, 18dvh, 9rem); }
 
@@ -1150,12 +1156,12 @@ div.carte .avancee i { height: 0.625rem; }
   .carte > .etiquette { padding: 2px; font-size: 1.25rem; }
   .carte > .etiquette .icone { width: 1.5rem; height: 1.5rem; }
   .carte > .corps { padding: var(--e1) var(--e2) var(--e2); }
-  .carte .lignes { gap: 1px; margin: 2px 0 var(--e1); font-size: 0.75rem; }
+  .carte .lignes { gap: 1px; margin: 2px 0 var(--e1); font-size: var(--t-petit); }
   #deblocage { margin-bottom: var(--e1); }
   .modes button { gap: var(--e1); padding-right: var(--e1); font-size: 0.8125rem; }
   .modes .etiquette { width: 2.375rem; font-size: 0.875rem; }
   .modes .etiquette .icone { width: 1.375rem; height: 1.375rem; }
-  .modes small { font-size: 0.6875rem; white-space: nowrap; }
+  .modes small { font-size: var(--t-mini); white-space: nowrap; }
   .modes .texte { line-height: 1.1; }
   .modes .avancee, #mode-jour .avancee { margin-top: 1px; }
   .modes .avancee i, #mode-jour .avancee i { height: 0.5rem; }
@@ -1164,13 +1170,88 @@ div.carte .avancee i { height: 0.625rem; }
   #ecran-stats .scores { gap: var(--e1); }
   #ecran-stats .scores .icone { width: 1.125rem; height: 1.125rem; margin-top: 3px; }
   #ecran-stats .scores dt { padding-bottom: 3px; }
-  #ecran-stats .scores dd { padding: 0; font-size: 1rem; }
-  #ecran-stats .scores dt { font-size: 0.6875rem; }
+  #ecran-stats .scores dd { padding: 0; font-size: var(--t-corps); }
+  #ecran-stats .scores dt { font-size: var(--t-mini); }
   .defis-stats th, .defis-stats td { padding: 0; line-height: 1.3; }
 }
 @media (max-width: 340px) {
-  .modes button { font-size: 0.75rem; letter-spacing: -0.01em; }
-  #ecran-stats .scores.trois dt { font-size: 0.625rem; }
+  .modes button { font-size: var(--t-petit); letter-spacing: -0.01em; }
+  #ecran-stats .scores.trois dt { font-size: var(--t-mini); letter-spacing: -0.03em; }
   #mode-jour { gap: var(--e2); }
   #mode-jour .etiquette { width: 3rem; font-size: 1.375rem; }
+}
+
+/* Texte très agrandi (police du navigateur doublée ou zoom à 200 %) : les fiches s'empilent et l'écran défile, permis dans ce seul cas.
+   18em suit les deux réglages ; un téléphone de 320 px au texte normal en fait 20. « !important » : ce bloc passe après toutes les tailles d'écran. */
+@media (max-width: 18em) {
+  .marque .logo-jeu { display: none; }
+  .marque { justify-content: flex-start !important; padding-right: calc(var(--tactile) + var(--e1)); }
+  .marque em, .marque strong { font-size: min(9.5vw, 2rem) !important; }
+  header { gap: var(--e1) !important; }
+  #titre { font-size: min(1rem, 7.5vw) !important; overflow-wrap: anywhere; }
+  #sous-titre { font-size: min(0.75rem, 5vw) !important; white-space: normal !important; letter-spacing: 0 !important; }
+  body:not(:has(#ecran-jeu:not([hidden]))) { height: auto !important; min-height: 100dvh; }
+  body:not(:has(#ecran-jeu:not([hidden]))) :is(main, main > section, .liste-niveaux > div, #vue-jouer, #vue-suivi, .depart-bloc) { height: auto !important; max-height: none !important; min-height: 0 !important; flex: none !important; }
+  /* Étiquette en bande au-dessus de la fiche, au lieu d'une colonne. */
+  #jouer, .carte.large, #carte-jour, #carte-jour > #mode-jour, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
+  .depart-bloc { display: block !important; }
+  #jouer > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon, .accuse .talon {
+    width: auto !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e2) !important; padding: var(--e1) var(--e2) !important; border-right: 0 !important; border-bottom: 2px dashed var(--bande-accent) !important; }
+  .codebarres { display: none !important; }
+  .corps, .texte { min-width: 0; }
+  .entete { flex-wrap: wrap; justify-content: space-between; gap: 0 var(--e2) !important; white-space: normal !important; letter-spacing: 0 !important; }
+  #jouer .prochain { flex-direction: column; align-items: stretch !important; }
+  #jouer .apercu, .apercu { align-self: center; }
+  #jouer .action { margin-right: 0 !important; }
+  #hasard { position: static !important; width: 100% !important; margin: var(--e1) 0 0 !important; }
+  #bilan-tournee { display: grid !important; grid-template-columns: 1fr; white-space: normal !important; letter-spacing: 0 !important; }
+  #carte-jour { padding: 0 0 var(--e2) !important; }
+  #carte-jour > .principal { width: calc(100% - 2 * var(--e2)); margin: 0 var(--e2); }
+  #mode-jour .texte { padding: var(--e1) var(--e2); }
+  .modes, .deux, .duo, .themes, .accuse.fiche, .chiffres, .scores, #liste-medailles { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto !important; height: auto !important; max-height: none !important; }
+  .deux[hidden], .chiffres[hidden] { display: none !important; }
+  .modes .texte { padding-block: var(--e1); }
+  .large .tete { flex-wrap: wrap; }
+  .legende { flex-wrap: wrap; }
+  .mesures > div { flex-wrap: wrap; }
+  .mesures dd { white-space: normal !important; margin-left: auto; }
+  .duo button { width: 100%; min-height: var(--tactile) !important; }
+  /* Cases : deux par ligne pour les niveaux et la collection ; le calendrier garde ses sept jours. */
+  .groupe-niveaux.fiche { container-type: normal !important; flex: none !important; }
+  .groupe-niveaux .niveaux, #question-niveaux:not([hidden]), #liste-collection { display: grid !important; width: 100% !important; height: auto !important; grid-template-columns: 1fr 1fr !important; }
+  .groupe-niveaux .niveaux button, #question-niveaux button { width: 100% !important; height: 5.5rem !important; aspect-ratio: auto !important; }
+  #question-niveaux li { width: auto !important; }
+  :is(.niveaux, .calendrier) .haut { letter-spacing: -0.03em; }
+  /* Bons coupés du plateau : une ligne chacun, le nom à gauche. */
+  .bandeau:not([hidden]) { grid-template-columns: minmax(0, 1fr) !important; }
+  .bandeau > .talon { flex-direction: row !important; gap: var(--e1); padding: 1px !important; border-right: 0; border-bottom: 2px dashed var(--bande-accent); }
+  .bandeau > .talon strong { font-size: 1.125rem !important; }
+  .bandeau .corps { gap: 2px !important; padding: 2px var(--e1) 4px !important; }
+  .calendrier .milieu { font-size: 0.75rem !important; }
+  .bandeau .entete { padding: 0 !important; font-size: 0.625rem !important; }
+  .bons { grid-auto-flow: row !important; grid-auto-columns: auto !important; grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
+  .bons li { display: grid !important; grid-template-columns: 3fr 2fr; }
+  .bons :is(b, span) { display: grid; place-items: center; padding: 1px 2px !important; font-size: 0.625rem !important; letter-spacing: 0 !important; }
+  .bons li > span { border-top: 0 !important; border-left: 2px dashed var(--bande-accent); }
+  .victoire { overflow-y: auto; }
+  .accuse .corps .cachet { margin-inline: auto; }
+  /* Barre : deux boutons par rangée, sauf les cinq chapitres et les gestes de la partie, dont le plateau a besoin de la place. */
+  .barre { --coupon: auto; }
+  .barre .coupon { min-width: 0 !important; height: auto !important; min-height: var(--tactile); }
+  .barre .coupon .h { min-height: 1.25rem; }
+  .barre .coupon .n { height: auto; min-height: 1.1rem; font-size: min(0.625rem, 4vw); letter-spacing: -0.04em; }
+  .barre #actions .coupon .n { font-size: min(0.5625rem, 3.7vw); }
+  /* Réglages : une section par ligne, le titre passe à la ligne. */
+  #ecran-reglages details { grid-column: 1 / -1; }
+  #ecran-reglages summary.entete { flex-wrap: nowrap; height: auto !important; gap: var(--e2) !important; }
+  #ecran-reglages summary > .icone { width: 2.5rem; padding-inline: 0.375rem; }
+  #ecran-reglages summary.entete i { display: none; } /* le même compte est dans la section ouverte */
+  /* Fiche du bas : elle défile, ses boutons l'un sous l'autre. */
+  #question .fiche { max-height: calc(100dvh - 2 * var(--e2)); overflow-y: auto; }
+  #question .reponses { flex-wrap: wrap; }
+  #question-niveaux { grid-auto-rows: 5.5rem !important; margin-top: var(--e2) !important; }
+  #essai .corps > * { flex-direction: column !important; grid-template-columns: minmax(0, 1fr) !important; align-items: center; }
+  #liste-collection { display: block !important; }
+  #liste-collection .collection { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: auto !important; height: auto !important; }
+  #liste-collection button { height: auto !important; min-height: 7rem; font-size: 0.6875rem !important; }
 }

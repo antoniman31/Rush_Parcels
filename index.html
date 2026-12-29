@@ -19,14 +19,14 @@
       <button type="button" id="retour" aria-label="Retour"></button>
       <button type="button" id="maison" aria-label="Accueil"></button>
       <div class="titre">
-        <h1 id="titre">Rush_Parcels</h1>
+        <h1 id="titre" tabindex="-1">Rush_Parcels</h1>
         <p id="sous-titre" hidden></p>
       </div>
       <button type="button" id="ouvrir-reglages" aria-label="Réglages"></button>
     </header>
 
     <section id="ecran-accueil" hidden>
-      <p class="marque"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
+      <p class="marque" aria-hidden="true"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
       <p class="fiche compteurs"><span><b id="cpt-livres"></b> <span id="cpt-livres-mot">livré</span></span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
       <div class="onglets trois" id="onglets-accueil" role="group" aria-label="Accueil">
         <button type="button" data-vue="jouer" data-icone="local_shipping">Jouer</button>
@@ -165,7 +165,7 @@
         <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
       </div>
       <p class="consigne" id="consigne" role="status"></p>
-      <div class="victoire defaite" id="defaite" role="status" hidden>
+      <div class="victoire defaite" id="defaite" role="group" tabindex="-1" hidden>
         <div class="fiche accuse">
           <p class="talon"><span data-icone="package_2"></span><strong id="def-coups"></strong><span id="def-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
           <div class="corps">
@@ -178,7 +178,7 @@
           </div>
         </div>
       </div>
-      <div class="victoire" id="victoire" role="status" hidden>
+      <div class="victoire" id="victoire" role="group" tabindex="-1" hidden>
         <div class="fiche accuse">
           <p class="talon"><span data-icone="package_2"></span><strong id="res-coups"></strong><span id="res-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
           <div class="corps">

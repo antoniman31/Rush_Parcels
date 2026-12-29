@@ -1105,6 +1105,16 @@ function faireSortir(b, p, sort, reste) {
   }
 }
 
+// Le résultat prend le focus : la caisse qui l'avait vient de se figer, et un lecteur d'écran n'aurait rien dit.
+function direResultat(id, ...phrases) {
+  const fiche = $(id);
+  fiche.setAttribute('aria-label', phrases.filter(Boolean).join('. '));
+  // Elle n'apparaît qu'une fois le colis dehors, et rien d'invisible ne prend le focus. Un bouton de la barre déjà choisi le garde.
+  Promise.allSettled(fiche.getAnimations().map((a) => a.finished)).then(() => {
+    if (!fiche.hidden && !$('barre').contains(document.activeElement)) fiche.focus({ preventScroll: true });
+  });
+}
+
 function dessiner() {
   const fini = estResolu(pieces);
   const restes = [];
@@ -1152,6 +1162,7 @@ function dessiner() {
       groupe ? bon(`${GROUPES[mode]} ${groupe.numero}`, `${groupe.livres} / ${groupe.fin - groupe.debut + 1}`)
         : mode !== 'sans' ? bon('Record', progression.jour[numero] ?? '–')
           : vies ? bon('Vies', `${vies} sur ${VIES}`) : bon('Record', `${progression.sans[onglet] ?? 0} colis`));
+    direResultat('defaite', $('def-titre').textContent, `${joues()} ${$('def-mot').textContent}`);
   }
   $('victoire').hidden = !fini;
   document.querySelector('.saute').hidden = !(fini || perdu()) || mode === 'course' || (mode === 'sans' && fini);
@@ -1206,6 +1217,7 @@ function dessiner() {
       couper($('vers-chapitre'), icone(ICONES_ONGLETS[MODES[mode].retour]), 'Arrêter le rush');
       couper($('suivant'), icone('chevron_right'), rush.rang + 1 === rush.colis.length ? 'Voir le bilan' : note.id === 'express' ? 'Colis suivant' : 'Passer');
     }
+    direResultat('victoire', $('res-titre').textContent, `${joues()} ${$('res-mot').textContent}, tampon ${note.nom}, minimum ${min}`, $('astuce').textContent.replace(/\.$/, ''));
     for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
       const b = $(id);
       b.hidden = mode !== 'jour';
@@ -1784,6 +1796,8 @@ function retenirRecul(adresse) {
   return true;
 }
 
+let adresseDite = null; // null : premier affichage, le navigateur lit déjà la page
+
 function naviguer() {
   noterPas();
   const chemin = location.hash.slice(1).split('/');
@@ -1849,10 +1863,14 @@ function naviguer() {
   $('sous-titre').hidden = !sous;
   $('titre').textContent = jeu
     ? enSans ? 'Sans faute' : ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile', dou: 'Double' }[mode] ?? 'Niveau'} ${n}`
-    : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', sans: 'Sans faute', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', accueil: '' }[vue];
+    : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', sans: 'Sans faute', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', accueil: 'Rush_Parcels' }[vue];
   if (tirage) $('titre').innerHTML = `${icone('casino')}Au hasard`;
   if (enRush) $('titre').innerHTML = `${icone('stars')}Rush`;
   if (enSans) $('titre').innerHTML = `${icone('local_fire_department')}Sans faute`;
+  // Une page sans rechargement ne dit rien au lecteur d'écran : le nom de l'onglet et le focus annoncent le nouvel écran.
+  document.title = vue === 'accueil' ? 'Rush_Parcels' : `${$('titre').textContent} · Rush_Parcels`;
+  if (adresseDite !== null && adresseDite !== location.hash) $('titre').focus({ preventScroll: true });
+  adresseDite = location.hash;
   scrollTo(0, 0);
   appliquerAmbiance();
   if (enCourse) {
