@@ -22,6 +22,7 @@ const FICHIERS = [
   'js/indice.js',
   'js/installer.js',
   'js/jour.js',
+  'js/maintenance.js',
   'js/maj.js',
   'js/medailles.js',
   'js/refs.js',

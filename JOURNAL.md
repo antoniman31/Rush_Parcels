@@ -737,3 +737,9 @@ Demande d'Antoni, d'après les conseils trouvés en ligne pour les jeux de puzzl
 Mêmes plateaux, autre ordre. Les scores suivent leur plateau, la partie en cours aussi ; une copie de la progression d'avant reste sur l'appareil (`rush-parcels-avant-classement`). Des trous apparaissent dans les chapitres déjà passés : « Livrer » mène au premier.
 
 Le compte des chapitres parfaits, lui, suit le nouvel ordre ; seules les médailles déjà gagnées sont gardées.
+
+### Jeu fermé pour maintenance — 29/12/2026
+
+Demande d'Antoni, en attendant la grande mise à jour : le jeu en ligne montre un rideau de quai baissé au lieu de démarrer, raccourcis et adresses directes compris. La sauvegarde est seulement lue, pour garder le thème choisi. Il rouvre seul dès qu'une version avec `MAINTENANCE = false` est publiée, ou avec « Vérifier maintenant ».
+
+Les essais du jeu continuent de tourner derrière l'écran : le serveur d'essai l'ouvre, sauf pour l'essai de la maintenance elle-même.
