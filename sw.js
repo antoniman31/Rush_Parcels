@@ -23,6 +23,7 @@ const FICHIERS = [
   'js/jour.js',
   'js/maj.js',
   'js/medailles.js',
+  'js/refs.js',
   'js/mention.js',
   'js/notes.js',
   'js/paliers.js',

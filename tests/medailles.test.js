@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { medailles, PAGES } from '../js/medailles.js';
-import { vide } from '../js/progression.js';
+import { medailles, PAGES, PAGES_REF } from '../js/medailles.js';
+import { vide, lire, ecrire, fusionner } from '../js/progression.js';
+import { UNIVERS, raconter, trouver, devoiler } from '../js/refs.js';
+import { REFS } from '../js/dessins.js';
 import { icone } from '../js/icones.js';
 
 const cent = (m) => Array.from({ length: 100 }, () => ({ m }));
@@ -10,14 +12,48 @@ const jour = '2027-01-04';
 const gagnees = (p) => medailles({ ...vide(), ...p }, lots, jour).filter((m) => m.gagnee).map((m) => m.id);
 const suite = (n, c) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, c]));
 
-test('quarante médailles, dix par page, toutes différentes et avec leur icône', () => {
+test('soixante-seize médailles, toutes différentes et avec leur icône : 40 du jeu, 26 d’univers, 10 de réf trouvées', () => {
   const l = medailles(vide(), lots, jour);
-  assert.equal(l.length, 40);
-  assert.equal(new Set(l.map((m) => m.id)).size, 40);
+  assert.equal(l.length, 76);
+  assert.equal(new Set(l.map((m) => m.id)).size, 76);
+  assert.equal(new Set(l.map((m) => m.nom)).size, 76);
   for (const [page] of PAGES) assert.equal(l.filter((m) => m.page === page).length, 10, page);
-  for (const nom of [...l.map((m) => m.icone), ...PAGES.map(([, , i]) => i)]) assert.doesNotMatch(icone(nom), /undefined/, nom);
+  assert.deepEqual(PAGES_REF.map(([page]) => l.filter((m) => m.page === page).length), [9, 9, 8, 10]);
+  for (const nom of [...l.map((m) => m.icone), ...[...PAGES, ...PAGES_REF].map(([, , i]) => i)]) assert.doesNotMatch(icone(nom), /undefined/, nom);
   assert.ok(l.every((m) => !m.gagnee && m.fait === 0));
   assert.ok(l.every((m) => m.detail?.length > m.texte.length), 'le détail en dit plus que la case');
+  assert.equal(l.filter((m) => m.cachee).length, 8 + 26);
+});
+
+test('réf : chaque univers a ses deux caisses, sa médaille et une phrase par caisse', () => {
+  assert.deepEqual(Object.keys(UNIVERS).sort(), [...new Set(REFS.map((r) => r.univers))].sort());
+  const noms = Object.values(UNIVERS).map(([nom]) => nom);
+  assert.deepEqual(noms, [...noms].sort((a, b) => a.localeCompare(b, 'fr')), 'ordre alphabétique');
+  const phrases = REFS.map((r) => raconter(vide(), r).texte);
+  assert.equal(new Set(phrases).size, REFS.length);
+  assert.ok(phrases.every((p) => /[.»] Encore 2 réf à trouver/.test(p)));
+});
+
+test('réf : la première dévoile l’univers, la seconde gagne la médaille, un nombre gagne les paliers', () => {
+  const [a, b] = REFS.filter((r) => r.univers === 'dc').map((r) => r.id);
+  const dc = (p) => medailles(p, lots, jour).find((m) => m.id === 'ref-dc');
+  let p = trouver(vide(), a);
+  assert.deepEqual([dc(p).fait, dc(p).gagnee, dc(p).cachee], [1, false, false]);
+  assert.equal(trouver(p, a), p, 'une réf déjà trouvée ne compte pas deux fois');
+  p = trouver(p, b);
+  assert.deepEqual([dc(p).gagnee, dc(p).cachee], [true, false]);
+  assert.match(raconter(p, REFS.find((r) => r.id === a)).texte, /Univers complet\.$/);
+  const paliers = (n) => gagnees({ refs: REFS.slice(0, n).map((r) => r.id) }).filter((id) => id.startsWith('refs-')).length;
+  assert.deepEqual([0, 1, 9, 10, 51, 52].map(paliers), [0, 1, 1, 2, 9, 10]);
+  assert.equal(medailles({ ...vide(), fragiles: suite(100, 99) }, lots, jour).find((m) => m.id === 'fragiles').cachee, false, 'gagnée : visible');
+});
+
+test('réf et médailles dévoilées : sauvegardées, réunies à l’import, refusées si inconnues', () => {
+  const p = devoiler(trouver(vide(), 'dc-2'), 'genie');
+  assert.deepEqual([lire(ecrire(p)).refs, lire(ecrire(p)).revelees], [['dc-2'], ['genie']]);
+  const reuni = fusionner(p, devoiler(trouver(trouver(vide(), 'dc-2'), 'halo-3'), 'ref-halo'));
+  assert.deepEqual([reuni.refs, reuni.revelees], [['dc-2', 'halo-3'], ['genie', 'ref-halo']]);
+  for (const faux of [{ refs: ['x'] }, { refs: 'dc-2' }, { revelees: ['colis-1'] }]) assert.throws(() => lire(JSON.stringify({ v: 1, meilleurs: {}, ...faux })), /illisible/);
 });
 
 test('livraisons : le colis du jour compte dans les totaux, pas dans les modes bouclés', () => {

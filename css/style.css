@@ -802,26 +802,30 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 /* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */
 body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
-#ecran-medailles:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
-/* Une planche de timbres : la bordure en points, de la couleur de la planche, fait les dents. */
-#liste-medailles { flex: 1; max-height: 44rem; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--e1); margin: 0 0 var(--e1); padding: var(--e1); border-radius: var(--rayon); background: var(--sol); list-style: none; }
+#ecran-medailles:not([hidden]) { display: flex; flex-direction: column; flex: 1; padding-top: var(--e1); }
+/* Une médaille est un bon coupé en deux : l'état en haut, la consigne sous les pointillés, et le milieu se remplit avec l'avancée. */
+#liste-medailles { flex: 1; max-height: 44rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; margin: var(--e2) 0; padding: var(--e2); border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); list-style: none; }
 #liste-medailles li { display: grid; min-width: 0; }
-#liste-medailles button { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; min-width: 0; min-height: var(--tactile); margin: 0; padding: var(--e1) var(--e2); border: 3px dotted var(--sol); border-radius: 0; background: var(--fond); color: var(--texte); text-align: left; font-weight: 400; }
-#liste-medailles b { display: flex; align-items: center; gap: var(--e1); font-size: 0.8125rem; line-height: 1.1; }
-#liste-medailles b span { min-width: 0; overflow-wrap: anywhere; }
-#liste-medailles small { font-size: 0.6875rem; line-height: 1.15; }
-#liste-medailles .fait { white-space: nowrap; }
-#liste-medailles .jauge { height: 5px; }
-#liste-medailles .icone { flex: none; width: 1.375rem; height: 1.375rem; opacity: 0.5; }
-#liste-medailles .gagnee button { background: var(--etiquette); color: var(--encre); }
-#liste-medailles .gagnee .icone { color: var(--encre-accent); opacity: 1; }
-#liste-medailles .cachet { align-self: flex-end; padding: 0 var(--e1); border: 2px solid; border-radius: 4px; color: var(--encre-accent); font: 800 0.625rem/1.2 ui-monospace, monospace; text-transform: uppercase; transform: rotate(-6deg); }
-#bilan-medailles { margin: var(--e1) 0; }
-@media (max-width: 340px) {
-  #liste-medailles { gap: 2px; padding: 2px; }
-  #liste-medailles button { gap: 1px; padding: 0 var(--e1); }
+#liste-medailles li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 3px); } /* seule sur sa ligne : centrée, à la même taille */
+#liste-medailles button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; margin: 0; padding: 0; overflow: hidden; line-height: 1.1; }
+#liste-medailles .ha { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; }
+#liste-medailles .mi { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, var(--carte)) calc(var(--part, 0) * 100%), transparent 0); font-size: 0.875rem; text-align: left; }
+#liste-medailles .icone { flex: none; width: 1.75rem; height: 1.75rem; }
+#liste-medailles b { min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
+#liste-medailles .ba { flex: none; display: grid; place-items: center; min-height: 1.625rem; padding: 1px 4px; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 0.75rem; font-weight: 700; text-align: center; }
+#liste-medailles .gagnee button { border-color: var(--accent); }
+#liste-medailles .gagnee .ha { background: var(--accent); color: var(--sur-accent); }
+#liste-medailles .cachee button { border-style: dashed; }
+#liste-medailles .cachee :is(.ha, .ba) { background: none; color: var(--texte); border-color: var(--bord); font-weight: 400; }
+.tete-liste .duo button { border: 2px solid var(--accent); }
+.duo button small { display: block; font-size: 0.75rem; font-weight: 400; }
+@media (max-width: 380px), (max-height: 640px) {
+  #liste-medailles { gap: 4px; margin: var(--e1) 0; padding: var(--e1); }
+  #liste-medailles li:last-child:nth-child(odd) { width: calc(50% - 2px); }
+  #liste-medailles .ha { height: 0.9375rem; }
+  #liste-medailles .mi { gap: 4px; padding: 0 3px; font-size: 0.75rem; line-height: 1; }
   #liste-medailles .icone { width: 1.125rem; height: 1.125rem; }
-  #liste-medailles b { font-size: 0.75rem; }
+  #liste-medailles .ba { min-height: 1rem; padding: 0 2px; font-size: 0.6875rem; line-height: 1.05; letter-spacing: -0.02em; }
 }
 
 /* Calendrier : une page ; l'explication s'ouvre par-dessus, au toucher. */
@@ -938,6 +942,10 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question.annonce h2 { font-size: 1.375rem; }
 #question-apercu { flex: none; }
 #question-apercu[hidden], #question-cadeau[hidden] { display: none; }
+/* Réf trouvée : la caisse en grand, au-dessus de son histoire. */
+#question-apercu.caisse-trouvee { width: min(70%, 13rem); margin: 0 auto; }
+#question.trouvaille .enonce { flex-direction: column; align-items: stretch; }
+#question-apercu.caisse-trouvee svg { display: block; width: 100%; height: auto; }
 #question-apercu.apercu { --case: clamp(1.1rem, 6vw, 1.6rem); }
 #question-apercu.grande-icone { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border: 2px dashed var(--bande-accent); border-radius: var(--rayon); background: var(--bande); color: var(--bande-accent); }
 #question-apercu.grande-icone .icone { width: 3.5rem; height: 3.5rem; }

@@ -3,6 +3,8 @@
 ## À vérifier sur le S26
 
 - [ ] Fiches : étiquette claire en tête partout (indice, recommencer, médailles, mode fermé, tout effacer), accusé de livraison, tutoriel et rideau compris.
+- [ ] Réf : l’appui long se déclenche au bon moment, sans gêner le glissement ni ouvrir le menu d’Android ; la fiche est lisible.
+- [ ] Médailles : côtés Jeu et Réf, trois appuis sur une cachée.
 - [ ] Barres du bas : onglets et boutons faciles à toucher, haut pâle quand il n’y a rien à annuler ou plus d’indice, relecture de la solution sur deux rangées.
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
 - [ ] Accusé de livraison : les trois cachets et le panneau stop, sur la fiche et en grand sur le plateau ; colis du jour et Sans faute compris.

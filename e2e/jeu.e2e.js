@@ -2933,7 +2933,7 @@ test('médailles : une carte dans Suivi, quatre pages de dix sans défiler, à t
     await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, meilleurs, vus: ['tuto'] }));
     await page.reload();
     await page.getByRole('button', { name: 'Suivi' }).click();
-    assert.match(await page.locator('#mode-medailles').innerText(), /^3\s+Médailles\s+gagnées sur 40/);
+    assert.match(await page.locator('#mode-medailles').innerText(), /^3\s+Médailles\s+gagnées sur 76/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} : Suivi défile`);
     await page.locator('#mode-medailles').click();
     await page.locator('#ecran-medailles').waitFor();
@@ -2943,19 +2943,32 @@ test('médailles : une carte dans Suivi, quatre pages de dix sans défiler, à t
       await page.locator('#pages-medailles button').nth(i).click();
       const cases = page.locator('#liste-medailles li');
       assert.equal(await cases.count(), 10);
-      const mal = await cases.locator('button').evaluateAll((l) => l.filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1).map((c) => c.textContent));
+      const mal = await cases.locator('button, button > *').evaluateAll((l) => l.filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1).map((c) => c.textContent));
       assert.deepEqual(mal, [], `${width}×${height} page ${i}`);
       const [liste, barre] = [await page.locator('#liste-medailles').boundingBox(), await page.locator('#barre').boundingBox()];
       assert.ok(liste.y + liste.height <= barre.y && await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} page ${i} : défile`);
     }
+    // Côté réf : 9, 9, 8 et 10 médailles, la neuvième centrée et de la même taille.
+    await page.locator('#tete-medailles .duo button').nth(1).click();
+    for (const [i, combien] of [9, 9, 8, 10].entries()) {
+      await page.locator('#pages-medailles button').nth(i).click();
+      const m = await page.locator('#liste-medailles').evaluate((liste) => {
+        const cases = [...liste.querySelectorAll('button')]; const r = (x) => x.getBoundingClientRect();
+        const [une, derniere, cadre] = [r(cases[0]), r(cases.at(-1)), r(liste)];
+        return {
+          combien: cases.length, coupees: cases.filter((c) => [c, ...c.children].some((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1)).map((c) => c.textContent),
+          centree: Math.abs((derniere.left + derniere.right) / 2 - (cadre.left + cadre.right) / 2) < 2, taille: Math.abs(une.width - derniere.width) < 2,
+          petites: cases.filter((c) => r(c).height < 48).length, defile: document.documentElement.scrollHeight - innerHeight, dessous: cadre.bottom > r(document.querySelector('#barre')).top,
+        };
+      });
+      assert.deepEqual(m, { combien, coupees: [], centree: combien % 2 === 1, taille: true, petites: 0, defile: 0, dessous: false }, `${width}×${height} réf page ${i}`);
+    }
+    await page.locator('#tete-medailles .duo button').nth(0).click();
     await page.locator('#pages-medailles button').nth(1).click();
-    // Timbres : cachet sur les gagnées, sans couvrir le résumé ; jauge sur les autres.
-    const timbre = page.locator('#liste-medailles li.gagnee', { hasText: 'Parfaite' }).first();
-    assert.match(await timbre.textContent(), /gagnée/i);
-    const [cachet, resume] = [await timbre.locator('.cachet').boundingBox(), await timbre.locator('small').boundingBox()];
-    assert.ok(cachet.y >= resume.y + resume.height - 3, `${width}×${height} : cachet sur le résumé`);
-    assert.equal(await page.locator('#liste-medailles .cachet').count(), await page.locator('#liste-medailles li.gagnee').count());
-    assert.equal(await page.locator('#liste-medailles li:not(.gagnee) .jauge').count(), await page.locator('#liste-medailles li:not(.gagnee)').count());
+    const parfaite = page.locator('#liste-medailles li.gagnee', { hasText: 'Parfaite' }).first();
+    assert.equal(await parfaite.locator('.ha').textContent(), 'Gagnée');
+    // L'avancée remplit le milieu du bon : 20 Express sur 50.
+    assert.equal(await page.locator('#liste-medailles li', { hasText: 'Cinquante Express' }).evaluate((l) => l.style.getPropertyValue('--part')), '0.4');
     await fermer();
   }
 });
@@ -4120,4 +4133,111 @@ test('boutons de la partie : habillage complet, jamais grisés, haut pâle quand
     assert.deepEqual(relecture.map(([nom]) => nom), ['Précédent', 'Lecture', 'Suivant', 'Niveau suivant']); // animations réduites : la lecture attend un toucher
     await fermer();
   }
+});
+
+// Le premier niveau des Tournées qui montre une réf avec l'habillage de départ, et la place de cette caisse et d'une ordinaire.
+const { variantes, refDe } = await import('../js/dessins.js');
+const chercherRef = () => {
+  for (const [n, { g }] of niveaux.entries()) {
+    const pieces = lireNiveau(g); const choix = variantes(pieces, g, vide().caisse);
+    const trouvees = pieces.map((p, i) => (i && refDe(vide().caisse, p.long, choix[i])) || null);
+    const i = trouvees.findIndex(Boolean);
+    const ordinaire = trouvees.findIndex((x, k) => k > 0 && !x);
+    if (i > 0 && ordinaire > 0) return { n: n + 1, i, ordinaire, ref: trouvees[i] };
+  }
+  throw new Error('aucune réf');
+};
+const appuyer = async (page, i, duree = 700, ecart = 0) => {
+  const b = await page.locator('#plateau .piece').nth(i).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  if (ecart) await page.mouse.move(b.x + b.width / 2 + ecart, b.y + b.height / 2 + ecart);
+  await page.waitForTimeout(duree);
+  await page.mouse.up();
+};
+const enregistre = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')));
+
+test('réf : un appui long ouvre sa fiche sans coûter de coup ; une caisse ordinaire, un appui court ou un glissement, rien', async () => {
+  const { n, i, ordinaire, ref } = chercherRef();
+  for (const viewport of [{ width: 320, height: 568 }, { width: 412, height: 891 }]) {
+    const { page, fermer } = await ouvrir('', { viewport });
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), Object.fromEntries(Array.from({ length: n - 1 }, (_, k) => [k + 1, 99])));
+    await page.goto(`${url}?neuf#jeu/${n}`);
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await page.locator('.piece').first().waitFor();
+    const fiche = page.locator('#question');
+    for (const [k, duree, ecart] of [[ordinaire, 700, 0], [i, 150, 0], [i, 700, 14]]) {
+      await appuyer(page, k, duree, ecart);
+      assert.equal(await fiche.isVisible(), false, `${k} ${duree} ${ecart}`);
+      await page.waitForTimeout(450); // sinon deux touches rapprochées feraient filer la caisse
+    }
+    assert.equal(await page.locator('#coups').textContent(), '0');
+    await appuyer(page, i);
+    await fiche.waitFor();
+    await fiche.evaluate((q) => Promise.all(q.getAnimations().map((x) => x.finished)));
+    assert.match(await fiche.innerText(), /Réf trouvée\s*1 \/ 52[^]*Encore 1 réf à trouver/i);
+    assert.equal(await page.locator('#question-apercu svg').count(), 1);
+    const m = await page.locator('#question .fiche').evaluate((f) => { const b = f.getBoundingClientRect(); return { haut: b.top >= 0, bas: b.bottom <= innerHeight, large: f.scrollWidth <= f.clientWidth + 1, svg: f.querySelector('svg').getBoundingClientRect().width > 0 }; });
+    assert.deepEqual(m, { haut: true, bas: true, large: true, svg: true });
+    await page.locator('#question-oui').click();
+    assert.equal(await page.locator('#coups').textContent(), '0', 'aucun coup');
+    assert.deepEqual((await enregistre(page)).refs, [ref.id]);
+    // Au clavier, Entrée fait la même chose ; la réf n'est comptée qu'une fois.
+    await page.locator('#plateau .piece').nth(i).focus();
+    await page.keyboard.press('Enter');
+    await fiche.waitFor();
+    assert.match(await fiche.innerText(), /Réf déjà trouvée\s*1 \/ 52/i);
+    await page.locator('#question-non').click(); // « Mes réf » : la page de son univers, dévoilé
+    await page.locator('#ecran-medailles').waitFor();
+    assert.match(await page.locator('#tete-medailles h2').textContent(), /^Univers/);
+    assert.equal(await page.locator('#liste-medailles li:not(.cachee)').count(), 1);
+    await fermer();
+  }
+});
+
+test('réf trouvée au camion ou en Sans faute : la fiche attend la fin', async () => {
+  const { page, fermer } = await ouvrir('', { medailles: true, viewport: { width: 412, height: 891 } });
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto', 'pal', 'fra', 'dou', 'jour', 'chrono'] })), Object.fromEntries(Array.from({ length: 40 }, (_, k) => [k + 1, 99])));
+  await page.goto(`${url}?neuf#sans/tournees`);
+  await page.locator('.piece').first().waitFor();
+  // Le plateau affiché dépend du parcours : essayer chaque caisse jusqu'à en trouver une.
+  const caisses = await page.locator('#plateau .piece').count();
+  for (let k = 1; k < caisses; k++) await appuyer(page, k, 650);
+  assert.equal(await page.locator('#question').isVisible(), false, 'le parcours ne s’arrête pas');
+  assert.equal(await page.locator('#coups').textContent(), '0');
+  const { refs } = await enregistre(page);
+  assert.ok(refs.length > 0, 'ce plateau porte au moins une réf');
+  await page.evaluate(() => { location.hash = ''; });
+  for (const _ of refs) {
+    await page.locator('#question', { hasText: 'Réf trouvée' }).waitFor({ timeout: 5000 });
+    await page.locator('#question-oui').click();
+  }
+  await page.locator('#question', { hasText: 'Bien vu' }).waitFor({ timeout: 5000 }); // puis la médaille gagnée
+  await fermer();
+});
+
+test('médailles cachées : trois appuis, une question, puis dévoilée sans être gagnée ; toutes visibles en mode test', async () => {
+  const { page, fermer } = await ouvrir('#medailles');
+  await page.locator('#liste-medailles li').first().waitFor();
+  const cachees = page.locator('#liste-medailles li.cachee');
+  assert.equal(await cachees.count(), 2);
+  assert.doesNotMatch(await page.locator('#liste-medailles').innerText(), /Rien de cassé|Entrepôt vide/);
+  const trois = async () => { for (let k = 0; k < 3; k++) { assert.equal(await page.locator('#question').isVisible(), false); await cachees.first().locator('button').click(); } await page.locator('#question', { hasText: 'Révéler cette médaille' }).waitFor(); };
+  await trois();
+  await page.locator('#question-non').click();
+  assert.equal(await cachees.count(), 2, 'surprise gardée');
+  await trois();
+  await page.locator('#question-oui').click();
+  await page.locator('#liste-medailles li', { hasText: 'Rien de cassé' }).waitFor();
+  assert.equal(await page.locator('#liste-medailles li.gagnee').count(), 0);
+  assert.equal(await cachees.count(), 1);
+  await page.reload();
+  await page.locator('#liste-medailles li', { hasText: 'Rien de cassé' }).waitFor();
+  await page.goto(`${url}?neuf#reglages`);
+  await deplier(page, 'À propos');
+  for (let k = 0; k < 7; k++) await page.locator('#version').click();
+  await page.evaluate(() => { location.hash = 'medailles'; });
+  await page.locator('#liste-medailles li', { hasText: 'Entrepôt vide' }).waitFor();
+  assert.equal(await cachees.count(), 0);
+  await fermer();
 });
