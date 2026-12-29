@@ -43,6 +43,10 @@ test('une partie avec caisse usée se reprend', () => {
   assert.equal(versTexte(r.pieces), versTexte(apres));
 });
 
+// Plateaux gardés dont la caisse fragile a été changée pour devenir indispensable (choix d'Antoni, 29/12/2026) : leur minimum
+// a baissé sur place, sans changer de numéro. Eux seuls échappent à la montée, et à la fragilité qui allonge la solution.
+const RECHOISIS = new Set([1, 3, 5, 6, 22, 29, 31, 32, 44, 49, 55, 61, 68, 77, 78, 89, 90, 93]);
+
 test('100 niveaux à une caisse fragile, par minimum croissant, et la fragilité compte', () => {
   assert.equal(niveaux.length, 100);
   assert.equal(new Set(niveaux.map((n) => n.g)).size, 100);
@@ -52,12 +56,18 @@ test('100 niveaux à une caisse fragile, par minimum croissant, et la fragilité
     assert.equal(n.g.match(/[a-z]/g).length >= 2, true, `niveau ${i + 1}`);
     assert.equal(new Set(n.g.match(/[a-z]/g)).size, 1, `niveau ${i + 1}`);
     assert.equal(resoudre(lireNiveau(n.g))?.length, n.m, `niveau ${i + 1}`);
-    assert.ok(resoudre(lireNiveau(solide(n.g))).length < n.m, `niveau ${i + 1}`);
-    if (!respire(i + 1)) {
+    assert.ok(resoudre(lireNiveau(solide(n.g))).length < n.m || RECHOISIS.has(i + 1), `niveau ${i + 1}`);
+    if (!respire(i + 1) && !RECHOISIS.has(i + 1)) {
       assert.ok(n.m >= dernier, `niveau ${i + 1}`);
       dernier = n.m;
     }
   });
+});
+
+// Figée à sa place de départ, la fragile doit rendre le niveau impossible : sinon elle ne sert que de mur.
+test('sans déplacer la caisse fragile, aucun des 100 niveaux ne se finit', () => {
+  const inutiles = niveaux.flatMap(({ g }, i) => (resoudre(lireNiveau(g).map((p) => (p.fragile ? { ...p, use: true } : p))) ? [i + 1] : []));
+  assert.deepEqual(inutiles, []);
 });
 
 test('progression des fragiles : à part, anciennes sauvegardes acceptées', () => {
