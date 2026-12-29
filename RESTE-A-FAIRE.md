@@ -3,6 +3,7 @@
 ## À vérifier sur le S26
 
 - [ ] Fiches : étiquette claire en tête partout (indice, recommencer, médailles, mode fermé, tout effacer), accusé de livraison, tutoriel et rideau compris.
+- [ ] Barres du bas : onglets et boutons faciles à toucher, haut pâle quand il n’y a rien à annuler ou plus d’indice, relecture de la solution sur deux rangées.
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
 - [ ] Accusé de livraison : les trois cachets et le panneau stop, sur la fiche et en grand sur le plateau ; colis du jour et Sans faute compris.
 - [ ] Bandeau du plateau : lisible en jouant, tampon perdu barré ; avec « Masquer le minimum », cadenas et rien qui change ; même dessin au camion, au Sans faute et pendant la solution.

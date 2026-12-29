@@ -221,6 +221,12 @@ function appliquerAmbiance() {
 }
 
 
+// Un bouton de barre, coupé comme un bon : l'icône (ou le numéro) en haut, le nom sous les pointillés.
+function couper(b, haut, bas) {
+  b.classList.add('coupon');
+  b.innerHTML = `<span class="h">${haut}</span><span class="n">${bas}</span>`;
+}
+
 // Un bon coupé en deux : le nom en haut, la valeur sur l'étiquette claire. « vise » : celui en cours ; « perdu » : barré.
 function bon(nom, valeur, { vise = false, perdu = false, image = '' } = {}) {
   const li = document.createElement('li');
@@ -346,8 +352,7 @@ function afficherCollection() {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-pressed', String(c.cle === rayon));
-    b.textContent = `${c.titre.replace('Colis express', 'Express')} ${c.choix.filter((h) => ouvert(progression, c.cle, h, acquis())).length}/${c.choix.length}`;
-    b.insertAdjacentHTML('afterbegin', icone(ICONES_ONGLETS[c.cle]));
+    couper(b, icone(ICONES_ONGLETS[c.cle]), `${c.titre.replace('Colis express', 'Express')} ${c.choix.filter((h) => ouvert(progression, c.cle, h, acquis())).length}/${c.choix.length}`);
     b.addEventListener('click', () => {
       rayon = c.cle;
       afficherCollection();
@@ -414,7 +419,7 @@ function afficherCalendrier() {
   $('jour-droite').textContent = progression.masquer ? `${notes.length} / ${Number(aujourdhui.slice(8))}` : `Record ${mien ?? '–'}`;
   $('seuils-jour').setAttribute('aria-label', progression.masquer ? 'Record et minimum' : 'Tampons possibles');
   $('seuils-jour').replaceChildren(...(progression.masquer ? [bon('Ton record', mien ? enCoups(mien) : 'à jouer'), bonMinimum()] : bordereau(0, min, false).map((c) => bon(c.nom, c.texte, c))));
-  $('jouer-jour').textContent = `Jouer le ${Number(aujourdhui.slice(8))}`;
+  couper($('jouer-jour'), icone('calendar_today'), 'Jouer le colis du jour');
 }
 
 function ligneMode(m) {
@@ -699,7 +704,7 @@ function afficherGroupes(liste, prefixe) {
   $('chapitres').replaceChildren(...groupes.map((t) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.innerHTML = `${t.numero}<i class="rempli" style="--part:${t.livres / taille(t)}" aria-hidden="true"></i>`;
+    couper(b, t.numero, `<i class="rempli" style="--part:${t.livres / taille(t)}" aria-hidden="true"></i>`);
     b.setAttribute('aria-label', `${GROUPES[prefixe]} ${t.numero}${parfait(t) ? ', parfaite' : `, ${t.livres} sur ${taille(t)}`}`);
     b.setAttribute('aria-pressed', String(t.numero === vu));
     b.classList.toggle('parfait', parfait(t));
@@ -837,6 +842,7 @@ function revoirSolution() {
   // La même suite que l'accusé de livraison : niveau suivant, tirage ou jour d'après.
   const suite = suiteVictoire();
   $('relecture-suite').innerHTML = suite.innerHTML;
+  $('relecture-suite').classList.add('coupon');
   $('relecture-suite').setAttribute('aria-label', suite.getAttribute('aria-label') ?? suite.textContent);
   $('relecture-suite').hidden = suite.hidden || suite.disabled;
   montrerRetour();
@@ -869,7 +875,7 @@ function montrerEtape(rang) {
 
 function lireRelecture() {
   if (relecture.rang === relecture.coups.length) montrerEtape(0);
-  $('relecture-lecture').textContent = 'Pause';
+  couper($('relecture-lecture'), icone('pause'), 'Pause');
   relecture.minuteur = setInterval(() => {
     montrerEtape(relecture.rang + 1);
     if (relecture.rang === relecture.coups.length) pauseRelecture();
@@ -879,7 +885,8 @@ function lireRelecture() {
 function pauseRelecture() {
   clearInterval(relecture.minuteur);
   relecture.minuteur = 0;
-  $('relecture-lecture').textContent = relecture.rang === relecture.coups.length ? 'Rejouer' : 'Lecture';
+  const aLaFin = relecture.rang === relecture.coups.length;
+  couper($('relecture-lecture'), icone(aLaFin ? 'refresh' : 'play_arrow'), aLaFin ? 'Rejouer' : 'Lecture');
 }
 
 function pasRelecture(pas) {
@@ -1106,7 +1113,7 @@ function dessiner() {
     for (const b of boutons) b.disabled = true;
     const { n, vies } = parcours[onglet] ?? neuf();
     $('def-titre').textContent = mode !== 'sans' ? 'Le camion est parti sans ton colis' : vies ? `Pas d’Express : il reste ${nombreVies(vies)}` : `Parcours fini : ${n} colis`;
-    $('reprendre').textContent = mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier';
+    couper($('reprendre'), icone('refresh'), mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier');
     $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numero).padStart(4, '0')}`;
     $('def-coups').textContent = joues();
     $('def-mot').textContent = joues() > 1 ? 'coups' : 'coup';
@@ -1160,14 +1167,13 @@ function dessiner() {
       ...(tournee ? [bon(`${GROUPES[mode]} ${tournee.numero}`, `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`)] : []));
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? (gagne > 1 ? `${gagne} indices gagnés.` : 'Indice gagné.') : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = mode === 'jour' || (!tirage && numero === MODES[mode].total());
-    $('suivant').textContent = tirage ? 'Au hasard' : 'Niveau suivant';
-    $('revoir').textContent = mode === 'jour' ? 'Solution' : 'Revoir la solution'; // quatre boutons ce jour-là : plus court
+    couper($('suivant'), icone(tirage ? 'casino' : 'chevron_right'), tirage ? 'Au hasard' : 'Niveau suivant');
     for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
       const b = $(id);
       b.hidden = mode !== 'jour';
       if (mode !== 'jour') continue;
       const date = voisin(numero, ecart);
-      b.innerHTML = `${icone(dessin)}${dateCourte(date)}`;
+      couper(b, icone(dessin), dateCourte(date));
       b.setAttribute('aria-label', `Jouer le ${libelleDate(date)}`);
       b.disabled = !jourOuvert(date, dateParis(new Date()));
     }
@@ -1180,7 +1186,11 @@ const compterExpress = () =>
 
 const resteIndices = () => (modeTest ? Infinity : stock(progression.utilises, compterExpress(), progression.cadeaux.length));
 
-const libelleIndice = () => { $('indice').innerHTML = `${icone('lightbulb')}Indice (${modeTest ? '∞' : resteIndices()})`; };
+function libelleIndice() {
+  const n = resteIndices();
+  couper($('indice'), icone('lightbulb'), `${modeTest ? '∞' : n} indice${n > 1 ? 's' : ''}`);
+  $('indice').classList.toggle('vide', n === 0); // reste touchable : la fiche dit comment en gagner
+}
 
 function effacerIndice() {
   $('consigne').textContent = '';
@@ -1502,8 +1512,8 @@ function montrerOnglets(suite) {
   $('onglets').replaceChildren(...ONGLETS.map(([id, nom]) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.innerHTML = `${icone(ICONES_ONGLETS[id])}${nom}`;
-    if (!modeOuvert(id)) { b.disabled = true; b.innerHTML = `${icone('lock')}${nom}`; }
+    couper(b, icone(modeOuvert(id) ? ICONES_ONGLETS[id] : 'lock'), nom);
+    b.disabled = !modeOuvert(id);
     b.setAttribute('aria-pressed', String(id === onglet));
     b.addEventListener('click', () => { onglet = id; serieChoisie = null; suite(); });
     return b;
@@ -1689,10 +1699,10 @@ function brancherCommandes() {
   });
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
-  $('annuler').innerHTML = `${icone('undo')}Annuler`;
+  for (const [id, dessin, nom] of [['annuler', 'undo', 'Annuler'], ['recommencer', 'refresh', 'Recommencer'], ['revoir', 'lightbulb', 'Solution'], ['rejouer', 'refresh', 'Rejouer'], ['piece-precedente', 'chevron_left', 'Précédent'], ['piece-suivante', 'chevron_right', 'Suivant']]) couper($(id), icone(dessin), nom);
+  for (const b of document.querySelectorAll('#onglets-accueil button, #volets button')) { couper(b, icone(b.dataset.icone), b.textContent); delete b.dataset.icone; }
   $('indice').addEventListener('click', montrerIndice);
   for (const type of ['pointerdown', 'keydown', 'hashchange']) addEventListener(type, () => { if (enchainement) arreterEnchainement(); }, true);
-  $('recommencer').innerHTML = `${icone('refresh')}Recommencer`;
   $('retour').addEventListener('click', () => {
     // Pendant la relecture, le retour ramène à l'accusé de livraison.
     if (relecture) {
@@ -1730,7 +1740,7 @@ function brancherCommandes() {
   $('mode-medailles').addEventListener('click', () => { location.hash = 'medailles'; });
   $('mode-sans').addEventListener('click', () => { bilanSans = ''; location.hash = 'sans'; });
   $('depart-sans').addEventListener('click', () => { bilanSans = ''; location.hash = `sans/${onglet}`; });
-  $('pages-medailles').innerHTML = PAGES.map(([, nom, dessin]) => `<button type="button">${icone(dessin)}${nom}</button>`).join('');
+  $('pages-medailles').innerHTML = PAGES.map(([, nom, dessin]) => `<button type="button" class="coupon"><span class="h">${icone(dessin)}</span><span class="n">${nom}</span></button>`).join('');
   [...$('pages-medailles').children].forEach((b, i) => b.addEventListener('click', () => afficherMedailles(i)));
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });

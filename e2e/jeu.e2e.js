@@ -258,20 +258,20 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
 test('indices limités : le compteur baisse, l’Express en rend un, à zéro rien n’est montré', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   const bouton = page.locator('#indice');
-  assert.equal(await bouton.textContent(), 'Indice (3)');
+  assert.equal(await bouton.textContent(), '3 indices');
   await bouton.click();
   await page.locator('#question-oui').click();
   await page.locator('.fantome').waitFor();
   await bouton.click(); // même position : déjà payé, donc sans question
   assert.equal(await page.locator('#question').isVisible(), false);
-  assert.equal(await bouton.textContent(), 'Indice (2)');
+  assert.equal(await bouton.textContent(), '2 indices');
   await page.getByRole('button', { name: 'Recommencer' }).isDisabled();
   await resoudreNiveau(page, 1);
   await page.reload();
   // L'essai aidé n'a pas donné d'Express ; on le rejoue sans indice.
   await resoudreNiveau(page, 1);
   assert.match(await page.locator('#astuce').textContent(), /Indice gagné/);
-  assert.equal(await bouton.textContent(), 'Indice (3)');
+  assert.equal(await bouton.textContent(), '3 indices');
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"utilises":3,"vus":["tuto"]}'));
   await page.reload();
   await bouton.click();
@@ -871,7 +871,7 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
   await page.locator('#liste-collection button').first().waitFor();
   assert.equal(await page.locator('#liste-collection button[data-verrou]').count(), 0);
   await page.goto(`${url}#jeu/90`);
-  await page.getByRole('button', { name: 'Indice (∞)' }).click();
+  await page.getByRole('button', { name: '∞ indices' }).click();
   assert.equal(await page.locator('#question-texte').textContent(), 'Pas de tampon Express pour cet essai.'); // stock illimité : rien à compter
   await page.locator('#question-oui').click();
   await page.locator('.fantome').waitFor();
@@ -926,7 +926,7 @@ test('animations : la caisse pulse au tutoriel et à l’indice, sauf animations
     await page.locator('.piece.montree').waitFor();
     assert.equal(await nom(page, '.piece.montree'), attendu);
     await page.getByRole('button', { name: 'Passer le tuto' }).click();
-    await page.getByRole('button', { name: /Indice/ }).click();
+    await page.getByRole('button', { name: /indice/ }).click();
     await page.locator('#question-oui').click();
     await page.locator('.fantome').waitFor();
     assert.equal(await nom(page, '.piece.indice'), attendu);
@@ -1949,7 +1949,7 @@ test('onglets : chacun a son icône au-dessus du nom, sans coupure ni défilemen
     const onglets = page.locator(`${barre} button`);
     await onglets.first().waitFor({ timeout: 5000 });
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
-    assert.equal(await page.locator(`${barre} button > .icone`).count(), n, barre);
+    assert.equal(await page.locator(`${barre} button > .h > .icone`).count(), n, barre);
     for (let i = 0; i < n; i++) {
       const ok = await onglets.nth(i).evaluate((b) => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight && b.getBoundingClientRect().height >= 48);
       assert.ok(ok, `${barre} ${i} : coupé ou trop petit`);
@@ -2217,13 +2217,13 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     assert.equal(await lire(), 'Utiliser un indice ? Pas de tampon Express pour cet essai. 3 restants');
     assert.equal(await page.locator('#question-non').textContent(), 'Annuler');
     await page.locator('#question-non').click();
-    assert.equal(await bouton.textContent(), 'Indice (3)');
+    assert.equal(await bouton.textContent(), '3 indices');
     assert.equal(await page.locator('.fantome').count(), 0);
     assert.match(await page.locator('#bordereau [aria-current="true"]').textContent(), /Express/);
     await bouton.click();
     await page.locator('#question-oui').click();
     await page.locator('.fantome').waitFor();
-    assert.equal(await bouton.textContent(), 'Indice (2)');
+    assert.equal(await bouton.textContent(), '2 indices');
     // Suivant : l'Express est déjà perdu.
     const pieces = lireNiveau(niveaux[0].g);
     await glisser(page, pieces, resoudre(pieces)[0]);
@@ -2249,7 +2249,7 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     await bouton.click();
     assert.equal(await lire(), 'Plus de solution d’ici La caisse fragile a mal bougé : le colis ne peut plus sortir.');
     await page.locator('#question-oui').click();
-    assert.equal(await bouton.textContent(), 'Indice (2)');
+    assert.equal(await bouton.textContent(), '2 indices');
     await fermer();
   }
 });
@@ -2362,7 +2362,7 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
     assert.match(await page.locator('#sous-titre').textContent(), /^(Tournée|Palette|Caisse fragile|Double livraison) 1 · \d+\/20$/);
     await finirTirage(page);
     assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
-    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Revoir la solution', 'Rejouer', 'Au hasard']);
+    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Solution', 'Rejouer', 'Au hasard']);
     avant = await page.evaluate(() => location.hash);
     if (i < 3) await page.locator('#suivant').click(); // jamais le même deux fois de suite : l'adresse change toujours
   }
@@ -2491,7 +2491,7 @@ test('colis du jour livré : jour d’avant et jour d’après, grisés s’ils 
   await page.evaluate(() => { location.hash = 'jeu/1'; });
   await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
   await finirNiveau1(page);
-  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Revoir la solution', 'Rejouer', 'Niveau suivant']);
+  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Solution', 'Rejouer', 'Niveau suivant']);
   await fermer();
 });
 
@@ -4048,5 +4048,72 @@ test('calendrier : les cases des chapitres et le bandeau des niveaux, sans trahi
       assert.deepEqual(defauts, { coupe: [], petits: 0, defile: false, dessous: false }, ou);
       await fermer();
     }
+  }
+});
+
+// Une barre : chaque bouton coupé en deux, rien de coupé, 48 px au moins, au-dessus du bas de l'écran.
+async function verifierBarre(page, liste, ou) {
+  const vu = await page.locator(`${liste}:visible`).evaluateAll((l) => {
+    const temoin = document.createElement('i'); document.body.append(temoin);
+    const couleur = (v) => { temoin.style.color = v; return getComputedStyle(temoin).color; };
+    const [bande, accent] = [couleur('var(--bande)'), couleur('var(--accent)')]; temoin.remove();
+    return l.map((b) => {
+      const [h, n] = [b.querySelector('.h'), b.querySelector('.n')]; const r = b.getBoundingClientRect();
+      return {
+        nom: b.textContent, pleine: getComputedStyle(n).backgroundColor === bande, haut: getComputedStyle(h).backgroundColor === accent,
+        pointilles: getComputedStyle(n).borderTopStyle, opacite: getComputedStyle(b).opacity,
+        defaut: r.width < 48 || r.height < 48 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || [b, h, n].some((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1),
+      };
+    });
+  });
+  assert.ok(vu.length > 0, `${ou} : barre vide`);
+  for (const b of vu) assert.deepEqual([b.pointilles, b.defaut], ['dashed', false], `${ou} ${b.nom}`);
+  return vu;
+}
+
+test('barres d’onglets : un bon coupé partout, seul l’onglet ouvert est plein', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    for (const [hash, liste, combien] of [['', '#onglets-accueil button', 3], ['tournees', '#chapitres button', 5], ['collection', '#rayons button', 3], ['stats', '#volets button', 4], ['chrono', '#onglets button', 4], ['medailles', '#pages-medailles button', 4]]) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.locator(liste).first().waitFor();
+      for (const i of [0, combien - 1]) {
+        await page.locator(liste).nth(i).click();
+        const vu = await verifierBarre(page, liste, `${width}×${height} ${hash}`);
+        assert.deepEqual(vu.map((b) => b.pleine && b.haut), Array.from({ length: combien }, (_, j) => j === i), `${width} ${hash} ${i}`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${width}×${height} ${hash} défile`);
+      }
+    }
+    await fermer();
+  }
+});
+
+test('boutons de la partie : habillage complet, jamais grisés, haut pâle quand il n’y a rien à faire', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
+    await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: {}, utilises: 3, vus: ['tuto'] })));
+    await page.goto(`${url}?neuf#jeu/1`);
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await page.locator('.piece').first().waitFor();
+    const hauts = async (liste, ou) => {
+      const vu = await verifierBarre(page, liste, `${width}×${height} ${ou}`);
+      for (const b of vu) assert.deepEqual([b.pleine, b.opacite], [true, '1'], `${ou} ${b.nom}`);
+      return vu.map((b) => [b.nom, b.haut]);
+    };
+    assert.deepEqual(await hauts('#actions button', 'début'), [['Annuler', false], ['0 indice', false], ['Recommencer', false]]);
+    const pieces = lireNiveau(niveaux[0].g);
+    await glisser(page, pieces, coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c))));
+    await page.locator('#annuler:enabled').waitFor();
+    assert.deepEqual(await hauts('#actions button', 'en cours'), [['Annuler', true], ['0 indice', false], ['Recommencer', true]]);
+    await page.locator('#annuler').click();
+    await resoudreNiveau(page, 1);
+    await page.locator('#suivant').waitFor();
+    assert.deepEqual(await hauts('#choix-victoire button', 'livré'), [['Solution', true], ['Rejouer', true], ['Niveau suivant', true]]);
+    await page.locator('#revoir').click();
+    await page.locator('#relecture-suite').waitFor();
+    const relecture = await hauts('#relecture button', 'solution');
+    assert.deepEqual(relecture.map(([nom]) => nom), ['Précédent', 'Lecture', 'Suivant', 'Niveau suivant']); // animations réduites : la lecture attend un toucher
+    await fermer();
   }
 });
