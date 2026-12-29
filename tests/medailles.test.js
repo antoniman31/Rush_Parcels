@@ -1,28 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { medailles, PAGES, PAGES_REF } from '../js/medailles.js';
+import { readFileSync } from 'node:fs';
+import { medailles, COTES, IDENTIFIANTS } from '../js/medailles.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 import { UNIVERS, raconter, trouver, devoiler } from '../js/refs.js';
 import { REFS } from '../js/dessins.js';
 import { icone } from '../js/icones.js';
 
-const cent = (m) => Array.from({ length: 100 }, () => ({ m }));
-const lots = { niveaux: [...cent(4).slice(1), { m: 31 }], palettes: cent(4), fragiles: cent(4), doubles: cent(4), colis: Array.from({ length: 7 }, () => [{ m: 5 }]) };
+const f = (nom) => JSON.parse(readFileSync(new URL(`../${nom}.json`, import.meta.url)));
+const deux = (nom) => [...f(nom), ...f(`${nom}-2`)];
+const lots = { niveaux: deux('levels'), palettes: deux('levels-palettes'), fragiles: deux('levels-fragiles'), doubles: deux('levels-doubles'), colis: Array.from({ length: 7 }, () => [{ m: 5 }]) };
 const jour = '2027-01-04';
-const gagnees = (p) => medailles({ ...vide(), ...p }, lots, jour).filter((m) => m.gagnee).map((m) => m.id);
-const suite = (n, c) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, c]));
+const toutes = (p) => medailles({ ...vide(), ...p }, lots, jour);
+const gagnees = (p) => toutes(p).filter((m) => m.gagnee).map((m) => m.nom);
+// Des niveaux livrés au minimum, plus « trop » coups.
+const livrer = (lot, n, debut = 1, trop = 0) => Object.fromEntries(Array.from({ length: n }, (_, i) => [debut + i, lot[debut + i - 1].m + trop]));
+const MODES = [['meilleurs', 'niveaux', 20], ['palettes', 'palettes', 20], ['fragiles', 'fragiles', 15], ['doubles', 'doubles', 20]];
 
-test('soixante-seize médailles, toutes différentes et avec leur icône : 40 du jeu, 26 d’univers, 10 de réf trouvées', () => {
-  const l = medailles(vide(), lots, jour);
-  assert.equal(l.length, 76);
-  assert.equal(new Set(l.map((m) => m.id)).size, 76);
-  assert.equal(new Set(l.map((m) => m.nom)).size, 76);
-  for (const [page] of PAGES) assert.equal(l.filter((m) => m.page === page).length, 10, page);
-  assert.deepEqual(PAGES_REF.map(([page]) => l.filter((m) => m.page === page).length), [9, 9, 8, 10]);
-  for (const nom of [...l.map((m) => m.icone), ...[...PAGES, ...PAGES_REF].map(([, , i]) => i)]) assert.doesNotMatch(icone(nom), /undefined/, nom);
+test('136 médailles, toutes différentes, avec leur icône : 40 par dépôt, 10 par défi, 26 d’univers', () => {
+  const l = toutes({});
+  assert.equal(l.length, 136);
+  for (const cle of ['id', 'nom']) assert.equal(new Set(l.map((m) => m[cle])).size, 136, cle);
+  assert.deepEqual(COTES.map((c) => c.nom), ['Dépôt 1', 'Dépôt 2', 'Défis', 'Réf']);
+  assert.deepEqual(COTES.map((c) => c.pages.map(({ id }) => l.filter((m) => m.page === id).length)), [[10, 10, 10, 10], [10, 10, 10, 10], [10, 10, 10], [9, 9, 8]]);
+  assert.deepEqual(COTES[0].pages.map((p) => p.icone), COTES[1].pages.map((p) => p.icone), 'mêmes icônes dans les deux dépôts');
+  for (const nom of [...l.map((m) => m.icone), ...COTES.flatMap((c) => [c.icone, ...c.pages.map((p) => p.icone)])]) assert.doesNotMatch(icone(nom), /undefined/, nom);
   assert.ok(l.every((m) => !m.gagnee && m.fait === 0));
   assert.ok(l.every((m) => m.detail?.length > m.texte.length), 'le détail en dit plus que la case');
-  assert.equal(l.filter((m) => m.cachee).length, 8 + 26);
+  assert.deepEqual([...new Set(l.filter((m) => m.cachee).map((m) => m.page))], ['univers-1', 'univers-2', 'univers-3'], 'seules les réf sont cachées');
+  assert.deepEqual(l.map((m) => m.id).filter((id) => !IDENTIFIANTS.includes(id)), []);
 });
 
 test('réf : chaque univers a ses deux caisses, sa médaille et une phrase par caisse', () => {
@@ -34,7 +40,7 @@ test('réf : chaque univers a ses deux caisses, sa médaille et une phrase par c
   assert.ok(phrases.every((p) => /[.»] Encore 2 réf dans cet univers/.test(p)));
 });
 
-test('réf : la première dévoile l’univers, la seconde gagne la médaille, un nombre gagne les paliers', () => {
+test('réf : la première dévoile l’univers, la seconde gagne la médaille', () => {
   const [a, b] = REFS.filter((r) => r.univers === 'dc').map((r) => r.id);
   const dc = (p) => medailles(p, lots, jour).find((m) => m.id === 'ref-dc');
   let p = trouver(vide(), a);
@@ -43,64 +49,69 @@ test('réf : la première dévoile l’univers, la seconde gagne la médaille, u
   p = trouver(p, b);
   assert.deepEqual([dc(p).gagnee, dc(p).cachee], [true, false]);
   assert.match(raconter(p, REFS.find((r) => r.id === a)).texte, /Univers complet\.$/);
-  const paliers = (n) => gagnees({ refs: REFS.slice(0, n).map((r) => r.id) }).filter((id) => id.startsWith('refs-')).length;
-  assert.deepEqual([0, 1, 9, 10, 51, 52].map(paliers), [0, 1, 1, 2, 9, 10]);
-  assert.equal(medailles({ ...vide(), fragiles: suite(100, 99) }, lots, jour).find((m) => m.id === 'fragiles').cachee, false, 'gagnée : visible');
+  assert.equal(toutes({ refs: REFS.map((r) => r.id) }).filter((m) => m.gagnee).length, 26, 'plus de médaille au nombre de réf');
 });
 
-test('réf et médailles dévoilées : sauvegardées, réunies à l’import, refusées si inconnues', () => {
-  const p = devoiler(trouver(vide(), 'dc-2'), 'genie');
-  assert.deepEqual([lire(ecrire(p)).refs, lire(ecrire(p)).revelees], [['dc-2'], ['genie']]);
+test('réf et médailles dévoilées : sauvegardées, réunies à l’import, refusées si mal écrites, oubliées si elles n’existent plus', () => {
+  const p = devoiler(trouver(vide(), 'dc-2'), 'ref-dc');
+  assert.deepEqual([lire(ecrire(p)).refs, lire(ecrire(p)).revelees], [['dc-2'], ['ref-dc']]);
   const reuni = fusionner(p, devoiler(trouver(trouver(vide(), 'dc-2'), 'halo-3'), 'ref-halo'));
-  assert.deepEqual([reuni.refs, reuni.revelees], [['dc-2', 'halo-3'], ['genie', 'ref-halo']]);
-  for (const faux of [{ refs: ['x'] }, { refs: 'dc-2' }, { revelees: ['colis-1'] }]) assert.throws(() => lire(JSON.stringify({ v: 1, meilleurs: {}, ...faux })), /illisible/);
+  assert.deepEqual([reuni.refs, reuni.revelees], [['dc-2', 'halo-3'], ['ref-dc', 'ref-halo']]);
+  const vieux = lire('{"v":1,"meilleurs":{"1":2},"revelees":["genie","ref-dc"],"acquises":["affilee-50","nouveau-depart","refs-10"]}');
+  assert.deepEqual([vieux.revelees, vieux.acquises, vieux.meilleurs], [['ref-dc'], ['nouveau-depart'], { 1: 2 }]);
+  for (const faux of [{ refs: ['x'] }, { refs: 'dc-2' }, { revelees: ['<b>'] }, { revelees: 'x' }, { acquises: [3] }]) assert.throws(() => lire(JSON.stringify({ v: 1, meilleurs: {}, ...faux })), /illisible/);
 });
 
-test('livraisons : le colis du jour compte dans les totaux, pas dans les modes bouclés', () => {
-  assert.deepEqual(gagnees({ meilleurs: { 1: 99 } }), ['colis-1']);
-  assert.ok(gagnees({ meilleurs: suite(49, 99), jour: { [jour]: 99 } }).includes('colis-50'));
-  const tout = gagnees({ meilleurs: suite(100, 99) });
-  assert.ok(tout.includes('tournees') && !tout.includes('niveaux'));
+test('dépôts : les dix objectifs de chaque mode, chaque dépôt pour lui-même', () => {
+  for (const [champ, nomLot, dur] of MODES) for (const d of [1, 2]) {
+    const [lot, debut] = [lots[nomLot], (d - 1) * 100 + 1];
+    const page = COTES[d - 1].pages[MODES.findIndex(([c]) => c === champ)].id;
+    const faits = (scores) => { const l = toutes({ [champ]: scores }).filter((m) => m.fait); assert.ok(l.every((m) => m.page === page), `${page} : rien ailleurs`); return toutes({ [champ]: scores }).filter((m) => m.page === page).map((m) => m.gagnee); };
+    const [oui, non] = [true, false];
+    assert.deepEqual(faits(livrer(lot, 19, debut, 1)), [oui, non, non, non, non, non, non, non, non, non], page);
+    assert.deepEqual(faits(livrer(lot, 60, debut, 1)), [oui, oui, oui, non, non, non, non, non, non, non], page);
+    assert.deepEqual(faits(livrer(lot, 100, debut, 1)), [oui, oui, oui, oui, non, non, non, non, non, non], page);
+    assert.deepEqual(faits({ ...livrer(lot, 100, debut, 1), ...livrer(lot, 9, debut) }).slice(4), [non, non, non, non, non, non], page);
+    assert.deepEqual(faits({ ...livrer(lot, 100, debut, 1), ...livrer(lot, 20, debut) }).slice(4, 8), [oui, non, non, oui], page);
+    assert.deepEqual(faits(livrer(lot, 100, debut)), Array(10).fill(oui), page);
+    assert.equal(faits({ [debut + 99]: lot[debut + 98].m })[9], oui, `${page} : le dernier niveau`);
+    const durs = lot.map((x, i) => [i + 1, x.m]).filter(([n, m]) => n >= debut && n < debut + 100 && m >= dur);
+    assert.equal(faits(Object.fromEntries(durs.slice(0, 4)))[8], non);
+    assert.equal(faits(Object.fromEntries(durs.slice(0, 5)))[8], oui);
+  }
 });
 
-test('Express : chapitre parfait, un par mode, minimums de 20 et 30', () => {
-  assert.ok(!gagnees({ palettes: suite(19, 4) }).includes('parfaite'));
-  assert.ok(gagnees({ palettes: suite(20, 4) }).includes('parfaite'));
-  const quatre = { meilleurs: suite(20, 4), palettes: suite(20, 4), fragiles: suite(20, 4), doubles: suite(20, 4) };
-  assert.ok(gagnees(quatre).includes('parfaites') && gagnees(quatre).includes('polyvalent'));
-  assert.ok(!gagnees(quatre).includes('casse-tete'));
-  assert.deepEqual(gagnees({ meilleurs: { 100: 31 } }), ['colis-1', 'express-1', 'casse-tete', 'genie']);
-  assert.ok(!gagnees({ meilleurs: { 100: 32 } }).includes('genie'));
+test('défis : colis du jour', () => {
+  const jours = (n, c = 9) => Object.fromEntries(Array.from({ length: n }, (_, i) => [new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), c]));
+  assert.deepEqual(gagnees({ jour: jours(7) }), ['Premier jour', 'Semaine pleine']);
+  assert.deepEqual(gagnees({ jour: jours(7), rattrapes: ['2025-01-04'] }), ['Premier jour'], 'un jour rattrapé ne fait pas la série');
+  assert.deepEqual(gagnees({ jour: jours(30) }), ['Premier jour', 'Semaine pleine', 'Quinzaine', 'Mois plein', 'Abonné']);
+  assert.ok(gagnees({ jour: jours(365) }).includes('Ancien') && gagnees({ jour: jours(100) }).includes('Cent jours'));
+  assert.deepEqual(gagnees({ jour: { '2026-12-27': 5 } }), ['Premier jour', 'Dimanche Express']);
+  assert.deepEqual(gagnees({ jour: { '2026-12-28': 5 } }), ['Premier jour']);
+  assert.ok(gagnees({ jour: jours(100, 5) }).includes('Aube parfaite') && !gagnees({ jour: jours(9, 5) }).includes('Réveil Express'));
 });
 
-test('défis : jours d’affilée, dimanche, séries du camion, sans faute', () => {
-  const jours = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`2026-12-${25 + i}`, 9]));
-  assert.ok(gagnees({ jour: jours }).includes('jours-7'));
-  assert.ok(!gagnees({ jour: jours, rattrapes: ['2026-12-28'] }).includes('jours-7'), 'un jour rattrapé ne fait pas la série');
-  assert.ok(!gagnees({ jour: { '2026-12-27': 6 } }).includes('dimanche'));
-  assert.ok(gagnees({ jour: { '2026-12-27': 5 } }).includes('dimanche'));
-  assert.ok(!gagnees({ jour: { '2026-12-28': 5 } }).includes('dimanche'));
-  assert.deepEqual(gagnees({ series: { 'tournees-1': 9, 'palettes-1': 9, 'fragiles-1': 9, 'doubles-1': 9 } }), ['camion-1', 'chauffeur']);
-  assert.deepEqual(gagnees({ sans: { tournees: 99, doubles: 99 } }), []);
-  assert.deepEqual(gagnees({ sans: { doubles: 100 } }), ['sans-faute']);
+test('défis : camion, les trois dépôts comptent, chaque terminus pour le sien', () => {
+  const s = (cles) => ({ series: Object.fromEntries(cles.map((k) => [k, 9000])) });
+  const toutesSeries = (suffixe) => ['tournees', 'palettes', 'fragiles', 'doubles'].flatMap((m) => Array.from({ length: 20 }, (_, i) => `${m}${suffixe}-${i + 1}`));
+  assert.deepEqual(gagnees(s(['tournees@1+2-1'])), ['Premier départ']);
+  assert.deepEqual(gagnees(s(['tournees-1', 'palettes@2-1', 'fragiles@1+2-1', 'doubles-1'])), ['Premier départ', 'Chauffeur']);
+  assert.deepEqual(gagnees(s(['tournees-20'])), ['Premier départ', 'Côte finale']);
+  assert.ok(!gagnees(s(toutesSeries('').slice(10, 30))).includes('Ligne bouclée'), 'vingt séries à cheval sur deux modes');
+  const [un, deuxieme, mixte] = ['', '@2', '@1+2'].map((x) => gagnees(s(toutesSeries(x))));
+  assert.deepEqual([un.includes('Terminus 1'), un.includes('Terminus 2'), un.length], [true, false, 9]);
+  assert.deepEqual([deuxieme.includes('Terminus 1'), deuxieme.includes('Terminus 2')], [false, true]);
+  assert.deepEqual([mixte.includes('Terminus 1'), mixte.includes('Terminus 2'), mixte.includes('Longue route')], [false, false, true]);
 });
 
-test('exploits : parcours, Express d’affilée, niveaux durs et compteurs', () => {
-  const c = (o) => ({ compteurs: { ...vide().compteurs, ...o } });
-  const quatre = (n) => ({ sans: { tournees: n, palettes: n, fragiles: n, doubles: n } });
-  assert.ok(!gagnees(quatre(24)).includes('quatre-routes'));
-  assert.ok(gagnees(quatre(25)).includes('quatre-routes') && !gagnees(quatre(99)).includes('grand-chelem'));
-  assert.ok(gagnees(quatre(100)).includes('grand-chelem'));
-  assert.deepEqual(gagnees(c({ affilee: 25 })), ['affilee-10', 'affilee-25']);
-  assert.deepEqual(gagnees(c({ affilee: 50 })), ['affilee-10', 'affilee-25', 'affilee-50']);
-  assert.deepEqual(gagnees(c({ temps: 36e6 - 1 })), []);
-  assert.deepEqual(gagnees(c({ temps: 36e6 })), ['pointeuse']);
-  assert.deepEqual(gagnees(c({ coups: 10000 })), ['manutention']);
-  assert.deepEqual(gagnees(c({ jours: { '2027-01-01': 30 } })), ['grosse-journee']);
-  assert.deepEqual(gagnees(c({ jours: Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`j${i}`, 0])) })), ['assidu']);
-  const durs = { ...lots, palettes: cent(20) };
-  const liste = (n) => medailles({ ...vide(), palettes: suite(n, 20) }, durs, jour).find((m) => m.id === 'cerveau');
-  assert.deepEqual([liste(9).fait, liste(9).gagnee, liste(10).gagnee], [9, false, true]);
+test('défis : Sans faute, le meilleur dépôt compte, chaque grand chelem pour le sien', () => {
+  const quatre = (n, suffixe = '') => ({ sans: Object.fromEntries(['tournees', 'palettes', 'fragiles', 'doubles'].map((m) => [m + suffixe, n])) });
+  assert.deepEqual(gagnees({ sans: { tournees: 9 } }), []);
+  assert.deepEqual(gagnees({ sans: { 'doubles@1+2': 100 } }), ['Échauffement', 'Sang-froid', 'Mi-parcours', 'Trois quarts', 'Sans faute']);
+  assert.ok(gagnees(quatre(25)).includes('Quatre routes') && !gagnees(quatre(49)).includes('Quatre moitiés'));
+  assert.ok(gagnees({ sans: { tournees: 10, 'palettes@2': 10, 'fragiles@1+2': 10, doubles: 10 } }).includes('Quatre essais'));
+  assert.deepEqual([['', 1], ['@2', 2], ['@1+2', 0]].map(([x]) => gagnees(quatre(100, x)).filter((n) => n.startsWith('Grand'))), [['Grand chelem 1'], ['Grand chelem 2'], []]);
 });
 
 test('consignes courtes : rien de répété, une phrase ou deux', () => {
