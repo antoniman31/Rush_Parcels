@@ -1,5 +1,5 @@
 // Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées }.
-import { CATEGORIES, GARDABLES, defauts, connu } from './habillages.js';
+import { CATEGORIES, GARDABLES, ORDRE, defauts, connu } from './habillages.js';
 import { PALIERS, marque } from './paliers.js';
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
@@ -16,7 +16,7 @@ export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer',
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...PALIERS.map(({ id }) => marque(id))];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), gardes: [], rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [] });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), gardes: [], ordre: ORDRE, rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [] });
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -83,13 +83,16 @@ export function lire(texte) {
   // Articles gardés malgré un palier qui a reculé ; null dans une sauvegarde d'avant ce changement, l'appli les calcule alors.
   const gardes = o.gardes ?? null;
   if (gardes !== null && (!Array.isArray(gardes) || !gardes.every((k) => GARDABLES.includes(k)))) throw refus();
+  // L'ordre de la collection que cette sauvegarde connaissait : l'appli complète ses articles gardés pour les changements suivants.
+  const ordre = o.ordre ?? (gardes === null ? 0 : 1);
+  if (!Number.isInteger(ordre) || ordre < 0 || ordre > ORDRE) throw refus();
   const bons = (scores) =>
     Object.entries(scores).every(([n, c]) => /^[1-9]\d{0,3}$/.test(n) && Number.isInteger(c) && c > 0);
   if (!estObjet(palettes) || !estObjet(fragiles) || !estObjet(doubles) || !bons(doubles) || !bons(o.meilleurs) || !bons(palettes) || !bons(fragiles) || !THEMES.includes(theme)) throw refus();
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, gardes: gardes && [...gardes], rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  return { v: 1, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, ordre, gardes: gardes && [...gardes], rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;

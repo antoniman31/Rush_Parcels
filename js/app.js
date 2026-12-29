@@ -4,7 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte, jourCourt } from './jour.js';
 import { effet } from './effets.js';
-import { CATEGORIES, actif, ouvert, ouvertsAvant, assortir } from './habillages.js';
+import { CATEGORIES, ORDRE, actif, ouvert, ouvertsAvant, nouveautes, assortir } from './habillages.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
@@ -1370,6 +1370,7 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   d.classList.toggle('trouvaille', Boolean(caisse));
   $('question-apercu').hidden = !apercu && !caisse;
   if (caisse) { $('question-apercu').className = 'caisse-trouvee'; $('question-apercu').innerHTML = caisse; }
+  delete $('question-apercu').dataset.ambiance;
   if (apercu) illustrer(apercu);
   $('question-cadeau').hidden = !cadeau;
   $('question-cadeau').lastElementChild.innerHTML = cadeau;
@@ -1395,6 +1396,13 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
 // Le premier plateau du mode ; les défis reprennent des plateaux connus, leur icône en dit plus.
 function illustrer(id) {
   const cible = $('question-apercu');
+  if (typeof id === 'object') { // un article de la collection, porté sur le prochain plateau avec le reste de la tenue
+    const tenue = (cle) => id[cle] ?? actif(progression, cle, acquis()).id;
+    cible.className = 'apercu porte ambiance';
+    cible.dataset.ambiance = tenue('ambiance');
+    montrerApercu(prog.courant(progression, niveaux.length), cible, tenue('caisse'), tenue('colis'));
+    return;
+  }
   const lot = { palettes, fragiles, doubles }[id];
   cible.className = lot ? 'apercu' : 'grande-icone';
   if (lot) montrerApercu(1, cible, undefined, undefined, lot); else cible.innerHTML = icone(palier(id).icone);
@@ -1738,7 +1746,7 @@ function exporter() {
 }
 
 // Une sauvegarde d'avant le nouvel ordre de la collection garde ce qu'elle avait déjà ouvert.
-const garderOuverts = (p) => (p.gardes ? p : { ...p, gardes: ouvertsAvant(statistiques(p, { niveaux, palettes, fragiles, doubles, colis }, dateParis(new Date())).express) });
+const garderOuverts = (p) => (p.ordre === ORDRE ? p : { ...p, ordre: ORDRE, gardes: [...new Set([...(p.gardes ?? []), ...ouvertsAvant(statistiques(p, { niveaux, palettes, fragiles, doubles, colis }, dateParis(new Date())).express, p.ordre)])] });
 
 async function importer(e) {
   const [fichier] = e.target.files;
@@ -1748,6 +1756,7 @@ async function importer(e) {
     progression = prog.fusionner(progression, garderOuverts(prog.lire(await fichier.text())));
     sauver();
     noterAnnoncees(gagnees().map((m) => m.id)); // importées : acquises sans annonce
+    noterHabits(compterExpress());
     appliquerAmbiance();
   } catch (erreur) {
     signaler('Import impossible', erreur.message, { unique: false });
@@ -1898,6 +1907,7 @@ function brancherCommandes() {
     bilanSans = '';
     for (const cle of [CLE_SANS, ...ONGLETS.map(([id]) => `${CLE_SANS}-${id}`)]) try { localStorage.removeItem(cle); } catch { /* rien à retirer si le stockage est refusé */ }
     noterAnnoncees([]);
+    noterHabits(0);
     progression = { ...prog.vide(), ...Object.fromEntries(prog.GOUTS.map((cle) => [cle, progression[cle]])) };
     afficherEffets();
     appliquerAmbiance();
@@ -2047,7 +2057,44 @@ async function annoncer() {
     if (essayer) { location.hash = allerA[nouveau.id](); return; }
     if (!$('ecran-accueil').hidden) afficherAccueil();
   }
+  if (await annoncerHabits()) return; // parti voir la collection
   annoncerMedailles();
+}
+
+// Un article de la collection qui vient de s'ouvrir : le porter tout de suite, ou aller le voir. Une fiche par palier.
+const CLE_HABITS = `${CLE}-habits`; // nombre d'Express jusqu'où tout est annoncé
+let habitsAnnonces = Infinity;
+function noterHabits(n) {
+  habitsAnnonces = n;
+  try { localStorage.setItem(CLE_HABITS, String(n)); } catch { /* au pire, une annonce de plus au prochain lancement */ }
+}
+const NOUVEAUX = { caisse: ['inventory_2', 'Nouvelles caisses', 'Pour tous les niveaux.'], colis: ['local_shipping', 'Nouveau colis', 'Pour tous les niveaux.'], ambiance: ['palette', 'Nouveau thème', 'Le sol, le cadre et les couleurs du jeu.'] };
+async function annoncerHabits() {
+  while (!modeTest && peutAnnoncer()) {
+    const { seuil, articles } = nouveautes(progression, habitsAnnonces, compterExpress());
+    if (!articles.length) return false;
+    noterHabits(seuil);
+    const [image, sujet, texte] = NOUVEAUX[articles[0].cle];
+    const deux = articles.length > 1;
+    const tenue = Object.fromEntries(articles.map((h) => [h.cle, h.id]));
+    const equiper = await demander({
+      image, sujet: deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
+      titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
+      non: 'Voir la collection', oui: 'Équiper', apercu: tenue,
+    });
+    if (equiper) {
+      for (const cle of Object.keys(tenue)) delete essai[cle];
+      progression = { ...progression, ...tenue };
+      sauver();
+      appliquerAmbiance();
+      if (!$('ecran-accueil').hidden) afficherAccueil();
+    } else if ($('question').returnValue === 'non') {
+      rayon = articles[0].cle;
+      location.hash = 'collection';
+      return true;
+    }
+  }
+  return false;
 }
 
 async function direFerme(id) {
@@ -2276,6 +2323,11 @@ async function demarrer() {
     if (deja) annoncees = deja;
     else noterAnnoncees(gagnees().map((m) => m.id));
   } catch { annoncees = gagnees().map((m) => m.id); /* stockage refusé */ }
+  try {
+    // Premier lancement avec ces annonces : ce qui est déjà ouvert l'est sans fiche (décidé par Antoni).
+    const deja = localStorage.getItem(CLE_HABITS);
+    if (/^\d{1,4}$/.test(deja ?? '')) habitsAnnonces = Number(deja); else noterHabits(compterExpress());
+  } catch { habitsAnnonces = compterExpress(); /* stockage refusé */ }
   suivreRaccourci();
   naviguer();
 }
