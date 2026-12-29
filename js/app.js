@@ -87,10 +87,16 @@ const tempsDe = (o, n) => progression.series[cleSerie(o, n)];
 const courues = () => Object.keys(progression.series).length;
 let paye = ''; // dernière position dont l'indice a été payé : la revoir est gratuit
 
-function signaler(texte) {
-  $('message').textContent = texte;
-  $('message').hidden = !texte;
+// Une erreur s'ouvre en fiche. Une fois par lancement et par sujet : un stockage plein échoue à chaque coup.
+const signalees = new Set();
+async function signaler(titre, texte, { unique = true, sujet = 'Ma progression', image = 'inventory_2', ...suite } = {}) {
+  if (unique && signalees.has(titre)) return false;
+  signalees.add(titre);
+  // Une autre fiche est ouverte : attendre qu'elle se ferme, sinon l'erreur en effacerait la question.
+  while ($('question').open) await new Promise((ok) => { $('question').addEventListener('close', ok, { once: true }); });
+  return demander({ image, sujet, titre, texte, oui: 'Compris', ...suite });
 }
+const STOCKAGE = 'Libère du stockage ou quitte la navigation privée.';
 
 function charger() {
   let brut = null;
@@ -106,7 +112,8 @@ function charger() {
     try {
       if (brut !== null) localStorage.setItem(`${CLE}-abimee`, brut);
     } catch { /* le message ci-dessous couvre aussi ce cas */ }
-    signaler('Progression illisible : importe un fichier exporté depuis Réglages.');
+    signaler('Progression illisible', 'Une copie est gardée sur l’appareil et le jeu repart de zéro. Importe ta dernière sauvegarde pour la retrouver.', { non: 'Plus tard', oui: 'Importer' })
+      .then((oui) => { if (oui) $('fichier').click(); });
   }
 }
 
@@ -114,7 +121,7 @@ function sauver() {
   try {
     localStorage.setItem(CLE, prog.ecrire(progression));
   } catch {
-    signaler('Progression non enregistrée : libère du stockage ou quitte la navigation privée.');
+    signaler('Progression non enregistrée', STOCKAGE);
   }
 }
 
@@ -125,7 +132,7 @@ function garderPartie() {
     if (joues() === 0 && !aide) localStorage.removeItem(clePartie());
     else localStorage.setItem(clePartie(), noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye }));
   } catch {
-    signaler('Partie en cours non enregistrée : libère du stockage ou quitte la navigation privée.');
+    signaler('Partie en cours non enregistrée', STOCKAGE);
   }
 }
 
@@ -702,8 +709,8 @@ function afficherGroupes(liste, prefixe) {
   const aRefaire = Array.from({ length: taille(t) }, (_, i) => t.debut + i).filter((n) => progression[champ][n] > niveau(n).m);
   if (aRefaire.length) {
     ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, () => demander({
-      image: 'stars', sujet: nom, titre: 'À améliorer', oui: 'Fermer',
-      texte: `${nom} : ${aRefaire.length} colis sans Express, et ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
+      image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', oui: 'Fermer',
+      texte: `Tes colis sans Express, avec ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
       cases: aRefaire.map((n) => boutonNiveau(n, 0, prefixe)),
     }));
   }
@@ -762,7 +769,8 @@ function afficherGuide(titre, texte, bouton, cle) {
   $('guide').hidden = false;
   $('guide-titre').textContent = titre;
   $('guide-texte').textContent = texte;
-  $('guide-bouton').textContent = bouton;
+  $('guide-bouton').textContent = bouton === 'Passer le tuto' ? 'Passer' : bouton; // l'étiquette n'a qu'une ligne
+  $('guide-bouton').setAttribute('aria-label', bouton);
   $('guide-bouton').dataset.cle = cle;
 }
 
@@ -1143,9 +1151,10 @@ function effacerIndice() {
 }
 
 async function montrerIndice() {
-  const fiche = { image: 'lightbulb', sujet: 'Indice' };
+  const n = resteIndices();
+  const fiche = { image: 'lightbulb', sujet: 'Indice', note: modeTest ? '' : `${n} restant${n > 1 ? 's' : ''}` };
   const position = `${mode}/${numero}/${versTexte(pieces)}`;
-  if (position !== paye && resteIndices() === 0) {
+  if (position !== paye && n === 0) {
     demander({ ...fiche, titre: 'Plus d’indice', texte: 'Décroche un tampon Express pour en gagner un.', oui: 'Compris' });
     return;
   }
@@ -1157,12 +1166,10 @@ async function montrerIndice() {
   }
   // Déjà payé et Express déjà perdu : le revoir ne coûte plus rien, donc pas de question.
   if (progression.confirmerIndice && (position !== paye || !aide)) {
-    const n = resteIndices();
-    const reste = modeTest ? '' : position === paye ? ' Il est déjà payé.' : ` Il te reste ${n} indice${n > 1 ? 's' : ''}.`;
     const accord = await demander({
       ...fiche,
       titre: aide ? 'Encore un indice ?' : position === paye ? 'Revoir cet indice ?' : 'Utiliser un indice ?',
-      texte: `${aide ? 'L’Express est déjà perdu pour cet essai.' : 'Pas de tampon Express pour cet essai.'}${reste}`,
+      texte: `${aide ? 'L’Express est déjà perdu pour cet essai.' : 'Pas de tampon Express pour cet essai.'}${!modeTest && position === paye ? ' Il est déjà payé.' : ''}`,
       non: 'Annuler', oui: 'Voir l’indice',
     });
     if (!accord) return;
@@ -1245,12 +1252,14 @@ function bilanRideau(m, g) {
   const nom = GROUPES[m];
   const taille = g.fin - g.debut + 1;
   return {
-    avant: [`${nom} ${g.numero} livrée`, `${taille} sur ${taille} · ${g.express} Express`],
-    apres: tirage ? ['Au hasard', 'Un autre niveau'] : g.fin < MODES[m].total() ? [`${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
+    avant: ['Chapitre livré', `${taille} / ${taille}`, `${nom} ${g.numero} livrée`, `${g.express} Express · ${g.standard} Standard · ${g.differe} Différé`],
+    apres: tirage ? ['À suivre', '', 'Au hasard', 'Un autre niveau'] : g.fin < MODES[m].total() ? ['À suivre', '', `${nom} ${g.numero + 1}`, `Niveaux ${g.fin + 1} à ${Math.min(g.fin + PAR_TOURNEE, MODES[m].total())}`] : null,
   };
 }
 
-function ecrireRideau([titre, texte]) {
+function ecrireRideau([sujet, note, titre, texte]) {
+  $('rideau-sujet').textContent = sujet;
+  $('rideau-note').textContent = note;
   $('rideau-titre').textContent = titre;
   $('rideau-texte').textContent = texte;
 }
@@ -1282,11 +1291,12 @@ function fermerRideau() {
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', cadeau = '', cases: bons = [] }) {
+function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', cadeau = '', cases: bons = [] }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
   $('question-sujet').textContent = sujet;
+  $('question-note').textContent = note; // le chiffre utile, à droite de l'étiquette
   $('question-titre').textContent = titre;
   $('question-texte').textContent = texte;
   $('question-non').textContent = non ?? '';
@@ -1616,12 +1626,11 @@ async function importer(e) {
   try {
     if (fichier.size > 100000) throw new Error('Fichier trop gros pour une sauvegarde de Rush_Parcels.');
     progression = prog.fusionner(progression, garderOuverts(prog.lire(await fichier.text())));
-    signaler('');
     sauver();
     noterAnnoncees(gagnees().map((m) => m.id)); // importées : acquises sans annonce
     appliquerAmbiance();
   } catch (erreur) {
-    signaler(erreur.message);
+    signaler('Import impossible', erreur.message, { unique: false });
   }
   e.target.value = '';
 }
@@ -1717,7 +1726,7 @@ function brancherCommandes() {
   // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
   $('question').addEventListener('click', (e) => { if (e.target === $('question')) $('question').close(); });
   $('recommencer').addEventListener('click', async () => {
-    if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', titre: 'Recommencer ce colis ?', texte: 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
+    if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', note: `${joues()} coup${joues() > 1 ? 's' : ''}`, titre: 'Recommencer ce colis ?', texte: 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
   });
   $('reprendre').addEventListener('click', () => { if (mode === 'sans') commencerSans(); else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', recommencer);
@@ -1732,7 +1741,7 @@ function brancherCommandes() {
   for (const [id, ecart] of [['veille', -1], ['lendemain', 1]]) $(id).addEventListener('click', () => { location.hash = `jour/${voisin(numero, ecart)}`; });
   $('rideau').addEventListener('click', fermerRideau);
   $('voir-rideau').hidden = !modeTest;
-  $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Tournée 2 livrée', '20 sur 20 · 7 Express'], apres: ['Tournée 3', 'Niveaux 41 à 60'] }, null));
+  $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Chapitre livré', '20 / 20', 'Tournée 2 livrée', '7 Express · 9 Standard · 4 Différé'], apres: ['À suivre', '', 'Tournée 3', 'Niveaux 41 à 60'] }, null));
   for (const b of document.querySelectorAll('[data-choix]')) {
     b.addEventListener('click', () => {
       progression = { ...progression, theme: b.dataset.choix };
@@ -1764,7 +1773,7 @@ function brancherCommandes() {
   $('importer').addEventListener('click', () => $('fichier').click());
   $('fichier').addEventListener('change', importer);
   $('effacer').addEventListener('click', async () => {
-    if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', titre: 'Tout effacer ?', texte: 'Une sauvegarde est téléchargée d’abord, puis tout repart de zéro.', non: 'Annuler', oui: 'Effacer', danger: true })) return;
+    if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer ?', texte: 'Une sauvegarde est téléchargée d’abord, puis tout repart de zéro.', non: 'Annuler', oui: 'Effacer', danger: true })) return;
     exporter();
     oublierPartie();
     parcours = {};
@@ -1819,7 +1828,7 @@ function garderParcours(p) {
   try {
     localStorage.setItem(CLE_SANS, JSON.stringify(parcours));
   } catch {
-    signaler('Parcours en cours non enregistré : libère du stockage ou quitte la navigation privée.');
+    signaler('Parcours en cours non enregistré', STOCKAGE);
   }
 }
 
@@ -1912,7 +1921,7 @@ async function annoncer() {
   if (nouveau && peutAnnoncer()) {
     marquerVu(marque(nouveau.id));
     const essayer = await demander({
-      image: nouveau.icone, sujet: `Nouveau · ${nouveau.seuil} colis livrés`, titre: nouveau.nom, texte: nouveau.texte,
+      image: nouveau.icone, sujet: 'Nouveau mode', note: `${nouveau.seuil} colis`, titre: nouveau.nom, texte: nouveau.texte,
       non: 'Plus tard', oui: 'Essayer', apercu: nouveau.id,
       cadeau: progression.cadeaux.includes(nouveau.id) ? '' : `Premier colis livré : <b>${INDICES_OFFERTS} indices offerts</b>`,
     });
@@ -1925,10 +1934,9 @@ async function annoncer() {
 async function direFerme(id) {
   const { nom, seuil, texte } = palier(id);
   const n = prog.courant(progression, niveaux.length);
-  const reste = seuil - avance(progression);
   if (await demander({
-    image: 'lock', sujet: 'Mode fermé', titre: nom,
-    texte: `${texte} S’ouvre à ${seuil} colis livrés, tous modes compris\u00a0: encore ${reste}.`,
+    image: 'lock', sujet: 'Mode fermé', note: `${avance(progression)} / ${seuil}`, titre: nom,
+    texte: `${texte} S’ouvre à ${seuil} colis livrés.`,
     jauge: avance(progression) / seuil, non: 'Fermer', oui: `Livrer le niveau ${n}`,
   })) location.hash = `jeu/${n}`;
 }
@@ -1938,13 +1946,13 @@ async function annoncerMedailles() {
   const neuves = gagnees().filter((m) => !annoncees.includes(m.id));
   if (!neuves.length || !peutAnnoncer()) return;
   noterAnnoncees([...annoncees, ...neuves.map((m) => m.id)]);
-  const total = `${gagnees().length} sur ${mesMedailles().length}`;
   const une = neuves.length === 1;
   await demander({
     image: une ? neuves[0].icone : 'trophy',
     sujet: une ? 'Médaille gagnée' : `${neuves.length} médailles gagnées`,
+    note: `${gagnees().length} / ${mesMedailles().length}`,
     titre: neuves.map((m) => m.nom).join(', '),
-    texte: une ? `${neuves[0].texte}. Médailles : ${total}.` : `Médailles : ${total}.`,
+    texte: une ? `${neuves[0].texte}.` : 'Retrouve-les dans Suivi.',
     non: 'Voir', oui: 'Continuer',
   });
   if ($('question').returnValue === 'non') location.hash = 'medailles';
@@ -1962,8 +1970,8 @@ function afficherMedailles(page) {
     const avancee = m.gagnee || m.but === 1 ? '' : ` · <span class="fait">${m.fait} / ${m.but}</span>`;
     li.innerHTML = `<button type="button"><b>${icone(m.icone)}<span>${m.nom}</span></b><small>${m.texte}${avancee}</small>${m.gagnee ? '<span class="cachet">Gagnée</span>' : `<i class="jauge" style="--part:${m.fait / m.but}" aria-hidden="true"></i>`}</button>`;
     li.firstChild.addEventListener('click', () => demander({
-      image: m.icone, sujet: m.gagnee ? 'Médaille gagnée' : 'Médaille à gagner', titre: m.nom,
-      texte: `${m.detail} ${m.gagnee ? 'C’est fait.' : m.but > 1 ? `Tu en es à ${m.fait} sur ${m.but}.` : 'Pas encore fait.'}`,
+      image: m.icone, sujet: m.gagnee ? 'Médaille gagnée' : 'Médaille à gagner', note: m.gagnee || m.but === 1 ? '' : `${m.fait} / ${m.but}`, titre: m.nom,
+      texte: `${m.detail}${m.gagnee ? ' C’est fait.' : m.but > 1 ? '' : ' Pas encore fait.'}`,
       jauge: m.fait / m.but, oui: 'Compris',
     }));
     return li;
@@ -2081,7 +2089,7 @@ async function demarrer() {
       return reponse.json();
     }));
   } catch {
-    signaler('Niveaux non chargés : vérifie la connexion puis recharge la page.');
+    signaler('Niveaux non chargés', 'Vérifie la connexion, puis recharge la page.', { sujet: 'Connexion', image: 'refresh', oui: 'Recharger' }).then((oui) => { if (oui) location.reload(); });
     return;
   }
   // Après le chargement des niveaux : sans leurs minimums, on ne sait pas compter les Express. Enregistré avec le prochain colis, pas ici : rien n'a changé pour le joueur.

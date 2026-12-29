@@ -190,7 +190,7 @@ test('une sauvegarde abîmée se voit à l’écran et est mise de côté', asyn
   const { page, fermer } = await ouvrir();
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{oups'));
   await page.reload();
-  await page.getByRole('alert').waitFor();
+  await page.locator('#question[open]', { hasText: 'Progression illisible' }).waitFor({ timeout: 5000 });
   assert.equal(await page.evaluate(() => localStorage.getItem('rush-parcels-abimee')), '{oups');
   await fermer();
 });
@@ -1124,7 +1124,7 @@ test('fin de chapitre : le rideau tombe au passage au niveau suivant, avec le bi
   const rideau = page.locator('#rideau');
   await page.locator('#suivant').click({ timeout: 10000 });
   await rideau.waitFor({ timeout: 2000 });
-  assert.match(await rideau.innerText(), /tournée 1 livrée\s+20 sur 20 · \d+ express/i);
+  assert.match(await rideau.innerText(), /chapitre livré\s+20 \/ 20\s+tournée 1 livrée\s+\d+ express · \d+ standard · \d+ différé/i);
   await page.locator('#rideau', { hasText: 'Niveaux 21 à 40' }).waitFor({ timeout: 4000 });
   assert.match(await page.url(), /#jeu\/21$/);
   await rideau.waitFor({ state: 'hidden', timeout: 4000 });
@@ -2215,11 +2215,11 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     const lire = async () => {
       await page.locator('#question').waitFor();
       assert.ok(await page.locator('#question').evaluate((d) => d.scrollHeight <= d.clientHeight && d.scrollWidth <= d.clientWidth), `${width}×${height} : coupé`);
-      return `${await page.locator('#question-titre').textContent()} ${await page.locator('#question-texte').textContent()}`;
+      return `${await page.locator('#question-titre').textContent()} ${await page.locator('#question-texte').textContent()} ${await page.locator('#question-note').textContent()}`.trim();
     };
     // Premier indice : annuler ne coûte rien et garde l'Express possible.
     await bouton.click();
-    assert.equal(await lire(), 'Utiliser un indice ? Pas de tampon Express pour cet essai. Il te reste 3 indices.');
+    assert.equal(await lire(), 'Utiliser un indice ? Pas de tampon Express pour cet essai. 3 restants');
     assert.equal(await page.locator('#question-non').textContent(), 'Annuler');
     await page.locator('#question-non').click();
     assert.equal(await bouton.textContent(), 'Indice (3)');
@@ -2233,14 +2233,14 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     const pieces = lireNiveau(niveaux[0].g);
     await glisser(page, pieces, resoudre(pieces)[0]);
     await bouton.click();
-    assert.equal(await lire(), 'Encore un indice ? L’Express est déjà perdu pour cet essai. Il te reste 2 indices.');
+    assert.equal(await lire(), 'Encore un indice ? L’Express est déjà perdu pour cet essai. 2 restants');
     await page.locator('#question-non').click();
     // Après « Recommencer », l'indice de départ est payé, mais le revoir ferait perdre l'Express : on prévient.
     await page.locator('#recommencer').click();
     await page.locator('#question-oui').click();
     await page.locator('#coups', { hasText: '0' }).waitFor();
     await bouton.click();
-    assert.equal(await lire(), 'Revoir cet indice ? Pas de tampon Express pour cet essai. Il est déjà payé.');
+    assert.equal(await lire(), 'Revoir cet indice ? Pas de tampon Express pour cet essai. Il est déjà payé. 2 restants');
     await page.locator('#question-non').click();
     // Une caisse fragile mal jouée : la fiche s'ouvre seule ; fermée d'un toucher à côté, l'indice la rouvre sans rien facturer.
     await page.goto(`${url}#fra/1`);
@@ -3026,7 +3026,7 @@ test('médailles : toucher une médaille dit quoi faire et où on en est, sans d
     await page.getByRole('button', { name: /^Cent colis/ }).click();
     const fiche = page.locator('#question');
     await fiche.waitFor();
-    assert.match(await fiche.innerText(), /Cent colis[^]*Livre 100 colis[^]*20 sur 100/);
+    assert.match(await fiche.innerText(), /20 \/ 100[^]*Cent colis[^]*Livre 100 colis/);
     assert.equal(await page.locator('#question-jauge').evaluate((j) => j.style.getPropertyValue('--part')), '0.2');
     await page.locator('#question').evaluate((q) => Promise.all(q.getAnimations().map((x) => x.finished))); // la fiche monte : mesurer à l'arrêt
     const b = await page.locator('#question .fiche').boundingBox();
@@ -3632,7 +3632,7 @@ test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui di
     await page.locator('#mode-fragiles').click();
     const fiche = page.locator('#question[open]');
     await fiche.waitFor({ timeout: 5000 });
-    assert.match(await fiche.innerText(), /Caisse fragile[\s\S]*20 colis[\s\S]*encore 17/);
+    assert.match(await fiche.innerText(), /3 \/ 20[\s\S]*Caisse fragile[\s\S]*20 colis/i);
     await tient('fiche');
     await page.locator('#question-non').click();
     assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'le mode reste fermé');
@@ -3679,7 +3679,7 @@ test('paliers : au dixième colis, l’annonce montre le mode, « Essayer » le 
     await resoudreNiveau(page, 1);
     const fiche = page.locator('#question.annonce[open]');
     await fiche.waitFor({ timeout: 6000 });
-    assert.match(await fiche.innerText(), /10 colis livrés[\s\S]*Palettes[\s\S]*2 indices offerts/i);
+    assert.match(await fiche.innerText(), /Nouveau mode\s+10 colis[\s\S]*Palettes[\s\S]*2 indices offerts/i);
     assert.equal(await page.locator('#question-apercu > span').count(), lireNiveau(palettes[0].g).length, 'le premier plateau du mode');
     const larges = await fiche.evaluate((d) => [d.querySelector('.fiche').clientWidth, d.querySelector('.entete').offsetWidth, d.querySelector('#question-cadeau .icone')?.getBoundingClientRect().width ?? 0]);
     assert.ok(Math.abs(larges[0] - larges[1]) <= 1 && larges[2] >= 16, `${ou} : étiquette et ampoule ${larges}`);
@@ -3739,5 +3739,101 @@ test('paliers : les colis d’avant comptent et n’annoncent que les modes jama
   await page.locator('#apercu svg').first().waitFor();
   await page.waitForTimeout(300);
   assert.equal(await page.locator('#question.annonce[open]').count(), 0);
+  await fermer();
+});
+
+// Une seule étiquette pour toutes les fenêtres : bandeau clair, pointillés, icône ; rien de coupé, boutons assez grands.
+async function verifierEtiquette(page, fiche, ou) {
+  // La fiche glisse à l'ouverture : mesurée en route, elle paraîtrait hors de l'écran et plus petite.
+  await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect.getComputedTiming().iterations === Infinity));
+  const vu = await page.locator(fiche).evaluate((f) => {
+    const e = f.querySelector('.entete'); const s = getComputedStyle(e);
+    const bande = document.createElement('i'); bande.style.color = 'var(--bande)'; f.append(bande);
+    const attendu = getComputedStyle(bande).color; bande.remove();
+    const cadre = f.getBoundingClientRect();
+    return {
+      bandeau: s.backgroundColor === attendu, pointilles: s.borderBottomStyle, icone: !!e.querySelector('.icone')?.getBoundingClientRect().width,
+      coupe: [f, e, ...f.querySelectorAll('h2, p, strong, b, i, button')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map((x) => x.id || x.className || x.tagName),
+      dehors: cadre.left < 0 || cadre.right > innerWidth + 1 || cadre.top < 0 || cadre.bottom > innerHeight + 1,
+      petits: [...f.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 48).map((b) => b.id),
+    };
+  });
+  assert.deepEqual(vu, { bandeau: true, pointilles: 'dashed', icone: true, coupe: [], dehors: false, petits: [] }, ou);
+}
+
+test('fiches : la même étiquette claire partout, rien de coupé, du petit au grand téléphone', async () => {
+  for (const [width, height, colorScheme] of [[320, 568, 'dark'], [360, 640, 'light'], [412, 891, 'dark']]) {
+    const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height }, colorScheme }, { meilleurs: { 1: 2, 2: 9 } });
+    // La police de la CI est plus large que celle du téléphone : ce qui tient ici tient partout.
+    const police = () => page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    const ou = `${width}×${height}`;
+    const voir = async (nom, note) => {
+      await page.locator('#question[open]').waitFor({ timeout: 5000 });
+      await verifierEtiquette(page, '#question .fiche', `${ou} ${nom}`);
+      assert.match(await page.locator('#question-note').textContent(), note, `${ou} ${nom}`);
+      await page.keyboard.press('Escape');
+      await page.locator('#question').waitFor({ state: 'hidden' });
+    };
+    await page.locator('#apercu svg').first().waitFor();
+    await police();
+    await page.locator('#mode-doubles').click();
+    await voir('mode fermé', /^3 \/ 25$/);
+    await page.goto(`${url}?neuf#medailles`);
+    await page.locator('#liste-medailles button').nth(1).click();
+    await voir('médaille', /^(\d+ \/ \d+)?$/);
+    await page.goto(`${url}?neuf#reglages`);
+    await deplier(page, 'Ma progression');
+    await page.getByRole('button', { name: 'Tout effacer' }).click();
+    await voir('tout effacer', /^2 colis$/); // deux colis distincts : le troisième est un colis refait
+    await page.goto(`${url}?neuf#tournees`);
+    await page.locator('.ameliorer').click();
+    await voir('à améliorer', /^1 colis$/);
+    await page.goto(`${url}?neuf#jeu/3`);
+    await page.locator('.piece').first().waitFor();
+    await page.locator('#indice').click();
+    await voir('indice', /^\d+ restants?$/);
+    await fermer();
+  }
+});
+
+test('étiquette : tutoriel, accusé de livraison et rideau ont celle des fiches', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const ou = `${width}×${height}`;
+    const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height }, tuto: true, reducedMotion: 'reduce' });
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await page.locator('#guide').waitFor();
+    await verifierEtiquette(page, '#guide', `${ou} tutoriel`);
+    await page.getByRole('button', { name: 'Passer le tuto' }).click();
+    await resoudreNiveau(page, 1);
+    await page.locator('#victoire').waitFor();
+    await verifierEtiquette(page, '#victoire .accuse', `${ou} accusé`);
+    await fermer();
+  }
+});
+
+test('erreur : une fiche dit quoi faire, propose d’importer, et ne revient pas à chaque écran', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  await page.evaluate(() => localStorage.setItem('rush-parcels', '{oups'));
+  await page.reload();
+  const fiche = page.locator('#question[open]', { hasText: 'Progression illisible' });
+  await fiche.waitFor({ timeout: 5000 });
+  await verifierEtiquette(page, '#question .fiche', 'erreur');
+  const [choix] = await Promise.all([page.waitForEvent('filechooser', { timeout: 5000 }), page.getByRole('button', { name: 'Importer' }).click()]);
+  assert.ok(choix, 'le bouton ouvre le choix du fichier');
+  await page.goto(`${url}#tournees`);
+  await page.locator('#liste .etiquette').waitFor();
+  assert.equal(await page.locator('#question[open]').count(), 0);
+  // Stockage plein : l'erreur se voit, mais une seule fois, pas à chaque coup joué.
+  await page.goto(`${url}#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('plein'); }; });
+  const pieces = lireNiveau(niveaux[0].g);
+  const [coup] = resoudre(pieces);
+  await glisser(page, pieces, coup);
+  await page.locator('#question[open]', { hasText: 'non enregistrée' }).waitFor({ timeout: 5000 });
+  await page.locator('#question-oui').click();
+  await glisser(page, jouer(pieces, coup), { piece: coup.piece, delta: -coup.delta });
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('#question[open]').count(), 0, 'pas une fiche par coup');
   await fermer();
 });

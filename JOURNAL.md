@@ -581,3 +581,12 @@ Demande d’Antoni : que les quatre listes de niveaux se ressemblent et reprenne
 - Mesuré dans Chromium de 320×568 à 1280×720 : aucun défilement, cases d’au moins 59 px à 320×568, fiche « À améliorer » pleine (vingt cases) comprise.
 
 Essayé puis écarté en maquette : le plateau du prochain niveau en tête de page (trop chargé), des étiquettes claires et des étagères de cinq à la place des cases pleines.
+
+### Fiches : la même étiquette partout — 29/12/2026
+
+Demande d’Antoni : vérifier que les fenêtres du jeu se ressemblent et les mettre au style actuel. Sur treize fiches, une seule avait l’étiquette claire de l’accueil, et « À améliorer » n’avait pas d’en-tête. Toutes ont maintenant la même : icône, sujet, chiffre utile, pointillés. L’accusé de livraison, le tutoriel et le rideau aussi.
+
+- Le chiffre passe dans l’étiquette au lieu d’être répété dans la phrase.
+- Les messages d’erreur, en rouge en haut de page, passaient sous la roue des réglages. Ils deviennent des fiches ; « Progression illisible » propose d’importer une sauvegarde.
+- Une même erreur ne s’affiche qu’une fois par lancement : un stockage plein échoue à chaque coup.
+- Tests à 320×568, 360×640 et 412×891, avec une police plus large que celle du téléphone.

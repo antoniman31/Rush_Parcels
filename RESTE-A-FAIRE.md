@@ -2,6 +2,7 @@
 
 ## À vérifier sur le S26
 
+- [ ] Fiches : étiquette claire en tête partout (indice, recommencer, médailles, mode fermé, tout effacer), accusé de livraison, tutoriel et rideau compris.
 - [ ] Pages de chapitres : cases carrées et lisibles, « Livrer » et « À améliorer », glissement d’un chapitre à l’autre ; avec « Masquer le minimum », aucun « + » nulle part.
 - [ ] Caisses et colis : aucune caisse en double dans un niveau, les huit colis à deux chevrons se repèrent tout de suite, la malle de plutonium se voit en Chimie.
 - [ ] Déblocage : après la mise à jour, tout est rouvert, scores intacts ; une fiche présente chaque mode jamais joué et « Essayer » le lance ; les 2 indices arrivent au premier colis ; le mode test ouvre tout.
