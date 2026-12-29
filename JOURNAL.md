@@ -639,3 +639,15 @@ Essayés puis écartés en maquette : une étiquette claire entière, un carnet 
 ### Test du « GO » au camion — 29/12/2026
 
 Ce test échouait au hasard : « GO » reste affiché une demi-seconde, et Playwright peut laisser passer autant entre deux regards. La page le guette maintenant à chaque image. Le contrôle est le même : plus de voile sur le plateau. Le jeu ne change pas.
+
+### Réf à trouver et nouvelle page des médailles — 29/12/2026
+
+Les 52 caisses clins d’œil se trouvent maintenant : un appui long ouvre une fiche avec la caisse, son univers et une phrase. Elles rapportent 36 médailles, et 34 médailles restent cachées tant qu’on n’a pas commencé à les mériter.
+
+- Page des médailles refaite en bons coupés, avec la fiche en tête des chapitres. Les 40 médailles d’origine gardent leur nom.
+- Rien ne signale une réf dans le jeu, et une caisse ordinaire ne réagit pas : c’est à l’œil de la remarquer.
+- Consignes raccourcies pour tenir sur un petit écran : « Chapitre tout en Express », « 10 Express dès 20 coups ».
+- Une sauvegarde d’avant reste valable : aucune réf trouvée, rien de dévoilé.
+
+Essayés puis écartés en maquette : une étiquette à gauche par ligne, des bons carrés sur trois colonnes.
+- Fiches : si une fiche s’ouvrait juste après la fermeture d’une autre, la première répondait à sa place et le bouton ne faisait rien. Vu par la CI sur « Mes réf » ; la précédente reçoit maintenant sa réponse à l’ouverture de la suivante, avec un test qui force le cas.

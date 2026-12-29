@@ -3,8 +3,13 @@ import { statistiques } from './stats.js';
 import { tournees, PAR_TOURNEE } from './tournees.js';
 import { ONGLETS } from './chrono.js';
 import { colisDu } from './jour.js';
+import { REFS } from './dessins.js';
+import { UNIVERS, PALIERS_REFS, CACHEES, idUnivers } from './refs.js';
 
 export const PAGES = [['livraisons', 'Livraisons', 'local_shipping'], ['express', 'Express', 'bolt'], ['defis', 'Défis', 'flag'], ['exploits', 'Exploits', 'workspace_premium']];
+// Côté réf : neuf univers par page au plus, puis les paliers du nombre de réf trouvées.
+export const PAGES_REF = [['univers-1', 'Univers 1', 'category'], ['univers-2', 'Univers 2', 'category'], ['univers-3', 'Univers 3', 'category'], ['trouvees', 'Trouvées', 'trophy']];
+const PAR_PAGE = 9;
 
 // Ce qu'il faut faire, en entier : la case n'en montre qu'un résumé.
 const DETAILS = {
@@ -62,7 +67,19 @@ export function medailles(p, lots, aujourdhui) {
   const sansA = (n) => Object.values(p.sans).filter((r) => r >= n).length;
   const oui = (v) => (v ? 1 : 0);
   const [tou, pal, fra, dou] = niveaux.map((m) => m.livres);
-  return [
+  const trouvees = p.refs.length;
+  const deLUnivers = (u) => REFS.filter((r) => r.univers === u);
+  const refs = [
+    ...Object.entries(UNIVERS).map(([u, [nom, medaille, icone]], i) => ({
+      page: PAGES_REF[Math.floor(i / PAR_PAGE)][0], id: idUnivers(u), icone, nom: medaille, texte: nom, but: deLUnivers(u).length,
+      detail: `Trouve les ${deLUnivers(u).length} réf de l’univers ${nom} : appuie longtemps sur la caisse qui la porte.`, fait: deLUnivers(u).filter((r) => p.refs.includes(r.id)).length,
+    })),
+    ...PALIERS_REFS.map(([but, nom, icone]) => ({
+      page: 'trouvees', id: `refs-${but}`, icone, nom, texte: but === 1 ? '1 réf trouvée' : but === REFS.length ? `Les ${but} réf` : `${but} réf trouvées`, but,
+      detail: `Trouve ${but} réf cachée${but > 1 ? 's' : ''} dans les caisses : appuie longtemps sur une caisse qui te rappelle quelque chose.`, fait: trouvees,
+    })),
+  ].map((m) => ({ ...m, fait: Math.min(m.fait, m.but), gagnee: m.fait >= m.but, cachee: m.id.startsWith('ref-') && !m.fait })); // la première réf d'un univers le dévoile
+  return [...[
     ['livraisons', 'colis-1', 'package_2', 'Premier colis', '1 colis livré', s.livres, 1],
     ['livraisons', 'colis-50', 'inventory_2', 'Cinquante colis', '50 colis livrés', s.livres, 50],
     ['livraisons', 'colis-100', 'warehouse', 'Cent colis', '100 colis livrés', s.livres, 100],
@@ -78,7 +95,7 @@ export function medailles(p, lots, aujourdhui) {
     ['express', 'express-150', 'stars', 'Cent cinquante', '150 tampons Express', s.express, 150],
     ['express', 'express-300', 'military_tech', 'Trois cents', '300 tampons Express', s.express, 300],
     ['express', 'polyvalent', 'category', 'Polyvalent', 'Un Express par mode', niveaux.filter((m) => m.express).length, 4],
-    ['express', 'parfaite', 'verified', 'Parfaite', 'Un chapitre tout en Express', Math.max(...chapitres), PAR_TOURNEE],
+    ['express', 'parfaite', 'verified', 'Parfaite', 'Chapitre tout en Express', Math.max(...chapitres), PAR_TOURNEE],
     ['express', 'parfaites', 'workspace_premium', 'Quatre Parfaites', 'Une par mode', chapitres.filter((n) => n >= PAR_TOURNEE).length, 4],
     ['express', 'casse-tete', 'psychology', 'Casse-tête', 'Express à 20 coups ou plus', oui(s.dur >= 20), 1],
     ['express', 'genie', 'neurology', 'Génie du quai', 'Express à 30 coups ou plus', oui(s.dur >= 30), 1],
@@ -98,12 +115,12 @@ export function medailles(p, lots, aujourdhui) {
     ['exploits', 'affilee-10', 'stars', 'Dans le mille', '10 Express d’affilée', s.affilee, 10],
     ['exploits', 'affilee-25', 'diamond', 'Orfèvre', '25 Express d’affilée', s.affilee, 25],
     ['exploits', 'affilee-50', 'verified', 'Infaillible', '50 Express d’affilée', s.affilee, 50],
-    ['exploits', 'cerveau', 'neurology', 'Cerveau d’acier', '10 Express à 20 coups ou plus', s.durs20, 10],
+    ['exploits', 'cerveau', 'neurology', 'Cerveau d’acier', '10 Express dès 20 coups', s.durs20, 10],
     ['exploits', 'pointeuse', 'timer', 'Pointeuse', '10 heures de jeu', Math.floor(s.temps / 3600000), 10],
     ['exploits', 'assidu', 'event_available', 'Assidu', '50 jours joués', s.joursJoues, 50],
     ['exploits', 'grosse-journee', 'local_shipping', 'Grosse journée', '30 colis en un jour', s.grosseJournee, 30],
     ['exploits', 'manutention', 'swap_horiz', 'Manutention', '10 000 coups joués', s.coups, 10000],
-  ].map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but }));
+  ].map(([page, id, icone, nom, texte, fait, but]) => ({ page, id, icone, nom, texte, detail: DETAILS[id], fait: Math.min(fait, but), but, gagnee: fait >= but, cachee: fait < but && CACHEES.includes(id) })), ...refs];
 }
 
 // Les médailles déjà annoncées, ou null si le jeu n'en a jamais tenu la liste (elles sont alors acquises en silence).

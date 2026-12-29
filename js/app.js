@@ -8,12 +8,13 @@ import { CATEGORIES, actif, ouvert, ouvertsAvant, assortir } from './habillages.
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
-import { medailles, lireAnnoncees, PAGES } from './medailles.js';
+import { medailles, lireAnnoncees, PAGES, PAGES_REF } from './medailles.js';
+import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, ordre, lireParcours } from './sansfaute.js';
 import { PALIERS, INDICES_OFFERTS, palier, avance, atteint, aAnnoncer, offrir, marque } from './paliers.js';
 import { surApple, lireVu, aProposer } from './installer.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
-import { dessinCaisse, dessinExpress, dessinSecond, variantes } from './dessins.js';
+import { dessinCaisse, dessinExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree } from './chrono.js';
 import { indice, scoreRetenu, stock } from './indice.js';
 import { resoudre } from './solver.js';
@@ -641,9 +642,11 @@ function afficherAccueil() {
   const p = s.prochain;
   $('deblocage').textContent = p ? `${p.nom} : encore ${p.seuil - s.express} Express` : 'Tout est débloqué.';
   const toutes = mesMedailles();
+  const coteRef = toutes.filter((m) => PAGES_REF.some(([id]) => id === m.page));
   const pages = PAGES.map(([id, nom, dessin]) => { const ici = toutes.filter((m) => m.page === id); return [dessin, nom, ici.filter((m) => m.gagnee).length, ici.length]; });
-  $('nb-medailles').textContent = somme(pages, 2);
   $('total-medailles').textContent = `gagnées sur ${toutes.length}`;
+  pages.push(['category', 'Réf', coteRef.filter((m) => m.gagnee).length, coteRef.length]);
+  $('nb-medailles').textContent = somme(pages, 2);
   lignes('lignes-medailles', pages.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
   montrerVue();
 }
@@ -1337,9 +1340,13 @@ function fermerRideau() {
   $('rideau').hidden = true;
 }
 
+// Le navigateur n'annonce la fermeture d'une fiche qu'à l'image suivante. Si une autre s'ouvre avant, cette annonce
+// répondrait à sa place : la précédente reçoit donc sa réponse à l'ouverture de la suivante.
+let repondrePrecedente = () => {};
+
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', cadeau = '', cases: bons = [] }) {
+function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [] }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -1354,7 +1361,9 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   $('question-app').hidden = !app;
   $('question-etapes').hidden = !etapes;
   d.classList.toggle('annonce', Boolean(apercu));
-  $('question-apercu').hidden = !apercu;
+  d.classList.toggle('trouvaille', Boolean(caisse));
+  $('question-apercu').hidden = !apercu && !caisse;
+  if (caisse) { $('question-apercu').className = 'caisse-trouvee'; $('question-apercu').innerHTML = caisse; }
   if (apercu) illustrer(apercu);
   $('question-cadeau').hidden = !cadeau;
   $('question-cadeau').lastElementChild.innerHTML = cadeau;
@@ -1363,9 +1372,18 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   $('question-niveaux').replaceChildren(...bons);
   $('question-jauge').hidden = jauge === null;
   $('question-jauge').style.setProperty('--part', jauge ?? 0);
+  repondrePrecedente();
   d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire
   d.showModal();
-  return new Promise((repondre) => { d.addEventListener('close', () => repondre(d.returnValue === 'oui'), { once: true }); });
+  return new Promise((repondre) => {
+    const fermee = () => { if (!d.open) repondrePrecedente(); };
+    repondrePrecedente = () => {
+      d.removeEventListener('close', fermee);
+      repondrePrecedente = () => {};
+      repondre(d.returnValue === 'oui');
+    };
+    d.addEventListener('close', fermee);
+  });
 }
 
 // Le premier plateau du mode ; les défis reprennent des plateaux connus, leur icône en dit plus.
@@ -1374,6 +1392,36 @@ function illustrer(id) {
   const lot = { palettes, fragiles, doubles }[id];
   cible.className = lot ? 'apercu' : 'grande-icone';
   if (lot) montrerApercu(1, cible, undefined, undefined, lot); else cible.innerHTML = icone(palier(id).icone);
+}
+
+const APPUI_LONG = 500;
+// La réf que porte une caisse du plateau, s'il y en a une : le même tirage que pour la dessiner.
+function refSous(i) {
+  const p = pieces[i];
+  if (p.fixe || estExpress(p) || relecture || $('question').open) return undefined;
+  const caisse = actif(progression, 'caisse', acquis()).id;
+  return refDe(caisse, p.long, variantes(pieces, actuel().g, caisse)[i]);
+}
+
+let refsEnAttente = []; // trouvées au camion ou en Sans faute : leur fiche attend la fin, le temps ou la série ne s'arrête pas
+async function regarder(i) {
+  const ref = refSous(i);
+  if (!ref) return;
+  const neuve = !progression.refs.includes(ref.id);
+  if (neuve) { progression = trouver(progression, ref.id); sauver(); effet('glisse', progression); }
+  if (mode !== 'course' && mode !== 'sans') { await direRef(ref, neuve); return; }
+  if (neuve) refsEnAttente.push(ref);
+}
+
+async function direRef(ref, neuve) {
+  const { nom, texte } = raconter(progression, ref);
+  await demander({
+    image: 'category', sujet: neuve ? 'Réf trouvée' : 'Réf déjà trouvée', note: `${progression.refs.length} / ${REFS.length}`, titre: nom, texte,
+    caisse: dessinCaisse(ref.famille, ref.long, ref.variante, false), jauge: progression.refs.length / REFS.length, non: 'Mes réf', oui: 'Continuer',
+  });
+  if ($('question').returnValue !== 'non') return true;
+  voirMedaille(idUnivers(ref.univers));
+  return false;
 }
 
 // Le glissement suit le doigt entre les deux butées, puis la pièce se cale sur la case la plus proche.
@@ -1396,8 +1444,23 @@ function brancher(bouton, i) {
     return true;
   };
   bouton.addEventListener('animationend', (e) => { if (e.animationName === 'refus') bouton.classList.remove('refus'); });
+  // Appui long sans bouger : la caisse est peut-être une réf. Le geste s'arrête là, il ne coûte aucun coup.
+  let appui = 0;
+  let immobile = () => true;
+  const lacherAppui = () => { clearTimeout(appui); appui = 0; };
+  bouton.addEventListener('contextmenu', (e) => e.preventDefault()); // sur Android, l'appui long ouvrirait le menu du navigateur
   bouton.addEventListener('pointerdown', (e) => {
     if (geste) return;
+    const depart = [e.clientX, e.clientY];
+    immobile = (f) => Math.hypot(f.clientX - depart[0], f.clientY - depart[1]) <= 10;
+    appui = setTimeout(() => {
+      if (!refSous(i)) return; // caisse ordinaire : rien ne se passe
+      geste = null;
+      touche = -Infinity;
+      bouton.classList.remove('glisse');
+      bouton.style.transform = '';
+      regarder(i);
+    }, APPUI_LONG);
     const deltas = deltasPermis(i);
     geste = {
       id: e.pointerId,
@@ -1412,19 +1475,21 @@ function brancher(bouton, i) {
   });
   bouton.addEventListener('pointermove', (e) => {
     if (e.pointerId !== geste?.id) return;
+    if (!immobile(e)) lacherAppui();
     const d = (pieces[i].vertical ? e.clientY : e.clientX) - geste.origine;
     geste.ecart = Math.max(geste.min * geste.pas, Math.min(geste.max * geste.pas, d));
     bouton.style.transform = pieces[i].vertical ? `translateY(${geste.ecart}px)` : `translateX(${geste.ecart}px)`;
   });
   const lacher = (e) => {
+    lacherAppui();
     if (e.pointerId !== geste?.id) return;
     const delta = e.type === 'pointerup' ? Math.round(geste.ecart / geste.pas) : 0;
-    const immobile = e.type === 'pointerup' && Math.abs(geste.ecart) < geste.pas / 4;
+    const surPlace = e.type === 'pointerup' && Math.abs(geste.ecart) < geste.pas / 4;
     const { ecart } = geste;
     geste = null;
     bouton.classList.remove('glisse');
     bouton.style.transform = '';
-    if (immobile && delta === 0 && toucher(e.timeStamp)) return;
+    if (surPlace && delta === 0 && toucher(e.timeStamp)) return;
     lache = ecart;
     if (deltasPermis(i).includes(delta)) tenter(i, delta);
     else dessiner();
@@ -1433,6 +1498,7 @@ function brancher(bouton, i) {
   bouton.addEventListener('pointerup', lacher);
   bouton.addEventListener('pointercancel', lacher);
   bouton.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); regarder(i); return; } // au clavier, Entrée remplace l'appui long
     const sens = (pieces[i].vertical ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 })[e.key];
     if (!sens) return;
     e.preventDefault();
@@ -1646,9 +1712,9 @@ function naviguer() {
   else if (vue === 'palettes') afficherPalettes();
   else if (vue === 'fragiles') afficherFragiles();
   else if (vue === 'doubles') afficherDoubles();
-  else if (vue === 'chrono') { afficherChrono(); if (course?.fini) annoncer(); }
+  else if (vue === 'chrono') { afficherChrono(); if (course?.fini || refsEnAttente.length) annoncer(); }
   else if (vue === 'sans') { afficherSans(); annoncer(); }
-  else if (vue === 'medailles') afficherMedailles(0);
+  else if (vue === 'medailles') { afficherMedailles(pageMedailles); pageMedailles = 0; }
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') afficherCalendrier();
   else if (vue === 'reglages') { afficherEffets(); for (const b of document.querySelectorAll('[data-revoir]')) b.disabled = !modeOuvert(PALIER_DE[b.dataset.revoir]); document.querySelector('#ecran-reglages details').open = true; } // les autres se replient seules (même « name »)
@@ -1740,8 +1806,6 @@ function brancherCommandes() {
   $('mode-medailles').addEventListener('click', () => { location.hash = 'medailles'; });
   $('mode-sans').addEventListener('click', () => { bilanSans = ''; location.hash = 'sans'; });
   $('depart-sans').addEventListener('click', () => { bilanSans = ''; location.hash = `sans/${onglet}`; });
-  $('pages-medailles').innerHTML = PAGES.map(([, nom, dessin]) => `<button type="button" class="coupon"><span class="h">${icone(dessin)}</span><span class="n">${nom}</span></button>`).join('');
-  [...$('pages-medailles').children].forEach((b, i) => b.addEventListener('click', () => afficherMedailles(i)));
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });
   // Au hasard : un niveau déjà ouvert, tous modes à niveaux confondus.
@@ -1965,6 +2029,7 @@ const allerA = { jour: () => `jour/${dateParis(new Date())}`, palettes: () => `p
 
 // Le mode qui vient de s'ouvrir passe avant les médailles : une seule fiche à la fois, les médailles attendent la suite.
 async function annoncer() {
+  while (refsEnAttente.length && peutAnnoncer()) if (!await direRef(refsEnAttente.shift(), true)) return;
   const nouveau = !modeTest && aAnnoncer(progression);
   if (nouveau && peutAnnoncer()) {
     marquerVu(marque(nouveau.id));
@@ -2003,27 +2068,82 @@ async function annoncerMedailles() {
     texte: une ? `${neuves[0].texte}.` : 'Retrouve-les dans Suivi.',
     non: 'Voir', oui: 'Continuer',
   });
-  if ($('question').returnValue === 'non') location.hash = 'medailles';
+  if ($('question').returnValue === 'non') voirMedaille(neuves[0].id);
+}
+
+// Huit pages : quatre pour le jeu, quatre pour les réf ; la barre du bas montre celles du côté ouvert.
+const TOUTES_PAGES = [...PAGES, ...PAGES_REF];
+let pageMedailles = 0; // celle à ouvrir en arrivant
+const estCachee = (m) => m.cachee && !modeTest && !progression.revelees.includes(m.id);
+function voirMedaille(id) {
+  pageMedailles = TOUTES_PAGES.findIndex(([page]) => page === mesMedailles().find((m) => m.id === id).page);
+  location.hash = 'medailles';
 }
 
 function afficherMedailles(page) {
   const toutes = mesMedailles();
-  const ici = toutes.filter((m) => m.page === PAGES[page][0]);
+  const cote = page < PAGES.length ? 0 : 1;
   const compte = (l) => l.filter((m) => m.gagnee).length;
-  [...$('pages-medailles').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === page)));
-  $('bilan-medailles').textContent = `${compte(toutes)} sur ${toutes.length} · ${compte(ici)} sur ${ici.length} ici`;
-  $('liste-medailles').replaceChildren(...ici.map((m) => {
-    const li = document.createElement('li');
-    li.className = m.gagnee ? 'gagnee' : '';
-    const avancee = m.gagnee || m.but === 1 ? '' : ` · <span class="fait">${m.fait} / ${m.but}</span>`;
-    li.innerHTML = `<button type="button"><b>${icone(m.icone)}<span>${m.nom}</span></b><small>${m.texte}${avancee}</small>${m.gagnee ? '<span class="cachet">Gagnée</span>' : `<i class="jauge" style="--part:${m.fait / m.but}" aria-hidden="true"></i>`}</button>`;
-    li.firstChild.addEventListener('click', () => demander({
-      image: m.icone, sujet: m.gagnee ? 'Médaille gagnée' : 'Médaille à gagner', note: m.gagnee || m.but === 1 ? '' : `${m.fait} / ${m.but}`, titre: m.nom,
-      texte: `${m.detail}${m.gagnee ? ' C’est fait.' : m.but > 1 ? '' : ' Pas encore fait.'}`,
-      jauge: m.fait / m.but, oui: 'Compris',
-    }));
-    return li;
+  const du = (pages) => toutes.filter((m) => pages.some(([id]) => id === m.page));
+  const ici = du([TOUTES_PAGES[page]]);
+  $('pages-medailles').replaceChildren(...[PAGES, PAGES_REF][cote].map(([, nom, dessin], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    couper(b, icone(dessin), nom);
+    const n = cote * PAGES.length + i;
+    b.setAttribute('aria-pressed', String(n === page));
+    b.addEventListener('click', () => { afficherMedailles(n); $('pages-medailles').children[i].focus(); });
+    return b;
   }));
+  const tete = $('tete-medailles');
+  tete.innerHTML = `<div class="etiquette">${icone('trophy')}<b>${compte(toutes)}</b><small>${compte(toutes) > 1 ? 'gagnées' : 'gagnée'}<br>sur ${toutes.length}</small></div>`
+    + `<div class="corps"><div class="entete"><h2>${TOUTES_PAGES[page][1]}</h2><i>${compte(ici)} / ${ici.length}</i></div><div class="duo"></div></div>`;
+  tete.querySelector('.duo').append(...[['Jeu', PAGES], ['Réf', PAGES_REF]].map(([nom, pages], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `<span>${nom}<small>${compte(du(pages))} sur ${du(pages).length}</small></span>`;
+    b.setAttribute('aria-pressed', String(i === cote));
+    b.addEventListener('click', () => { afficherMedailles(i * PAGES.length); tete.querySelectorAll('.duo button')[i].focus(); });
+    return b;
+  }));
+  $('liste-medailles').replaceChildren(...ici.map((m) => (estCachee(m) ? caseCachee(m, page) : caseMedaille(m))));
+}
+
+function caseDe(classe, haut, dessin, nom, bas) {
+  const li = document.createElement('li');
+  li.className = classe;
+  li.innerHTML = `<button type="button"><span class="ha">${haut}</span><span class="mi">${icone(dessin)}<b>${nom}</b></span><span class="ba">${bas}</span></button>`;
+  return li;
+}
+
+function caseMedaille(m) {
+  const avancee = `${m.fait.toLocaleString('fr-FR')} / ${m.but.toLocaleString('fr-FR')}`;
+  const li = caseDe(m.gagnee ? 'gagnee' : '', m.gagnee ? 'Gagnée' : m.but === 1 ? 'À gagner' : avancee, m.icone, m.nom, m.texte);
+  li.style.setProperty('--part', m.fait / m.but);
+  li.firstChild.setAttribute('aria-label', `${m.nom}, ${m.gagnee ? 'gagnée' : m.but === 1 ? 'à gagner' : `${m.fait} sur ${m.but}`} : ${m.texte}`); // le nom d'abord
+  li.firstChild.addEventListener('click', () => demander({
+    image: m.icone, sujet: m.gagnee ? 'Médaille gagnée' : 'Médaille à gagner', note: m.gagnee || m.but === 1 ? '' : avancee, titre: m.nom,
+    texte: `${m.detail}${m.gagnee ? ' C’est fait.' : m.but > 1 ? '' : ' Pas encore fait.'}`,
+    jauge: m.fait / m.but, oui: 'Compris',
+  }));
+  return li;
+}
+
+// Trois appuis, puis une question : une surprise ne se gâche pas par erreur.
+function caseCachee(m, page) {
+  const li = caseDe('cachee', 'Cachée', 'lock', '? ? ?', '3 appuis pour révéler');
+  let reste = 3;
+  li.firstChild.addEventListener('click', async () => {
+    reste -= 1;
+    if (reste) { li.querySelector('.ba').textContent = `Encore ${reste} appui${reste > 1 ? 's' : ''}`; return; }
+    const oui = await demander({
+      image: 'lock', sujet: 'Médaille cachée', titre: 'Révéler cette médaille ?',
+      texte: 'Tu verras son nom et ce qu’il faut faire : la surprise sera gâchée, et on ne peut pas revenir en arrière.', non: 'Garder la surprise', oui: 'Révéler',
+    });
+    if (oui) { progression = devoiler(progression, m.id); sauver(); }
+    afficherMedailles(page);
+  });
+  return li;
 }
 
 // Seule la caisse fragile peut rendre un plateau sans issue : partout ailleurs, on peut revenir sur ses pas.
