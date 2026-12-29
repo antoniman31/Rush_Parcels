@@ -1300,4 +1300,7 @@ div.carte .avancee i { height: 0.625rem; }
   #liste-collection { display: block !important; }
   #liste-collection .collection { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: auto !important; height: auto !important; }
   #liste-collection button { height: auto !important; min-height: 7rem; font-size: 0.6875rem !important; }
+  /* Trois onglets de dépôt côte à côte sortiraient de l'écran : l'un sous l'autre. */
+  .dossier > .depots { grid-auto-flow: row; }
+  .dossier > .depots button { font-size: 1rem; }
 }
