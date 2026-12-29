@@ -615,3 +615,13 @@ Demande d’Antoni : une fiche de victoire et de défaite plus jolie, dans le th
 - Au Sans faute, une défaite montre les vies restantes, puis le record quand le parcours est fini.
 
 Essayés puis écartés en maquette : un grand bon à fond plein, une petite scène au quai ; pour les tampons, des cases pleines, un bon à icône, un timbre ; pour « Non livré », un cachet plein, barré, cassé ou un rectangle.
+
+### Colis du jour aux cases des chapitres — 29/12/2026
+
+Demande d’Antoni : le mois doit ressembler aux pages de chapitres, et la fiche du haut au bandeau des niveaux, version masquée comprise. Les cases partagent le même dessin et le même code ; seule la taille change.
+
+- Avec « Masquer le minimum », ni l’écart, ni les seuils, ni le minimum n’apparaissent, libellés pour lecteur d’écran compris.
+- « Le plus facile » et « le plus dur de la semaine » ont disparu de la fiche, faute de place dans le bandeau.
+- Tests à 320×568, 360×640 et 412×891 ; mois de six semaines avec l’annonce du joker compris.
+
+Essayé puis écarté en maquette : des cases sans les coups en trop.
