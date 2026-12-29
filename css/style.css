@@ -192,6 +192,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 /* Écran court : chaque pixel compte pour tenir sans défiler, les barres restent à la cible minimale. */
 @media (max-height: 640px) { :root { --coupon: var(--tactile); --entre: var(--e1); } }
+@media (max-height: 730px) { #ecran-accueil .compteurs { display: none; } } /* la place des onglets de dépôt ; les Statistiques redonnent ces chiffres */
 /* Boutons des barres, coupés comme les bons : l'onglet ouvert et tous les gestes de la partie ont l'étiquette claire. */
 button.coupon { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: var(--tactile); height: var(--coupon); margin: 0; padding: 0; overflow: hidden; background: var(--carte); color: var(--texte); border-color: var(--bord); font-weight: 800; line-height: 1.1; }
 .coupon .h { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.0625rem; }
@@ -641,8 +642,13 @@ body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; 
 .marque strong { font-size: clamp(1.5rem, 3.8dvh, 2.125rem); }
 #ecran-accueil .compteurs, #ecran-accueil .onglets.trois { margin: 0; }
 /* « Au hasard » est posé sur le bordereau, à côté de « Livrer » : un bouton ne peut pas en contenir un autre. */
-.depart-bloc { display: grid; flex: 3 0 auto; max-height: 28rem; }
-.depart-bloc > * { grid-area: 1 / 1; }
+.depart-bloc { display: grid; grid-template-rows: auto 1fr; flex: 3 0 auto; max-height: 31rem; }
+.depart-bloc > * { grid-area: 2 / 1; }
+/* Les dépôts : les onglets d'un dossier, posés sur la fiche. */
+.depart-bloc > .depots { grid-area: 1 / 1; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: -2px; padding-inline: var(--e3); }
+.depots button { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: var(--tactile); margin: 0; padding: 0; border: 2px solid var(--bord); border-bottom-color: var(--accent-trait); border-radius: 12px 12px 0 0; background: none; font-size: 1.0625rem; font-weight: 800; }
+.depots button[aria-pressed="true"] { border-color: var(--accent-trait); background: var(--accent); color: var(--sur-accent); }
+.depots .icone { width: 1.125rem; height: 1.125rem; }
 #vue-jouer #jouer { flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
 #jouer > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
 #jouer > .etiquette .icone { width: 2rem; height: 2rem; }
@@ -669,7 +675,7 @@ body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; 
 #vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; gap: var(--air) var(--e2); }
 #vue-jouer .modes button { min-height: var(--tactile); }
 #apercu { --case: clamp(0.8rem, 3.1dvh, 1.72rem); }
-@media (max-height: 760px) {
+@media (max-height: 820px) { /* la place des onglets de dépôt */
   #apercu { --case: 2.5dvh; }
   #jouer > .corps { gap: var(--e1); }
   #jouer .prochain strong { font-size: 2.25rem; margin: 0; }
@@ -768,6 +774,18 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .groupe-niveaux .niveaux { flex: none; align-content: start; width: clamp(4 * var(--tactile) + 15px, (100cqh - 20px - var(--total)) * 0.8 + 15px, 100cqw); }
 .chapitres { display: flex; flex: 1; gap: var(--e1); max-width: var(--largeur); }
 .chapitres button { flex: 1; }
+/* Les dépôts ont leur rangée au-dessus des chapitres ; sur un écran court, un seul bouton les rejoint. */
+.barre:has(> #depots:not([hidden])) { flex-direction: column; align-items: center; gap: var(--entre); }
+.barre:has(> #depots:not([hidden])) > .chapitres:not([hidden]) { flex: none; width: 100%; }
+@media (min-height: 641px) { body:has(#depots:not([hidden])) { --barre: calc(2 * var(--coupon) + var(--entre) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); } }
+#depots .court { display: none; }
+@media (max-height: 640px) {
+  .barre:has(> #depots:not([hidden])) { flex-direction: row; }
+  .barre:has(> #depots:not([hidden])) > #chapitres { flex: 1; width: auto; }
+  .barre:has(> #depots:not([hidden])) > #depots:not([hidden]) { flex: 0 0 var(--tactile); width: auto; }
+  #depots > :not(.court) { display: none; }
+  #depots .court { display: flex; }
+}
 .rempli { width: calc(100% - 1rem); height: 6px; border: 1px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, currentColor calc(var(--part) * 100%), transparent 0); }
 @media (max-height: 700px) {
   .liste-niveaux > .note { display: none; }
@@ -1207,6 +1225,7 @@ div.carte .avancee i { height: 0.625rem; }
   /* Étiquette en bande au-dessus de la fiche, au lieu d'une colonne. */
   #jouer, .carte.large, #carte-jour, #carte-jour > #mode-jour, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
   .depart-bloc { display: block !important; }
+  .depots button { flex-direction: column; gap: 0; font-size: min(1rem, 6vw); }
   #jouer > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon, .accuse .talon {
     width: auto !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e2) !important; padding: var(--e1) var(--e2) !important; border-right: 0 !important; border-bottom: 2px dashed var(--bande-accent) !important; }
   .codebarres { display: none !important; }
