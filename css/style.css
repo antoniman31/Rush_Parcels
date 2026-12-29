@@ -33,7 +33,8 @@
   --e5: 1.5rem;
   --rayon: 0.625rem;
   --tactile: 48px;
-  --barre: calc(var(--tactile) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom));
+  --coupon: max(var(--tactile), 3.25rem);
+  --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom));
   --largeur: 26.25rem;
 }
 :root[data-theme='clair'] { color-scheme: light; }
@@ -173,6 +174,22 @@ button:disabled { opacity: 0.45; cursor: default; }
 .principal, button[aria-pressed='true'], button[aria-current='true'] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
 .icone { width: 1.5rem; height: 1.5rem; fill: currentColor; flex: none; }
 
+/* Écran court : chaque pixel compte pour tenir sans défiler, les barres restent à la cible minimale. */
+@media (max-height: 640px) { :root { --coupon: var(--tactile); } }
+/* Boutons des barres, coupés comme les bons : l'onglet ouvert et tous les gestes de la partie ont l'étiquette claire. */
+button.coupon { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: var(--tactile); height: var(--coupon); margin: 0; padding: 0; overflow: hidden; background: var(--carte); color: var(--texte); border-color: var(--bord); font-weight: 800; line-height: 1.1; }
+.coupon .h { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.0625rem; }
+.coupon .h .icone { width: 1.375rem; height: 1.375rem; }
+.coupon .n { flex: none; display: grid; place-items: center; height: 1.375rem; padding: 0 1px; border-top: 2px dashed var(--bord); font-size: clamp(0.6875rem, 3vw, 0.75rem); white-space: nowrap; }
+.coupon.parfait { border: 2px solid var(--accent); }
+button.coupon:is([aria-pressed='true'], .actions > *, .jouer-barre) { border-color: var(--accent); }
+.coupon:is([aria-pressed='true'], .actions > *, .jouer-barre) .h { background: var(--accent); color: var(--sur-accent); }
+.coupon:is([aria-pressed='true'], .actions > *, .jouer-barre) .n { background-color: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
+/* Un geste sans effet pour l'instant n'est jamais grisé : son haut pâlit, comme un tampon Différé. */
+.actions > .coupon:disabled { opacity: 1; }
+.actions > .coupon:is(:disabled, .vide) .h { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
+@media (max-width: 380px) { .coupon .n { letter-spacing: -0.03em; } }
+
 /* Flèche, maison, titre, roue : sans flèche, la maison glisse d'elle-même contre le bord. */
 header { display: flex; align-items: center; gap: var(--e2); min-height: var(--tactile); }
 header button { flex: none; width: var(--tactile); height: var(--tactile); padding: 0; }
@@ -281,15 +298,13 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 /* Trois commandes de front : icône au-dessus du libellé. */
 #titre .icone { width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em; color: var(--accent); }
 .barre .actions { flex: 1; max-width: var(--largeur); flex-wrap: nowrap; gap: var(--e1); margin: 0; }
-.barre .actions > * { flex: 1 1 0; min-width: 0; min-height: var(--tactile); height: var(--tactile); flex-direction: column; gap: 0; padding: 0 1px; font-size: clamp(0.5625rem, 2.9vw, 0.6875rem); line-height: 1.1; }
+.barre .actions > * { flex: 1 1 0; }
 .barre #relecture { flex-wrap: wrap; }
 .barre #relecture > * { flex-basis: 30%; }
-.barre #relecture-suite { flex: 1 0 100%; flex-direction: row; gap: var(--e1); }
+.barre #relecture-suite { flex: 1 0 100%; }
 /* Deux rangées dans la barre : le plateau leur laisse la place. */
-body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) { --barre: calc(2 * var(--tactile) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
-.barre .actions .icone { width: 1.375rem; height: 1.375rem; }
+body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
 .barre #revoir { flex-basis: 0; }
-.barre #choix-victoire > * { overflow-wrap: anywhere; white-space: normal; }
 /* La suite après la fin arrive avec le bordereau, pas avant. */
 .barre #choix-victoire, .barre #choix-defaite { animation: fondu 0.35s ease-out calc(var(--sortie, 0.3s) + 0.8s) backwards; }
 body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
@@ -427,7 +442,6 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }
 .onglets, .series { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e1); }
 .series { gap: var(--e2); }
-.onglets button { min-width: 0; padding: var(--e2) var(--e1); font-size: 0.8125rem; }
 .series button { min-width: 0; flex-direction: column; gap: 0; }
 .series small { font-size: 0.75rem; }
 .colonne { display: grid; gap: var(--e2); }
@@ -708,10 +722,9 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 /* La fiche fait juste la hauteur de ses cinq rangées ; si l'écran est trop court, ce sont les cases qui rétrécissent. */
 .groupe-niveaux.fiche { --total: 5.625rem; container-type: size; flex: 0 1 calc((min(100vw - 2 * var(--e3), var(--largeur)) - 33px) * 1.25 + var(--total) + 38px); min-height: calc(5 * var(--tactile) + 38px); display: flex; justify-content: center; margin: 0; padding: var(--e2); touch-action: pan-y; }
 .groupe-niveaux .niveaux { flex: none; align-content: start; width: clamp(4 * var(--tactile) + 15px, (100cqh - 20px - var(--total)) * 0.8 + 15px, 100cqw); }
-.chapitres { display: flex; flex: 1; gap: 2px; max-width: var(--largeur); }
-.chapitres button { flex: 1; flex-direction: column; gap: 3px; min-width: var(--tactile); padding: 0; font-weight: 800; line-height: 1; }
-.chapitres button.parfait { border: 2px solid var(--accent); }
-.rempli { width: 66%; height: 6px; border: 1px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, currentColor calc(var(--part) * 100%), transparent 0); }
+.chapitres { display: flex; flex: 1; gap: var(--e1); max-width: var(--largeur); }
+.chapitres button { flex: 1; }
+.rempli { width: calc(100% - 1rem); height: 6px; border: 1px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, currentColor calc(var(--part) * 100%), transparent 0); }
 @media (max-height: 700px) {
   .liste-niveaux > .note { display: none; }
   .liste-niveaux:not([hidden]) { padding-top: var(--e1); }
@@ -745,7 +758,6 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 #liste-collection li { min-height: 0; }
 #liste-collection button { min-height: var(--tactile); padding: var(--e1); justify-content: center; font-size: clamp(0.625rem, 2.8vw, 0.8125rem); line-height: 1.15; overflow-wrap: anywhere; }
 #liste-collection .habit { flex: 0 1 2.75rem; min-height: 1.5rem; height: auto; align-self: stretch; }
-.barre #rayons button { font-size: clamp(0.6875rem, 3.2vw, 0.9375rem); }
 @media (max-height: 760px) {
   #essai .aide, #essai .entete, #paliers small { display: none; }
   .tenue dl { gap: 0; }
@@ -759,7 +771,6 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 
 /* Statistiques : un volet par page. */
 body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
-.barre #volets button { font-size: clamp(0.75rem, 3.6vw, 0.9375rem); }
 #ecran-stats > .fiche { margin-block: var(--e2); }
 @media (max-height: 700px) {
   #ecran-stats > .fiche { padding: var(--e2); margin-block: var(--e1); }
@@ -790,7 +801,6 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
 #ecran-medailles:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
-.barre #pages-medailles button { font-size: clamp(0.6875rem, 3.2vw, 0.9375rem); }
 /* Une planche de timbres : la bordure en points, de la couleur de la planche, fait les dents. */
 #liste-medailles { flex: 1; max-height: 44rem; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--e1); margin: 0 0 var(--e1); padding: var(--e1); border-radius: var(--rayon); background: var(--sol); list-style: none; }
 #liste-medailles li { display: grid; min-width: 0; }
@@ -818,7 +828,7 @@ body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: 
 #ecran-calendrier:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--e2); }
 #ecran-calendrier > .fiche:not(#aide-jour) { flex: none; margin: 0; }
 #ecran-calendrier > .fiche:first-child:not(#aide-jour) { margin-top: var(--e3); border: 2px solid var(--accent); }
-.barre .jouer-barre { flex: 1; max-width: var(--largeur); min-height: var(--tactile); margin: 0; }
+.barre .jouer-barre { flex: 1; max-width: var(--largeur); }
 #ecran-calendrier > .joker { margin: 0; font-size: 0.8125rem; }
 #ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tete-mois { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--e2); }
@@ -847,7 +857,6 @@ body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: colu
 #ecran-chrono p { margin-block: var(--e1); }
 #ecran-chrono .series { gap: var(--e1); }
 #ecran-chrono .series button { min-height: var(--tactile); height: clamp(var(--tactile), 7dvh, 4rem); padding: 0; }
-.barre #onglets button { font-size: clamp(0.625rem, 3vw, 0.875rem); padding: 0 2px; }
 @media (max-height: 760px) {
   #ecran-chrono .series { grid-template-columns: repeat(5, 1fr); }
   #regle-chrono { display: none; }
@@ -900,7 +909,6 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-reglages details > button.ligne-reglage:last-child { border-bottom: 0; }
 
 /* Onglets : l’icône au-dessus du nom, partout pareil. */
-.barre :is(#rayons, #volets, #onglets, #pages-medailles) button, #onglets-accueil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; padding-block: 2px; }
 
 /* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
 /* Prioritaire partout : un écran qui remontrerait le minimum trahirait le réglage. */
@@ -1089,9 +1097,9 @@ div.carte .avancee i { height: 0.625rem; }
 :root[data-animations='coupees'] * { transition: none !important; animation: none !important; }
 :root[data-animations='coupees'] .saute { display: none; }
 /* « Enchaîner seul » : une barre se remplit au pied du bouton pendant l’attente. */
-.attend { background-image: linear-gradient(var(--sur-accent), var(--sur-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 5px; }
+.attend .n { background-image: linear-gradient(var(--encre), var(--encre)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 5px; }
 @media (prefers-reduced-motion: no-preference) {
-  .attend { animation: attend 3s linear calc(var(--sortie, 0.3s) + 0.8s) backwards; }
+  .attend .n { animation: attend 3s linear calc(var(--sortie, 0.3s) + 0.8s) backwards; }
   @keyframes attend { from { background-size: 0 5px; } }
 }
 

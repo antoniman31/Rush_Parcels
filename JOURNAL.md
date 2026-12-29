@@ -625,3 +625,13 @@ Demande d’Antoni : le mois doit ressembler aux pages de chapitres, et la fiche
 - Tests à 320×568, 360×640 et 412×891 ; mois de six semaines avec l’annonce du joker compris.
 
 Essayé puis écarté en maquette : des cases sans les coups en trop.
+
+### Barres d’onglets et boutons de la partie en bons coupés — 29/12/2026
+
+Demande d’Antoni : toutes les barres doivent ressembler au reste, et rien ne doit être grisé pendant une partie. Les six barres d’onglets et tous les boutons de la partie ont le même dessin.
+
+- Un bouton sans effet garde son étiquette ; seul le haut pâlit, comme un tampon Différé. Sans indice, le bouton reste touchable : la fiche dit comment en gagner.
+- Les barres gagnent 4 px de haut, sauf sur un écran court (640 px ou moins), où l’accueil et le calendrier auraient défilé.
+- Tests de 320×568 à 412×891 avec une police plus large que celle du téléphone.
+
+Essayés puis écartés en maquette : une étiquette claire entière, un carnet à souches ; pour les boutons vides, des rayures, un contour en pointillés, l’étiquette retirée, l’icône barrée.
