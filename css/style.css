@@ -739,8 +739,8 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 #sans-cases .ici { border: 2px solid var(--accent); }
 #ecran-sans .resultat { margin-top: 0; font-size: 1.0625rem; }
 #sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: 1rem; }
-#sans-essais ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e1); margin: 0; padding: 0; list-style: none; }
-#sans-essais li { position: relative; padding: 2px 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.25; }
+#sans-essais ol { display: flex; justify-content: center; gap: var(--e1); margin: 0; padding: 0; list-style: none; }
+#sans-essais li { position: relative; flex: 0 0 calc((100% - 4 * var(--e1)) / 5); min-width: 0; padding: 2px 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.25; }
 #sans-essais .record { border: 2px solid var(--accent); padding: 1px 0; }
 #sans-essais b { display: block; font-size: 1.125rem; }
 #sans-essais span { font-size: 0.75rem; white-space: nowrap; }
@@ -907,6 +907,9 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
 #question .reponses button { flex: 1 1 auto; padding-inline: var(--e2); font-size: clamp(0.8125rem, 4vw, 1rem); }
 /* Fiche « À améliorer » : vingt cases au plus, qui tiennent sans défiler. */
+/* Quatre cases par ligne, la dernière ligne centrée : une grille la laisserait collée à gauche. */
+#question-niveaux:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; }
+#question-niveaux li { flex: 0 0 calc((100% - 3 * var(--ecart)) / 4); }
 #question-niveaux { width: min(100%, (100dvh - 17rem - 5 * var(--bandeau)) * 0.8 + 15px); margin: var(--e2) auto 0; }
 #question.avec-bons .reponses { margin-top: var(--e2); }
 #question-jauge { display: block; margin-top: var(--e3); }
