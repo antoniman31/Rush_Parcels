@@ -4195,6 +4195,26 @@ test('réf : un appui long ouvre sa fiche sans coûter de coup ; une caisse ordi
   }
 });
 
+test('fiches qui se suivent : la fermeture de la première ne répond pas à la seconde', async () => {
+  const { n, i } = chercherRef();
+  const { page, fermer } = await ouvrir('');
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto'] })), Object.fromEntries(Array.from({ length: n - 1 }, (_, k) => [k + 1, 99])));
+  await page.goto(`${url}?neuf#jeu/${n}`);
+  await page.locator('.piece').first().waitFor();
+  await appuyer(page, i);
+  await page.locator('#question', { hasText: 'Réf trouvée' }).waitFor();
+  // Le navigateur n'annonce la fermeture qu'à l'image suivante : la seconde fiche s'ouvre avant.
+  await page.evaluate((k) => {
+    document.querySelector('#question-oui').click();
+    document.querySelectorAll('#plateau .piece')[k].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  }, i);
+  await page.locator('#question', { hasText: 'Réf déjà trouvée' }).waitFor();
+  await page.waitForTimeout(200);
+  await page.locator('#question-non').click();
+  await page.locator('#ecran-medailles').waitFor({ timeout: 5000 });
+  await fermer();
+});
+
 test('réf trouvée au camion ou en Sans faute : la fiche attend la fin', async () => {
   const { page, fermer } = await ouvrir('', { medailles: true, viewport: { width: 412, height: 891 } });
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto', 'pal', 'fra', 'dou', 'jour', 'chrono'] })), Object.fromEntries(Array.from({ length: 40 }, (_, k) => [k + 1, 99])));

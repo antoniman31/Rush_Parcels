@@ -650,3 +650,4 @@ Les 52 caisses clins d’œil se trouvent maintenant : un appui long ouvre une f
 - Une sauvegarde d’avant reste valable : aucune réf trouvée, rien de dévoilé.
 
 Essayés puis écartés en maquette : une étiquette à gauche par ligne, des bons carrés sur trois colonnes.
+- Fiches : si une fiche s’ouvrait juste après la fermeture d’une autre, la première répondait à sa place et le bouton ne faisait rien. Vu par la CI sur « Mes réf » ; la précédente reçoit maintenant sa réponse à l’ouverture de la suivante, avec un test qui force le cas.

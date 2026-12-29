@@ -1340,6 +1340,10 @@ function fermerRideau() {
   $('rideau').hidden = true;
 }
 
+// Le navigateur n'annonce la fermeture d'une fiche qu'à l'image suivante. Si une autre s'ouvre avant, cette annonce
+// répondrait à sa place : la précédente reçoit donc sa réponse à l'ouverture de la suivante.
+let repondrePrecedente = () => {};
+
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
 function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [] }) {
@@ -1368,9 +1372,18 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   $('question-niveaux').replaceChildren(...bons);
   $('question-jauge').hidden = jauge === null;
   $('question-jauge').style.setProperty('--part', jauge ?? 0);
+  repondrePrecedente();
   d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire
   d.showModal();
-  return new Promise((repondre) => { d.addEventListener('close', () => repondre(d.returnValue === 'oui'), { once: true }); });
+  return new Promise((repondre) => {
+    const fermee = () => { if (!d.open) repondrePrecedente(); };
+    repondrePrecedente = () => {
+      d.removeEventListener('close', fermee);
+      repondrePrecedente = () => {};
+      repondre(d.returnValue === 'oui');
+    };
+    d.addEventListener('close', fermee);
+  });
 }
 
 // Le premier plateau du mode ; les défis reprennent des plateaux connus, leur icône en dit plus.
