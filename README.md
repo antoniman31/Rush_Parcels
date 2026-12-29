@@ -4,6 +4,7 @@ Casse-tête à blocs coulissants, thème entrepôt de colis, en PWA sans librair
 
 État actuel :
 
+- **Fermé pour maintenance** depuis le 29/12/2026, en attendant la grande mise à jour (`js/maintenance.js`).
 - Modes : 100 niveaux en tournées (2 à 41 coups), 100 à palettes, 100 à caisse fragile, 100 en double livraison, colis du jour (calendrier et série), « Le camion part » (80 séries fixes contre la montre).
 - Jeu : deux touches sur le colis express l’envoient au quai quand le chemin est libre, la porte du quai s’ouvre et se referme sur son passage, indices en stock, tampons, limite de coups avec écran de défaite, défi « Sans faute », une fiche quand une caisse fragile bloque le niveau, « Annuler » qui rend le coup, « Revoir la solution » après une victoire, avec la suite toujours proposée, « Au hasard » à l’accueil, qui enchaîne les tirages, raccourcis de l’icône, un tutoriel par mode.
 - Déblocage : un mode ou défi s’ouvre tous les 5 colis livrés, annoncé par une fiche avec 2 indices à gagner ; le mode test ouvre tout.

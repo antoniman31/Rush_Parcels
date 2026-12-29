@@ -606,6 +606,14 @@ body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y
 .rideau .fiche { display: grid; gap: var(--e2); min-width: 17rem; margin: 0; border: 2px solid var(--accent-trait); text-align: center; }
 .rideau .fiche .entete { margin-bottom: 0; }
 .rideau strong { font-size: 1.75rem; text-transform: uppercase; }
+/* Maintenance : le même rideau, baissé pour de bon. */
+.rideau.ferme-tout { animation: none; overflow-y: auto; }
+.ferme-tout .fiche { max-width: 21rem; min-width: 0; }
+.ferme-tout :is(h1, p) { margin: 0; }
+.ferme-tout .fiche .entete { margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) 0; }
+.ferme-tout h1 { font-size: 1.5rem; }
+.ferme-tout h1:focus { outline: none; } /* le focus n'y est que pour le lecteur d'écran */
+#maintenance-verifier { width: 100%; margin: var(--e1) 0 0; min-height: var(--tactile); }
 /* Descente avec rebond, pause pour lire, remontée. */
 @keyframes rideau {
   0% { transform: translateY(-102%); } 17% { transform: translateY(0); } 20% { transform: translateY(-3%); }
