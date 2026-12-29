@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, ORDRE, GARDABLES, actif, ouvert, ouvertsAvant, nouveautes, assortir } from '../js/habillages.js';
+import { CATEGORIES, actif, ouvert, nouveautes, assortir } from '../js/habillages.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 test('trois catégories de huit : caisses et colis de 0 à 90 Express, thèmes de 0 à 100', () => {
@@ -42,55 +42,27 @@ test('caisses et colis s’ouvrent dans l’ordre des thèmes', () => {
   for (let i = 1; i < 8; i++) { const [c, k, t] = CATEGORIES.map((x) => x.choix[i].seuil); assert.ok(c === k && c < t && (i === 7 || t < CATEGORIES[0].choix[i + 1].seuil), `rang ${i}`); }
 });
 
-test('un article ouvert sous l’ancien ordre le reste, même si son palier a reculé', () => {
-  // Ordre du 28/12/2026 (1) : ce qu'il ouvrait à ce nombre d'Express et que le nouveau ouvre plus tard.
-  assert.deepEqual([4, 5, 10].map((n) => ouvertsAvant(n, 1).sort()), [[], ['ambiance:froid'], ['ambiance:froid', 'ambiance:verrerie', 'caisse:frigo', 'colis:medical']]);
-  // Tout ce qui était ouvert l'est encore, à chaque nombre d'Express possible.
-  const avant = { caisse: ['carton', 'frigo', 'fragile', 'bois', 'conteneur', 'chimie', 'postal', 'bagage'], colis: ['orange', 'medical', 'prioritaire', 'confidentiel', 'douane', 'danger', 'recommande', 'avion'], ambiance: ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero'] };
-  const paliers = { caisse: [0, 10, 25, 50, 75, 100, 150, 200], colis: [0, 10, 25, 50, 75, 100, 150, 200], ambiance: [0, 5, 10, 20, 30, 40, 60, 80] };
-  for (let n = 0; n <= 210; n++) {
-    const p = { ...vide(), gardes: ouvertsAvant(n, 1) };
-    for (const { cle, choix } of CATEGORIES) for (const h of choix) if (n >= paliers[cle][avant[cle].indexOf(h.id)]) assert.ok(ouvert(p, cle, h, n), `${cle}:${h.id} à ${n}`);
-  }
-  const p = { ...vide(), caisse: 'frigo', gardes: ouvertsAvant(10, 1) };
-  assert.equal(actif(p, 'caisse', 10).id, 'frigo');
-  assert.equal(actif({ ...p, gardes: [] }, 'caisse', 10).id, 'carton');
-  assert.deepEqual(ouvertsAvant(200, ORDRE), []);
-  // La toute première collection ouvrait la Valise à 25.
-  assert.ok(ouvertsAvant(25).includes('colis:avion'));
-});
-
-test('articles gardés : ancienne sauvegarde à compléter, import réuni, valeur inconnue refusée', () => {
-  assert.equal(lire('{"v":1,"meilleurs":{}}').gardes, null);
-  assert.deepEqual(vide().gardes, []);
-  assert.deepEqual(lire(ecrire({ ...vide(), gardes: ['colis:avion'] })).gardes, ['colis:avion']);
-  assert.deepEqual(fusionner({ ...vide(), gardes: ['colis:avion'] }, { ...vide(), gardes: ['caisse:fragile', 'colis:avion'] }).gardes, ['colis:avion', 'caisse:fragile']);
-  for (const mauvais of ['"x"', '["colis:douane"]', '[3]', '["ambiance:tri"]']) assert.throws(() => lire(`{"v":1,"meilleurs":{},"gardes":${mauvais}}`), /sauvegarde/i);
+test('seul le nombre d’Express ouvre un article : une ancienne liste d’articles gardés est oubliée', () => {
+  const p = lire('{"v":1,"meilleurs":{},"caisse":"fragile","ordre":2,"gardes":["caisse:fragile","ambiance:froid"]}');
+  assert.deepEqual(['gardes', 'ordre'].filter((k) => k in p || k in vide() || k in lire(ecrire(p))), []);
+  for (const { cle, choix } of CATEGORIES) for (const h of choix) for (const n of [0, h.seuil - 1, h.seuil]) assert.equal(ouvert(h, n), n >= h.seuil, `${cle}:${h.id} à ${n}`);
+  assert.equal(actif(p, 'caisse', 69).id, 'carton');
+  assert.equal(actif(p, 'caisse', 70).id, 'fragile');
+  // Une vieille valeur, même abîmée, ne fait plus refuser la sauvegarde : elle n'est plus lue.
+  assert.equal(lire('{"v":1,"meilleurs":{},"gardes":"x","ordre":9}').v, 1);
+  assert.equal('gardes' in fusionner(vide(), p), false);
 });
 
 test('assortir : caisses et colis du thème, seulement s’ils sont ouverts, avec le palier de ce qui manque', () => {
   const p = vide();
-  assert.deepEqual(assortir(p, 'froid', 60), { famille: { caisse: 'frigo', colis: 'medical' }, porter: { caisse: 'frigo', colis: 'medical' }, manque: null });
-  assert.deepEqual(assortir(p, 'port', 14), { famille: { caisse: 'conteneur', colis: 'douane' }, porter: {}, manque: { quoi: ['caisse', 'colis'], seuil: 15 } });
-  // Un article gardé malgré son palier compte comme ouvert.
-  assert.deepEqual(assortir({ ...p, gardes: ['colis:avion'] }, 'aero', 20), { famille: { caisse: 'bagage', colis: 'avion' }, porter: { colis: 'avion' }, manque: { quoi: ['caisse'], seuil: 25 } });
+  assert.deepEqual(assortir('froid', 60), { famille: { caisse: 'frigo', colis: 'medical' }, porter: { caisse: 'frigo', colis: 'medical' }, manque: null });
+  assert.deepEqual(assortir('port', 14), { famille: { caisse: 'conteneur', colis: 'douane' }, porter: {}, manque: { quoi: ['caisse', 'colis'], seuil: 15 } });
 });
 
-test('ordre de la collection : une sauvegarde dit lequel elle connaît, une valeur inconnue est refusée', () => {
-  assert.equal(vide().ordre, ORDRE);
-  assert.equal(lire('{"v":1,"meilleurs":{}}').ordre, 0); // d'avant les articles gardés
-  assert.equal(lire('{"v":1,"meilleurs":{},"gardes":[]}').ordre, 1);
-  assert.equal(lire(ecrire(vide())).ordre, ORDRE);
-  for (const mauvais of ['-1', '9', '"x"', '1.5']) assert.throws(() => lire(`{"v":1,"meilleurs":{},"ordre":${mauvais}}`), /sauvegarde/i);
-  assert.deepEqual(lire(ecrire({ ...vide(), gardes: GARDABLES })).gardes, GARDABLES);
-});
-
-test('nouveautés : un palier à la fois, caisses et colis ensemble, jamais un article déjà gardé', () => {
-  const p = vide();
+test('nouveautés : un palier à la fois, caisses et colis ensemble', () => {
   const dit = (...a) => { const { seuil, articles } = nouveautes(...a); return [seuil, articles.map((h) => `${h.cle}:${h.id}`)]; };
-  assert.deepEqual(dit(p, 4, 5), [5, ['caisse:postal', 'colis:recommande']]);
-  assert.deepEqual(dit(p, 5, 9), [Infinity, []]);
-  assert.deepEqual(dit(p, 5, 15), [10, ['ambiance:tri']], 'le plus bas d’abord');
-  assert.deepEqual(dit({ ...p, gardes: ['caisse:frigo'] }, 54, 55), [55, ['colis:medical']]);
-  assert.deepEqual(dit(p, 0, 0), [Infinity, []], 'rien d’offert au départ n’est une nouveauté');
+  assert.deepEqual(dit(4, 5), [5, ['caisse:postal', 'colis:recommande']]);
+  assert.deepEqual(dit(5, 9), [Infinity, []]);
+  assert.deepEqual(dit(5, 15), [10, ['ambiance:tri']], 'le plus bas d’abord');
+  assert.deepEqual(dit(0, 0), [Infinity, []], 'rien d’offert au départ n’est une nouveauté');
 });

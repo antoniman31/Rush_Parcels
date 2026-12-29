@@ -723,3 +723,9 @@ Suites de l'audit, corrections 1, 2, 3, 5, 7 et 8. Sur quatorze vues, à 200 %, 
 Le résultat ne prend le focus qu'une fois affiché : la carte attend la sortie du colis, et rien d'invisible ne peut prendre le focus. Il n'est plus une zone d'annonce, sinon il serait lu deux fois.
 
 Le champ `id` du manifeste, prévu par l'audit, n'est pas ajouté : il n'apporterait rien et risquerait de couper l'appli déjà installée de ses mises à jour. L'affichage sur deux colonnes sur PC est écarté par Antoni.
+
+### Collection : seuls les nouveaux paliers comptent — 29/12/2026
+
+Demande d'Antoni : ce qui avait été ouvert sous un ancien ordre doit suivre les nouveaux paliers. La liste des articles gardés disparaît de la sauvegarde ; une ancienne sauvegarde qui la contient reste lisible, la liste n'est plus lue.
+
+Les scores et les tampons ne bougent pas. Rien n'est annoncé pour ce qui s'ouvre ou se referme à la mise à jour, seulement les paliers suivants.
