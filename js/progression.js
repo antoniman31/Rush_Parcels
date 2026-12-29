@@ -1,10 +1,12 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées, speciaux : indices spéciaux reçus, speciales : { mode/niveau: spéciaux pris }, aidees : Express obtenus avec un spécial }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
 import { PALIERS, marque } from './paliers.js';
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
+import { depotDe, depotOuvert, numeroAffiche } from './depots.js';
 import { CLASSEMENT } from './classement.js';
 import { IDENTIFIANTS } from './medailles.js';
+import { SPECIAUX_PAR_NIVEAU } from './indice.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
@@ -18,7 +20,12 @@ export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer',
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
 export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...PALIERS.map(({ id }) => marque(id))];
 
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], offerts: 0 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], offerts: 0, speciaux: 0, speciales: {}, aidees: [], depot: 1 });
+
+const CHAMP_DE = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles', jour: 'jour' };
+const cleNiveau = (cle) => /^((jeu|pal|fra|dou)\/[1-9]\d{0,3}|jour\/\d{4}-\d{2}-\d{2})$/.test(cle);
+const scoreDe = (p, cle) => p[CHAMP_DE[cle.split('/')[0]]][cle.split('/')[1]];
+
 
 const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o);
 
@@ -77,6 +84,13 @@ export function lire(texte) {
   // Indices rendus et offerts par « Nouveau départ ».
   const offerts = o.offerts ?? 0;
   if (!Number.isInteger(offerts) || offerts < 0) throw refus();
+  const speciaux = o.speciaux ?? 0;
+  const speciales = o.speciales ?? {};
+  const aidees = o.aidees ?? [];
+  if (!Number.isInteger(speciaux) || speciaux < 0 || !estObjet(speciales) || !Array.isArray(aidees) || !aidees.every(cleNiveau)) throw refus();
+  if (!Object.entries(speciales).every(([cle, n]) => cleNiveau(cle) && Number.isInteger(n) && n >= 1 && n <= SPECIAUX_PAR_NIVEAU)) throw refus();
+  const depot = o.depot ?? 1; // celui choisi à l'accueil
+  if (!Number.isInteger(depot) || depot < 1 || depot > 99) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
   if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
@@ -96,7 +110,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, classement, offerts, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  return { v: 1, classement, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;
@@ -115,10 +129,11 @@ export function reussir(p, niveau, coups, champ = 'meilleurs') {
 }
 
 // Un niveau livré reste ouvert : le reclassement a laissé des trous avant certains.
-export const debloque = (p, niveau, champ = 'meilleurs') => niveau === 1 || p[champ][niveau] !== undefined || p[champ][niveau - 1] !== undefined;
+export const debloque = (p, niveau, champ = 'meilleurs') => p[champ][niveau] !== undefined
+  || (numeroAffiche(niveau) === 1 ? depotOuvert(p, champ, depotDe(niveau)) : p[champ][niveau - 1] !== undefined);
 
-export function courant(p, total, champ = 'meilleurs') {
-  for (let n = 1; n <= total; n++) if (p[champ][n] === undefined) return n;
+export function courant(p, total, champ = 'meilleurs', debut = 1) {
+  for (let n = debut; n <= total; n++) if (p[champ][n] === undefined) return n;
   return total;
 }
 
@@ -127,6 +142,12 @@ function rattrapesCommuns(a, b) {
   const aLHeure = (p, d) => p.jour[d] !== undefined && !p.rattrapes.includes(d);
   return [...new Set([...a.rattrapes, ...b.rattrapes])].filter((d) => !aLHeure(a, d) && !aLHeure(b, d));
 }
+
+// Un Express obtenu seul dans l'une des deux sauvegardes a mérité son indice.
+const aideesCommunes = (a, b) => {
+  const seul = (p, autre, cle) => scoreDe(p, cle) <= scoreDe(autre, cle) && !p.aidees.includes(cle);
+  return [...new Set([...a.aidees, ...b.aidees])].filter((cle) => !seul(a, b, cle) && !seul(b, a, cle));
+};
 
 // L'import complète la progression au lieu de l'écraser.
 export function fusionner(ici, fichier) {
@@ -148,6 +169,9 @@ const assembler = (ici, fichier) =>
       vus: [...new Set([...ici.vus, ...fichier.vus])],
       acquises: [...new Set([...ici.acquises, ...fichier.acquises])],
       offerts: Math.max(ici.offerts, fichier.offerts),
+      speciaux: Math.max(ici.speciaux, fichier.speciaux),
+      speciales: Object.entries(fichier.speciales).reduce((s, [cle, n]) => ({ ...s, [cle]: Math.max(s[cle] ?? 0, n) }), { ...ici.speciales }),
+      aidees: aideesCommunes(ici, fichier),
       refs: [...new Set([...ici.refs, ...fichier.refs])],
       revelees: [...new Set([...ici.revelees, ...fichier.revelees])],
       depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',

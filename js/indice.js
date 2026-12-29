@@ -4,14 +4,15 @@ import { resoudre } from './solver.js';
 import { INDICES_OFFERTS } from './paliers.js';
 
 export function indice(pieces) {
-  const coup = resoudre(pieces)?.[0];
+  const suite = resoudre(pieces);
+  const coup = suite?.[0];
   if (!coup) return null;
   const { piece, delta } = coup;
   const vertical = pieces[piece].vertical;
   const n = Math.abs(delta);
   const sens = vertical ? (delta < 0 ? 'le haut' : 'le bas') : delta < 0 ? 'la gauche' : 'la droite';
   const nom = piece === 0 ? 'Colis express' : `Caisse ${piece}`;
-  return { piece, delta, cible: deplacer(pieces, coup)[piece], texte: `${nom} : ${n} case${n > 1 ? 's' : ''} vers ${sens}.` };
+  return { piece, delta, reste: suite.length, cible: deplacer(pieces, coup)[piece], texte: `${nom} : ${n} case${n > 1 ? 's' : ''} vers ${sens}.` };
 }
 
 // La note se déduit du meilleur score enregistré : après un indice, on retient au moins un coup de trop.
@@ -21,3 +22,19 @@ export const scoreRetenu = (coups, min, aide) => (aide ? Math.max(coups, min + 1
 // « modes » : nombre de modes ouverts puis essayés, chacun offre ses indices.
 // « offerts » : ceux de « Nouveau départ ».
 export const stock = (utilises, express, modes = 0, offerts = 0) => Math.max(0, 3 + express + INDICES_OFFERTS * modes + offerts - utilises);
+
+// Indices spéciaux, offerts par « Nouveau départ » : ils laissent l'Express possible. « speciales » note combien chaque
+// niveau en a pris, pour toujours : une limite par essai se contournerait en recommençant.
+export const SPECIAUX_PAR_NIVEAU = 5;
+export const speciauxRestants = (p) => Math.max(0, p.speciaux - Object.values(p.speciales).reduce((s, n) => s + n, 0));
+export const speciauxIci = (p, cle) => Math.min(speciauxRestants(p), SPECIAUX_PAR_NIVEAU - (p.speciales[cle] ?? 0));
+export const depenserSpecial = (p, cle) => ({ ...p, speciales: { ...p.speciales, [cle]: (p.speciales[cle] ?? 0) + 1 } });
+
+// « aidees » : niveaux dont l'Express vient d'un indice spécial, donc sans indice gagné, jusqu'à un Express obtenu seul.
+export function noterAide(p, cle, { avant, express, special }) {
+  if (!express) return p;
+  if (!special) return p.aidees.includes(cle) ? { ...p, aidees: p.aidees.filter((c) => c !== cle) } : p;
+  return avant || p.aidees.includes(cle) ? p : { ...p, aidees: [...p.aidees, cle] };
+}
+
+export const normaux = (p, express) => stock(p.utilises, express - p.aidees.length, p.cadeaux.length, p.offerts);

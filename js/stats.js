@@ -46,7 +46,7 @@ export function statistiques(p, { niveaux, palettes, colis, fragiles = [], doubl
     ...compte,
     serie: serie.serie,
     record: serie.record,
-    indices: p.utilises,
+    indices: p.utilises + Object.values(p.speciales).reduce((s, n) => s + n, 0),
     series: temps.length,
     meilleureSerie: temps.length ? Math.min(...temps) : 0,
     taux: livres ? Math.round(compte.express / livres * 100) : 0,

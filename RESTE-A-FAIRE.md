@@ -1,10 +1,11 @@
 # Reste à faire
 
-
 ## À vérifier sur le S26
 
-- [ ] Nouveau départ : la fiche sort à l’accueil ; « Garder mes scores » ne change rien ; « Repartir de zéro » télécharge la sauvegarde, efface les niveaux, donne la médaille et 50 indices de plus.
 - [ ] Maintenance : l’écran s’affiche à la place du jeu, « Vérifier maintenant » répond.
+- [ ] Dépôt 2 : les onglets de l’accueil, la fiche d’un dépôt fermé, les deux boutons au-dessus des chapitres, un niveau livré au Dépôt 2, et le choix gardé après fermeture.
+- [ ] Nouveau départ : la fiche sort à l’accueil ; « Garder mes scores » ne change rien ; « Repartir de zéro » télécharge la sauvegarde, efface les niveaux, donne la médaille et 20 indices spéciaux ; les tutoriels déjà vus ne reviennent pas, ni après « Tout effacer ».
+- [ ] Indices spéciaux : le bouton dit « 20 spéciaux » ; l’Express reste possible, sans indice gagné ; au sixième sur un même niveau, une fiche propose un indice normal.
 - [ ] Niveaux reclassés : même nombre de colis livrés et d’Express qu’avant, la partie en cours se reprend, « Livrer » mène au premier trou, les temps du camion n’ont pas bougé.
 - [ ] Réglages, Statistiques et Collection : même habillage que l’accueil et les chapitres, rien de coupé, en clair et en sombre.
 - [ ] Espacements : même écart entre les cartes sur tous les écrans, l’accueil ne saute pas d’un onglet à l’autre, rien ne touche la barre du bas.

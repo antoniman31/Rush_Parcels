@@ -742,7 +742,21 @@ Le compte des chapitres parfaits, lui, suit le nouvel ordre ; seules les médail
 
 Demande d'Antoni : prévenir que les niveaux ont été reclassés, et récompenser qui repart de zéro. La fiche ne conseille pas d'effacer : les scores suivent déjà leur plateau, et effacer referme la Collection.
 
-Les médailles se déduisent des scores : celles déjà gagnées sont notées dans `acquises` avant d'effacer. Le compteur de livraisons reprend les niveaux effacés, sinon des modes se refermeraient. Les indices que rapportaient les Express effacés sont rendus, avec 50 de plus (`offerts`).
+Les médailles se déduisent des scores : celles déjà gagnées sont notées dans `acquises` avant d'effacer. Le compteur de livraisons reprend les niveaux effacés, sinon des modes se refermeraient. Les indices que rapportaient les Express effacés sont rendus (`offerts`), sauf ceux du colis du jour, dont les scores restent : les rendre aussi les comptait deux fois.
+
+Les 50 indices prévus d'abord sont devenus 20 indices spéciaux, à la demande d'Antoni : ils laissent l'Express possible, sans rapporter d'indice normal, cinq par niveau au plus. La limite est notée par niveau et non par essai, sinon recommencer la contournerait. Un sixième indice serait un normal et ferait perdre l'Express : la question revient donc même coupée dans les réglages. À l'inverse, un spécial n'est pas gâché quand l'Express est déjà perdu : un normal sert à sa place. Le calcul exact attend le toucher (jusqu'à 0,5 s mesurée sur les plateaux durs) ; le bouton, lui, change dès que les coups atteignent le minimum.
+
+Les tutoriels déjà vus ne reviennent plus après une remise à zéro. Un niveau 1 livré avant leur arrivée vaut pour vu.
+
+La réponse « Garder mes scores » se note au toucher : attendre la fermeture de la fiche la perdait si la page se rechargeait entre les deux.
+
+### Dépôt 2 — 29/12/2026
+
+Demande d'Antoni : cent niveaux de plus par mode, comme un nouveau démarrage. Le Dépôt 2 repart du plus simple et suit la même courbe en dents de scie que le premier, avec ses respirations. Minimums mesurés : 2 à 35 coups en tournées, 3 à 28 aux palettes, 6 à 31 en caisse fragile, 3 à 40 en double livraison. Aucun plateau n'est commun aux deux dépôts, un test le vérifie.
+
+Dans la sauvegarde, ses niveaux portent les numéros 101 à 200 : les scores du Dépôt 1 n'ont pas bougé. Le camion, le Sans faute et les médailles restent sur le Dépôt 1, pour ne pas changer des records ni des paliers déjà gagnés.
+
+Les onglets de l'accueil n'affichent pas de compte : « 78 sur 400 » laissait croire à 400 niveaux dans un seul mode.
 
 ### Jeu fermé pour maintenance — 29/12/2026
 

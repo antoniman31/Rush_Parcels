@@ -23,3 +23,11 @@ export const aAnnoncer = (p) => PALIERS.find(({ id }) => atteint(p, id) && !deja
 
 // Au premier colis livré dans un mode que l'on vient d'ouvrir.
 export const offrir = (p, id) => (palier(id) && atteint(p, id) && !p.cadeaux.includes(id) ? { ...p, cadeaux: [...p.cadeaux, id] } : p);
+
+// Ce qu'une remise à zéro garde : les tutoriels vus, pas les annonces de modes, qui se referment. Un niveau 1 livré avant
+// l'arrivée des tutoriels vaut pour vu : sans son score, le sien s'ouvrirait.
+export const tutosVus = (p) => [...new Set([
+  ...p.vus.filter((c) => !PALIERS.some(({ id }) => marque(id) === c)),
+  ...(p.meilleurs[1] === undefined ? [] : ['tuto']),
+  ...[['pal', 'palettes'], ['fra', 'fragiles'], ['dou', 'doubles']].filter(([, champ]) => p[champ][1] !== undefined).flatMap(([m]) => [`tuto-${m}`, m]),
+])];
