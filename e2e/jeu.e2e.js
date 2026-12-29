@@ -1205,7 +1205,7 @@ test('en-tête : collection et camion ne collent pas aux boutons du haut', async
   const { page, fermer } = await ouvrir();
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"classement":1,"meilleurs":{},"vus":["chrono"]}'));
   await page.reload();
-  for (const [ecran, bloc] of [['collection', '#essai'], ['chrono', '#ecran-chrono > .fiche:nth-of-type(2)']]) {
+  for (const [ecran, bloc] of [['collection', '#essai'], ['chrono', '#dossier-chrono']]) {
     await page.goto(`${url}#${ecran}`);
     await page.locator(`${bloc} > *:visible`).first().waitFor(); // le titre de la fiche est masqué sur écran court
     const roue = await page.locator('#ouvrir-reglages').boundingBox();
@@ -5097,7 +5097,7 @@ test('dépôts : boutons au-dessus des chapitres, un seul sur un écran court, s
   }
 });
 
-test('dépôts : le camion, le Sans faute et les médailles gardent les cent premiers niveaux', async () => {
+test('dépôts : le camion et les médailles du Dépôt 1 gardent les cent premiers niveaux', async () => {
   const { page, fermer } = await ouvrirDepots({ meilleurs: { ...scoresDe(niveaux, 60), ...scoresDe(niveaux, 40, 101) } }, {}, '#chrono');
   await page.locator('#series button').first().waitFor();
   assert.equal(await page.locator('#series button').count(), 20);
@@ -5292,4 +5292,78 @@ test('rush : « À améliorer » n’apparaît qu’à la fin du premier chapitr
   await page.locator('#chapitres button').first().click();
   assert.match(await page.locator('.ameliorer').innerText(), /À améliorer\s+1 sans Express/);
   await fermer();
+});
+
+test('défis : trois dépôts en onglets, chacun son choix et ses records, à part de l’accueil', async () => {
+  const { page, fermer } = await ouvrirDepots({ meilleurs: scoresDe(niveaux, 60), series: { 'tournees-1': 48000, 'tournees@2-1': 41000 }, sans: { tournees: 32, 'tournees@1+2': 14 } }, {}, '#chrono');
+  const onglets = (quel) => page.locator(`#depots-${quel} button`);
+  await onglets('chrono').first().waitFor();
+  assert.deepEqual(await onglets('chrono').allTextContents(), ['Dépôt 1', 'Dépôt 2', 'Dépôt 1 + 2']);
+  assert.match(await page.locator('#series button').first().innerText(), /0:48/);
+  await onglets('chrono').nth(1).click();
+  assert.match(await page.locator('#series button').first().innerText(), /0:41/);
+  assert.equal(await page.locator('#series .fait').count(), 1);
+  await onglets('chrono').nth(2).click();
+  assert.equal(await page.locator('#series .fait').count(), 0);
+  // La course se joue sur le lot choisi : son premier plateau est celui de la série mêlée.
+  const deux = (await import('../levels-2.json', { with: { type: 'json' } })).default;
+  const { defi } = await import('../js/defis.js');
+  const mele = defi([...niveaux, ...deux], 3);
+  await page.locator('#depart').click();
+  await page.locator('#plateau .piece').first().waitFor();
+  assert.equal(await page.locator('#plateau .piece').count(), lireNiveau(mele.niveaux[mele.series[0][0] - 1].g).length);
+  assert.match(await page.locator('#sous-titre').textContent(), /^D1 \+ 2 · Tournées · série 1$/);
+  // Le Sans faute et l'accueil n'ont pas bougé.
+  await page.goto(`${url}#sans`);
+  await onglets('sans').first().waitFor();
+  assert.equal(await onglets('sans').first().getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#sans-chiffre').textContent(), '32');
+  await onglets('sans').nth(2).click();
+  assert.equal(await page.locator('#sans-chiffre').textContent(), '14');
+  await page.reload();
+  await onglets('sans').first().waitFor();
+  assert.equal(await onglets('sans').nth(2).getAttribute('aria-pressed'), 'true', 'gardé');
+  const p = await sauvee(page);
+  assert.deepEqual([p.lotChrono, p.lotSans, p.depot], [3, 3, 1]);
+  await fermer();
+});
+
+test('défis : un parcours « Dépôt 1 + 2 » avance et se garde sans toucher à celui du Dépôt 1', async () => {
+  const deux = (await import('../levels-2.json', { with: { type: 'json' } })).default;
+  const { defi } = await import('../js/defis.js');
+  const mele = defi([...niveaux, ...deux], 3);
+  const { page, fermer } = await ouvrirDepots({ meilleurs: scoresDe(niveaux, 60), sans: { tournees: 32 }, lotSans: 3 }, { reducedMotion: 'reduce' }, '#sans');
+  await page.locator('#depart-sans').click();
+  await page.locator('#plateau .piece').first().waitFor();
+  let etat = lireNiveau(mele.niveaux[mele.ordre[0] - 1].g);
+  for (const coup of resoudre(etat)) { await glisser(page, etat, coup); etat = jouer(etat, coup); }
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels-sans') ?? '{}')['tournees@1+2']?.n === 1);
+  assert.deepEqual((await sauvee(page)).sans, { tournees: 32, 'tournees@1+2': 1 });
+  await fermer();
+});
+
+test('défis : Dépôt 2 fermé, ses deux onglets sont grisés et disent combien il manque ; tout tient à toutes les tailles', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891], [1280, 800]]) for (const ouvert of [false, true]) {
+    const { page, fermer } = await ouvrirDepots({ meilleurs: scoresDe(niveaux, ouvert ? 60 : 37), lotChrono: 3, lotSans: 3, essais: { 'tournees@1+2': [{ n: 14, t: 1767000000000 }], tournees: [{ n: 14, t: 1767000000000 }] } }, { viewport: { width, height } }, '#chrono');
+    for (const [quel, dernier] of [['chrono', '#depart'], ['sans', '#depart-sans']]) {
+      const ou = `${quel} ${width}×${height} ${ouvert}`;
+      await page.goto(`${url}#${quel}`);
+      const onglets = page.locator(`#depots-${quel} button`);
+      await onglets.first().waitFor();
+      assert.equal(await page.locator(`#depots-${quel} .clos`).count(), ouvert ? 0 : 2, ou);
+      assert.equal(await onglets.nth(ouvert ? 2 : 0).getAttribute('aria-pressed'), 'true', ou);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
+      const [bas, barre] = [await page.locator(dernier).boundingBox(), await page.locator('#barre').boundingBox()];
+      assert.ok(bas.y + bas.height <= barre.y, `${ou} : « Départ » sous la barre`);
+      assert.deepEqual(await coupes(page, `#depots-${quel} button`), [], ou);
+      for (const b of await onglets.all()) { const c = await b.boundingBox(); assert.ok(c.width >= 47.9 && c.height >= 47.9, `${ou} : ${c.width}×${c.height}`); }
+      if (!ouvert) {
+        await onglets.nth(2).click();
+        assert.match(await page.locator('#question').innerText(), /Dépôt 2 fermé[\s\S]*37 \/ 60/i, ou);
+        await page.locator('#question-non').click();
+        await page.waitForFunction(() => !document.querySelector('#question').open);
+      }
+    }
+    await fermer();
+  }
 });

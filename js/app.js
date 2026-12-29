@@ -10,7 +10,7 @@ import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
 import { medailles, lireAnnoncees, PAGES, PAGES_REF } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
-import { VIES, neuf, passer, rater, ordre, lireParcours } from './sansfaute.js';
+import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
 import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, palier, avance, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert } from './paliers.js';
 import { surApple, lireVu, aProposer } from './installer.js';
 import { MAINTENANCE } from './maintenance.js';
@@ -23,6 +23,7 @@ import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
 import { reclasser } from './classement.js';
 import { repartir, sansNiveaux, niveauxLivres, SPECIAUX_DEPART } from './depart.js';
+import { MIXTE, LOTS, defi, nomLot, cleDefi, lireCle } from './defis.js';
 import { tampon, bordereau, limite } from './notes.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
@@ -33,7 +34,7 @@ const CLE_PARTIE = `${CLE}-partie`;
 const CLE_SANS = `${CLE}-sans`;
 // « Sans faute » a sa propre partie en cours : elle n'écrase pas celle d'un niveau.
 // Une par mode : changer d'onglet ne doit pas effacer les coups d'un colis mal parti.
-const clePartie = () => (mode === 'sans' ? `${CLE_SANS}-${onglet}` : CLE_PARTIE);
+const clePartie = () => (mode === 'sans' ? `${CLE_SANS}-${cleSans()}` : CLE_PARTIE);
 const $ = (id) => document.getElementById(id);
 
 let niveaux = [];
@@ -51,8 +52,8 @@ const MODES = {
   jour: { champ: 'jour', niveau: (date) => colisDu(colis, date), total: () => 0, retour: 'calendrier' },
   // La course ne note rien par niveau : son « numéro » est le rang dans la série.
   // Ni « Sans faute » : son numéro est le rang dans le parcours du mode choisi.
-  sans: { niveau: (rang) => lotDe(onglet)[ordre(lotDe(onglet))[rang - 1] - 1], total: () => 0, retour: 'sans' },
-  course: { niveau: (rang) => lotDe(course.onglet)[course.tirage[rang] - 1], total: () => 0, retour: 'chrono' },
+  sans: { niveau: (rang) => { const { niveaux: lot, ordre } = defiDe('sans'); return lot[ordre[rang - 1] - 1]; }, total: () => 0, retour: 'sans' },
+  course: { niveau: (rang) => course.lot[course.tirage[rang] - 1], total: () => 0, retour: 'chrono' },
 };
 const actuel = () => MODES[mode].niveau(numero);
 let mode = 'jeu';
@@ -92,8 +93,20 @@ let recordAvant; // le record d'avant cette victoire, pour montrer « avant → 
 let course = null; // { onglet, serie, tirage, rang, debut, montre, suite, fini }
 let onglet = 'tournees'; // onglet et série choisis sur l'écran du camion
 let serieChoisie = null;
-// Le camion et le Sans faute gardent les cent premiers niveaux de chaque mode.
-const lotDe = (o) => premierDepot({ tournees: niveaux, palettes, fragiles, doubles }[o]);
+const tousDe = (o) => ({ tournees: niveaux, palettes, fragiles, doubles })[o];
+const lotDe = (o) => premierDepot(tousDe(o));
+// Le camion et le Sans faute gardent chacun leur dépôt, à part de celui de l'accueil.
+const lotVoulu = (quel) => (depotAccessible(2) ? progression[quel === 'sans' ? 'lotSans' : 'lotChrono'] : 1);
+const defis = new Map(); // trier quatre cents niveaux à chaque coup serait du gâchis
+function defiDe(quel) {
+  const cle = cleDefi(onglet, lotVoulu(quel));
+  if (!defis.has(cle)) defis.set(cle, defi(tousDe(onglet), lotVoulu(quel)));
+  return defis.get(cle);
+}
+const cleSans = () => cleDefi(onglet, lotVoulu('sans'));
+const cleCamion = () => cleDefi(onglet, lotVoulu('chrono'));
+const abregeLot = (lot) => ({ 1: '', 2: 'D2 · ', [MIXTE]: 'D1 + 2 · ' })[lot];
+const nomDefi = (cle) => { const [m, lot] = lireCle(cle); return `${abregeLot(lot)}${ONGLETS.find(([id]) => id === m)[1]}`; };
 const nbDepots = () => niveaux.length / PAR_DEPOT;
 const PREFIXES = ['jeu', 'pal', 'fra', 'dou'];
 const depotAccessible = (d) => modeTest || depotOuvert(progression, d);
@@ -102,6 +115,10 @@ const depotChoisi = () => (progression.depot <= nbDepots() && depotAccessible(pr
 const suivantDe = (prefixe, d = depotChoisi()) => prog.courant(progression, bornes(d).fin, MODES[prefixe].champ, bornes(d).debut);
 const tempsDe = (o, n) => progression.series[cleSerie(o, n)];
 const courues = () => Object.keys(progression.series).length;
+// Par mode, tous dépôts réunis : l'accueil et les statistiques ne détaillent pas les dépôts.
+const lotsOuverts = () => (depotAccessible(2) ? LOTS.length : 1);
+const seriesCourues = (id) => Object.keys(progression.series).filter((k) => lireCle(k.slice(0, k.lastIndexOf('-')))[0] === id).length;
+const recordSans = (id) => Math.max(0, ...LOTS.map((lot) => progression.sans[cleDefi(id, lot)] ?? 0));
 let paye = ''; // dernière position dont l'indice a été payé : la revoir est gratuit
 let payeSpecial = false; // il a été payé d'un indice spécial
 
@@ -479,7 +496,7 @@ function afficherStats() {
   $('stat-mot-niveau').textContent = s.niveaux > 1 ? 'niveaux' : 'niveau';
   $('stat-serie').textContent = `${s.serie} j`;
   $('stat-record').textContent = `${s.record} j`;
-  $('stat-chrono').textContent = s.series ? `${s.series} / 80` : '—';
+  $('stat-chrono').textContent = s.series ? `${s.series} / ${80 * lotsOuverts()}` : '—';
   const part = (id, v) => $(id).style.setProperty('--part', v);
   part('jauge-total', s.total ? s.niveaux / s.total : 0);
   const p = s.prochain;
@@ -495,7 +512,7 @@ function afficherStats() {
   ecrire('taux', s.livres ? `${s.taux} %` : '—');
   ecrire('trop', s.livres ? `+${s.trop.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}` : '—');
   ecrire('affilee', s.affilee);
-  $('stat-defis').innerHTML = ONGLETS.map(([id, nom, dessin]) => `<tr><th scope="row">${icone(dessin)}${nom}</th><td>${Object.keys(progression.series).filter((k) => k.startsWith(`${id}-`)).length} / 20</td><td>${progression.sans[id] ?? 0} / 100</td></tr>`).join('');
+  $('stat-defis').innerHTML = ONGLETS.map(([id, nom, dessin]) => `<tr><th scope="row">${icone(dessin)}${nom}</th><td>${seriesCourues(id)} / ${20 * lotsOuverts()}</td><td>${recordSans(id)} / 100</td></tr>`).join('');
   ecrire('semaine', s.cetteSemaine);
   $('tete-express').textContent = s.express;
   $('tete-livres').textContent = s.livres;
@@ -588,19 +605,25 @@ async function direDepotFerme(d) {
   })) location.hash = `jeu/${n}`;
 }
 
-function afficherDepots() {
-  $('depots-accueil').replaceChildren(...Array.from({ length: nbDepots() }, (_, i) => {
-    const d = i + 1;
+// Des onglets de dossier, posés sur une fiche. « choisir » rend « vrai » s'il a tout redessiné.
+function montrerIntercalaires(id, noms, choisi, ferme, choisir) {
+  $(id).replaceChildren(...noms.map((nom, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.innerHTML = `${nomDepot(d, nbDepots())}${depotAccessible(d) ? '' : icone('lock')}`;
-    b.setAttribute('aria-label', `Dépôt ${d}${depotAccessible(d) ? '' : ', fermé'}`);
-    b.classList.toggle('clos', !depotAccessible(d));
-    b.setAttribute('aria-pressed', String(d === progression.depot));
-    b.addEventListener('click', async () => { if (await choisirDepot(d)) { afficherAccueil(); $('depots-accueil').children[i].focus(); } });
+    b.innerHTML = `${nom}${ferme(i) ? icone('lock') : ''}`;
+    if (ferme(i)) b.setAttribute('aria-label', `${nom}, fermé`);
+    b.classList.toggle('clos', ferme(i));
+    b.setAttribute('aria-pressed', String(i === choisi));
+    b.addEventListener('click', async () => { if (await choisir(i)) $(id).children[i].focus(); });
     return b;
   }));
 }
+
+const afficherDepots = () => montrerIntercalaires('depots-accueil', Array.from({ length: nbDepots() }, (_, i) => nomDepot(i + 1, nbDepots())), progression.depot - 1, (i) => !depotAccessible(i + 1), async (i) => {
+  if (!await choisirDepot(i + 1)) return false;
+  afficherAccueil();
+  return true;
+});
 
 const MOTS_CHAPITRE = { jeu: 'Tournée', pal: 'Palette', fra: 'Fragile', dou: 'Double' }; // courts : la ligne du bordereau est étroite
 function afficherAccueil() {
@@ -677,12 +700,12 @@ function afficherAccueil() {
     return e;
   }));
   $('nb-camion').textContent = courues();
-  lignes('lignes-camion', ONGLETS.map(([id, nom, dessin]) => { const n = Object.keys(progression.series).filter((k) => k.startsWith(`${id}-`)).length; return [dessin, nom, `${n}/20`, n / 20]; }));
+  lignes('lignes-camion', ONGLETS.map(([id, nom, dessin]) => { const n = seriesCourues(id); return [dessin, nom, `${n}/${20 * lotsOuverts()}`, n / (20 * lotsOuverts())]; }));
   $('nb-sans').textContent = Math.max(0, ...Object.values(progression.sans));
-  lignes('lignes-sans', ONGLETS.map(([id, nom, dessin]) => { const n = progression.sans[id] ?? 0; return [dessin, nom, n, n / 100]; }));
+  lignes('lignes-sans', ONGLETS.map(([id, nom, dessin]) => { const n = recordSans(id); return [dessin, nom, n, n / 100]; }));
   $('action-camion').textContent = 'Choisir';
   $('action-sans').textContent = Object.values(parcours).some((p) => p?.n) ? 'Continuer' : 'Choisir';
-  for (const [id, cle, detail] of [['chrono', 'camion', 'séries sur 80'], ['sans', 'sans', 'record sur 100']]) {
+  for (const [id, cle, detail] of [['chrono', 'camion', `séries sur ${80 * lotsOuverts()}`], ['sans', 'sans', 'record sur 100']]) {
     const [b, ferme, { seuil, icone: dessin }] = [$(`mode-${id}`), !modeOuvert(id), palier(id)];
     b.classList.toggle('ferme', ferme);
     b.querySelector('.etiquette .icone').outerHTML = icone(ferme ? 'lock' : dessin);
@@ -1106,9 +1129,9 @@ function montrerBandeau() {
   const champ = MODES[mode].champ;
   const min = actuel().m;
   if (mode === 'sans') {
-    const { n, vies } = parcours[onglet] ?? neuf();
+    const { n, vies } = parcours[cleSans()] ?? neuf();
     $('score-gauche').textContent = `Colis ${Math.min(n + 1, 100)} sur 100`;
-    $('score-droite').textContent = `Record ${progression.sans[onglet] ?? 0}`;
+    $('score-droite').textContent = `Record ${progression.sans[cleSans()] ?? 0}`;
     $('bons-sans').replaceChildren(progression.masquer ? bon('Express', 'masqué', { vise: true, image: 'lock' }) : bon('Express', enCoups(min), { vise: true }), bon('Vies', `${vies} sur ${VIES}`));
     return;
   }
@@ -1235,7 +1258,7 @@ function dessiner() {
   if (!fini) $('ecran-jeu').style.removeProperty('--sortie'); // sinon une défaite attendrait la sortie d'un colis déjà parti
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
-    const { n, vies } = parcours[onglet] ?? neuf();
+    const { n, vies } = parcours[cleSans()] ?? neuf();
     $('def-titre').textContent = mode !== 'sans' ? 'Le camion est parti sans ton colis' : vies ? `Pas d’Express : il reste ${nombreVies(vies)}` : `Parcours fini : ${n} colis`;
     couper($('reprendre'), icone('refresh'), mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier');
     $('passer').hidden = !enRush;
@@ -1249,7 +1272,7 @@ function dessiner() {
       progression.masquer ? bonMinimum() : bon('Minimum', actuel().m),
       groupe ? bon(`${GROUPES[mode]} ${groupe.rang}`, `${groupe.livres} / ${groupe.fin - groupe.debut + 1}`)
         : mode !== 'sans' ? bon('Record', progression.jour[numero] ?? '–')
-          : vies ? bon('Vies', `${vies} sur ${VIES}`) : bon('Record', `${progression.sans[onglet] ?? 0} colis`));
+          : vies ? bon('Vies', `${vies} sur ${VIES}`) : bon('Record', `${progression.sans[cleSans()] ?? 0} colis`));
     direResultat('defaite', $('def-titre').textContent, `${joues()} ${$('def-mot').textContent}`);
   }
   $('victoire').hidden = !fini;
@@ -1691,9 +1714,9 @@ function arreterCourse() {
 
 function partir() {
   arreterCourse();
-  course = { onglet, serie: serieChoisie, tirage: series(lotDe(onglet))[serieChoisie - 1], rang: 0, temps: [], debut: null, fini: null }; // debut : posé au « GO »
+  course = { cle: cleCamion(), lot: defiDe('chrono').niveaux, serie: serieChoisie, tirage: defiDe('chrono').series[serieChoisie - 1], rang: 0, temps: [], debut: null, fini: null }; // debut : posé au « GO »
   $('temps').textContent = duree(0);
-  $('record-course').textContent = record(onglet, serieChoisie);
+  $('record-course').textContent = record(cleCamion(), serieChoisie);
   location.hash = 'course';
 }
 
@@ -1727,7 +1750,7 @@ function avancer() {
   }
   arreterCourse();
   const temps = Math.round(performance.now() - course.debut);
-  const cle = cleSerie(course.onglet, course.serie);
+  const cle = cleSerie(course.cle, course.serie);
   const mieux = !progression.series[cle] || temps < progression.series[cle];
   if (mieux) {
     progression = { ...progression, series: { ...progression.series, [cle]: temps } };
@@ -1756,10 +1779,24 @@ function montrerOnglets(suite) {
   }));
 }
 
+// Les trois dépôts d'un défi, en onglets de dossier sur sa fiche.
+function montrerLots(quel, suite) {
+  const champ = quel === 'sans' ? 'lotSans' : 'lotChrono';
+  montrerIntercalaires(`depots-${quel}`, LOTS.map(nomLot), lotVoulu(quel) - 1, (i) => i > 0 && !depotAccessible(2), async (i) => {
+    if (i > 0 && !depotAccessible(2)) { await direDepotFerme(2); return false; }
+    progression = { ...progression, [champ]: LOTS[i] };
+    serieChoisie = null;
+    sauver();
+    suite();
+    return true;
+  });
+}
+
 function afficherChrono() {
-  const liste = series(lotDe(onglet));
+  const { niveaux: lot, series: liste } = defiDe('chrono');
+  const cle = cleCamion();
   // La première série pas encore courue est proposée d'office.
-  serieChoisie ??= liste.findIndex((_, i) => !tempsDe(onglet, i + 1)) + 1 || 1;
+  serieChoisie ??= liste.findIndex((_, i) => !tempsDe(cle, i + 1)) + 1 || 1;
   const bouton = (classe, choisi, clic) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1769,18 +1806,19 @@ function afficherChrono() {
     return b;
   };
   montrerOnglets(() => { if (course) course.fini = null; afficherChrono(); });
+  montrerLots('chrono', () => { if (course) course.fini = null; afficherChrono(); });
   $('series').replaceChildren(...liste.map((_, i) => {
     const n = i + 1;
-    const b = bouton(tempsDe(onglet, n) ? 'fait' : '', n === serieChoisie, () => { serieChoisie = n; });
+    const b = bouton(tempsDe(cle, n) ? 'fait' : '', n === serieChoisie, () => { serieChoisie = n; });
     const gros = document.createElement('b');
     gros.textContent = n;
     const petit = document.createElement('small');
-    petit.textContent = tempsDe(onglet, n) ? duree(tempsDe(onglet, n)) : '–';
+    petit.textContent = tempsDe(cle, n) ? duree(tempsDe(cle, n)) : '–';
     b.append(gros, petit);
-    b.setAttribute('aria-label', `Série ${n}, ${tempsDe(onglet, n) ? `temps ${record(onglet, n)}` : 'pas encore courue'}`);
+    b.setAttribute('aria-label', `Série ${n}, ${tempsDe(cle, n) ? `temps ${record(cle, n)}` : 'pas encore courue'}`);
     return b;
   }));
-  const temps = liste.map((_, i) => tempsDe(onglet, i + 1));
+  const temps = liste.map((_, i) => tempsDe(cle, i + 1));
   const faits = temps.filter(Boolean);
   const meilleur = Math.min(...faits);
   $('bilan-series').textContent = faits.length;
@@ -1789,11 +1827,11 @@ function afficherChrono() {
   $('chrono-meilleur').textContent = faits.length ? `${duree(meilleur)} · série ${temps.indexOf(meilleur) + 1}` : 'aucun';
   $('chrono-cumul').textContent = faits.length ? duree(faits.reduce((a, b) => a + b)) : 'aucun';
   $('ligne-minimums').hidden = progression.masquer;
-  $('chrono-minimums').textContent = `${liste[serieChoisie - 1].map((n) => lotDe(onglet)[n - 1].m).join(' · ')} coups`;
+  $('chrono-minimums').textContent = `${liste[serieChoisie - 1].map((n) => lot[n - 1].m).join(' · ')} coups`;
   $('guide-chrono').hidden = progression.vus.includes('chrono');
   $('texte-chrono').textContent = TEXTES.chrono;
   $('nom-serie').textContent = serieChoisie;
-  $('chrono-record').textContent = record(onglet, serieChoisie);
+  $('chrono-record').textContent = record(cleCamion(), serieChoisie);
   $('chrono-resultat').textContent = course?.fini ?? '';
   $('chrono-resultat').hidden = !course?.fini;
   $('depart').textContent = course?.fini ? 'Repartir' : 'Départ';
@@ -1968,7 +2006,7 @@ function naviguer() {
   // Sur l'accueil, la grande marque tient lieu de titre.
   // La date est dans l'adresse : passer minuit en jouant ne change pas de colis.
   const cible = ecran === 'jour' ? arg : ecran === 'course' ? course.rang : enSans ? rangSans() : n;
-  const sous = enSans ? sousTitreSans() : ecran === 'course' && jeu ? `${ONGLETS.find(([id]) => id === course.onglet)[1]} · série ${course.serie}`
+  const sous = enSans ? sousTitreSans() : ecran === 'course' && jeu ? `${nomDefi(course.cle)} · série ${course.serie}`
     : !jeu || ecran === 'jour' ? ''
     : `${depotDe(n) > 1 ? `D${depotDe(n)} · ` : ''}${GROUPES[ecran]} ${Math.ceil(numeroAffiche(n) / PAR_TOURNEE)} · ${((n - 1) % PAR_TOURNEE) + 1}/${PAR_TOURNEE}`;
   $('sous-titre').textContent = sous;
@@ -2249,12 +2287,13 @@ function brancherCommandes() {
 
 // Un niveau ouvert, tiré parmi les quatre modes à niveaux, jamais celui qu'on vient de jouer.
 const nombreVies = (n) => `${n} vie${n > 1 ? 's' : ''}`;
-const rangSans = () => (parcours[onglet]?.n ?? 0) + 1;
-const sousTitreSans = () => `${ONGLETS.find(([id]) => id === onglet)[1]} · ${rangSans()}/100 · ${nombreVies(parcours[onglet]?.vies || VIES)}`;
+const rangSans = () => (parcours[cleSans()]?.n ?? 0) + 1;
+// Hors du premier dépôt, son nom prend la place : le bandeau dit déjà le colis et les vies.
+const sousTitreSans = () => (lotVoulu('sans') > 1 ? nomDefi(cleSans()) : `${nomDefi(cleSans())} · ${rangSans()}/100 · ${nombreVies(parcours[cleSans()]?.vies || VIES)}`);
 
 function garderParcours(p) {
-  parcours = { ...parcours, [onglet]: p };
-  if (!p) delete parcours[onglet];
+  parcours = { ...parcours, [cleSans()]: p };
+  if (!p) delete parcours[cleSans()];
   try {
     localStorage.setItem(CLE_SANS, JSON.stringify(parcours));
   } catch {
@@ -2264,7 +2303,7 @@ function garderParcours(p) {
 
 // Le colis en cours, ou le premier quand les vies sont épuisées.
 function commencerSans() {
-  if (parcours[onglet]?.vies === 0) garderParcours(null);
+  if (parcours[cleSans()]?.vies === 0) garderParcours(null);
   $('sous-titre').textContent = sousTitreSans();
   commencer(rangSans());
 }
@@ -2276,15 +2315,15 @@ function jouerSans() {
   else {
     oublierPartie();
     // Noté tout de suite : quitter ou recharger ne rend ni la vie ni le colis.
-    const p = (livre ? passer : rater)(parcours[onglet] ?? neuf());
-    if (livre && p.n > (progression.sans[onglet] ?? 0)) {
-      progression = { ...progression, sans: { ...progression.sans, [onglet]: p.n } };
+    const p = (livre ? passer : rater)(parcours[cleSans()] ?? neuf());
+    if (livre && p.n > (progression.sans[cleSans()] ?? 0)) {
+      progression = { ...progression, sans: { ...progression.sans, [cleSans()]: p.n } };
       sauver();
     }
     if (livre && offrir(progression, 'sans') !== progression) { progression = offrir(progression, 'sans'); sauver(); }
-    const boucle = p.n >= lotDe(onglet).length;
+    const boucle = p.n >= defiDe('sans').ordre.length;
     if (boucle || !p.vies) {
-      progression = prog.noterEssai(progression, onglet, p.n, Date.now());
+      progression = prog.noterEssai(progression, cleSans(), p.n, Date.now());
       sauver();
     }
     garderParcours(boucle ? null : p);
@@ -2298,9 +2337,10 @@ function jouerSans() {
 
 function afficherSans() {
   montrerOnglets(() => { bilanSans = ''; afficherSans(); });
-  const enCours = parcours[onglet]?.vies ? parcours[onglet] : null;
-  const record = progression.sans[onglet] ?? 0;
-  const total = lotDe(onglet).length;
+  montrerLots('sans', () => { bilanSans = ''; afficherSans(); });
+  const enCours = parcours[cleSans()]?.vies ? parcours[cleSans()] : null;
+  const record = progression.sans[cleSans()] ?? 0;
+  const total = defiDe('sans').ordre.length;
   $('sans-mode').textContent = nomMode();
   $('sans-chiffre').textContent = record;
   $('sans-record').textContent = `Record ${record} sur ${total}`;
@@ -2316,8 +2356,8 @@ function afficherSans() {
   $('sans-vies').replaceChildren(...Array.from({ length: VIES }, (_, i) => caseAvancee(i < vies ? 'livre' : '')));
   const reste = record + 1 - (enCours?.n ?? 0);
   $('sans-reste').textContent = record === total ? 'bouclé' : reste > 0 ? `${reste} colis` : 'battu';
-  $('sans-autres').querySelector('dl').innerHTML = ONGLETS.filter(([id]) => id !== onglet).map(([id, nom]) => `<div><dt>${nom}</dt><dd>${progression.sans[id] ?? '–'}</dd></div>`).join(' ');
-  const essais = progression.essais[onglet] ?? [];
+  $('sans-autres').querySelector('dl').innerHTML = ONGLETS.filter(([id]) => id !== onglet).map(([id, nom]) => `<div><dt>${nom}</dt><dd>${progression.sans[cleDefi(id, lotVoulu('sans'))] ?? '–'}</dd></div>`).join(' ');
+  const essais = progression.essais[cleSans()] ?? [];
   $('sans-essais').hidden = !essais.length;
   $('sans-essais').querySelector('ol').replaceChildren(...essais.map(({ n, t }) => {
     const li = document.createElement('li');

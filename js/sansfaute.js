@@ -1,6 +1,7 @@
 // « Sans faute » : par mode, un parcours fixe de tous ses niveaux, le même pour tous, chacun en Express. Sans DOM.
 // Le parcours en cours est gardé à part de la progression, comme la partie en cours : seul le record est sauvegardé.
-import { ONGLETS, series } from './chrono.js';
+import { series } from './chrono.js';
+import { CLES_DEFIS } from './defis.js';
 
 export const VIES = 3;
 
@@ -16,8 +17,7 @@ export const rater = (p) => ({ ...p, vies: p.vies - 1 });
 export function lireParcours(texte) {
   try {
     const o = JSON.parse(texte);
-    const connus = new Set(ONGLETS.map(([id]) => id));
-    const juste = ([id, p]) => connus.has(id) && Number.isInteger(p.n) && p.n >= 0 && p.n < 100 && Number.isInteger(p.vies) && p.vies >= 0 && p.vies <= VIES;
+    const juste = ([id, p]) => CLES_DEFIS.includes(id) && Number.isInteger(p.n) && p.n >= 0 && p.n < 100 && Number.isInteger(p.vies) && p.vies >= 0 && p.vies <= VIES;
     if (typeof o !== 'object' || Array.isArray(o) || !Object.entries(o).every(juste)) return {};
     return Object.fromEntries(Object.entries(o).map(([id, { n, vies }]) => [id, { n, vies }]));
   } catch {

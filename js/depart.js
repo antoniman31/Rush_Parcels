@@ -12,7 +12,7 @@ export const sansNiveaux = (p) => ({ ...p, ...Object.fromEntries(CHAMPS_NIVEAUX.
 export function repartir(p, perdus, gagnees) {
   const q = {
     ...sansNiveaux(p),
-    depot: 1, // le second se referme avec les scores
+    depot: 1, lotChrono: 1, lotSans: 1, // le second se referme avec les scores
     // Les médailles se déduisent des scores : sans cette note, elles partiraient avec eux.
     acquises: [...new Set([...p.acquises, ...gagnees, MEDAILLE_DEPART])],
     // Tout se rejoue : modes, défis et Dépôt 2 se referment. Les niveaux livrés avant l'arrivée du compteur ne comptaient que par leur score : il les reprend.
