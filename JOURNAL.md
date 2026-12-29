@@ -635,3 +635,7 @@ Demande d’Antoni : toutes les barres doivent ressembler au reste, et rien ne d
 - Tests de 320×568 à 412×891 avec une police plus large que celle du téléphone.
 
 Essayés puis écartés en maquette : une étiquette claire entière, un carnet à souches ; pour les boutons vides, des rayures, un contour en pointillés, l’étiquette retirée, l’icône barrée.
+
+### Test du « GO » au camion — 29/12/2026
+
+Ce test échouait au hasard : « GO » reste affiché une demi-seconde, et Playwright peut laisser passer autant entre deux regards. La page le guette maintenant à chaque image. Le contrôle est le même : plus de voile sur le plateau. Le jeu ne change pas.

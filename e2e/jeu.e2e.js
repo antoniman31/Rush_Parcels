@@ -937,8 +937,12 @@ test('animations : la caisse pulse au tutoriel et à l’indice, sauf animations
 test('camion : à « GO » le plateau n’est plus voilé', async () => {
   const { page, fermer } = await ouvrir('#chrono');
   await page.locator('#depart').click();
-  await page.locator('#decompte', { hasText: 'GO' }).waitFor();
-  assert.equal(await page.locator('#decompte').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
+  // « GO » ne reste qu'une demi-seconde, autant que l'attente entre deux regards de Playwright : la page le guette à chaque image.
+  const fond = await page.waitForFunction(() => {
+    const d = document.querySelector('#decompte');
+    return !d.hidden && d.textContent === 'GO' && getComputedStyle(d).backgroundColor;
+  }, null, { polling: 'raf', timeout: 10000 });
+  assert.equal(await fond.jsonValue(), 'rgba(0, 0, 0, 0)');
   await fermer();
 });
 
