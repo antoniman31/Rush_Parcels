@@ -8,13 +8,13 @@ export const niveauxLivres = (p) => CHAMPS_NIVEAUX.reduce((n, champ) => n + Obje
 
 export const sansNiveaux = (p) => ({ ...p, ...Object.fromEntries(CHAMPS_NIVEAUX.map((champ) => [champ, {}])) });
 
-// Seuls les scores des niveaux partent. « perdus » : tampons Express qui partent avec eux ; « gagnees » : médailles déjà gagnées.
-export function repartir(p, perdus, gagnees) {
+// Seuls les scores des niveaux partent. « perdus » : tampons Express qui partent avec eux.
+export function repartir(p, perdus) {
   const q = {
     ...sansNiveaux(p),
     depot: 1, lotChrono: 1, lotSans: 1, // le second se referme avec les scores
-    // Les médailles se déduisent des scores : sans cette note, elles partiraient avec eux.
-    acquises: [...new Set([...p.acquises, ...gagnees, MEDAILLE_DEPART])],
+    // Les médailles des dépôts se déduisent des scores et repartent avec eux ; celles des défis et des réf restent.
+    acquises: [...new Set([...p.acquises, MEDAILLE_DEPART])],
     // Tout se rejoue : modes, défis et Dépôt 2 se referment. Les niveaux livrés avant l'arrivée du compteur ne comptaient que par leur score : il les reprend.
     compteurs: { ...p.compteurs, livraisons: toutLivre(p) },
     reparti: toutLivre(p),

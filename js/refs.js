@@ -30,14 +30,9 @@ export const UNIVERS = {
   tetris: ['Tetris', 'Ligne complète', 'calendar_month', 'Le meilleur coup : quatre lignes d’un seul.', 'Le créateur du jeu.'],
   zelda: ['Zelda', 'Coffre ouvert', 'package_2', 'Partir seul est dangereux : un cadeau s’impose.', 'Un instrument de musique, à manier avec soin.'],
 };
-export const PALIERS_REFS = [
-  [1, 'Bien vu', 'package_2'], [10, 'Œil ouvert', 'lightbulb'], [15, 'Curieux', 'psychology'], [20, 'Bon observateur', 'verified'], [25, 'Fin limier', 'route'],
-  [30, 'Cinéphile', 'stars'], [35, 'Joueur confirmé', 'sports_score'], [40, 'Encyclopédie', 'neurology'], [45, 'Presque tout', 'military_tech'], [REFS.length, 'Rien ne t’échappe', 'diamond'],
-];
 export const idUnivers = (univers) => `ref-${univers}`;
-// Médailles du jeu dont le nom reste secret jusqu'à ce qu'on les gagne ou qu'on les dévoile.
-export const CACHEES = ['fragiles', 'niveaux', 'casse-tete', 'genie', 'dimanche', 'jours-100', 'grosse-journee', 'affilee-50'];
-export const DEVOILABLES = [...CACHEES, ...Object.keys(UNIVERS).map(idUnivers)];
+// Le nom d'un univers reste secret jusqu'à sa première réf, ou jusqu'à ce qu'on le dévoile.
+export const DEVOILABLES = Object.keys(UNIVERS).map(idUnivers);
 
 export const trouver = (p, id) => (p.refs.includes(id) ? p : { ...p, refs: [...p.refs, id] });
 export const devoiler = (p, id) => (p.revelees.includes(id) ? p : { ...p, revelees: [...p.revelees, id] });

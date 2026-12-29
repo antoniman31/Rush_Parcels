@@ -868,6 +868,8 @@ body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column
 body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
 #ecran-medailles:not([hidden]) { flex: 1; }
 /* Une médaille est un bon coupé en deux : l'état en haut, la consigne sous les pointillés, et le milieu se remplit avec l'avancée. */
+#tete-medailles p { margin: 0; }
+@media (max-height: 640px) { #tete-medailles { display: none; } } /* la barre du bas dit déjà la page ; les dix cases ont besoin de la place */
 #liste-medailles { flex: 1; max-height: 44rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; margin: 0; padding: var(--e2); border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); list-style: none; }
 #liste-medailles li { display: grid; min-width: 0; }
 #liste-medailles li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 3px); } /* seule sur sa ligne : centrée, à la même taille */
@@ -887,7 +889,6 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
   #liste-medailles { gap: 4px; padding: var(--e1); }
   /* « Nouveau départ » ajoute une rangée : chacune garde sa propre hauteur, au lieu de suivre la plus haute. */
   #liste-medailles:has(li:nth-child(11)) { row-gap: 3px; padding-block: 2px; grid-auto-rows: auto; }
-  #ecran-medailles:has(li:nth-child(11)) #tete-medailles > .corps { gap: 2px; padding-block: 4px; }
   #liste-medailles li:last-child:nth-child(odd) { width: calc(50% - 2px); }
   #liste-medailles .ha { height: 0.9375rem; }
   #liste-medailles .mi { gap: 4px; padding: 0 3px; font-size: var(--t-petit); line-height: 1; }

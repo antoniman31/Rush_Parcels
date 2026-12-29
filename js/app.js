@@ -8,7 +8,7 @@ import { CATEGORIES, actif, ouvert, nouveautes, assortir } from './habillages.js
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine } from './compteurs.js';
-import { medailles, lireAnnoncees, PAGES, PAGES_REF } from './medailles.js';
+import { medailles, lireAnnoncees, COTES } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
 import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, palier, avance, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert } from './paliers.js';
@@ -727,10 +727,8 @@ function afficherAccueil() {
   const p = s.prochain;
   $('deblocage').textContent = p ? `${p.nom} : encore ${p.seuil - s.express} Express` : 'Tout est débloqué.';
   const toutes = mesMedailles();
-  const coteRef = toutes.filter((m) => PAGES_REF.some(([id]) => id === m.page));
-  const pages = PAGES.map(([id, nom, dessin]) => { const ici = toutes.filter((m) => m.page === id); return [dessin, nom, ici.filter((m) => m.gagnee).length, ici.length]; });
+  const pages = COTES.map((c) => { const ici = duCote(toutes, c); return [c.icone, c.nom, ici.filter((m) => m.gagnee).length, ici.length]; });
   $('total-medailles').textContent = `gagnées sur ${toutes.length}`;
-  pages.push(['movie', 'Réf', coteRef.filter((m) => m.gagnee).length, coteRef.length]);
   $('nb-medailles').textContent = somme(pages, 2);
   lignes('lignes-medailles', pages.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
   montrerVue();
@@ -2043,7 +2041,7 @@ function naviguer() {
   if (bilanRush) direBilanRush();
   if (vue === 'chrono') { afficherChrono(); if (course?.fini || refsEnAttente.length) annoncer(); }
   else if (vue === 'sans') { afficherSans(); annoncer(); }
-  else if (vue === 'medailles') { afficherMedailles(pageMedailles); pageMedailles = 0; }
+  else if (vue === 'medailles') { afficherMedailles(pageMedailles); pageMedailles = COTES[0].pages[0].id; }
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') afficherCalendrier();
   else if (vue === 'reglages') { afficherEffets(); for (const b of document.querySelectorAll('[data-revoir]')) b.disabled = !modeOuvert(PALIER_DE[b.dataset.revoir]); document.querySelector('#ecran-reglages details').open = true; } // les autres se replient seules (même « name »)
@@ -2371,8 +2369,8 @@ function afficherSans() {
   $('depart-sans').textContent = enCours ? 'Continuer' : 'Départ';
 }
 
-const CLE_MEDAILLES = `${CLE}-medailles`;
-const mesMedailles = () => medailles(progression, { niveaux: lotDe('tournees'), palettes: lotDe('palettes'), colis, fragiles: lotDe('fragiles'), doubles: lotDe('doubles') }, dateParis(new Date()));
+const CLE_MEDAILLES = `${CLE}-medailles-2`; // une autre clé que les médailles d'avant : à la mise à jour, celles déjà méritées sont acquises sans annonce
+const mesMedailles = () => medailles(progression, { niveaux, palettes, colis, fragiles, doubles }, dateParis(new Date()));
 const gagnees = () => mesMedailles().filter((m) => m.gagnee);
 let annoncees = [];
 function noterAnnoncees(ids) {
@@ -2420,8 +2418,8 @@ async function proposerDepart() {
   noterDepart();
   // Le colis du jour commencé reste ; un niveau commencé, non : il fausserait le départ.
   try { if (/^(jeu|pal|fra|dou)\//.test(JSON.parse(localStorage.getItem(CLE_PARTIE))?.cle)) localStorage.removeItem(CLE_PARTIE); } catch { /* partie illisible : elle ne se reprendra pas */ }
-  progression = repartir(progression, compterExpress() - compterExpress(sansNiveaux(progression)), gagnees().map((m) => m.id));
-  noterAnnoncees([...new Set([...annoncees, ...progression.acquises])]); // la fiche qui suit l'annonce déjà
+  progression = repartir(progression, compterExpress() - compterExpress(sansNiveaux(progression)));
+  noterAnnoncees(gagnees().map((m) => m.id)); // celle de la fiche qui suit comprise ; les autres se regagnent, donc s'annoncent de nouveau
   noterHabits(compterExpress());
   progression = { ...progression, ...Object.fromEntries(CATEGORIES.map(({ cle }) => [cle, actif(progression, cle, compterExpress()).id])) };
   sauver();
@@ -2523,41 +2521,43 @@ async function annoncerMedailles() {
   if ($('question').returnValue === 'non') voirMedaille(neuves[0].id);
 }
 
-// Huit pages : quatre pour le jeu, quatre pour les réf ; la barre du bas montre celles du côté ouvert.
-const TOUTES_PAGES = [...PAGES, ...PAGES_REF];
-let pageMedailles = 0; // celle à ouvrir en arrivant
+// Quatre intercalaires en haut ; la barre du bas montre les pages de celui qui est ouvert.
+const duCote = (toutes, cote) => toutes.filter((m) => cote.pages.some(({ id }) => id === m.page));
+const coteFerme = (cote) => !depotAccessible(cote.depot);
+let pageMedailles = COTES[0].pages[0].id; // celle à ouvrir en arrivant
 const estCachee = (m) => m.cachee && !modeTest && !progression.revelees.includes(m.id);
 function voirMedaille(id) {
-  pageMedailles = TOUTES_PAGES.findIndex(([page]) => page === mesMedailles().find((m) => m.id === id).page);
+  pageMedailles = mesMedailles().find((m) => m.id === id).page;
   location.hash = 'medailles';
 }
 
 function afficherMedailles(page) {
   const toutes = mesMedailles();
-  const cote = page < PAGES.length ? 0 : 1;
+  const cote = COTES.find((c) => c.pages.some(({ id }) => id === page));
+  const { nom } = cote.pages.find(({ id }) => id === page);
   const compte = (l) => l.filter((m) => m.gagnee).length;
-  const du = (pages) => toutes.filter((m) => pages.some(([id]) => id === m.page));
-  const ici = du([TOUTES_PAGES[page]]);
-  $('pages-medailles').replaceChildren(...[PAGES, PAGES_REF][cote].map(([, nom, dessin], i) => {
+  const ici = toutes.filter((m) => m.page === page);
+  montrerIntercalaires('depots-medailles', COTES.map((c) => c.nom), COTES.indexOf(cote), (i) => coteFerme(COTES[i]), async (i) => {
+    if (coteFerme(COTES[i])) { await direDepotFerme(COTES[i].depot); return false; }
+    // La première page ouverte : un défi fermé n'a rien à montrer.
+    afficherMedailles((COTES[i].pages.find(({ palier: id }) => modeOuvert(id)) ?? COTES[i].pages[0]).id);
+    return true;
+  });
+  $('pages-medailles').replaceChildren(...cote.pages.map(({ id, nom: titre, icone: dessin, palier: mode }, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    couper(b, icone(dessin), nom);
-    const n = cote * PAGES.length + i;
-    b.setAttribute('aria-pressed', String(n === page));
-    b.addEventListener('click', () => { afficherMedailles(n); $('pages-medailles').children[i].focus(); });
+    const ferme = !modeOuvert(mode);
+    couper(b, icone(ferme ? 'lock' : dessin), titre);
+    b.classList.toggle('clos', ferme);
+    if (ferme) b.setAttribute('aria-label', `${titre}, fermé`);
+    b.setAttribute('aria-pressed', String(id === page));
+    b.addEventListener('click', () => { if (ferme) { direFerme(mode); return; } afficherMedailles(id); $('pages-medailles').children[i].focus(); });
     return b;
   }));
-  const tete = $('tete-medailles');
-  tete.innerHTML = `<div class="etiquette">${icone('trophy')}<b>${compte(toutes)}</b><small>${compte(toutes) > 1 ? 'gagnées' : 'gagnée'}<br>sur ${toutes.length}</small></div>`
-    + `<div class="corps"><div class="entete"><h2>${TOUTES_PAGES[page][1]}</h2><i>${compte(ici)} / ${ici.length}</i></div><div class="duo"></div></div>`;
-  tete.querySelector('.duo').append(...[['Jeu', PAGES], ['Réf', PAGES_REF]].map(([nom, pages], i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.innerHTML = `<span>${nom}<small>${compte(du(pages))} sur ${du(pages).length}</small></span>`;
-    b.setAttribute('aria-pressed', String(i === cote));
-    b.addEventListener('click', () => { afficherMedailles(i * PAGES.length); tete.querySelectorAll('.duo button')[i].focus(); });
-    return b;
-  }));
+  const total = compte(toutes);
+  const duMeme = duCote(toutes, cote);
+  $('tete-medailles').innerHTML = `<div class="etiquette">${icone('trophy')}<b>${total}</b><small>${total > 1 ? 'gagnées' : 'gagnée'}<br>sur ${toutes.length}</small></div>`
+    + `<div class="corps"><div class="entete"><h2>${nom}</h2><i>${compte(ici)} / ${ici.length}</i></div><p>${cote.nom} : ${compte(duMeme)} sur ${duMeme.length}</p>${cote.id === 'ref' ? `<p>${progression.refs.length} réf trouvée${progression.refs.length > 1 ? 's' : ''} sur ${REFS.length}</p>` : ''}</div>`;
   $('liste-medailles').replaceChildren(...ici.map((m) => (estCachee(m) ? caseCachee(m, page) : caseMedaille(m))));
 }
 

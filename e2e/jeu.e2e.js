@@ -8,6 +8,7 @@ import { series } from '../js/chrono.js';
 import { resoudre } from '../js/solver.js';
 import { medailles } from '../js/medailles.js';
 import { vide, CONSIGNES } from '../js/progression.js';
+import { UNIVERS } from '../js/refs.js';
 import niveaux from '../levels.json' with { type: 'json' };
 import palettes from '../levels-palettes.json' with { type: 'json' };
 import fragiles from '../levels-fragiles.json' with { type: 'json' };
@@ -48,7 +49,7 @@ async function ouvrir(chemin = '', options = {}) {
   // Hors des tests du tutoriel, on part d'un joueur qui l'a déjà vu : sinon le niveau 1 n'accepte qu'un coup.
   if (!options.tuto) await page.addInitScript(() => localStorage.getItem('rush-parcels') ?? localStorage.setItem('rush-parcels', '{"v":1,"classement":1,"meilleurs":{},"vus":["tuto","tuto-pal","tuto-fra","tuto-dou"]}'));
   // Médailles déjà annoncées, sauf dans leurs tests : sinon leur fiche s'ouvrirait par-dessus les autres essais.
-  if (!options.medailles) await page.addInitScript((ids) => localStorage.getItem('rush-parcels-medailles') ?? localStorage.setItem('rush-parcels-medailles', ids), TOUTES);
+  if (!options.medailles) await page.addInitScript((ids) => localStorage.getItem('rush-parcels-medailles-2') ?? localStorage.setItem('rush-parcels-medailles-2', ids), TOUTES);
   // De même pour les articles de la collection : 9999 Express déjà annoncés.
   if (!options.habits) await page.addInitScript(() => localStorage.getItem('rush-parcels-habits') ?? localStorage.setItem('rush-parcels-habits', '9999'));
   if (!options.paliers) await contexte.addCookies([{ name: 'paliers', value: 'non', url }]);
@@ -3287,20 +3288,24 @@ test('sans faute : la partie en cours ailleurs n’est pas perdue', async () => 
   await fermer();
 });
 
-test('médailles : une carte dans Suivi, quatre pages de dix sans défiler, à toutes les tailles', async () => {
+test('médailles : une carte dans Suivi, quatre intercalaires, dix médailles par page sans défiler, à toutes les tailles', async () => {
   const meilleurs = Object.fromEntries(niveaux.slice(0, 20).map((n, i) => [i + 1, n.m]));
   for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 800]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, classement: 1, meilleurs, vus: ['tuto'] }));
     await page.reload();
     await page.getByRole('button', { name: 'Suivi' }).click();
-    assert.match(await page.locator('#mode-medailles').innerText(), /^3\s+Médailles\s+gagnées sur 76/);
+    assert.match(await page.locator('#mode-medailles').innerText(), /^4\s+Médailles\s+gagnées sur 136/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} : Suivi défile`);
     await page.locator('#mode-medailles').click();
     await page.locator('#ecran-medailles').waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     assert.equal(await page.locator('#titre').textContent(), 'Médailles');
-    for (let i = 0; i < 4; i++) {
+    const cotes = page.locator('#depots-medailles button');
+    assert.deepEqual(await cotes.allTextContents(), ['Dépôt 1', 'Dépôt 2', 'Défis', 'Réf']);
+    assert.equal(await page.locator('#tete-medailles').isVisible(), height > 640);
+    for (const [cote, pages] of [[0, 4], [2, 3]]) for (let i = 0; i < pages; i++) {
+      await cotes.nth(cote).click();
       await page.locator('#pages-medailles button').nth(i).click();
       const cases = page.locator('#liste-medailles li');
       assert.equal(await cases.count(), 10);
@@ -3309,9 +3314,10 @@ test('médailles : une carte dans Suivi, quatre pages de dix sans défiler, à t
       const [liste, barre] = [await page.locator('#liste-medailles').boundingBox(), await page.locator('#barre').boundingBox()];
       assert.ok(liste.y + liste.height <= barre.y && await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} page ${i} : défile`);
     }
-    // Côté réf : 9, 9, 8 et 10 médailles, la neuvième centrée et de la même taille.
-    await page.locator('#tete-medailles .duo button').nth(1).click();
-    for (const [i, combien] of [9, 9, 8, 10].entries()) {
+    // Côté réf : 9, 9 et 8 médailles, la neuvième centrée et de la même taille.
+    await cotes.nth(3).click();
+    assert.deepEqual((await page.locator('#pages-medailles button').allInnerTexts()).map((x) => x.trim()), ['Page 1', 'Page 2', 'Page 3']);
+    for (const [i, combien] of [9, 9, 8].entries()) {
       await page.locator('#pages-medailles button').nth(i).click();
       const m = await page.locator('#liste-medailles').evaluate((liste) => {
         const cases = [...liste.querySelectorAll('button')]; const r = (x) => x.getBoundingClientRect();
@@ -3324,12 +3330,11 @@ test('médailles : une carte dans Suivi, quatre pages de dix sans défiler, à t
       });
       assert.deepEqual(m, { combien, coupees: [], centree: combien % 2 === 1, taille: true, petites: 0, defile: 0, dessous: false }, `${width}×${height} réf page ${i}`);
     }
-    await page.locator('#tete-medailles .duo button').nth(0).click();
-    await page.locator('#pages-medailles button').nth(1).click();
-    const parfaite = page.locator('#liste-medailles li.gagnee', { hasText: 'Parfaite' }).first();
+    await cotes.nth(0).click();
+    const parfaite = page.locator('#liste-medailles li.gagnee', { hasText: 'Rue parfaite' }).first();
     assert.equal(await parfaite.locator('.ha').textContent(), 'Gagnée');
-    // L'avancée remplit le milieu du bon : 20 Express sur 50.
-    assert.equal(await page.locator('#liste-medailles li', { hasText: 'Cinquante Express' }).evaluate((l) => l.style.getPropertyValue('--part')), '0.4');
+    // L'avancée remplit le milieu du bon : 20 Express sur 40.
+    assert.equal(await page.locator('#liste-medailles li', { hasText: 'Bonne allure' }).evaluate((l) => l.style.getPropertyValue('--part')), '0.5');
     await fermer();
   }
 });
@@ -3339,7 +3344,7 @@ test('médaille gagnée : une fiche après la livraison, une seule fois ; les an
   // Attendre la fin du démarrage : sinon la page réécrit la liste vide des annonces juste après son effacement.
   await page.locator('#apercu svg').first().waitFor();
   // Joueur d'avant les médailles : premier colis et premier Express déjà mérités.
-  await page.evaluate((m) => { localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 1, meilleurs: { 1: m }, palettes: { 1: 99 }, fragiles: { 1: 99 }, series: { 'tournees-1': 9000 }, vus: ['tuto', 'pal', 'fra', 'dou', 'jour'] })); localStorage.removeItem('rush-parcels-medailles'); }, niveaux[0].m);
+  await page.evaluate((m) => { localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 1, meilleurs: { 1: m }, palettes: { 1: 99 }, fragiles: { 1: 99 }, series: { 'tournees-1': 9000 }, vus: ['tuto', 'pal', 'fra', 'dou', 'jour'] })); localStorage.removeItem('rush-parcels-medailles-2'); }, niveaux[0].m);
   await page.goto(url);
   await page.reload();
   await page.locator('#apercu svg').first().waitFor();
@@ -3376,7 +3381,7 @@ test('médaille manquée à la victoire : annoncée au retour à l’accueil, «
   await page.locator('#victoire').waitFor();
   await page.evaluate(() => { location.hash = ''; }); // parti avant la fiche
   await page.locator('#question').waitFor({ timeout: 5000 });
-  assert.match(await page.locator('#question').innerText(), /2 médailles gagnées/i);
+  assert.match(await page.locator('#question').innerText(), /Médaille gagnée[^]*Premier arrêt/i);
   await page.locator('#question-non').click();
   await page.locator('#ecran-medailles').waitFor();
   await fermer();
@@ -3396,16 +3401,16 @@ test('médailles : toucher une médaille dit quoi faire et où on en est, sans d
       assert.equal(await page.locator('#liste-medailles button').count(), 10);
     }
     await page.locator('#pages-medailles button').first().click();
-    await page.getByRole('button', { name: /^Cent colis/ }).click();
+    await page.getByRole('button', { name: /^Tournées bouclées/ }).click();
     const fiche = page.locator('#question');
     await fiche.waitFor();
-    assert.match(await fiche.innerText(), /20 \/ 100[^]*Cent colis[^]*Livre 100 colis/);
+    assert.match(await fiche.innerText(), /20 \/ 100[^]*Tournées bouclées[^]*Livre les 100 niveaux des Tournées, au Dépôt 1/);
     assert.equal(await page.locator('#question-jauge').evaluate((j) => j.style.getPropertyValue('--part')), '0.2');
     await page.locator('#question').evaluate((q) => Promise.all(q.getAnimations().map((x) => x.finished))); // la fiche monte : mesurer à l'arrêt
     const b = await page.locator('#question .fiche').boundingBox();
     assert.ok(b.y >= 0 && b.y + b.height <= viewport.height);
     await page.locator('#question-oui', { hasText: 'Compris' }).click();
-    await page.getByRole('button', { name: /^Premier colis/ }).click();
+    await page.getByRole('button', { name: /^Premier arrêt/ }).click();
     assert.match(await fiche.innerText(), /Médaille gagnée/i);
     await page.mouse.click(5, 5);
     await fiche.waitFor({ state: 'hidden' });
@@ -4577,7 +4582,7 @@ test('réf : un appui long ouvre sa fiche sans coûter de coup ; une caisse ordi
     assert.match(await fiche.innerText(), /Réf déjà trouvée\s*1 \/ 52/i);
     await page.locator('#question-non').click(); // « Mes réf » : la page de son univers, dévoilé
     await page.locator('#ecran-medailles').waitFor();
-    assert.match(await page.locator('#tete-medailles h2').textContent(), /^Univers/);
+    assert.match(await page.locator('#tete-medailles h2').textContent(), /^Page \d$/);
     assert.equal(await page.locator('#liste-medailles li:not(.cachee)').count(), 1);
     await fermer();
   }
@@ -4620,32 +4625,34 @@ test('réf trouvée au camion ou en Sans faute : la fiche attend la fin', async 
     await page.locator('#question', { hasText: 'Réf trouvée' }).waitFor({ timeout: 5000 });
     await page.locator('#question-oui').click();
   }
-  await page.locator('#question', { hasText: 'Bien vu' }).waitFor({ timeout: 5000 }); // puis la médaille gagnée
   await fermer();
 });
 
 test('médailles cachées : trois appuis, une question, puis dévoilée sans être gagnée ; toutes visibles en mode test', async () => {
   const { page, fermer } = await ouvrir('#medailles');
-  await page.locator('#liste-medailles li').first().waitFor();
+  const refs = async () => { await page.locator('#liste-medailles li').first().waitFor(); await page.locator('#depots-medailles button').nth(3).click(); };
+  await refs();
   const cachees = page.locator('#liste-medailles li.cachee');
-  assert.equal(await cachees.count(), 2);
-  assert.doesNotMatch(await page.locator('#liste-medailles').innerText(), /Rien de cassé|Entrepôt vide/);
+  assert.equal(await cachees.count(), 9);
+  const premiere = Object.values(UNIVERS)[0][1];
+  assert.ok(!(await page.locator('#liste-medailles').innerText()).includes(premiere));
   const trois = async () => { for (let k = 0; k < 3; k++) { assert.equal(await page.locator('#question').isVisible(), false); await cachees.first().locator('button').click(); } await page.locator('#question', { hasText: 'Révéler cette médaille' }).waitFor(); };
   await trois();
   await page.locator('#question-non').click();
-  assert.equal(await cachees.count(), 2, 'surprise gardée');
+  assert.equal(await cachees.count(), 9, 'surprise gardée');
   await trois();
   await page.locator('#question-oui').click();
-  await page.locator('#liste-medailles li', { hasText: 'Rien de cassé' }).waitFor();
+  await page.locator('#liste-medailles li', { hasText: premiere }).waitFor();
   assert.equal(await page.locator('#liste-medailles li.gagnee').count(), 0);
-  assert.equal(await cachees.count(), 1);
+  assert.equal(await cachees.count(), 8);
   await page.reload();
-  await page.locator('#liste-medailles li', { hasText: 'Rien de cassé' }).waitFor();
+  await refs();
+  await page.locator('#liste-medailles li', { hasText: premiere }).waitFor();
   await page.goto(`${url}?neuf#reglages`);
   await deplier(page, 'À propos');
   for (let k = 0; k < 7; k++) await page.locator('#version').click();
   await page.evaluate(() => { location.hash = 'medailles'; });
-  await page.locator('#liste-medailles li', { hasText: 'Entrepôt vide' }).waitFor();
+  await refs();
   assert.equal(await cachees.count(), 0);
   await fermer();
 });
@@ -4985,13 +4992,12 @@ test('mise à jour : aucune fiche pour un nouveau joueur, ni après « Tout effa
   await o.fermer();
 });
 
-test('médaille « Nouveau départ » : la page Exploits à onze médailles tient sans défiler, à toutes les tailles', async () => {
+test('médaille « Nouveau départ » : la page Tournées à onze médailles tient sans défiler, à toutes les tailles', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 800]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     await page.locator('#apercu svg').first().waitFor();
     await page.evaluate((vus) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 1, meilleurs: {}, vus, acquises: ['nouveau-depart'] })), CONSIGNES);
     await page.goto(`${url}#medailles`); await page.reload();
-    await page.locator('#pages-medailles button').nth(3).click();
     assert.equal(await page.locator('#liste-medailles li').count(), 11);
     assert.match(await page.locator('#liste-medailles li').last().innerText(), /Gagnée[\s\S]*Nouveau départ/i);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} : défile`);
@@ -5008,7 +5014,7 @@ async function ouvrirDepots(plus, options = {}, chemin = '') {
   await o.page.evaluate((p) => {
     localStorage.setItem('rush-parcels', p);
     localStorage.setItem('rush-parcels-habits', '999');
-    localStorage.removeItem('rush-parcels-medailles');
+    localStorage.removeItem('rush-parcels-medailles-2');
   }, JSON.stringify({ v: 1, classement: 1, meilleurs: {}, vus: CONSIGNES, ...plus }));
   await o.page.goto(`${url}${chemin}`); await o.page.reload();
   return o;
@@ -5104,6 +5110,8 @@ test('dépôts : le camion et les médailles du Dépôt 1 gardent les cent premi
   await page.goto(`${url}#medailles`);
   await page.locator('#liste-medailles li').first().waitFor();
   assert.match(await page.locator('#liste-medailles li', { hasText: 'Tournées bouclées' }).innerText(), /60 \/ 100/);
+  await page.locator('#depots-medailles button').nth(1).click();
+  assert.match(await page.locator('#liste-medailles li', { hasText: 'Second tour' }).innerText(), /40 \/ 100/);
   await fermer();
 });
 
@@ -5366,4 +5374,33 @@ test('défis : Dépôt 2 fermé, ses deux onglets sont grisés et disent combien
     }
     await fermer();
   }
+});
+
+test('médailles : ce qui n’est pas ouvert est grisé avec un cadenas, et le toucher dit combien il manque', async () => {
+  const { page, fermer } = await ouvrir('', { paliers: true });
+  await page.locator('#apercu svg').first().waitFor();
+  const aller = async (n) => {
+    await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 1, meilleurs: scoresDe(niveaux, n), vus: CONSIGNES }));
+    await page.goto(`${url}?n=${n}#medailles`); await page.reload();
+    await page.locator('#liste-medailles li').first().waitFor();
+  };
+  const [cotes, pages] = [page.locator('#depots-medailles button'), page.locator('#pages-medailles button')];
+  const clos = (l) => l.evaluateAll((x) => x.map((b) => b.classList.contains('clos')));
+  const dit = async (texte) => { assert.match(await page.locator('#question').innerText(), texte); await page.locator('#question-non').click(); await page.waitForFunction(() => !document.querySelector('#question').open); };
+  await aller(14);
+  assert.deepEqual([await clos(cotes), await clos(pages)], [[false, true, false, false], [false, false, true, true]]);
+  await pages.nth(2).click();
+  await dit(/14 \/ 18[^]*Caisse fragile/i);
+  await cotes.nth(1).click();
+  await dit(/Dépôt 2 fermé[^]*14 \/ 60/i);
+  assert.equal(await cotes.nth(0).getAttribute('aria-pressed'), 'true');
+  await cotes.nth(2).click();
+  assert.deepEqual(await clos(pages), [false, false, true]);
+  // Le Dépôt 2 ouvert, aucune de ses pages n'est fermée : il s'ouvre d'un coup.
+  await aller(60);
+  assert.deepEqual(await clos(cotes), [false, false, false, false]);
+  await cotes.nth(1).click();
+  assert.deepEqual(await clos(pages), [false, false, false, false]);
+  assert.match(await page.locator('#liste-medailles').innerText(), /Nouvelle route/);
+  await fermer();
 });

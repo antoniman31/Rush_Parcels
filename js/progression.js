@@ -75,13 +75,13 @@ export function lire(texte) {
   // Réf trouvées d'un appui long, et médailles cachées que le joueur a choisi de dévoiler.
   const refs = o.refs ?? [];
   if (!Array.isArray(refs) || !refs.every((id) => REFS.some((r) => r.id === id))) throw refus();
-  const revelees = o.revelees ?? [];
-  if (!Array.isArray(revelees) || !revelees.every((id) => DEVOILABLES.includes(id))) throw refus();
+  // Les médailles ont été refaites le 29/12/2026 : celles d'avant sont oubliées, pas refusées avec toute la sauvegarde.
+  const connues = (l, liste) => { if (!Array.isArray(l) || !l.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id))) throw refus(); return l.filter((id) => liste.includes(id)); };
+  const revelees = connues(o.revelees ?? [], DEVOILABLES);
   // 0 : une sauvegarde d'avant le reclassement des niveaux. « acquises » : médailles gagnées avec des scores qui n'y sont plus.
   const classement = o.classement ?? 0;
   if (!Number.isInteger(classement) || classement < 0) throw refus();
-  const acquises = o.acquises ?? [];
-  if (!Array.isArray(acquises) || !acquises.every((id) => IDENTIFIANTS.includes(id))) throw refus();
+  const acquises = connues(o.acquises ?? [], IDENTIFIANTS);
   // Livraisons d'avant le nouveau départ : les paliers repartent de là.
   const repartis = o.reparti ?? 0;
   if (!Number.isInteger(repartis) || repartis < 0) throw refus();
@@ -117,7 +117,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  const lue = { v: 1, classement, reparti: repartis, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises: [...acquises], meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  const lue = { v: 1, classement, reparti: repartis, offerts, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
   // Le rush existait avant son palier : à qui l'a déjà, il ne s'annonce pas.
   return o.reparti === undefined && rushOuvert(lue) && !vus.includes(marque(RUSH.id)) ? { ...lue, vus: [...vus, marque(RUSH.id)] } : lue;
 }

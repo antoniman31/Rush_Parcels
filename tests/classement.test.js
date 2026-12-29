@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { reclasser } from '../js/classement.js';
 import { series } from '../js/chrono.js';
-import { medailles } from '../js/medailles.js';
 import { vide, lire, ecrire, fusionner, debloque, courant } from '../js/progression.js';
 
 const lot = (f) => JSON.parse(readFileSync(new URL(`../${f}.json`, import.meta.url)));
@@ -49,19 +48,7 @@ test('reclassement : une sauvegarde importée d’avant se fusionne avec une d�
   const p = reclasser(ancienne({ meilleurs: { 1: 2, 40: 9 } }), lots);
   assert.deepEqual(fusionner(p, reclasser(ancienne({ meilleurs: { 1: 2, 40: 9 } }), lots)).meilleurs, p.meilleurs);
   assert.throws(() => lire('{"v":1,"meilleurs":{},"classement":"x"}'), /sauvegarde/i);
-  assert.throws(() => lire('{"v":1,"meilleurs":{},"acquises":["inconnue"]}'), /sauvegarde/i);
-});
-
-test('reclassement : une médaille « Parfaite » déjà gagnée le reste', () => {
-  const plein = (champ) => Object.fromEntries(anciens[champ].slice(0, 20).map((n, i) => [i + 1, n.m]));
-  const jeux = { niveaux: lots.meilleurs, palettes: lots.palettes, fragiles: lots.fragiles, doubles: lots.doubles, colis: lot('levels-jour') };
-  const gagnees = (p) => medailles(p, jeux, '2026-12-29').filter((m) => m.gagnee && m.id.startsWith('parfaite')).map((m) => m.id);
-  const une = reclasser(ancienne({ meilleurs: plein('meilleurs') }), lots);
-  assert.deepEqual(gagnees(une), ['parfaite']);
-  const quatre = reclasser(ancienne(Object.fromEntries(Object.keys(lots).map((c) => [c, plein(c)]))), lots);
-  assert.deepEqual(gagnees(quatre), ['parfaite', 'parfaites']);
-  assert.deepEqual(gagnees(fusionner(vide(), lire(ecrire(quatre)))), ['parfaite', 'parfaites']);
-  assert.deepEqual(gagnees(reclasser(ancienne({ meilleurs: { 1: 2 } }), lots)), []);
+  assert.deepEqual(lire('{"v":1,"meilleurs":{},"acquises":["parfaite"]}').acquises, [], 'médaille d’avant la refonte : oubliée, la sauvegarde reste lisible');
 });
 
 test('un niveau déjà livré reste ouvert, même après un trou ; « Livrer » mène au premier trou', () => {
