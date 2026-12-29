@@ -47,6 +47,8 @@ async function ouvrir(chemin = '', options = {}) {
   if (!options.tuto) await page.addInitScript(() => localStorage.getItem('rush-parcels') ?? localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"vus":["tuto","tuto-pal","tuto-fra","tuto-dou"]}'));
   // Médailles déjà annoncées, sauf dans leurs tests : sinon leur fiche s'ouvrirait par-dessus les autres essais.
   if (!options.medailles) await page.addInitScript((ids) => localStorage.getItem('rush-parcels-medailles') ?? localStorage.setItem('rush-parcels-medailles', ids), TOUTES);
+  // De même pour les articles de la collection : 9999 Express déjà annoncés.
+  if (!options.habits) await page.addInitScript(() => localStorage.getItem('rush-parcels-habits') ?? localStorage.setItem('rush-parcels-habits', '9999'));
   if (!options.paliers) await contexte.addCookies([{ name: 'paliers', value: 'non', url }]);
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
@@ -371,24 +373,24 @@ test('consigne de mode : au premier passage seulement', async () => {
   await fermer();
 });
 
-test('collection : verrouillée au départ, habillages appliqués après 10 Express', async () => {
+test('collection : verrouillée au départ, habillages appliqués après 10 Express : caisses et colis, puis leur thème', async () => {
   const { page, fermer } = await ouvrir();
   await page.goto(`${url}#collection`);
   await page.locator('#rayons button', { hasText: 'Caisses' }).click();
   const carte = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
-  assert.match(await carte('Frigo').textContent(), /10 Exp/);
+  assert.match(await carte('Courrier').textContent(), /5 Exp/);
   const meilleurs = Object.fromEntries(niveaux.slice(0, 10).map((n, i) => [i + 1, n.m]));
-  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, gardes: [] })), meilleurs);
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, gardes: [], ordre: 2 })), meilleurs);
   await page.reload();
   const onglet = (nom) => page.locator('#rayons button', { hasText: nom }).click();
-  for (const [rayon, nom] of [['Caisses', 'Frigo'], ['Express', 'Glacière'], ['Thèmes', 'Chambre froide']]) { await onglet(rayon); await carte(nom).click(); }
+  for (const [rayon, nom] of [['Caisses', 'Courrier'], ['Express', 'Enveloppe'], ['Thèmes', 'Bureau de tri']]) { await onglet(rayon); await carte(nom).click(); }
   await onglet('Caisses');
-  assert.match(await carte('Fragile').textContent(), /25 Exp/);
-  assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'froid');
+  assert.match(await carte('Conteneur').textContent(), /15 Exp/);
+  assert.equal(await page.locator('html').getAttribute('data-ambiance'), 'tri');
   await page.goto(`${url}#jeu/11`);
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('.piece.express.colis-medical').count(), 1);
-  assert.ok(await page.locator('.piece.caisse-frigo').count() > 0);
+  assert.equal(await page.locator('.piece.express.colis-recommande').count(), 1);
+  assert.ok(await page.locator('.piece.caisse-postal').count() > 0);
   await fermer();
 });
 
@@ -818,7 +820,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
   const { page, fermer } = await ouvrir('#stats');
   await page.locator('#stat-livres', { hasText: '0' }).waitFor();
   assert.match(await page.locator('#ecran-stats').innerText(), /^\s*0\s+niveau\s+sur 400[^]*0 colis livré\n/);
-  assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 Express pour.*Chambre froide/);
+  assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 Express pour.*Courrier/);
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
   assert.equal(await page.locator('#stat-modes .icone').count(), 5);
   assert.equal(await page.locator('#stat-chrono').textContent(), '—');
@@ -1026,13 +1028,13 @@ test('accueil : compteurs, onglets, colis du jour en un toucher et prochain déb
 
 test('collection : essayage sur le plateau, un article verrouillé n’est pas gardé', async () => {
   const { page, fermer } = await ouvrir();
-  const meilleurs = Object.fromEntries(niveaux.slice(0, 9).map((n, i) => [i + 1, n.m]));
-  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m })), meilleurs);
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 14).map((n, i) => [i + 1, n.m]));
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, gardes: [], ordre: 2 })), meilleurs);
   await page.reload();
   await page.goto(`${url}#collection`);
   await page.locator('#rayons button', { hasText: 'Caisses' }).click();
   await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
-  assert.match(await page.locator('#paliers').textContent(), /Encore 1 tampon Express.*caisse « Frigo ».*colis « Glacière ».*thème « Verrerie »/);
+  assert.match(await page.locator('#paliers').textContent(), /Encore 1 tampon Express.*caisse « Conteneur ».*colis « Conteneur »/);
   assert.equal(await page.locator('#liste-collection li').count(), 8);
   const bois = page.getByRole('button', { name: /^Bois/ });
   await bois.click();
@@ -3404,7 +3406,7 @@ test('collection : ce qui était ouvert avant le nouvel ordre le reste, après r
     await page.goto(`${url}#collection`);
     const onglet = page.locator('#rayons button', { hasText: 'Express' });
     await onglet.click();
-    assert.match(await onglet.textContent(), /5\/8/, 'trois au palier, deux gardés');
+    assert.match(await onglet.textContent(), /7\/8/, 'quatre au palier, trois gardés');
     const valise = page.getByRole('button', { name: /^Valise/ });
     assert.equal(await valise.locator('.cadenas').count(), 0);
     return valise;
@@ -3418,7 +3420,7 @@ test('collection : ce qui était ouvert avant le nouvel ordre le reste, après r
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"meilleurs":{},"gardes":[],"vus":["tuto"]}'));
   await page.reload();
   await page.locator('#fichier').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(ancienne) });
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).gardes.length === 3);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).gardes.length === 9);
   await verifier();
   await fermer();
 });
@@ -3463,7 +3465,7 @@ test('collection : « Assortir » met les caisses et le colis du thème, garde l
   for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 720]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     const meilleurs = Object.fromEntries(niveaux.slice(0, 40).map((n, i) => [i + 1, n.m]));
-    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, ambiance: 'froid', caisse: 'fragile', gardes: [], vus: ['tuto'] })), meilleurs);
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, ambiance: 'froid', caisse: 'fragile', ordre: 2, gardes: ['ambiance:froid', 'caisse:fragile', 'caisse:frigo', 'colis:medical', 'ambiance:verrerie'], vus: ['tuto'] })), meilleurs);
     await page.reload();
     await page.goto(`${url}#collection`);
     const bouton = page.locator('#assortir');
@@ -3489,17 +3491,18 @@ test('collection : « Assortir » met les caisses et le colis du thème, garde l
     assert.deepEqual(await sauve(), ['froid', 'frigo', 'medical']);
     assert.equal(await bouton.isDisabled(), true);
     assert.equal(await bouton.textContent(), 'Assorti');
-    // Laboratoire est ouvert à 40, pas ses caisses ni son colis : rien ne change, le palier s'affiche.
-    await page.getByRole('button', { name: /^Laboratoire/ }).click();
+    // Un thème gardé de l'ancien ordre, sans tout son assortiment : ce qui est ouvert se porte, le palier du reste s'affiche.
+    await page.getByRole('button', { name: /^Verrerie/ }).click();
+    assert.equal(await page.locator('#manque-famille').textContent(), 'Colis à 70 Express');
+    await bouton.click();
     assert.equal(await bouton.isDisabled(), true);
-    assert.equal(await page.locator('#manque-famille').textContent(), 'Caisses et colis à 100 Express');
-    assert.deepEqual(await sauve(), ['labo', 'frigo', 'medical']);
+    assert.deepEqual(await sauve(), ['verrerie', 'fragile', 'medical']);
     await tient();
     // Un article verrouillé à l'essai ne passe jamais pour porté.
     await page.locator('#rayons button', { hasText: 'Caisses' }).click();
-    await page.getByRole('button', { name: /^Chimie/ }).click();
+    await page.getByRole('button', { name: /^Bois/ }).click();
     await page.locator('#rayons button', { hasText: 'Thèmes' }).click();
-    assert.notEqual(await bouton.textContent(), 'Tout est assorti');
+    assert.notEqual(await bouton.textContent(), 'Assorti');
     await fermer();
   }
 });
@@ -4368,4 +4371,95 @@ test('habillage : étiquettes claires, bons coupés et cases des chapitres dans 
     }
     await fermer();
   }));
+});
+
+// Un joueur à « n » Express, dont les articles sont annoncés jusqu'à « dits » (null : jamais, il vient d'avant les fiches).
+async function ouvrirHabits(n, dits, options = {}, chemin = '') {
+  const o = await ouvrir('', { habits: true, ...options });
+  // Démarrage fini : sinon le jeu note « 0 Express annoncé » juste après notre effacement.
+  await o.page.locator('#apercu svg').first().waitFor();
+  const meilleurs = Object.fromEntries(niveaux.slice(0, n).map((x, i) => [i + 1, x.m]));
+  await o.page.evaluate(([m, d, vus]) => {
+    localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, gardes: [], ordre: 2, vus }));
+    if (d === null) localStorage.removeItem('rush-parcels-habits'); else localStorage.setItem('rush-parcels-habits', d);
+  }, [meilleurs, dits === null ? null : String(dits), CONSIGNES]);
+  await o.page.goto(`${url}?habits${chemin}`);
+  return o;
+}
+const tenueGardee = (page) => page.evaluate(() => { const { caisse, colis, ambiance } = JSON.parse(localStorage.getItem('rush-parcels')); return [caisse, colis, ambiance]; });
+
+test('déblocage : la fiche sort après la livraison, « Équiper » porte caisses et colis, une seule fois', async () => {
+  const { page, fermer } = await ouvrirHabits(4, 4, {}, '#jeu/5');
+  await page.locator('.piece').first().waitFor();
+  let etat = lireNiveau(niveaux[4].g);
+  for (const coup of resoudre(etat)) { await glisser(page, etat, coup); etat = jouer(etat, coup); }
+  await page.locator('#question').waitFor({ timeout: 6000 });
+  assert.equal(await page.locator('#victoire').isVisible(), true);
+  assert.match(await page.locator('#question').innerText(), /caisses et colis[\s\S]*5 Express[\s\S]*Courrier et Enveloppe/i);
+  assert.ok(await page.locator('#question-apercu svg').count() > 3, 'l’aperçu montre un plateau');
+  assert.deepEqual(await page.locator('.reponses button:visible').allTextContents(), ['Voir la collection', 'Équiper']);
+  await page.locator('#question-oui').click();
+  // La réponse n'arrive qu'à la fermeture de la fiche, à l'image suivante.
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).caisse === 'postal');
+  assert.deepEqual(await tenueGardee(page), ['postal', 'recommande', 'entrepot']);
+  await page.goto(url);
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#question').isVisible(), false, 'une seule fois');
+  await fermer();
+});
+
+test('déblocage : « Voir la collection » ouvre le bon rayon sans rien porter, à côté ferme, deux paliers font deux fiches', async () => {
+  const { page, fermer } = await ouvrirHabits(10, 0);
+  await page.locator('#question').waitFor();
+  assert.match(await page.locator('#question-titre').textContent(), /Courrier et Enveloppe/);
+  await page.mouse.click(180, 5); // à côté : rien ne change, le palier suivant prend la suite
+  await page.waitForFunction(() => document.querySelector('#question-titre').textContent === 'Bureau de tri');
+  assert.equal(await page.locator('#question-apercu').getAttribute('data-ambiance'), 'tri');
+  assert.match(await page.locator('#question').innerText(), /nouveau thème[\s\S]*10 Express/i);
+  // L'aperçu porte les couleurs du nouveau thème, pas celles du thème porté derrière.
+  const teinte = (sel) => page.locator(sel).evaluate((e) => { const c = getComputedStyle(e); return c.backgroundColor + c.borderColor; });
+  assert.notEqual(await teinte('#question-apercu'), await teinte('#apercu'));
+  await page.locator('#question-non').click();
+  await page.locator('#liste-collection button').first().waitFor();
+  assert.match(page.url(), /#collection$/);
+  assert.match(await page.locator('#rayons [aria-selected=true], #rayons [aria-pressed=true], #rayons [aria-current]').first().textContent(), /Thèmes/);
+  assert.deepEqual(await tenueGardee(page), ['carton', 'orange', 'entrepot']);
+  await fermer();
+});
+
+test('déblocage : rien n’est annoncé pour ce qui était ouvert avant la mise à jour, ni après un import', async () => {
+  const { page, fermer } = await ouvrirHabits(60, null);
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#question').isVisible(), false, await page.locator('#question-titre').textContent());
+  assert.equal(await page.evaluate(() => localStorage.getItem('rush-parcels-habits')), '60');
+  const sauvegarde = JSON.stringify({ v: 1, meilleurs: Object.fromEntries(niveaux.slice(0, 80).map((x, i) => [i + 1, x.m])), vus: CONSIGNES });
+  await page.locator('#fichier').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(sauvegarde) });
+  await page.waitForFunction(() => localStorage.getItem('rush-parcels-habits') === '80');
+  await page.goto(`${url}#stats`);
+  await page.goto(url);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#question').isVisible(), false, await page.locator('#question-titre').textContent());
+  await fermer();
+});
+
+test('déblocage : la fiche tient à toutes les tailles, avec une police large', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrirHabits(10, 0, { viewport: { width, height } });
+    await page.locator('#question').waitFor();
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
+    for (const titre of ['Courrier et Enveloppe', 'Bureau de tri']) {
+      await page.waitForFunction((x) => document.querySelector('#question-titre').textContent === x, titre);
+      const r = await page.evaluate(async () => { await Promise.all(document.querySelector('#question').getAnimations({ subtree: true }).map((a) => a.finished)); const d = document.querySelector('#question .fiche'); const b = d.getBoundingClientRect(); return { haut: b.top, bas: b.bottom, defile: d.scrollHeight - d.clientHeight, boutons: [...d.querySelectorAll('.reponses button')].map((x) => [x.offsetHeight, x.scrollWidth - x.clientWidth]) }; });
+      const ou = `${width}×${height} ${titre} ${JSON.stringify(r)}`;
+      assert.ok(r.haut >= 0 && r.bas <= height + 1 && r.defile <= 1, ou);
+      for (const [h, trop] of r.boutons) assert.ok(h >= 48 && trop <= 0, ou);
+      // Les caisses restent dans l'aperçu, à leur place, sans se recouvrir.
+      const mal = await page.locator('#question-apercu').evaluate((e) => { const c = e.getBoundingClientRect(); const l = [...e.querySelectorAll('span')].map((s) => s.getBoundingClientRect()); return l.filter((r, i) => r.left < c.left || r.right > c.right || r.top < c.top || r.bottom > c.bottom || l.some((q, j) => j > i && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1)).length; });
+      assert.equal(mal, 0, `${ou} : caisses hors de l’aperçu ou superposées`);
+      await page.locator('#question-oui').click();
+    }
+    await fermer();
+  }
 });

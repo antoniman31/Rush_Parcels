@@ -689,3 +689,9 @@ Demande d’Antoni : ces trois écrans n’avaient pas l’habillage du reste. V
 - Records : séries et plus grosse journée passent en lignes dans la fiche de tête, les chapitres parfaits sur l’étiquette.
 - « Tout est assorti » devient « Assorti » et « Registre d’expédition » « Registre », pour tenir sur une ligne à 320 px.
 - Un test vérifie l’habillage et l’absence de débordement à quatre tailles, avec une police large ; vu échouer sur l’ancien code. Les tests qui citaient les anciens textes ou l’ancien nombre de fiches suivent.
+
+### Fiche de déblocage et nouveaux paliers de la collection — 29/12/2026
+
+Demande d'Antoni : une fiche quand un article s'ouvre, pour l'équiper tout de suite ou voir la collection. L'essai de paliers comptés en colis livrés a été abandonné : ils restent en tampons Express, 100 au plus au lieu de 200. Les caisses et leur colis s'ouvrent ensemble, leur thème juste après, dans le même ordre de familles partout.
+
+Dix articles s'ouvrent plus tard qu'avant : un joueur qui les avait les garde. Un test compare l'ancien et le nouvel ordre à chaque nombre d'Express, de 0 à 210. « Laboratoire » se coupe s'il ne tient pas dans sa case.

@@ -17,7 +17,7 @@ test('totaux, tampons et livraisons par mode, colis du jour compris', () => {
 });
 
 test('le prochain déblocage est le seuil le plus proche, puis plus rien', () => {
-  assert.deepEqual(statistiques(vide(), lots, '2027-01-02').prochain, { titre: 'Thèmes', nom: 'Chambre froide', seuil: 5 });
+  assert.deepEqual(statistiques(vide(), lots, '2027-01-02').prochain, { titre: 'Caisses', nom: 'Courrier', seuil: 5 });
   const tout = { ...vide(), meilleurs: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [i + 1, 1])) };
   assert.equal(statistiques(tout, { ...lots, niveaux: Array.from({ length: 200 }, () => ({ m: 1 })) }, '2027-01-02').prochain, null);
 });
