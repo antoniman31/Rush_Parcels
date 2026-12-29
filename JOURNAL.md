@@ -695,3 +695,11 @@ Demande d’Antoni : ces trois écrans n’avaient pas l’habillage du reste. V
 Demande d'Antoni : une fiche quand un article s'ouvre, pour l'équiper tout de suite ou voir la collection. L'essai de paliers comptés en colis livrés a été abandonné : ils restent en tampons Express, 100 au plus au lieu de 200. Les caisses et leur colis s'ouvrent ensemble, leur thème juste après, dans le même ordre de familles partout.
 
 Dix articles s'ouvrent plus tard qu'avant : un joueur qui les avait les garde. Un test compare l'ancien et le nouvel ordre à chaque nombre d'Express, de 0 à 210. « Laboratoire » se coupe s'il ne tient pas dans sa case.
+
+### Écran de victoire et geste retour — 29/12/2026
+
+Demandes d'Antoni : un tampon plus grand sur le plateau, un bouton vers la page du chapitre, et le geste retour du téléphone vers l'accueil.
+
+- Le tampon du plateau prend presque toute sa largeur. Il était resté petit à cause d'une règle plus précise qui écrasait sa taille.
+- La barre de victoire a deux rangées : « Rejouer » et la suite en haut, le chapitre (ou le calendrier) et « Solution » en bas. La rangée du haut est posée au-dessus de la barre, pour que le plateau ne bouge pas pendant la sortie du colis.
+- Le geste retour mène à l'accueil depuis toute partie, avec un avertissement dès qu'un coup est joué, et toujours au camion. Sur Android, c'est `CloseWatcher` qui le reçoit ; ailleurs, l'historique. Chaque entrée de l'historique note sa distance à l'accueil.

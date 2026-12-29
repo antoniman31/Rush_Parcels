@@ -73,6 +73,7 @@ const acquis = () => (modeTest ? Infinity : compterExpress());
 const joues = () => historique.length; // « Annuler » rend le coup
 const perdu = () => mode !== 'course' && !estResolu(pieces) && joues() >= (mode === 'sans' ? actuel().m : limite(actuel().m));
 let boutons = [];
+let chapitreVise = 0; // chapitre à ouvrir en quittant une victoire : celui du niveau joué, pas celui en cours
 let aide = false; // un indice a été demandé pendant cet essai
 let lache = 0; // là où le doigt a laissé la pièce, en pixels : l'animation repart de là
 let gagne = 0; // indices rapportés par la victoire en cours
@@ -1176,6 +1177,7 @@ function dessiner() {
       ...(tournee ? [bon(`${GROUPES[mode]} ${tournee.numero}`, `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`)] : []));
     $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? (gagne > 1 ? `${gagne} indices gagnés.` : 'Indice gagné.') : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
     $('suivant').hidden = mode === 'jour' || (!tirage && numero === MODES[mode].total());
+    couper($('vers-chapitre'), icone(mode === 'jour' ? 'calendar_today' : ICONES_ONGLETS[MODES[mode].retour]), tournee ? `${GROUPES[mode]} ${tournee.numero}` : 'Calendrier');
     couper($('suivant'), icone(tirage ? 'casino' : 'chevron_right'), tirage ? 'Au hasard' : 'Niveau suivant');
     for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
       const b = $(id);
@@ -1648,7 +1650,63 @@ function montrerRetour() {
   $('retour').hidden = $('ecran-jeu').hidden || (tirage && !relecture);
 }
 
+// Geste retour du téléphone : depuis une partie, il mène à l'accueil (demande d'Antoni).
+// Chaque entrée de l'historique note à combien de pas derrière elle se trouve l'accueil (null : on est arrivé droit sur un écran).
+let pas = null;
+const pasIci = () => (location.hash.length < 2 ? 0 : history.state?.pas);
+function noterPas() {
+  // Rien à écrire sur l'accueil : au lancement, cela effacerait l'adresse d'un écran demandé au même instant.
+  if (pasIci() === undefined) history.replaceState({ pas: pas === null ? null : pas + 1 }, '');
+  pas = pasIci();
+}
+
+let quitte = false; // retour déjà accepté : ne pas reposer la question en chemin
+function allerAccueil() {
+  // Revenir sur l'accueil déjà ouvert plutôt qu'en ajouter un : de là, un second retour quitte le jeu.
+  if (pas) { quitte = true; history.go(-pas); }
+  else { history.replaceState({ pas: 0 }, '', location.pathname); naviguer(); }
+}
+
+const enPartie = () => !$('ecran-jeu').hidden;
+// Rien à perdre avant le premier coup ni après la fin ; au camion, le temps court toujours.
+const aPerdre = () => enPartie() && !relecture && (mode === 'course' ? course?.fini === null : joues() > 0 && !estResolu(pieces) && !perdu());
+
+async function quitterPartie() {
+  const camion = mode === 'course';
+  if (aPerdre() && !await demander(camion
+    ? { image: 'timer', sujet: 'Le camion part', titre: 'Abandonner la série ?', texte: 'Le temps de cette série est perdu.', non: 'Continuer', oui: 'Abandonner' }
+    : { image: 'package_2', sujet: 'Partie en cours', titre: 'Revenir à l’accueil ?', texte: 'Ta partie est gardée : tu la retrouveras où tu l’as laissée.', non: 'Continuer', oui: 'Accueil' })) {
+    guetterRetour();
+    return;
+  }
+  allerAccueil();
+}
+
+// Android : le guetteur reçoit le geste avant l'historique, que Chrome refuse de laisser manipuler sans un toucher.
+// Au doigt seulement : sur PC, il prendrait aussi la touche Échap.
+let guetteur = null;
+function guetterRetour() {
+  guetteur?.destroy();
+  guetteur = null;
+  if (!enPartie() || !('CloseWatcher' in window) || !matchMedia('(pointer: coarse)').matches) return;
+  guetteur = new CloseWatcher();
+  guetteur.onclose = () => { guetteur = null; quitterPartie(); };
+}
+
+// Ailleurs (iPhone, bouton du navigateur) : on a déjà reculé d'un pas. Rend « vrai » si la partie garde la main.
+function retenirRecul(adresse) {
+  if (quitte) { quitte = false; return false; }
+  const ici = pasIci() ?? null; // nul : une nouvelle entrée, donc pas un retour
+  if (pas === null || ici === null || ici >= pas || !enPartie() || (ici === 0 && !aPerdre())) return false;
+  if (!aPerdre()) { pas = ici; allerAccueil(); return true; }
+  history.pushState({ pas: ici + 1 }, '', adresse);
+  pas = history.state.pas;
+  if ($('question').open) $('question').close(); else quitterPartie();
+  return true;
+}
+
 function naviguer() {
+  noterPas();
   const chemin = location.hash.slice(1).split('/');
   // Dans l'adresse (« hasard/jeu/12 ») : recharger ou revenir des réglages garde le mode au hasard.
   const tire = chemin[0] === 'hasard';
@@ -1684,10 +1742,12 @@ function naviguer() {
   const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'reglages'].includes(ecran) ? ecran : 'accueil';
   for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
   montrerRetour();
+  guetterRetour();
   // Pas de barre quand elle n'aurait rien à montrer.
   $('barre').hidden = vue === 'accueil' || vue === 'reglages';
   $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
-  chapitre = 0;
+  chapitre = chapitreVise;
+  chapitreVise = 0;
   $('rayons').hidden = vue !== 'collection';
   $('volets').hidden = vue !== 'stats';
   $('onglets').hidden = vue !== 'chrono' && vue !== 'sans';
@@ -1797,7 +1857,12 @@ function brancherCommandes() {
   document.addEventListener('transitionrun', accelerer);
   document.addEventListener('animationstart', accelerer);
   $('maison').innerHTML = icone('home');
-  $('maison').addEventListener('click', () => { location.hash = ''; });
+  // Un choix à l'écran, pas un geste : ne pas le prendre pour un recul.
+  $('maison').addEventListener('click', () => { quitte = true; location.hash = ''; });
+  $('vers-chapitre').addEventListener('click', () => {
+    chapitreVise = mode === 'jour' ? 0 : groupeDe(numero).numero;
+    location.hash = MODES[mode].retour;
+  });
   $('revoir').addEventListener('click', revoirSolution);
   $('relecture-suite').addEventListener('click', () => suiteVictoire().click()); // rideau de fin de chapitre compris
   $('relecture-lecture').addEventListener('click', () => (relecture.minuteur ? pauseRelecture() : lireRelecture()));
@@ -1859,7 +1924,7 @@ function brancherCommandes() {
   $('rejouer').addEventListener('click', recommencer);
   $('suivant').addEventListener('click', () => {
     // Un tirage remplace le précédent dans l'historique : le geste retour mène à l'accueil d'un coup.
-    const suite = () => { if (tirage) location.replace(`#${auHasard()}`); else location.hash = `${mode}/${numero + 1}`; };
+    const suite = () => { if (tirage) { history.replaceState(history.state, '', `#${auHasard()}`); naviguer(); } else location.hash = `${mode}/${numero + 1}`; };
     if (!rideauDu) { suite(); return; }
     const textes = bilanRideau(mode, rideauDu);
     rideauDu = null;
@@ -2238,11 +2303,10 @@ function suivreRaccourci() {
     hasard: auHasard,
   };
   if (!aller || !Object.hasOwn(cibles, aller)) return;
-  if (aller === 'hasard') {
-    // L'accueil d'abord : le geste retour y mène au lieu de quitter le jeu.
-    history.replaceState(null, '', location.pathname);
-    history.pushState(null, '', `#${auHasard()}`);
-  } else history.replaceState(null, '', `${location.pathname}#${cibles[aller]()}`);
+  const cible = cibles[aller]();
+  // L'accueil d'abord : le geste retour y mène au lieu de quitter le jeu.
+  history.replaceState({ pas: 0 }, '', location.pathname);
+  history.pushState({ pas: 1 }, '', `#${cible}`);
 }
 
 // L'invitation d'Android arrive quand le navigateur le décide et ne sert qu'une fois ; Apple n'en a pas.
@@ -2315,7 +2379,11 @@ async function demarrer() {
   }
   // Après le chargement des niveaux : sans leurs minimums, on ne sait pas compter les Express. Enregistré avec le prochain colis, pas ici : rien n'a changé pour le joueur.
   progression = garderOuverts(progression);
-  addEventListener('hashchange', () => { if ($('question').open) $('question').close(); naviguer(); });
+  addEventListener('hashchange', (e) => {
+    if (retenirRecul(e.oldURL)) return;
+    if ($('question').open) $('question').close();
+    naviguer();
+  });
   try {
     parcours = lireParcours(localStorage.getItem(CLE_SANS));
     const deja = lireAnnoncees(localStorage.getItem(CLE_MEDAILLES));

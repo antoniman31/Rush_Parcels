@@ -1587,9 +1587,11 @@ test('jeu : ni défilement ni plateau caché, du tutoriel à la victoire, sur to
     await resoudreNiveau(page, 1);
     await page.locator('#suivant').waitFor({ timeout: 10000 });
     await page.waitForTimeout(1600);
-    for (const id of ['#revoir', '#rejouer', '#suivant']) await dansLaBarre(id);
+    for (const id of ['#vers-chapitre', '#revoir']) await dansLaBarre(id);
+    // Deux rangées : la suite est au-dessus, une cible et un écart de plus.
+    for (const id of ['#rejouer', '#suivant']) await dansLaBarre(id, 80 + 48 + 16);
     const fiche = await page.locator('#victoire .accuse').boundingBox();
-    const barre = (await page.locator('.barre').boundingBox()).y;
+    const barre = (await page.locator('#choix-victoire .dessus').boundingBox()).y;
     assert.ok(fiche.y >= 0 && fiche.y + fiche.height <= barre, `${width}×${height} accusé caché : ${fiche.y + fiche.height} > ${barre}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${width}×${height} victoire défile`);
     await page.locator('#revoir').click();
@@ -1863,6 +1865,123 @@ test('raccourcis de l’icône : colis du jour, continuer et au hasard mènent d
   // Le geste retour d'Android ramène à l'accueil, pas hors du jeu.
   await page.locator('#titre').click();
   await page.goBack();
+  await page.locator('#hasard').waitFor({ timeout: 5000 });
+  await fermer();
+});
+
+test('victoire : un bouton ouvre la page du chapitre joué, ou le calendrier', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  // Le joueur en est au chapitre 2 : c'est bien celui du niveau rejoué qui doit s'ouvrir.
+  const meilleurs = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i + 1, 99]));
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, meilleurs: m, vus: ['tuto', 'jour'] })), meilleurs);
+  await page.goto(`${url}?neuf#jeu/1`);
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 1);
+  await page.locator('#vers-chapitre').click();
+  await page.locator('#titre', { hasText: 'Tournées' }).waitFor();
+  assert.equal(await page.locator('#chapitres [aria-pressed="true"]').innerText().then((x) => x.trim()[0]), '1');
+  // Une autre visite ouvre de nouveau le chapitre en cours.
+  await page.locator('#maison').click();
+  await page.locator('#mode-tournees').click();
+  await page.waitForFunction(() => document.querySelector('#chapitres [aria-pressed="true"]')?.innerText.trim()[0] === '2');
+  await fermer();
+});
+
+test('victoire : le tampon tient dans le plateau et en prend presque toute la largeur', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height }, reducedMotion: 'reduce' });
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; } .saute { display: grid !important; }' });
+    await page.locator('.piece').first().waitFor();
+    await resoudreNiveau(page, 1);
+    await page.locator('#choix-victoire').waitFor();
+    const vu = await page.evaluate(() => {
+      const e = document.querySelector('#saute'); const p = document.querySelector('#plateau').getBoundingClientRect(); const texte = e.querySelector('b') ?? e;
+      return [['Express', 'express'], ['Standard', 'standard'], ['Différé', 'differe'], ['Non livré', 'non']].map(([nom, note]) => {
+        e.className = e.className.replace(/\S+$/, note); if (texte !== e) texte.textContent = nom;
+        const [r, b] = [e, texte].map((x) => x.getBoundingClientRect()); // le bandeau du nom dépasse du rond
+        return { nom, large: Math.max(r.width, b.width) / p.width, haut: r.height / p.height };
+      });
+    });
+    for (const m of vu) assert.ok(m.large <= 1 && m.haut <= 1 && m.large >= 0.8, `${width} ${JSON.stringify(vu)}`);
+    await fermer();
+  }
+});
+
+test('geste retour : de toute partie à l’accueil, avec un avertissement dès qu’un coup est joué', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  const accueil = () => page.locator('#hasard').waitFor({ timeout: 5000 });
+  const partie = () => page.locator('.piece').first().waitFor();
+  const jouerUn = async () => {
+    const pieces = lireNiveau(niveaux[0].g);
+    await glisser(page, pieces, coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c))));
+    await page.locator('#coups', { hasText: /^1$/ }).waitFor();
+  };
+  const parLaListe = async () => {
+    await page.locator('#mode-tournees').click();
+    await page.locator('.groupe-niveaux .niveaux button').first().click();
+    await partie();
+  };
+  // Sans coup joué : l'accueil d'un coup, sans repasser par la liste.
+  await parLaListe();
+  await page.goBack();
+  await accueil();
+  // Un coup joué : la fiche, et « Continuer » garde la partie telle quelle.
+  await parLaListe();
+  await jouerUn();
+  await page.goBack();
+  await page.locator('#question-titre', { hasText: 'Revenir à l’accueil' }).waitFor({ timeout: 5000 });
+  await page.locator('#question-non').click();
+  assert.equal(await page.locator('#coups').textContent(), '1');
+  assert.match(page.url(), /#jeu\/1$/);
+  // Accepter : l'accueil, sans seconde question, et la partie s'y retrouve.
+  await page.goBack();
+  await page.locator('#question-oui').click();
+  await accueil();
+  assert.equal(await page.locator('#question').evaluate((e) => e.open), false);
+  await parLaListe();
+  assert.equal(await page.locator('#coups').textContent(), '1');
+  // Partie finie : retour direct.
+  await page.locator('#annuler').click();
+  await resoudreNiveau(page, 1);
+  await page.locator('#choix-victoire').waitFor();
+  await page.goBack();
+  await accueil();
+  await fermer();
+});
+
+test('geste retour d’Android : le guetteur mène à l’accueil, et la touche Échap d’un PC ne quitte rien', async () => {
+  // Un téléphone émulé : Chromium y envoie Échap au guetteur, comme Android son geste.
+  for (const [mobile, attendu] of [[true, true], [false, false]]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
+    await page.locator('.piece').first().waitFor();
+    const pieces = lireNiveau(niveaux[0].g);
+    await glisser(page, pieces, coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c))));
+    await page.locator('#coups', { hasText: /^1$/ }).waitFor();
+    for (const fois of [1, 2]) { // le guetteur se repose après « Continuer »
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('#question').evaluate((q) => q.open), attendu, `mobile ${mobile}, fois ${fois}`);
+      if (attendu) await page.locator(fois === 1 ? '#question-non' : '#question-oui').click();
+      await page.waitForTimeout(300);
+    }
+    if (attendu) await page.locator('#hasard').waitFor({ timeout: 5000 });
+    else assert.equal(await page.locator('#coups').textContent(), '1');
+    await fermer();
+  }
+});
+
+test('geste retour au camion : l’avertissement dit que le temps est perdu', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  await page.locator('[data-vue="defis"]').click();
+  await page.locator('#mode-chrono').click();
+  await page.locator('#depart').click();
+  await page.locator('.piece').first().waitFor();
+  await page.goBack();
+  await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor({ timeout: 5000 });
+  await page.locator('#question-non').click();
+  await page.locator('.piece').first().waitFor();
+  await page.goBack();
+  await page.locator('#question-oui').click();
   await page.locator('#hasard').waitFor({ timeout: 5000 });
   await fermer();
 });
@@ -2369,7 +2488,7 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
     assert.match(await page.locator('#sous-titre').textContent(), /^(Tournée|Palette|Caisse fragile|Double livraison) 1 · \d+\/20$/);
     await finirTirage(page);
     assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
-    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Solution', 'Rejouer', 'Au hasard']);
+    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Rejouer', 'Au hasard', await page.evaluate(() => document.querySelector('#sous-titre').textContent.split(' · ')[0]), 'Solution']);
     avant = await page.evaluate(() => location.hash);
     if (i < 3) await page.locator('#suivant').click(); // jamais le même deux fois de suite : l'adresse change toujours
   }
@@ -2479,7 +2598,7 @@ test('colis du jour livré : jour d’avant et jour d’après, grisés s’ils 
     await page.locator('#choix-victoire').waitFor();
   };
   await livrer('2026-12-28');
-  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['27 déc.', 'Solution', 'Rejouer', '29 déc.']);
+  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['27 déc.', 'Rejouer', '29 déc.', 'Calendrier', 'Solution']);
   assert.deepEqual([await veille.isDisabled(), await lendemain.isDisabled()], [false, true], 'demain est fermé');
   await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
   for (const b of await page.locator('#choix-victoire button:visible').all()) {
@@ -2498,7 +2617,7 @@ test('colis du jour livré : jour d’avant et jour d’après, grisés s’ils 
   await page.evaluate(() => { location.hash = 'jeu/1'; });
   await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
   await finirNiveau1(page);
-  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Solution', 'Rejouer', 'Niveau suivant']);
+  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Rejouer', 'Niveau suivant', 'Tournée 1', 'Solution']);
   await fermer();
 });
 
@@ -4130,7 +4249,7 @@ test('boutons de la partie : habillage complet, jamais grisés, haut pâle quand
     await page.locator('#annuler').click();
     await resoudreNiveau(page, 1);
     await page.locator('#suivant').waitFor();
-    assert.deepEqual(await hauts('#choix-victoire button', 'livré'), [['Solution', true], ['Rejouer', true], ['Niveau suivant', true]]);
+    assert.deepEqual(await hauts('#choix-victoire button', 'livré'), [['Rejouer', true], ['Niveau suivant', true], ['Tournée 1', true], ['Solution', true]]);
     await page.locator('#revoir').click();
     await page.locator('#relecture-suite').waitFor();
     const relecture = await hauts('#relecture button', 'solution');

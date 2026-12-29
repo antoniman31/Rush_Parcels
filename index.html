@@ -469,11 +469,16 @@
     </div>
     <div class="actions" id="choix-defaite" hidden><button type="button" class="principal" id="reprendre"></button></div>
       <div class="actions" id="choix-victoire" hidden>
-        <button type="button" id="veille" hidden></button>
-        <button type="button" id="revoir"></button>
-        <button type="button" id="rejouer"></button>
-        <button type="button" class="principal" id="suivant"></button>
-        <button type="button" class="principal" id="lendemain" hidden></button>
+        <div class="rang dessus">
+          <button type="button" id="veille" hidden></button>
+          <button type="button" id="rejouer"></button>
+          <button type="button" class="principal" id="suivant"></button>
+          <button type="button" class="principal" id="lendemain" hidden></button>
+        </div>
+        <div class="rang">
+          <button type="button" id="vers-chapitre"></button>
+          <button type="button" id="revoir"></button>
+        </div>
       </div>
   </nav>
   <dialog id="question" aria-labelledby="question-titre" aria-describedby="question-texte">
