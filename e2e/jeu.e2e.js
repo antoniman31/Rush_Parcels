@@ -831,12 +831,12 @@ test('défaite : le plateau ne saute pas, le tampon frappe, puis l’écran appa
 test('statistiques : registre avec total, prochain déblocage, tampons, modes et records', async () => {
   const { page, fermer } = await ouvrir('#stats');
   await page.locator('#stat-livres', { hasText: '0' }).waitFor();
-  assert.match(await page.locator('#ecran-stats').innerText(), /^\s*0\s+niveau\s+sur 800[^]*0 colis livré\n/);
+  assert.match(await page.locator('#ecran-stats').innerText(), /^\s*0\s+niveau\s+sur 400[^]*0 colis livré\n/);
   assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 Express pour.*Courrier/);
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
   assert.equal(await page.locator('#stat-modes .icone').count(), 5);
   assert.equal(await page.locator('#stat-chrono').textContent(), '—');
-  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 13); // 3, 6 et 4 cases ; quatre chiffres sont passés dans les fiches de tête
+  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 23); // 3, 6 et 4 cases, plus les 10 des secondes moitiés ; quatre chiffres sont passés dans les fiches de tête
   assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
   await fermer();
 });
@@ -1238,7 +1238,7 @@ test('accord : « livré » au singulier à 0 et 1, sur l’accueil et les stati
   assert.match((await page.locator('.compteurs').textContent()), /0livré0/);
   await page.goto(`${url}#stats`);
   await page.locator('#stat-livres', { hasText: '0' }).waitFor();
-  assert.match(await page.locator('#ecran-stats').innerText(), /^\s*0\s+niveau\s+sur 800[^]*0 colis livré\n/);
+  assert.match(await page.locator('#ecran-stats').innerText(), /^\s*0\s+niveau\s+sur 400[^]*0 colis livré\n/);
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"classement":2,"meilleurs":{"1":2,"2":9},"vus":["tuto"]}'));
   await page.goto(`${url}#`);
   await page.reload();
@@ -1843,14 +1843,26 @@ test('statistiques : quatre onglets en bas, chacun sur une page', async () => {
     await onglets.first().waitFor({ timeout: 5000 });
     assert.deepEqual(await onglets.allTextContents(), ['Résumé', 'Par mode', 'Activité', 'Records']);
     for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes', '#stat-defis']], [2, ['#semaine-stats', '#stat-temps']], [3, ['#stat-serie', '#stat-indices', '#stat-journee']]]) {
-      await onglets.nth(i).click();
+      if (i) await onglets.nth(i).click(); // le premier est déjà ouvert
       const ou = `${width}×${height} onglet ${i + 1}`;
       for (const id of visibles) assert.ok(await page.locator(id).isVisible(), `${ou} ${id}`);
-      assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), [3, 2, 2, 2][i], ou);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
-      const barre = (await page.locator('.barre').boundingBox()).y;
-      const bas = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#ecran-stats .fiche')].map((f) => f.getBoundingClientRect().bottom)));
-      assert.ok(bas <= barre, `${ou} : fiche jusqu’à ${bas}, barre à ${barre}`);
+      const tient = async (moitie) => {
+        assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} ${moitie} défile`);
+        const barre = (await page.locator('.barre').boundingBox()).y;
+        const bas = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#ecran-stats .fiche')].map((f) => f.getBoundingClientRect().bottom)));
+        assert.ok(bas <= barre, `${ou} ${moitie} : fiche jusqu’à ${bas}, barre à ${barre}`);
+      };
+      const [avant, ajouts] = [[3, 2, 2, 2][i], [2, 1, 2, 2][i]];
+      await tient('1');
+      // Trop long pour l'écran : la page se coupe en deux, et retoucher l'onglet montre l'autre moitié.
+      if (await onglets.nth(i).getAttribute('data-moitie')) {
+        assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), avant, ou);
+        assert.match(await onglets.nth(i).getAttribute('aria-label'), /, page 1 sur 2$/);
+        await onglets.nth(i).click();
+        assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), ajouts, `${ou}, seconde moitié`);
+        assert.match(await onglets.nth(i).getAttribute('aria-label'), /, page 2 sur 2$/);
+        await tient('2');
+      } else assert.equal(await page.locator('#ecran-stats .fiche:visible').count(), avant + ajouts, ou);
       assert.ok(await onglets.nth(i).evaluate((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().height >= 48), ou);
     }
     await page.goto(`${url}#tournees`);
@@ -5462,5 +5474,45 @@ test('médailles : ce qui n’est pas ouvert est grisé avec un cadenas, et le t
   await cotes.nth(1).click();
   assert.deepEqual(await clos(pages), [false, false, false, false]);
   assert.match(await page.locator('#liste-medailles').innerText(), /Nouvelle route/);
+  await fermer();
+});
+
+test('statistiques : chaque dépôt a ses chiffres, et le second reste au cadenas tant qu’il est fermé', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 412, height: 891 } });
+  const poser = (o) => page.evaluate((x) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, vus: ['tuto'], ...x })), o);
+  const texte = async (id) => (await page.locator(id).innerText()).replace(/\s+/g, ' ').trim();
+  const premiers = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, niveaux[i].m]));
+  await poser({ meilleurs: premiers(12) });
+  await page.goto(`${url}?ferme#stats`);
+  await page.locator('#stat-depots .mode-stat').first().waitFor();
+  assert.equal(await texte('#stat-total'), '400');
+  assert.match(await texte('#stat-depots'), /^Dépôt 1 12\/400 · 12 Express Dépôt 2 encore 48 Tournées$/);
+  assert.equal(await page.locator('#stat-depots .clos').count(), 1);
+  const deux = await page.evaluate(async () => (await fetch('levels-2.json')).json());
+  await poser({ meilleurs: { ...premiers(60), 101: deux[0].m, 102: deux[1].m + 9 }, utilises: 4, speciales: { 'jeu/3': 2 }, sans: { tournees: 7, 'tournees@2': 9, 'palettes@1+2': 5 } });
+  await page.goto(`${url}?ouvert#stats`);
+  await page.locator('#stat-depots .mode-stat').first().waitFor();
+  assert.equal(await texte('#stat-total'), '800');
+  assert.match(await texte('#stat-depots'), /^Dépôt 1 60\/400 · 60 Express Dépôt 2 2\/400 · 1 Express$/);
+  const onglets = page.locator('.barre #volets button');
+  await onglets.nth(1).click();
+  assert.match(await texte('#stat-livres-depots'), /^Tournées 60 \/ 100 2 \/ 100 Palettes 0 \/ 100 0 \/ 100/);
+  await onglets.nth(3).click();
+  assert.match(await texte('#stat-sans-depots'), /^Tournées 7 9 0 Palettes 0 0 5 Fragile 0 0 0/);
+  assert.deepEqual([await texte('#stat-normaux'), await texte('#stat-speciaux'), await texte('#stat-indices')], ['4', '2', '6']);
+  await fermer();
+});
+
+test('statistiques : au doigt, on passe d’une moitié à l’autre puis à l’onglet suivant', async () => {
+  const { page, fermer } = await ouvrir('#stats', { viewport: { width: 360, height: 640 }, hasTouch: true });
+  await page.locator('.barre #volets button').first().waitFor();
+  const glisser = (sens) => page.evaluate((s) => {
+    const e = document.querySelector('#ecran-stats');
+    for (const [type, x] of [['pointerdown', 180], ['pointerup', 180 - s * 120]]) e.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX: x, clientY: 300, bubbles: true }));
+  }, sens);
+  const ou = () => page.evaluate(() => { const b = document.querySelector('#volets [aria-pressed=true]'); return `${b.textContent} ${b.dataset.moitie}`; });
+  const vus = [await ou()];
+  for (const s of [1, 1, -1, -1, -1]) { await glisser(s); vus.push(await ou()); }
+  assert.deepEqual(vus, ['Résumé 1/2', 'Résumé 2/2', 'Par mode 1/2', 'Résumé 2/2', 'Résumé 1/2', 'Résumé 1/2']);
   await fermer();
 });

@@ -781,3 +781,7 @@ Le rush s'ouvre à 4 colis sans Express, ou au premier chapitre fini. Trouvé pa
 Les onglets descendent dans la barre du bas et chaque page remplit l'écran. Les compteurs quittent le haut de l'accueil pour le Bureau, le bordereau regagne sa ligne d'en-tête et sa légende. « Nouveau », avec un cadenas ouvert, reste sur ce qui vient de s'ouvrir jusqu'à la première visite.
 
 Trouvé par les essais : de 800 à 860 px de haut, l'aperçu du plateau tombait à 125 px de large au lieu de 164.
+
+### Statistiques : le Dépôt 2 à part, et des pages pleines — 29/12/2026
+
+Le Dépôt 2 entrait dans les totaux, mais rien ne le séparait du premier, et un nouveau joueur lisait « 0 sur 800 » avec un dépôt fermé. Chaque page gagne une seconde moitié, sans rien perdre de la première. Sur les écrans courts, elle se coupe en deux au lieu de défiler (choix d'Antoni, plutôt que de masquer les ajouts).

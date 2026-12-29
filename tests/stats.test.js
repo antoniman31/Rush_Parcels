@@ -38,3 +38,29 @@ test('chapitre parfait : les 20 en Express', () => {
   const tout = Object.fromEntries(vingt.map((_, i) => [i + 1, 4]));
   assert.equal(statistiques({ ...vide(), meilleurs: tout }, { ...lots, niveaux: vingt }, '2027-01-02').parfaits, 1);
 });
+
+test('les deux dépôts se comptent à part, et leur somme fait le total', () => {
+  const deux = Array.from({ length: 200 }, () => ({ m: 4 }));
+  const p = { ...vide(), meilleurs: { 1: 4, 2: 5, 101: 4, 102: 4 }, palettes: { 100: 4, 200: 9 } };
+  const s = statistiques(p, { niveaux: deux, palettes: deux, colis }, '2027-01-02', 2);
+  assert.deepEqual(s.depots, [{ livres: 3, express: 2, total: 200, parfaits: 0, chapitres: 10 }, { livres: 3, express: 2, total: 200, parfaits: 0, chapitres: 10 }]);
+  assert.deepEqual(s.modes.slice(0, 2).map((m) => m.parDepot), [[2, 2], [1, 1]]);
+  assert.equal(s.depots[0].livres + s.depots[1].livres, s.niveaux);
+  assert.equal(s.total, 400);
+});
+
+test('Dépôt 2 fermé : ni son total ni ses chapitres ne comptent, sauf s’il a déjà des colis livrés', () => {
+  const deux = Array.from({ length: 200 }, () => ({ m: 4 }));
+  const lire = (meilleurs) => { const s = statistiques({ ...vide(), meilleurs }, { niveaux: deux, palettes: deux, colis }, '2027-01-02', 1); return [s.niveaux, s.total, s.chapitres, s.modes[0].total]; };
+  assert.deepEqual(lire({ 1: 4 }), [1, 200, 10, 100]);
+  assert.deepEqual(lire({ 1: 4, 101: 4 }), [2, 400, 20, 200]);
+});
+
+test('indices séparés et rythme', () => {
+  const p = { ...vide(), meilleurs: { 1: 4 }, utilises: 3, speciales: { 'jeu/1': 2 }, compteurs: { ...vide().compteurs, livraisons: 4, coups: 30, temps: 120000, jours: { '2027-01-01': 1, '2027-01-02': 3 } } };
+  const s = statistiques(p, lots, '2027-01-02');
+  assert.deepEqual([s.indices, s.normaux, s.speciaux], [5, 3, 2]);
+  assert.deepEqual([s.parJour, s.tempsParColis, s.coupsParColis], [2, 30000, 7.5]);
+  const rien = statistiques(vide(), lots, '2027-01-02');
+  assert.deepEqual([rien.parJour, rien.tempsParColis, rien.coupsParColis], [0, 0, 0]);
+});
