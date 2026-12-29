@@ -1663,7 +1663,8 @@ test('victoire sur téléphone : le colis sorti n’élargit pas la page, la bar
 test('collection : tout sur une page, les trois catégories dans la barre du bas', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
     const { page, fermer } = await ouvrir('#collection', { viewport: { width, height } });
-    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+    // Police large : la CI n'a pas la nôtre, et c'est là que les noms débordent.
+    await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; font-family: "DejaVu Sans" !important; }' });
     const rayons = page.locator('.barre #rayons button');
     await page.locator('#essai-plateau svg').first().waitFor({ timeout: 5000 });
     assert.equal(await rayons.count(), 3);

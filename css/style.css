@@ -769,6 +769,8 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 #liste-collection .collection { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 8rem)); align-content: start; }
 #liste-collection li { min-height: 0; }
 #liste-collection button { min-height: var(--tactile); font-size: clamp(0.625rem, 2.8vw, 0.8125rem); }
+/* « Laboratoire » dépassait de sa case à 320 px avec une police plus large que la nôtre : le mot se coupe. */
+#liste-collection button > b { hyphens: auto; overflow-wrap: break-word; }
 #liste-collection .habit { flex: 0 1 2.75rem; min-height: 1.5rem; height: auto; }
 @media (max-height: 760px) {
   #essai .aide, #essai .entete, #paliers small { display: none; }
