@@ -651,3 +651,11 @@ Les 52 caisses clins d’œil se trouvent maintenant : un appui long ouvre une f
 
 Essayés puis écartés en maquette : une étiquette à gauche par ligne, des bons carrés sur trois colonnes.
 - Fiches : si une fiche s’ouvrait juste après la fermeture d’une autre, la première répondait à sa place et le bouton ne faisait rien. Vu par la CI sur « Mes réf » ; la précédente reçoit maintenant sa réponse à l’ouverture de la suivante, avec un test qui force le cas.
+
+### Textes du jeu raccourcis — 29/12/2026
+
+Relecture de tous les textes à la demande d’Antoni, avec un tableau avant/après validé. Règles des modes, fiches et détails des médailles disent la même chose en moins de mots, et une règle a les mêmes mots partout.
+
+- Gardés tels quels : les messages d’erreur et les libellés pour lecteur d’écran, où chaque mot sert.
+- Une ligne du tableau n’est pas appliquée : « Une caisse aussi, si un seul côté est libre » laissait croire que la caisse file au quai.
+- Statistiques : « Compté à partir de cette mise à jour » ne voulait plus rien dire, remplacé.

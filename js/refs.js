@@ -46,5 +46,5 @@ export const devoiler = (p, id) => (p.revelees.includes(id) ? p : { ...p, revele
 export function raconter(p, ref) {
   const [nom, , , deux, trois] = UNIVERS[ref.univers];
   const reste = REFS.filter((r) => r.univers === ref.univers && !p.refs.includes(r.id)).length;
-  return { nom, texte: `${ref.long === 2 ? deux : trois} ${reste ? `Encore ${reste} réf à trouver pour cet univers.` : 'Univers complet.'}` };
+  return { nom, texte: `${ref.long === 2 ? deux : trois} ${reste ? `Encore ${reste} réf dans cet univers.` : 'Univers complet.'}` };
 }

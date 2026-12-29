@@ -818,7 +818,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
   const { page, fermer } = await ouvrir('#stats');
   await page.locator('#stat-livres', { hasText: '0' }).waitFor();
   assert.match(await page.locator('#ecran-stats').innerText(), /0 colis livré · 0 niveau sur 400/);
-  assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 tampons Express.*Chambre froide/);
+  assert.match(await page.locator('#stat-prochain').textContent(), /Encore 5 Express pour.*Chambre froide/);
   assert.equal(await page.locator('#stat-modes > div').count(), 5);
   assert.equal(await page.locator('#stat-modes .icone').count(), 5);
   assert.equal(await page.locator('#stat-chrono').textContent(), '—');
@@ -2232,14 +2232,14 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     const pieces = lireNiveau(niveaux[0].g);
     await glisser(page, pieces, resoudre(pieces)[0]);
     await bouton.click();
-    assert.equal(await lire(), 'Encore un indice ? L’Express est déjà perdu pour cet essai. 2 restants');
+    assert.equal(await lire(), 'Encore un indice ? Express déjà perdu pour cet essai. 2 restants');
     await page.locator('#question-non').click();
     // Après « Recommencer », l'indice de départ est payé, mais le revoir ferait perdre l'Express : on prévient.
     await page.locator('#recommencer').click();
     await page.locator('#question-oui').click();
     await page.locator('#coups', { hasText: '0' }).waitFor();
     await bouton.click();
-    assert.equal(await lire(), 'Revoir cet indice ? Pas de tampon Express pour cet essai. Il est déjà payé. 2 restants');
+    assert.equal(await lire(), 'Revoir cet indice ? Pas de tampon Express pour cet essai. Indice déjà payé. 2 restants');
     await page.locator('#question-non').click();
     // Une caisse fragile mal jouée : la fiche s'ouvre seule ; fermée d'un toucher à côté, l'indice la rouvre sans rien facturer.
     await page.goto(`${url}#fra/1`);
@@ -2251,7 +2251,7 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     await page.locator('#question').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#coups').textContent(), '1', 'fermer la fiche ne change rien');
     await bouton.click();
-    assert.equal(await lire(), 'Plus de solution d’ici La caisse fragile a mal bougé : le colis ne peut plus sortir.');
+    assert.equal(await lire(), 'Plus de solution d’ici Le colis ne peut plus sortir.');
     await page.locator('#question-oui').click();
     assert.equal(await bouton.textContent(), '2 indices');
     await fermer();
@@ -2593,7 +2593,7 @@ test('installer sur Android : proposé après 3 colis, une seconde fois 7 jours 
   };
   assert.equal(await arriver('2026-12-01T12:00:00Z', 2), false, 'deux colis : trop tôt');
   assert.equal(await arriver('2026-12-01T12:00:00Z'), true);
-  assert.match(await fiche.textContent(), /écran d’accueil.*sans réseau et toujours à la dernière version/s);
+  assert.match(await fiche.textContent(), /écran d’accueil.*sans réseau, toujours à jour/s);
   assert.equal(await page.locator('#question-etapes').isVisible(), false, 'pas de consigne iPhone');
   await page.getByRole('button', { name: 'Plus tard' }).click();
   assert.equal(await arriver('2026-12-07T12:00:00Z'), false);
@@ -2842,7 +2842,7 @@ test('sans faute : parcours fixe, enchaîné tout seul, trois vies, repris où i
   await page.getByRole('button', { name: 'Défis' }).click();
   await page.locator('#mode-sans').click();
   await page.locator('#ecran-sans').waitFor();
-  assert.match(await page.locator('#ecran-sans').innerText(), /mêmes colis pour tous/);
+  assert.match(await page.locator('#ecran-sans').innerText(), /Sans Express, tu perds une vie/);
   await page.locator('#depart-sans', { hasText: 'Départ' }).click();
   await page.locator('#sous-titre', { hasText: 'Tournées · 1/100 · 3 vies' }).waitFor();
   for (const id of ['#annuler', '#indice', '#recommencer', '#barre', '#bordereau']) assert.equal(await page.locator(id).isVisible(), false, id);
@@ -4175,7 +4175,7 @@ test('réf : un appui long ouvre sa fiche sans coûter de coup ; une caisse ordi
     await appuyer(page, i);
     await fiche.waitFor();
     await fiche.evaluate((q) => Promise.all(q.getAnimations().map((x) => x.finished)));
-    assert.match(await fiche.innerText(), /Réf trouvée\s*1 \/ 52[^]*Encore 1 réf à trouver/i);
+    assert.match(await fiche.innerText(), /Réf trouvée\s*1 \/ 52[^]*Encore 1 réf dans cet univers/i);
     assert.equal(await page.locator('#question-apercu svg').count(), 1);
     const m = await page.locator('#question .fiche').evaluate((f) => { const b = f.getBoundingClientRect(); return { haut: b.top >= 0, bas: b.bottom <= innerHeight, large: f.scrollWidth <= f.clientWidth + 1, svg: f.querySelector('svg').getBoundingClientRect().width > 0 }; });
     assert.deepEqual(m, { haut: true, bas: true, large: true, svg: true });

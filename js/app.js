@@ -113,7 +113,7 @@ function charger() {
     try {
       if (brut !== null) localStorage.setItem(`${CLE}-abimee`, brut);
     } catch { /* le message ci-dessous couvre aussi ce cas */ }
-    signaler('Progression illisible', 'Une copie est gardée sur l’appareil et le jeu repart de zéro. Importe ta dernière sauvegarde pour la retrouver.', { non: 'Plus tard', oui: 'Importer' })
+    signaler('Progression illisible', 'Le jeu repart de zéro, une copie reste sur l’appareil. Importe ta dernière sauvegarde.', { non: 'Plus tard', oui: 'Importer' })
       .then((oui) => { if (oui) $('fichier').click(); });
   }
 }
@@ -386,7 +386,7 @@ function afficherCalendrier() {
   $('bilan-mois').innerHTML = `<b>${notes.length} ${motLivre(notes.length)}</b>${notes.length ? ` · ${combien('express')} Express, ${combien('standard')} Standard, ${combien('differe')} Différé` : ''}`;
   const annonce = bilan.serie > 0 && recent(bilan.dernierJoker, aujourdhui);
   $('joker').hidden = !annonce;
-  $('joker').textContent = annonce ? `Joker utilisé : ${libelleDate(bilan.dernierJoker)} n’a pas été livré, ta série continue.` : '';
+  $('joker').textContent = annonce ? `Joker utilisé pour ${libelleDate(bilan.dernierJoker)} : ta série continue.` : '';
   $('mois').textContent = libelleMois(aujourdhui);
   const entetes = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => {
     const b = document.createElement('b');
@@ -467,7 +467,7 @@ function afficherStats() {
   $('jauge-prochain').hidden = !p;
   if (p) part('jauge-prochain', s.express / p.seuil);
   $('stat-prochain').textContent = p
-    ? `Encore ${p.seuil - s.express} tampon${p.seuil - s.express > 1 ? 's' : ''} Express pour débloquer «\u00a0${p.nom}\u00a0» (${p.titre.toLowerCase()}).`
+    ? `Encore ${p.seuil - s.express} Express pour «\u00a0${p.nom}\u00a0» (${p.titre.toLowerCase()}).`
     : 'Toute la collection est débloquée.';
   for (const i of $('repartition').children) i.style.flexGrow = s[i.className];
   $('stat-modes').replaceChildren(...s.modes.map(ligneMode));
@@ -736,11 +736,11 @@ function afficherGroupes(liste, prefixe) {
   if (aRefaire.length) {
     ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, () => demander({
       image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', oui: 'Fermer',
-      texte: `Tes colis sans Express, avec ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
+      texte: `Sans Express, avec ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
       cases: aRefaire.map((n) => boutonNiveau(n, 0, prefixe)),
     }));
   }
-  if (!duo.children.length) duo.textContent = 'Tout est livré en Express ici.';
+  if (!duo.children.length) duo.textContent = 'Tout est en Express.';
   const fiche = document.createElement('div');
   fiche.className = 'fiche groupe-niveaux';
   const grille = document.createElement('ol');
@@ -767,9 +767,9 @@ const GESTE_TOUS = `${GESTE_SORTIE} Une caisse file au bout, si un seul côté e
 const TEXTES = {
   pal: 'Les palettes en bois ne bougent pas : contourne-les.',
   fra: 'La caisse cerclée de rouge ne bouge qu’une fois.',
-  dou: 'Deux colis, deux quais : le premier arrivé part.',
+  dou: 'Deux colis, deux quais : le premier sorti part.',
   jour: `Un colis par jour : ta série monte, et un joker couvre un jour raté. ${GESTE_TOUS}`,
-  chrono: `Cinq colis à la suite : seul le temps compte. ${GESTE_TOUS}`,
+  chrono: `Cinq colis d’affilée, contre la montre. ${GESTE_TOUS}`,
 };
 // Le mode dont on a demandé à revoir le tutoriel depuis les Réglages.
 let revoir = '';
@@ -1220,7 +1220,7 @@ async function montrerIndice() {
     const accord = await demander({
       ...fiche,
       titre: aide ? 'Encore un indice ?' : position === paye ? 'Revoir cet indice ?' : 'Utiliser un indice ?',
-      texte: `${aide ? 'L’Express est déjà perdu pour cet essai.' : 'Pas de tampon Express pour cet essai.'}${!modeTest && position === paye ? ' Il est déjà payé.' : ''}`,
+      texte: `${aide ? 'Express déjà perdu pour cet essai.' : 'Pas de tampon Express pour cet essai.'}${!modeTest && position === paye ? ' Indice déjà payé.' : ''}`,
       non: 'Annuler', oui: 'Voir l’indice',
     });
     if (!accord) return;
@@ -1885,7 +1885,7 @@ function brancherCommandes() {
   $('importer').addEventListener('click', () => $('fichier').click());
   $('fichier').addEventListener('change', importer);
   $('effacer').addEventListener('click', async () => {
-    if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer ?', texte: 'Une sauvegarde est téléchargée d’abord, puis tout repart de zéro.', non: 'Annuler', oui: 'Effacer', danger: true })) return;
+    if (!await demander({ image: 'inventory_2', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer ?', texte: 'Une sauvegarde se télécharge, puis tout repart de zéro.', non: 'Annuler', oui: 'Effacer', danger: true })) return;
     exporter();
     oublierPartie();
     parcours = {};
@@ -1905,7 +1905,7 @@ function brancherCommandes() {
   $('bandeau-test').hidden = !modeTest;
   document.body.classList.toggle('en-test', modeTest);
   $('quitter-test').addEventListener('click', async () => {
-    if (!await demander({ image: 'lock', sujet: 'Mode test', titre: 'Quitter le mode test ?', texte: 'Les niveaux se verrouillent à nouveau, tes livraisons restent notées.', non: 'Rester', oui: 'Quitter' })) return;
+    if (!await demander({ image: 'lock', sujet: 'Mode test', titre: 'Quitter le mode test ?', texte: 'Les niveaux se reverrouillent, tes livraisons restent.', non: 'Rester', oui: 'Quitter' })) return;
     localStorage.removeItem(CLE_TEST);
     location.reload();
   });
@@ -2138,7 +2138,7 @@ function caseCachee(m, page) {
     if (reste) { li.querySelector('.ba').textContent = `Encore ${reste} appui${reste > 1 ? 's' : ''}`; return; }
     const oui = await demander({
       image: 'lock', sujet: 'Médaille cachée', titre: 'Révéler cette médaille ?',
-      texte: 'Tu verras son nom et ce qu’il faut faire : la surprise sera gâchée, et on ne peut pas revenir en arrière.', non: 'Garder la surprise', oui: 'Révéler',
+      texte: 'Tu verras son nom et ce qu’il faut faire. C’est définitif.', non: 'Garder la surprise', oui: 'Révéler',
     });
     if (oui) { progression = devoiler(progression, m.id); sauver(); }
     afficherMedailles(page);
@@ -2159,7 +2159,7 @@ function surveillerBlocage() {
 }
 
 async function direBloque() {
-  await demander({ image: 'wine_bar', sujet: 'Caisse fragile', titre: 'Plus de solution d’ici', texte: 'La caisse fragile a mal bougé : le colis ne peut plus sortir.', non: 'Recommencer', oui: 'Revenir en arrière' });
+  await demander({ image: 'wine_bar', sujet: 'Caisse fragile', titre: 'Plus de solution d’ici', texte: 'Le colis ne peut plus sortir.', non: 'Recommencer', oui: 'Revenir en arrière' });
   const choix = $('question').returnValue;
   if (choix === 'non') { compter((c) => ajouter(c, 'recommencees')); sauver(); oublierPartie(); commencer(numero); }
   if (choix !== 'oui') return; // toucher à côté : le plateau reste tel quel
@@ -2194,7 +2194,7 @@ function suivreRaccourci() {
 
 // L'invitation d'Android arrive quand le navigateur le décide et ne sert qu'une fois ; Apple n'en a pas.
 const CLE_INSTALLER = 'rush-parcels-installer';
-const INSTALLER = { image: 'add_home', sujet: 'Installer le jeu', titre: 'Rush Parcels sur ton écran d’accueil ?', texte: 'Plein écran, jouable sans réseau et toujours à la dernière version.', app: true };
+const INSTALLER = { image: 'add_home', sujet: 'Installer le jeu', titre: 'Rush Parcels sur ton écran d’accueil ?', texte: 'Plein écran, sans réseau, toujours à jour.', app: true };
 let invitation = null;
 let installe = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let dejaPropose = false; // même si le stockage refuse la note, pas deux fois dans la même ouverture
