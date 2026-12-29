@@ -181,6 +181,8 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   const [telechargement] = await Promise.all([page.waitForEvent('download'), page.locator('#question-sauver').click()]);
   const chemin = await telechargement.path();
   await page.locator('#question-oui').click();
+  // Changer d'écran au même instant montrerait encore l'ancien compte : un doigt ne va pas si vite, l'essai si.
+  await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('rush-parcels')).meilleurs).length === 0);
   await page.goto(`${url}#tournees`);
   await page.locator('#depots button', { hasText: /Dépôt 1\s*0 \/ 100/ }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#reglages`);
