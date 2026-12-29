@@ -1382,6 +1382,8 @@ div.carte .avancee i { height: 0.625rem; }
   .large .tete { flex-wrap: wrap; }
   .legende { flex-wrap: wrap; }
   .mesures > div { flex-wrap: wrap; }
+  .mode-stat { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .mode-stat span { grid-column: 1 / -1; white-space: normal !important; }
   .mesures dd { white-space: normal !important; margin-left: auto; }
   .duo button { width: 100%; min-height: var(--tactile) !important; }
   /* Cases : deux par ligne pour les niveaux et la collection ; le calendrier garde ses sept jours. */

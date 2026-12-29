@@ -528,7 +528,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .accuse', { hasText: 'Colis expédié' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 2], ['stats', 9], ['reglages', 7]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 16], ['reglages', 7]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -3089,7 +3089,7 @@ test('compteurs : le colis du jour compte dans les livrés, à l’accueil comme
   await page.evaluate(() => { location.hash = 'stats'; });
   await page.locator('#stat-livres', { hasText: '3' }).waitFor();
   await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
-  assert.match(await page.locator('#ecran-stats .tete-fiche').first().innerText(), /2\s+niveaux\s+sur 800[^]*3 colis livrés/);
+  assert.match(await page.locator('#ecran-stats .tete-fiche').first().innerText(), /2\s+niveaux\s+sur 400[^]*3 colis livrés/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= 568);
   await fermer();
 });
@@ -4762,12 +4762,20 @@ test('habillage : étiquettes claires, bons coupés et cases des chapitres dans 
     }
 
     await ouvrirEcran(2, 'stats');
-    for (const [i, nom, cases] of [[0, 'Résumé', 3], [1, 'Par mode', 0], [2, 'Activité', 6], [3, 'Records', 4]]) {
-      await page.locator('#volets button').nth(i).click();
-      assert.deepEqual(await claire('#ecran-stats .tete-fiche > .etiquette'), [true], `${ou} : ${nom}`);
-      assert.deepEqual(await claire('#ecran-stats .scores dd'), Array(cases).fill(true), `${ou} : cases de ${nom}`);
-      assert.deepEqual(await coupes(page, '#ecran-stats .fiche, #ecran-stats .etiquette, #ecran-stats .scores div, #ecran-stats .scores dt, #ecran-stats .mode-stat span'), [], `${ou} ${nom}`);
-      await tient(nom);
+    for (const [i, nom, cases] of [[0, 'Résumé', 6], [1, 'Par mode', 0], [2, 'Activité', 9], [3, 'Records', 8]]) {
+      const onglet = page.locator('#volets button').nth(i);
+      await page.locator('#volets button').nth((i + 1) % 4).click(); // toucher l'onglet déjà ouvert montrerait sa seconde moitié
+      const claires = [];
+      // Une page trop longue se coupe en deux : les deux moitiés sont contrôlées, et ensemble elles ne perdent aucune case.
+      do {
+        await onglet.click();
+        const vue = `${ou} ${nom} ${await onglet.getAttribute('data-moitie') ?? ''}`;
+        if (!(await onglet.getAttribute('data-moitie'))?.startsWith('2')) assert.deepEqual(await claire('#ecran-stats .tete-fiche > .etiquette'), [true], vue);
+        claires.push(...await claire('#ecran-stats .scores dd'));
+        assert.deepEqual(await coupes(page, '#ecran-stats .fiche, #ecran-stats .etiquette, #ecran-stats .scores div, #ecran-stats .scores dt, #ecran-stats .mode-stat span'), [], vue);
+        await tient(vue);
+      } while ((await onglet.getAttribute('data-moitie'))?.startsWith('1'));
+      assert.deepEqual(claires, Array(cases).fill(true), `${ou} : cases de ${nom}`);
     }
 
     await ouvrirEcran(3, 'collection');
