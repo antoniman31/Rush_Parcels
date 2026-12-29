@@ -5524,3 +5524,40 @@ test('statistiques : au doigt, on passe d’une moitié à l’autre puis à l�
   assert.deepEqual(vus, ['Résumé 1/2', 'Résumé 2/2', 'Par mode 1/2', 'Résumé 2/2', 'Résumé 1/2', 'Résumé 1/2']);
   await fermer();
 });
+
+test('cartes fermées : la règle en images, la jauge au pied, rien de vide ni de coupé', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891], [440, 956]]) {
+    const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width, height } });
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, vus: ['tuto'], meilleurs: { 1: m } })), niveaux[0].m);
+    await page.reload();
+    const ou = `${width}×${height}`;
+    const entier = (id) => page.locator(`#${id} .corps`).evaluate((c) => {
+      const bas = c.getBoundingClientRect().bottom + 1;
+      const barres = [...c.querySelectorAll('.prevu i')].map((e) => e.getBoundingClientRect().height);
+      return c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1
+        && [...c.querySelectorAll('.regles > span, .but, .prevu')].every((e) => e.getBoundingClientRect().bottom <= bas)
+        && barres.every((h, i) => !i || h > barres[i - 1]); // une barre écrasée ne montrerait plus rien
+    });
+    await page.locator('#onglets-accueil [data-vue=defis]').click();
+    await page.locator('#mode-sans .regles').waitFor({ timeout: 5000 });
+    for (const [id, seuil] of [['mode-chrono', 13], ['mode-sans', 28]]) {
+      assert.equal(await page.locator(`#${id} .regles > span:visible`).count(), 3, `${ou} ${id}`);
+      assert.match((await page.locator(`#${id} .but`).innerText()).replace(/\s+/g, ' '), new RegExp(`^encore ${seuil - 1} colis 1/${seuil}$`));
+      assert.ok(await entier(id), `${ou} ${id} coupé`);
+    }
+    // De plus en plus dur du lundi au dimanche : les vrais minimums, à la place d'un mois vide.
+    assert.deepEqual(await page.locator('#mode-mois .prevu b').allTextContents(), ['3', '5', '7', '9', '11', '13', '15'], ou);
+    assert.equal(await page.locator('#mode-mois .mois').isVisible(), false);
+    assert.ok(await entier('mode-mois'), `${ou} mois coupé`);
+    await page.locator('#onglets-accueil [data-vue=suivi]').click();
+    assert.equal(await page.locator('#mode-collection .regles > span:visible').count(), 3, ou);
+    assert.ok(await entier('mode-collection'), `${ou} collection coupée`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
+    // Ouvert : tout redevient normal.
+    await page.evaluate((m) => { const p = JSON.parse(localStorage.getItem('rush-parcels')); p.meilleurs = Object.fromEntries(m.map((x, i) => [i + 1, x])); localStorage.setItem('rush-parcels', JSON.stringify(p)); }, niveaux.slice(0, 30).map((x) => x.m));
+    await page.reload();
+    await page.locator('#cpt-livres', { hasText: '30' }).waitFor({ state: 'attached', timeout: 5000 });
+    assert.equal(await page.locator('#ecran-accueil :is(.regles, .but, .prevu)').count(), 0, ou);
+    await fermer();
+  }
+});

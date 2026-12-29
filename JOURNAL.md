@@ -785,3 +785,7 @@ Trouvé par les essais : de 800 à 860 px de haut, l'aperçu du plateau tombait 
 ### Statistiques : le Dépôt 2 à part, et des pages pleines — 29/12/2026
 
 Le Dépôt 2 entrait dans les totaux, mais rien ne le séparait du premier, et un nouveau joueur lisait « 0 sur 800 » avec un dépôt fermé. Chaque page gagne une seconde moitié, sans rien perdre de la première. Sur les écrans courts, elle se coupe en deux au lieu de défiler (choix d'Antoni, plutôt que de masquer les ajouts).
+
+### Missions et Bureau : les cartes fermées ne sont plus vides — 29/12/2026
+
+Un nouveau joueur ouvrait Missions sur trois cartes creuses. Chacune montre maintenant ce qui l'attend, puis où il en est. Un plateau estompé sous un cadenas a été essayé en maquette et écarté : le même dessin trois fois, et encore du vide.

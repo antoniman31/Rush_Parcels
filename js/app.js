@@ -673,6 +673,15 @@ function signalerNouveau(b, id, nom) {
 }
 
 // Le mois du colis du jour, aux couleurs des tampons ; sur un écran court, la semaine en cours seulement (css).
+// Une carte fermée dit ce qui attend le joueur, puis où il en est : vide, elle ne donnait envie de rien.
+const jaugeBut = (reste, fait, seuil) => `<span class="but"><b>${reste}</b><b>${fait}/${seuil}</b><i class="jauge" aria-hidden="true" style="--part:${fait / seuil}"></i></span>`;
+const reglesFermees = (l, but) => `<span class="regles">${l.map(([dessin, texte]) => `<span>${icone(dessin)}${texte}</span>`).join('')}</span>${but}`;
+// Le colis du jour fermé montre sa semaine type ; sans les chiffres si le minimum est masqué.
+function montrerSemaineType() {
+  const durs = colis.map((l) => l[0].m);
+  return `<span class="regle">Un plateau par jour, de plus en plus dur du lundi au dimanche.</span><span class="prevu">${durs.map((m, i) => `<span><em>${progression.masquer ? '' : `<b>${m}</b>`}<i style="--part:${m / Math.max(...durs)}"></i></em>${'LMMJVSD'[i]}</span>`).join('')}</span>`;
+}
+
 function montrerMois(aujourdhui) {
   const ici = new Set(semaine({}, aujourdhui).map(([d]) => d));
   // La semaine entière sur un écran court, même à cheval sur deux mois.
@@ -804,9 +813,13 @@ function afficherAccueil() {
   for (const id of ['jouer-aujourdhui', 'jouer-mois']) { $(id).textContent = coups === undefined ? 'Jouer' : 'Calendrier'; $(id).hidden = jourFerme; }
   for (const id of ['carte-jour', 'carte-mois']) $(id).classList.toggle('ferme', jourFerme);
   $('mode-mois').classList.toggle('ferme', jourFerme);
+  $('attente-mois').innerHTML = '';
   if (jourFerme) {
     for (const quoi of ['.etiquette', '.texte']) $('mode-mois').querySelector(quoi).innerHTML = $('mode-jour').querySelector(quoi).innerHTML;
     $('mode-mois').setAttribute('aria-label', $('mode-jour').getAttribute('aria-label'));
+    const { seuil } = palier('jour');
+    $('mode-mois').querySelector('.texte').textContent = `s’ouvre à ${seuil} colis livrés`;
+    $('attente-mois').innerHTML = montrerSemaineType() + jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil);
   } else for (const id of ['mode-jour', 'mode-mois']) signalerNouveau($(id), 'jour', `Colis du jour, nouveau, ${libelleDate(aujourdhui)}. Ouvrir le calendrier.`);
 
   const lignes = (id, l) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part]) => {
@@ -834,7 +847,7 @@ function afficherAccueil() {
     b.querySelector('.nouveau').hidden = true;
     b.removeAttribute('aria-label');
     $(`nb-${cle}`).textContent = seuil;
-    lignes(`lignes-${cle}`, [[dessin, `encore ${seuil - toutLivre(progression)} colis`, `${toutLivre(progression)}/${seuil}`, toutLivre(progression) / seuil]]);
+    $(`lignes-${cle}`).innerHTML = reglesFermees(palier(id).regles, jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil));
     $(`action-${cle}`).textContent = 'Voir';
   }
 
@@ -855,7 +868,7 @@ function afficherAccueil() {
   if (fermee) {
     $('nb-collection').textContent = SEUIL_COLLECTION;
     $('total-collection').textContent = `s’ouvre à ${SEUIL_COLLECTION} Express`;
-    lignes('lignes-collection', [['bolt', `encore ${SEUIL_COLLECTION - s.express} Express`, `${s.express}/${SEUIL_COLLECTION}`, s.express / SEUIL_COLLECTION]]);
+    $('lignes-collection').innerHTML = reglesFermees([['inventory_2', 'Caisses et colis'], ['palette', 'Thèmes clairs et sombres'], ['bolt', 'Gagnés par tes Express']], jaugeBut(`encore ${SEUIL_COLLECTION - s.express} Express`, s.express, SEUIL_COLLECTION));
   }
   $('hasard').classList.toggle('clos', !hasardOuvert());
   $('hasard').innerHTML = `${hasardOuvert() ? '' : icone('lock')}<span>Au hasard</span>`;

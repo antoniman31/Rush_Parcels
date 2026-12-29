@@ -34,6 +34,7 @@
 - [ ] Sans faute : enchaînement des colis, trois vies, reprise après fermeture, record par mode.
 - [ ] Statistiques : après quelques colis, la page Activité compte juste ; une pause ne gonfle pas le temps de jeu.
 - [ ] Caisses réf : les mots se lisent sur le plateau, sans que la caisse détonne à côté des autres.
+- [ ] Missions et Bureau, au début du jeu : les cartes fermées sont remplies, rien de coupé.
 - [ ] Statistiques : les quatre pages tiennent en entier, le Dépôt 2 a ses chiffres (cadenas avant 60 Tournées), et un glissement change de page.
 - [ ] Statistiques, page Résumé : Express, Standard (rayures) et Différé se distinguent, en clair et en sombre.
 - [ ] Réglages : volume, animations rapides et coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
