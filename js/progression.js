@@ -33,7 +33,7 @@ const estObjet = (o) => typeof o === 'object' && o !== null && !Array.isArray(o)
 
 // Le texte vient du stockage ou d'un fichier importé : tout ce qui n'a pas la forme attendue est refusé.
 export function lire(texte) {
-  const refus = () => new Error('Sauvegarde illisible : choisis un fichier exporté par Rush_Parcels.');
+  const refus = () => new Error('Sauvegarde illisible\u00a0: choisis un fichier exporté par Rush Parcels.');
   let o;
   try {
     o = JSON.parse(texte);

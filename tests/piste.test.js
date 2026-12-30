@@ -32,7 +32,7 @@ test('piste, minimum masqué : la course au record ne dépend que du record', ()
   assert.equal(pisteRecord(0, 18).x, 0);
   assert.ok(pisteRecord(18, 18).x < 0.8 && pisteRecord(19, 18).x > 0.8);
   assert.equal(pisteRecord(99, 18).x, 1);
-  assert.equal(pisteRecord(5, 18).zones[0].nom, 'Ton record : 18');
+  assert.equal(pisteRecord(5, 18).zones[0].nom, 'Ton record\u00a0: 18');
 });
 
 test('piste du Sans faute : masquée, elle ne trahit pas le minimum', () => {
@@ -49,5 +49,5 @@ test('piste du camion et de la solution', () => {
   assert.equal(c.x, 0.5);
   assert.equal(pisteSolution(0, 4).x, 0);
   assert.equal(pisteSolution(4, 4).x, 1);
-  assert.deepEqual([pisteSolution(1, 4, 7), pisteSolution(1, 4)].map((p) => p.zones[0].nom), ['Ton record : 7', 'Solution']);
+  assert.deepEqual([pisteSolution(1, 4, 7), pisteSolution(1, 4)].map((p) => p.zones[0].nom), ['Ton record\u00a0: 7', 'Solution']);
 });

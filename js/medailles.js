@@ -8,7 +8,7 @@ import { colisDu } from './jour.js';
 import { REFS } from './dessins.js';
 import { UNIVERS, idUnivers } from './refs.js';
 
-const MODES = [['tournees', 'Tournées', 'route', 'meilleurs'], ['palettes', 'Palettes', 'pallet', 'palettes'], ['fragiles', 'Fragile', 'wine_bar', 'fragiles'], ['doubles', 'Double', 'move_group', 'doubles']];
+const MODES = [['tournees', 'Tournées', 'local_shipping', 'meilleurs'], ['palettes', 'Palettes', 'pallet', 'palettes'], ['fragiles', 'Fragile', 'wine_bar', 'fragiles'], ['doubles', 'Double', 'move_group', 'doubles']];
 const NOMS = { tournees: 'des Tournées', palettes: 'des Palettes', fragiles: 'de Caisse fragile', doubles: 'de Double livraison' };
 const deuxFois = (d) => MODES.map(([mode, nom, icone]) => ({ id: `d${d}-${mode}`, nom, icone, palier: mode }));
 // Les intercalaires du haut, et les pages de chacun dans la barre du bas. « palier » : le mode ou le défi qui les ouvre ; « depot » : le dépôt.
@@ -17,8 +17,8 @@ export const MEDAILLE_DEPART = 'nouveau-depart'; // ici plutôt que dans depart.
 export const COTES = [
   { id: 'd1', nom: 'Dépôt 1', icone: 'warehouse', depot: 1, pages: deuxFois(1) },
   { id: 'd2', nom: 'Dépôt 2', icone: 'warehouse', depot: 2, pages: deuxFois(2) },
-  { id: 'defis', nom: 'Défis', icone: 'flag', depot: 1, pages: [{ id: 'jour', nom: 'Colis du jour', icone: 'calendar_today', palier: 'jour' }, { id: 'camion', nom: 'Camion', icone: 'timer', palier: 'chrono' }, { id: 'sans', nom: 'Sans faute', icone: 'local_fire_department', palier: 'sans' }] },
-  { id: 'ref', nom: 'Réf', icone: 'movie', depot: 1, pages: [1, 2, 3].map((n) => ({ id: `univers-${n}`, nom: `Page ${n}`, icone: 'movie' })) },
+  { id: 'defis', nom: 'Missions', icone: 'flag', depot: 1, pages: [{ id: 'jour', nom: 'Colis du jour', icone: 'calendar_today', palier: 'jour' }, { id: 'camion', nom: 'Camion', icone: 'timer', palier: 'chrono' }, { id: 'sans', nom: 'Sans faute', icone: 'local_fire_department', palier: 'sans' }] },
+  { id: 'ref', nom: 'Réfs', icone: 'movie', depot: 1, pages: [1, 2, 3].map((n) => ({ id: `univers-${n}`, nom: `Page ${n}`, icone: 'movie' })) },
 ];
 const PAR_PAGE = 9; // univers par page, au plus
 
@@ -42,9 +42,9 @@ const objectifs = (dur) => [
   ['trophy', 'Les 100 niveaux', 'Livre les 100 niveaux @.', PAR_DEPOT],
   ['bolt', '10 Express', 'Obtiens 10 tampons Express sur les niveaux @.', 10],
   ['stars', '40 Express', 'Obtiens 40 tampons Express sur les niveaux @.', 40],
-  ['diamond', 'Les 100 en Express', 'Obtiens l’Express sur les 100 niveaux @.', PAR_DEPOT],
+  ['crown', 'Les 100 en Express', 'Obtiens l’Express sur les 100 niveaux @.', PAR_DEPOT],
   ['verified', 'Chapitre tout en Express', 'Obtiens l’Express sur les 20 colis d’un même chapitre @.', PAR_TOURNEE],
-  ['psychology', `5 Express dès ${dur} coups`, `Obtiens l’Express sur 5 niveaux @ dont le minimum est d’au moins ${dur} coups.`, 5],
+  ['psychology', `5 Express à ${dur} coups ou plus`, `Obtiens l’Express sur 5 niveaux @, dont le minimum est d’au moins ${dur} coups.`, 5],
   ['flag', 'Dernier niveau en Express', 'Obtiens l’Express sur le niveau 100 @.', 1],
 ];
 
@@ -58,11 +58,11 @@ const DEFIS = {
     ['inventory_2', 'Abonné', '30 colis du jour', 'Livre 30 colis du jour, jours rattrapés compris.', 30],
     ['trophy', 'Ancien', '365 colis du jour', 'Livre 365 colis du jour, jours rattrapés compris.', 365],
     ['bolt', 'Réveil Express', '10 jours en Express', 'Obtiens l’Express sur 10 colis du jour.', 10],
-    ['diamond', 'Aube parfaite', '100 jours en Express', 'Obtiens l’Express sur 100 colis du jour.', 100],
+    ['crown', 'Aube parfaite', '100 jours en Express', 'Obtiens l’Express sur 100 colis du jour.', 100],
     ['wb_sunny', 'Dimanche Express', 'Un dimanche en Express', 'Obtiens l’Express sur un colis du jour du dimanche, le plus dur de la semaine.', 1],
   ],
   camion: [
-    ['timer', 'Premier départ', '1 série finie', 'Termine une série de 5 colis dans « Le camion part ».', 1],
+    ['timer', 'Premier départ', '1 série finie', 'Termine une série de 5 colis dans «\u00a0Le camion part\u00a0».', 1],
     ['local_shipping', 'Dix départs', '10 séries finies', 'Termine 10 séries différentes, tous dépôts réunis.', 10],
     ['speed', 'Longue route', '40 séries finies', 'Termine 40 séries différentes, tous dépôts réunis.', 40],
     ['sports_score', 'Terminus 1', 'Les 80 du Dépôt 1', 'Termine les 80 séries du Dépôt 1, dans les quatre modes.', 80],
@@ -74,16 +74,16 @@ const DEFIS = {
     ['trophy', 'Quatre sommets', 'La série n° 20 par mode', 'Termine la série n° 20 dans chacun des quatre modes.', 4],
   ],
   sans: [
-    ['flag', 'Échauffement', '10 colis de suite', 'Passe 10 colis dans un parcours « Sans faute ».', 10],
-    ['stars', 'Sang-froid', '25 colis de suite', 'Passe 25 colis dans un parcours « Sans faute ».', 25],
-    ['local_fire_department', 'Mi-parcours', '50 colis de suite', 'Passe 50 colis dans un parcours « Sans faute ».', 50],
-    ['military_tech', 'Trois quarts', '75 colis de suite', 'Passe 75 colis dans un parcours « Sans faute ».', 75],
-    ['diamond', 'Sans faute', 'Un parcours bouclé', 'Boucle un parcours « Sans faute » de 100 colis, mode et dépôt au choix.', 100],
-    ['swap_horiz', 'Quatre essais', '10 colis par mode', 'Passe 10 colis d’un parcours « Sans faute » dans chacun des quatre modes.', 4],
-    ['route', 'Quatre routes', '25 colis par mode', 'Passe 25 colis d’un parcours « Sans faute » dans chacun des quatre modes.', 4],
-    ['speed', 'Quatre moitiés', '50 colis par mode', 'Passe 50 colis d’un parcours « Sans faute » dans chacun des quatre modes.', 4],
-    ['workspace_premium', 'Grand chelem 1', 'Les 4 du Dépôt 1', 'Boucle les quatre parcours « Sans faute » du Dépôt 1.', 4],
-    ['workspace_premium', 'Grand chelem 2', 'Les 4 du Dépôt 2', 'Boucle les quatre parcours « Sans faute » du Dépôt 2.', 4],
+    ['flag', 'Échauffement', '10 colis de suite', 'Passe 10 colis dans un parcours «\u00a0Sans faute\u00a0».', 10],
+    ['stars', 'Sang-froid', '25 colis de suite', 'Passe 25 colis dans un parcours «\u00a0Sans faute\u00a0».', 25],
+    ['local_fire_department', 'Mi-parcours', '50 colis de suite', 'Passe 50 colis dans un parcours «\u00a0Sans faute\u00a0».', 50],
+    ['military_tech', 'Trois quarts', '75 colis de suite', 'Passe 75 colis dans un parcours «\u00a0Sans faute\u00a0».', 75],
+    ['crown', 'Sans faute', 'Un parcours bouclé', 'Boucle un parcours «\u00a0Sans faute\u00a0» de 100 colis, mode et dépôt au choix.', 100],
+    ['swap_horiz', 'Quatre essais', '10 colis par mode', 'Passe 10 colis d’un parcours «\u00a0Sans faute\u00a0» dans chacun des quatre modes.', 4],
+    ['route', 'Quatre routes', '25 colis par mode', 'Passe 25 colis d’un parcours «\u00a0Sans faute\u00a0» dans chacun des quatre modes.', 4],
+    ['speed', 'Quatre moitiés', '50 colis par mode', 'Passe 50 colis d’un parcours «\u00a0Sans faute\u00a0» dans chacun des quatre modes.', 4],
+    ['workspace_premium', 'Grand chelem 1', 'Les 4 du Dépôt 1', 'Boucle les quatre parcours «\u00a0Sans faute\u00a0» du Dépôt 1.', 4],
+    ['workspace_premium', 'Grand chelem 2', 'Les 4 du Dépôt 2', 'Boucle les quatre parcours «\u00a0Sans faute\u00a0» du Dépôt 2.', 4],
   ],
 };
 
@@ -135,7 +135,7 @@ export function medailles(p, lots, aujourdhui) {
   const refs = Object.entries(UNIVERS).map(([u, [nom, medaille, icone]], i) => {
     const [but, fait] = [deLUnivers(u).length, nombre(deLUnivers(u), (r) => p.refs.includes(r.id))];
     // La première réf d'un univers le dévoile.
-    return { page: `univers-${Math.floor(i / PAR_PAGE) + 1}`, id: idUnivers(u), icone, nom: medaille, texte: nom, but, detail: `Trouve les ${but} réf ${nom} : appui long sur leur caisse.`, fait, gagnee: fait >= but, cachee: !fait };
+    return { page: `univers-${Math.floor(i / PAR_PAGE) + 1}`, id: idUnivers(u), icone, nom: medaille, texte: nom, but, detail: `Trouve les ${but} réfs ${nom}\u00a0: appui long sur leur caisse.`, fait, gagnee: fait >= but, cachee: !fait };
   });
   // Elle ne se gagne qu'à la mise à jour qui a reclassé les niveaux : montrée seulement à qui l'a, sinon elle serait impossible à gagner.
   const depart = p.acquises.includes(MEDAILLE_DEPART) ? [{ page: 'd1-tournees', id: MEDAILLE_DEPART, icone: 'military_tech', nom: 'Nouveau départ', texte: 'Repartir de zéro', detail: 'Repars de zéro avec les niveaux reclassés.', fait: 1, but: 1, gagnee: true, cachee: false }] : [];

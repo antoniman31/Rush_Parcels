@@ -17,7 +17,7 @@ export function piste(coups, min, aide) {
 export function pisteRecord(coups, record) {
   if (!record) return { zones: [{ id: 'vide', nom: 'Premier essai', part: 1 }], x: 0 };
   return {
-    zones: [{ id: 'express', nom: `Ton record : ${record}`, vise: coups <= record, part: 4 }, { id: 'vide', nom: '', part: 1 }],
+    zones: [{ id: 'express', nom: `Ton record\u00a0: ${record}`, vise: coups <= record, part: 4 }, { id: 'vide', nom: '', part: 1 }],
     x: coups <= record ? (0.8 * coups) / (record + 1) : Math.min(1, 0.8 + (coups - record) / 50),
   };
 }
@@ -32,4 +32,4 @@ export const pisteCourse = (rang, temps, total) => ({
   x: (Math.min(rang, total - 1) + 0.5) / total,
 });
 
-export const pisteSolution = (rang, total, record) => ({ zones: [{ id: 'express', nom: record ? `Ton record : ${record}` : 'Solution', vise: true, part: 1 }], x: rang / total });
+export const pisteSolution = (rang, total, record) => ({ zones: [{ id: 'express', nom: record ? `Ton record\u00a0: ${record}` : 'Solution', vise: true, part: 1 }], x: rang / total });

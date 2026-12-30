@@ -9,7 +9,7 @@ export const estExpress = (p) => p.id === 'A' || p.id === '2';
 
 export function lireNiveau(texte) {
   // Le texte peut venir d'un fichier ou du stockage : on refuse tout ce qui n'est pas un plateau légal.
-  if (typeof texte !== 'string' || !/^[A-Za-z2.#]{36}$/.test(texte)) throw new Error('Niveau illisible : 36 cases attendues.');
+  if (typeof texte !== 'string' || !/^[A-Za-z2.#]{36}$/.test(texte)) throw new Error('Niveau illisible\u00a0: 36 cases attendues.');
   const cases = new Map();
   const palettes = [];
   [...texte].forEach((lettre, i) => {
@@ -30,17 +30,17 @@ export function lireNiveau(texte) {
     const x = c[0] % TAILLE;
     const y = Math.floor(c[0] / TAILLE);
     const droite = c.every((v, i) => v === c[0] + i * pas) && (vertical || x + c.length <= TAILLE);
-    if (c.length < 2 || c.length > 3 || !droite) throw new Error(`Niveau invalide : caisse ${id} mal formée.`);
+    if (c.length < 2 || c.length > 3 || !droite) throw new Error(`Niveau invalide\u00a0: caisse ${id} mal formée.`);
     return /[a-z]/.test(id) ? { id, x, y, long: c.length, vertical, fragile: true } : { id, x, y, long: c.length, vertical };
   });
   const express = pieces.filter(estExpress);
   const rangees = express.length === 2 ? RANGEES_DOUBLE : [RANGEE_SORTIE];
   const bienPlaces = express[0]?.id === 'A'
     && express.every((p, i) => !p.vertical && p.long === 2 && p.y === rangees[i] && (express.length === 1 || p.x + p.long < TAILLE));
-  if (!bienPlaces) throw new Error('Niveau invalide : colis express absent ou mal placé.');
+  if (!bienPlaces) throw new Error('Niveau invalide\u00a0: colis express absent ou mal placé.');
   // Une caisse horizontale devant une sortie ne pourrait jamais s'écarter.
   const bouche = (p) => !estExpress(p) && !p.vertical && express.some((e) => p.y === e.y && p.x > e.x);
-  if ([...pieces, ...palettes].some(bouche)) throw new Error('Niveau invalide : la sortie est condamnée.');
+  if ([...pieces, ...palettes].some(bouche)) throw new Error('Niveau invalide\u00a0: la sortie est condamnée.');
   // Les palettes en dernier : la pièce 0 reste le colis express.
   return [...pieces, ...palettes];
 }
