@@ -706,7 +706,7 @@ test('victoire : le tampon tombe, le colis géant apparaît, chaque chose dite u
   assert.doesNotMatch(vu, /minimum|N°/i);
   assert.equal(vu.match(/tournée/gi).length, 1, vu);
   assert.equal(vu.match(/\bcoups?\b/gi).length, 1, vu);
-  assert.match(await page.locator('#victoire').getAttribute('aria-label'), /Colis expédié !\. .* tampon Express, minimum \d+\. \+ 1 indice, Record battu/);
+  assert.match(await page.locator('#victoire').getAttribute('aria-label'), /^Colis expédié\. .* tampon Express, minimum \d+\. \+ 1 indice, Record battu/);
   await page.locator('#rejouer').click();
   await page.locator('#coups', { hasText: /^0$/ }).waitFor();
   assert.equal(await page.locator('#sous-titre').isVisible(), true, 'il revient avec la partie');
@@ -2632,6 +2632,7 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"classement":2,"meilleurs":{},"vus":["tuto","pal","fra","dou","tuto-pal","tuto-fra","tuto-dou"]}'));
   await page.reload();
   await page.locator('#hasard').click();
+  const livres = {};
   let avant = null;
   for (let i = 0; i < 4; i++) {
     await page.locator('#plateau .piece').first().waitFor();
@@ -2639,9 +2640,12 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
     assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
     assert.equal(await page.locator('#titre svg.icone').count(), 1);
     assert.match(await page.locator('#sous-titre').textContent(), /^(Tournée|Palette|Caisse fragile|Double livraison) 1 · \d+\/20$/);
+    // Le sous-titre dit le rang du niveau, le bouton de fin les colis livrés du chapitre.
+    const chapitre = (await page.locator('#sous-titre').textContent()).split(' · ')[0];
+    (livres[chapitre] ??= new Set()).add(await page.evaluate(() => location.hash));
     await finirTirage(page);
     assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
-    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Rejouer', 'Au hasard', await page.evaluate(() => document.querySelector('#sous-titre').textContent), 'Solution']);
+    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Rejouer', 'Au hasard', `${chapitre} · ${livres[chapitre].size}/20`, 'Solution']);
     avant = await page.evaluate(() => location.hash);
     if (i < 3) await page.locator('#suivant').click(); // jamais le même deux fois de suite : l'adresse change toujours
   }
