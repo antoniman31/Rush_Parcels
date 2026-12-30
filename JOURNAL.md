@@ -835,3 +835,13 @@ Au Dépôt 1, 59 colis fragiles sur 100 se bloquent en un coup et 25 autres en d
 Chercher une sortie sur un plateau bloqué a pris jusqu’à 352 ms sur la machine d’essai. Le calcul attend donc que la caisse ait fini de glisser, et le chrono s’arrête à l’instant du coup. Annuler pendant ce délai ne rattrape rien.
 
 Trouvé en route : la pastille « 1× » de la caisse fragile dépassait du cache pendant le décompte et montrait où elle était. Elle est cachée jusqu’au « GO ». Et en texte agrandi à 200 %, la fiche écrasait le plateau : pendant l’arrêt, il garde sa largeur et l’écran défile.
+
+### Camion en pause — 30/12/2026
+
+Demande d’Antoni : le chrono ne doit pas courir quand on ne peut pas jouer. Mesuré avant : trois secondes sur une fiche, dans les réglages, à l’accueil ou l’appli en arrière-plan coûtaient trois secondes. Une fiche ou une appli quittée met maintenant la série en pause, plateau caché, et un décompte la relance. Partir du plateau l’annule, après la même question partout ; avant, seul le geste retour prévenait.
+
+Revenir à l’adresse d’une série annulée remplace la page par la liste au lieu de l’ajouter : le geste retour aurait tourné en rond entre les deux.
+
+« En pause » porte les deux traits, en bon coupé, sur le plateau comme téléphone couché : le chronomètre dessiné disait « temps », pas « arrêté » (choisi par Antoni parmi quatre dessins).
+
+« Recommencer » au premier colis relance la série, chrono à zéro (idée d’Antoni) : il gardait le temps du premier essai, alors qu’abandonner puis repartir l’effaçait déjà. Aux colis suivants, le temps est gardé.

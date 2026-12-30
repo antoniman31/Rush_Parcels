@@ -1883,6 +1883,7 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   repondrePrecedente();
   d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire
   d.showModal();
+  suspendreCourse();
   return new Promise((repondre) => {
     const fermee = () => { if (!d.open) repondrePrecedente(); };
     repondrePrecedente = () => {
@@ -2053,13 +2054,13 @@ function decompter(reste = 3) {
     return;
   }
   $('decompte').textContent = reste || 'GO';
+  $('decompte').classList.remove('pause');
   $('decompte').classList.toggle('go', reste === 0); // le temps part : plus de voile
   $('decompte').hidden = false;
   if (reste === 0) {
     course.debut = performance.now() - course.ecoule;
     dessiner(); // rend la main sur les caisses
   } else if (reste === 3) dessiner(); // et la retire, boutons de la partie compris
-  if (couche.matches) return; // décompte prêt, mais il ne part qu'une fois le téléphone redressé
   course.suite = setTimeout(() => decompter(reste - 1), reste === 0 ? 500 : 800);
 }
 
@@ -2067,6 +2068,8 @@ function decompter(reste = 3) {
 const couche = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
 
 const enSerie = () => enPartie() && mode === 'course' && course?.fini === null;
+// Tout ce qui empêche de jouer arrête le chrono : téléphone couché, fiche ouverte, appli en arrière-plan (décidé par Antoni).
+const empeche = () => couche.matches || $('question').open || document.visibilityState !== 'visible';
 function suspendreCourse() {
   $('pause').hidden = !enSerie();
   if (!enSerie()) return;
@@ -2077,11 +2080,17 @@ function suspendreCourse() {
   }
   $('pause-temps').textContent = duree(course.ecoule);
   chiffrer('temps', duree(course.ecoule));
-  if (!course.arret) decompter(); // déjà en place sous le rideau : le plateau ne se voit pas un instant quand il se lève
+  if (course.arret) return; // colis raté : déjà arrêté, il n'y a plus rien à chercher sur le plateau
+  // Le plateau se cache : le voir en pause donnerait du temps gratuit pour réfléchir.
+  $('decompte').innerHTML = `<span>${icone('pause')}<b>En pause</b></span>`;
+  $('decompte').classList.remove('go');
+  $('decompte').classList.add('pause');
+  $('decompte').hidden = false;
+  dessiner();
 }
 
 function reprendreCourse() {
-  if (!enSerie() || course.arret) return; // arrêté sur un raté : c'est « Continuer » qui relance
+  if (!enSerie() || course.arret || empeche()) return; // arrêté sur un raté : c'est « Continuer » qui relance
   clearTimeout(course.suite);
   if (estResolu(pieces)) colisSuivant(); // couché juste après une sortie : le suivant n'était pas encore arrivé
   decompter();
@@ -2364,10 +2373,12 @@ const enPartie = () => !$('ecran-jeu').hidden;
 // Rien à perdre avant le premier coup ni après la fin ; au camion, le temps court toujours.
 const aPerdre = () => enPartie() && !relecture && (mode === 'course' ? course?.fini === null : joues() > 0 && !estResolu(pieces) && !perdu());
 
+const ABANDON = { image: 'timer', sujet: 'Le camion part', titre: 'Abandonner la série\u00a0?', texte: 'Le temps de cette série est perdu.', non: 'Continuer', oui: 'Abandonner' };
+// Au camion, partir du plateau annule la série, par quelque chemin que ce soit : la même fiche prévient (décidé par Antoni).
+const quitterVers = async (partir) => { if (mode !== 'course' || !aPerdre() || await demander(ABANDON)) partir(); };
+
 async function quitterPartie() {
-  const camion = mode === 'course';
-  if (aPerdre() && !await demander(camion
-    ? { image: 'timer', sujet: 'Le camion part', titre: 'Abandonner la série\u00a0?', texte: 'Le temps de cette série est perdu.', non: 'Continuer', oui: 'Abandonner' }
+  if (aPerdre() && !await demander(mode === 'course' ? ABANDON
     : { image: 'package_2', sujet: 'Partie en cours', titre: 'Revenir à l’accueil\u00a0?', texte: 'Ta partie est gardée\u00a0: tu la retrouveras où tu l’as laissée.', non: 'Continuer', oui: 'Accueil' })) {
     guetterRetour();
     return;
@@ -2438,10 +2449,14 @@ function naviguer() {
   const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && jourOuvert(arg, aujourdhui);
   // Sans course lancée (page rechargée), l'adresse de la course ramène à son écran de départ.
   const enCourse = ecran === 'course' && course !== null && course.fini === null;
-  if (ecran === 'course' && !enCourse) { location.hash = 'chrono'; return; }
+  // Elle est remplacée, pas ajoutée : sinon le geste retour tournerait en rond entre la liste et la série annulée.
+  if (ecran === 'course' && !enCourse) { history.replaceState(history.state, '', '#chrono'); naviguer(); return; }
   // Changer d'écran ne perd rien : c'est le moment de passer à la nouvelle version, sauf au camion ou en allant revoir un tutoriel.
   if (majPrete && !encours && !bilanRush && !enCourse && !revoir) { location.reload(); return; }
-  if (!enCourse) arreterCourse();
+  if (!enCourse) {
+    arreterCourse();
+    if (course?.fini === null) course = null; // plateau quitté en pleine série : elle est annulée
+  }
   arreterRelecture();
   clearTimeout(suiteSans);
   const jeu = enListe || dateOuverte || enCourse || enSans;
@@ -2499,8 +2514,7 @@ function naviguer() {
   }
   if (enSans) commencerSans();
   else if (jeu) commencer(cible);
-  if (enCourse && course.arret) continuerCourse(); // parti ailleurs puis revenu : le plateau vient d'être remis à neuf, le raté reste
-  else if (enCourse && course.debut === null) {
+  if (enCourse && course.debut === null) {
     clearTimeout(course.suite);
     decompter();
   }
@@ -2565,6 +2579,7 @@ function brancherCommandes() {
   document.addEventListener('visibilitychange', () => {
     dernierGeste = document.visibilityState === 'visible' ? performance.now() : null;
     gererVeille();
+    if (document.visibilityState === 'visible') reprendreCourse(); else suspendreCourse();
   });
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
@@ -2580,13 +2595,13 @@ function brancherCommandes() {
       dessiner();
       return;
     }
-    if (enRush) quitterRush(); else location.hash = MODES[mode].retour;
+    if (enRush) quitterRush(); else quitterVers(() => { location.hash = MODES[mode].retour; });
   });
   document.addEventListener('transitionrun', accelerer);
   document.addEventListener('animationstart', accelerer);
   $('maison').innerHTML = icone('home');
   // Un choix à l'écran, pas un geste : ne pas le prendre pour un recul.
-  $('maison').addEventListener('click', () => { quitte = true; location.hash = ''; });
+  $('maison').addEventListener('click', () => quitterVers(() => { quitte = true; location.hash = ''; }));
   $('vers-chapitre').addEventListener('click', () => {
     if (mode === 'course') { serieChoisie = course.serie; location.hash = 'chrono'; return; }
     if (enRush) { quitterRush(); return; }
@@ -2631,7 +2646,7 @@ function brancherCommandes() {
   $('hasard').addEventListener('click', () => { if (hasardOuvert()) location.hash = auHasard(); else direHasardFerme(); });
   $('jouer').addEventListener('click', () => { if (auDepart) location.hash = auDepart; else $('hasard').click(); });
   $('livrer-premier').addEventListener('click', () => { location.hash = `jeu/${suivantDe('jeu')}`; });
-  $('ouvrir-reglages').addEventListener('click', () => { location.hash = 'reglages'; });
+  $('ouvrir-reglages').addEventListener('click', () => quitterVers(() => { location.hash = 'reglages'; }));
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); compter((c) => ajouter(c, 'annulations')); sauver(); effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
   $('voir-neuf').addEventListener('click', direNouveautes);
@@ -2656,16 +2671,20 @@ function brancherCommandes() {
     $('maj').disabled = false;
   });
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
+  // Refaire le premier colis, c'est refaire la série : le chrono n'a rien d'autre à garder (demande d'Antoni).
+  const serieNeuve = () => mode === 'course' && course.rang === 0;
   const recommencer = () => {
-    if (enAttente()) return; // colis raté pendant que la question était ouverte
-    compter((c) => ajouter(c, 'recommencees')); sauver(); oublierPartie(); commencer(numero);
+    if (mode === 'course' && course.arret) return; // colis raté pendant que la question était ouverte
+    compter((c) => ajouter(c, 'recommencees')); sauver(); oublierPartie();
+    if (serieNeuve()) partir(); else commencer(numero);
   };
+  $('question').addEventListener('close', reprendreCourse);
   $('question-oui').addEventListener('click', () => $('question').close('oui'));
   $('question-non').addEventListener('click', () => $('question').close('non')); // distinct d'un toucher à côté
   // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
   $('question').addEventListener('click', (e) => { if (e.target === $('question')) $('question').close(); });
   $('recommencer').addEventListener('click', async () => {
-    if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', note: `${joues()} coup${joues() > 1 ? 's' : ''}`, titre: 'Recommencer ce colis\u00a0?', texte: 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
+    if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', note: `${joues()} coup${joues() > 1 ? 's' : ''}`, titre: serieNeuve() ? 'Recommencer la série\u00a0?' : 'Recommencer ce colis\u00a0?', texte: serieNeuve() ? 'Le chrono repart de zéro.' : 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
   });
   $('reprendre').addEventListener('click', () => { if (mode === 'sans') commencerSans(); else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', () => { if (mode === 'course') partir(); else recommencer(); });
