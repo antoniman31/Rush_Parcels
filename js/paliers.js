@@ -46,7 +46,7 @@ const notes = (p, champs) => champs.reduce((n, champ) => n + Object.keys(p[champ
 export const toutLivre = (p) => Math.max(p.compteurs.livraisons, notes(p, CHAMPS));
 export const atteint = (p, id) => !palier(id) || toutLivre(p) >= palier(id).seuil;
 // Un mode déjà joué n'a pas besoin d'être présenté : c'est le cas des sauvegardes d'avant les paliers.
-const TRACES = { chrono: ['series'], sans: ['sans', 'essais'] };
+const TRACES = { chrono: ['series', 'ratees'], sans: ['sans', 'essais'] };
 const dejaJoue = (p, id) => (TRACES[id] ?? [id]).some((champ) => Object.keys(p[champ]).length > 0);
 const neuf = (p, id) => !p.vus.includes(marque(id));
 

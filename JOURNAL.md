@@ -825,3 +825,13 @@ Demandes d’Antoni. « Redresse ton téléphone » était un simple texte sur f
 Au camion, le chrono courait derrière ce message. Il s’arrête, et un décompte le relance où il en était. Pour que coucher son téléphone ne donne pas du temps gratuit devant les caisses, le plateau est caché pendant le décompte, au départ d’une série aussi.
 
 Le geste retour ne fait rien sous le rideau. Sur Android, un guetteur l’avale ; sur iPhone, qui ne prévient pas, une entrée de plus dans l’historique encaisse le recul, puis disparaît une fois le téléphone redressé.
+
+### Colis raté au camion — 30/12/2026
+
+Demande d’Antoni : au camion, bloquer un colis avec la caisse fragile ne laissait que « Annuler ». Le colis est maintenant raté, avec 30 secondes de pénalité, et la course continue. Il a choisi la grande croix rouge, « Continuer » avant le décompte, le cachet « Incomplet » dans le style de la défaite, et les cinq petits colis dans la liste.
+
+Au Dépôt 1, 59 colis fragiles sur 100 se bloquent en un coup et 25 autres en deux : avec 30 secondes, se bloquer exprès pouvait donc rapporter. Sa règle ferme la porte : une série avec un raté se voit dans la liste, mais ne compte nulle part. Son temps est rangé à part, pour qu’aucun compte existant ne puisse le prendre.
+
+Chercher une sortie sur un plateau bloqué a pris jusqu’à 352 ms sur la machine d’essai. Le calcul attend donc que la caisse ait fini de glisser, et le chrono s’arrête à l’instant du coup. Annuler pendant ce délai ne rattrape rien.
+
+Trouvé en route : la pastille « 1× » de la caisse fragile dépassait du cache pendant le décompte et montrait où elle était. Elle est cachée jusqu’au « GO ». Et en texte agrandi à 200 %, la fiche écrasait le plateau : pendant l’arrêt, il garde sa largeur et l’écran défile.

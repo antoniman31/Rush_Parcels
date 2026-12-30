@@ -11,7 +11,7 @@ export const SPECIAUX_DEPART = 20;
 export const tropAncienne = (p) => p.classement < CLASSEMENT;
 
 // À qui n'a encore rien fait, il n'y a rien à annoncer.
-const TRACES = ['series', 'sans', 'essais'];
+const TRACES = ['series', 'ratees', 'sans', 'essais'];
 export const dejaServi = (p) => toutLivre(p) > 0 || p.utilises > 0 || p.refs.length > 0 || TRACES.some((champ) => Object.keys(p[champ]).length > 0);
 
 // Seuls les réglages restent. « depuis » n'en est pas un : le calendrier repart du jour même.
