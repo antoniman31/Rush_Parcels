@@ -841,3 +841,5 @@ Trouvé en route : la pastille « 1× » de la caisse fragile dépassait du cach
 Demande d’Antoni : le chrono ne doit pas courir quand on ne peut pas jouer. Mesuré avant : trois secondes sur une fiche, dans les réglages, à l’accueil ou l’appli en arrière-plan coûtaient trois secondes. Une fiche ou une appli quittée met maintenant la série en pause, plateau caché, et un décompte la relance. Partir du plateau l’annule, après la même question partout ; avant, seul le geste retour prévenait.
 
 Revenir à l’adresse d’une série annulée remplace la page par la liste au lieu de l’ajouter : le geste retour aurait tourné en rond entre les deux.
+
+« En pause » porte les deux traits, en bon coupé, sur le plateau comme téléphone couché : le chronomètre dessiné disait « temps », pas « arrêté » (choisi par Antoni parmi quatre dessins).

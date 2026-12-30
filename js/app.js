@@ -2082,7 +2082,7 @@ function suspendreCourse() {
   chiffrer('temps', duree(course.ecoule));
   if (course.arret) return; // colis raté : déjà arrêté, il n'y a plus rien à chercher sur le plateau
   // Le plateau se cache : le voir en pause donnerait du temps gratuit pour réfléchir.
-  $('decompte').innerHTML = `<span>${icone('timer')}En pause</span>`;
+  $('decompte').innerHTML = `<span>${icone('pause')}<b>En pause</b></span>`;
   $('decompte').classList.remove('go');
   $('decompte').classList.add('pause');
   $('decompte').hidden = false;

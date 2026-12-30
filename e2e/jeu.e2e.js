@@ -5833,6 +5833,7 @@ test('camion, téléphone couché : le chrono s’arrête, puis un décompte le 
   await page.setViewportSize(COUCHE);
   await page.locator('#pause').waitFor(); // pas le rideau : la feuille de style l'affiche un instant avant que le jeu n'écrive le temps
   assert.match(await page.locator('#pause').innerText(), /En pause/);
+  assert.match(await page.locator('#pause svg path').getAttribute('d'), SIGNE_PAUSE);
   const fige = await secondes(page, '#pause-temps');
   assert.ok(fige >= 2 && fige <= 4, `${fige} s`);
   await page.waitForTimeout(2200); // plus long que la marge : un chrono qui tourne encore se verrait
@@ -6333,6 +6334,8 @@ test('camion, colis raté en texte agrandi : le plateau et la croix restent gran
 
 const placesCaisses = (page) => page.locator('button.piece').evaluateAll((l) => l.map((b) => ['--x', '--y'].map((v) => b.style.getPropertyValue(v)).join(',')).join(' '));
 // En pause : le cache dit « En pause », rien ne se joue, le temps ne bouge plus.
+// Les deux traits disent la pause ; le chronomètre, lui, ne sert qu'à montrer un temps (décidé par Antoni).
+const SIGNE_PAUSE = /^M560-200v-560/;
 async function verifierPause(page, ou) {
   await page.locator('#decompte', { hasText: 'En pause' }).waitFor({ timeout: 3000 });
   const fige = await page.locator('#temps').textContent();
@@ -6342,6 +6345,14 @@ async function verifierPause(page, ou) {
     return { couvre: c.width >= p.clientWidth && c.height >= p.clientHeight, dedans: r.left >= q.left && r.right <= q.right, icone: d.querySelectorAll('svg').length, jouables: document.querySelectorAll('button.piece:enabled').length };
   });
   assert.deepEqual(vu, { couvre: true, dedans: true, icone: 1, jouables: 0 }, ou);
+  assert.match(await page.locator('#decompte svg path').getAttribute('d'), SIGNE_PAUSE, `${ou} : les deux traits`);
+  // Bon coupé : tout tient dans l'étiquette, et l'étiquette dans le plateau.
+  const bon = await page.evaluate(() => {
+    const [b, p, ...l] = ['#decompte > span', '#plateau', '#decompte svg', '#decompte b'].map((q) => document.querySelector(q)?.getBoundingClientRect());
+    const dans = (x, y) => x && y && x.left >= y.left - 1 && x.right <= y.right + 1 && x.top >= y.top - 1 && x.bottom <= y.bottom + 1;
+    return dans(b, p) && l.every((x) => dans(x, b));
+  });
+  assert.equal(bon, true, `${ou} : le bon coupé tient dans le plateau`);
   await page.waitForTimeout(2300);
   assert.equal(await page.locator('#temps').textContent(), fige, `${ou} : chrono arrêté`);
   assert.equal(await page.locator('#decompte').textContent().then((x) => x.trim()), 'En pause', ou);
@@ -6380,6 +6391,9 @@ test('camion, fiche ouverte : chrono en pause, plateau caché, puis un décompte
     await page.waitForFunction(() => document.querySelector('#question').open, null, { timeout: 3000 }).catch(() => assert.fail(`${nom} : pas de fiche`));
     assert.match(await page.locator('#question-titre').textContent(), /^Abandonner la série/, nom);
     const fige = await verifierPause(page, nom);
+    // La fiche monte du bas : sur un petit écran, elle couvrait la moitié du mot.
+    const libre = await page.evaluate(() => document.querySelector('#question').getBoundingClientRect().top - document.querySelector('#decompte > span').getBoundingClientRect().bottom);
+    assert.ok(libre >= 0, `${nom} : « En pause » dépasse sous la fiche de ${-libre} px`);
     await page.locator('#question-non').click();
     await verifierReprise(page, fige, nom);
     assert.equal(await placesCaisses(page), places, `${nom} : les coups joués restent`);
