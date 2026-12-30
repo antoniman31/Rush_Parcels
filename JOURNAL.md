@@ -805,3 +805,7 @@ L’accusé de livraison laissait la moitié de l’écran vide et répétait le
 C’était la seule fin sans le nouvel écran : la série finie ramenait à la liste, où le même temps se lisait quatre fois et où « Repartir » passait sous la barre des petits écrans. Trois maquettes : cachet seul, cachet et temps par colis, camion chargé. Antoni a choisi la deuxième : on voit enfin où l’on a perdu du temps.
 
 Trouvé en l’écrivant : arrondis chacun de leur côté, les cinq temps ne faisaient pas toujours le total affiché. Ils se comptent maintenant sur le total, pendant la course aussi.
+
+### Maintenance : nouvelle phrase — 30/12/2026
+
+Demande d'Antoni : « Le jeu sera de nouveau accessible dès qu’elle sera prête » remplace « Le jeu rouvrira tout seul… ». Le jeu reste fermé, rien d'autre ne change.
