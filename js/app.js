@@ -1506,7 +1506,7 @@ function dessiner() {
     const b = boutons[i];
     restes[i] = placer(b, p);
     b.style.transform = '';
-    b.disabled = false;
+    b.disabled = enAttente();
     b.classList.toggle('usee', Boolean(p.use));
     b.setAttribute('aria-label',
       `${p.id === '2' ? 'Second colis express' : i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${p.x + 1}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}${p.fragile ? (p.use ? ', fragile déjà déplacée' : ', fragile, un seul déplacement') : ''}`);
@@ -1520,8 +1520,8 @@ function dessiner() {
   requestAnimationFrame(accelerer);
   libelleIndice();
   montrerBandeau();
-  $('annuler').disabled = historique.length === 0;
-  $('recommencer').disabled = joues() === 0;
+  $('annuler').disabled = historique.length === 0 || enAttente(); // plateau caché : rien ne doit y changer
+  $('recommencer').disabled = joues() === 0 || enAttente();
   // La barre du bas propose soit les gestes de la partie, soit la suite après la fin.
   const arrive = mode === 'course' && Boolean(course.fini);
   $('actions').hidden = mode !== 'course' ? fini || perdu() : arrive;
@@ -2018,14 +2018,16 @@ function arreterCourse() {
 
 function partir() {
   arreterCourse();
-  course = { cle: cleCamion(), lot: defiDe('chrono').niveaux, serie: serieChoisie, tirage: defiDe('chrono').series[serieChoisie - 1], rang: 0, temps: [], debut: null, fini: null }; // debut : posé au « GO »
+  course = { cle: cleCamion(), lot: defiDe('chrono').niveaux, serie: serieChoisie, tirage: defiDe('chrono').series[serieChoisie - 1], rang: 0, temps: [], debut: null, ecoule: 0, fini: null }; // debut : posé au « GO » ; ecoule : temps déjà couru avant une pause
   chiffrer('temps', duree(0));
   if (location.hash !== '#course') { location.hash = 'course'; return; }
   adresseDite = ''; // depuis l'arrivée, l'adresse ne change pas : on relance l'écran, et le lecteur d'écran l'annonce
   naviguer();
 }
 
-// Le premier plateau se regarde pendant le décompte ; on ne peut rien bouger, et le temps part à « GO ».
+const enAttente = () => mode === 'course' && course?.fini === null && course.debut === null;
+
+// Le plateau reste caché pendant le décompte, au départ comme à la reprise (décidé par Antoni) : coucher et redresser son téléphone donnerait sinon du temps gratuit pour réfléchir. Le temps part à « GO ».
 function decompter(reste = 3) {
   if (reste < 0) {
     $('decompte').hidden = true;
@@ -2035,10 +2037,73 @@ function decompter(reste = 3) {
   $('decompte').classList.toggle('go', reste === 0); // le temps part : plus de voile
   $('decompte').hidden = false;
   if (reste === 0) {
-    course.debut = performance.now();
+    course.debut = performance.now() - course.ecoule;
     dessiner(); // rend la main sur les caisses
-  } else for (const b of boutons) b.disabled = true;
+  } else if (reste === 3) dessiner(); // et la retire, boutons de la partie compris
+  if (couche.matches) return; // décompte prêt, mais il ne part qu'une fois le téléphone redressé
   course.suite = setTimeout(() => decompter(reste - 1), reste === 0 ? 500 : 800);
+}
+
+// Écran couché (iPhone ou onglet : l'appli installée sur Android reste en portrait). Même condition que le rideau, dans css/style.css.
+const couche = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+
+const enSerie = () => enPartie() && mode === 'course' && course?.fini === null;
+function suspendreCourse() {
+  $('pause').hidden = !enSerie();
+  if (!enSerie()) return;
+  clearTimeout(course.suite);
+  if (course.debut !== null) {
+    course.ecoule = performance.now() - course.debut;
+    course.debut = null;
+  }
+  $('pause-temps').textContent = duree(course.ecoule);
+  chiffrer('temps', duree(course.ecoule));
+  decompter(); // déjà en place sous le rideau : le plateau ne se voit pas un instant quand il se lève
+}
+
+function reprendreCourse() {
+  if (!enSerie()) return;
+  clearTimeout(course.suite);
+  if (estResolu(pieces)) colisSuivant(); // couché juste après une sortie : le suivant n'était pas encore arrivé
+  decompter();
+}
+
+// Tant que le rideau est baissé, le geste retour du téléphone ne fait rien (demande d'Antoni). Sur Android, le guetteur l'avale ;
+// ailleurs, une entrée de plus dans l'historique, à la même adresse, encaisse le recul, et on la remet à chaque fois.
+let adresseGardee = '';
+function poserGarde() {
+  noterPas(); // avant la garde : l'écran du dessous garde son propre compte
+  if (history.state === null) history.replaceState({ pas }, ''); // l'accueil : sans état, un recul y passerait pour une nouvelle adresse
+  if (!history.state?.garde) history.pushState({ pas, garde: true }, '', location.href);
+  adresseGardee = location.href;
+}
+function encaisserRecul() {
+  // Sans état : une nouvelle adresse (« Enchaîner seul »), pas un retour.
+  if (!couche.matches || history.state === null || history.state.garde) return;
+  if (location.href !== adresseGardee) {
+    // Deux gestes d'un coup : on est déjà un écran plus loin, il faut aussi remettre celui d'où l'on vient.
+    const ici = pasIci() ?? null;
+    pas = ici === null ? null : ici + 1; // comme dans noterPas
+    history.pushState({ pas }, '', adresseGardee);
+  }
+  poserGarde();
+}
+
+function suivreCouche() {
+  if (couche.matches) {
+    suspendreCourse();
+    poserGarde();
+  } else {
+    if (history.state?.garde) history.back(); // même adresse : l'écran ne change pas
+    reprendreCourse();
+  }
+  guetterRetour();
+}
+
+function colisSuivant() {
+  course.rang += 1;
+  montrerEtapes();
+  commencer(course.rang);
 }
 
 // Colis suivant après la sortie du précédent ; au cinquième, le temps est arrêté et comparé au record.
@@ -2047,11 +2112,7 @@ function avancer() {
   const total = Math.round(performance.now() - course.debut);
   course.temps.push(total - course.temps.reduce((n, x) => n + x, 0));
   if (course.rang < course.tirage.length - 1) {
-    course.suite = setTimeout(() => {
-      course.rang += 1;
-      montrerEtapes();
-      commencer(course.rang);
-    }, 450);
+    course.suite = setTimeout(colisSuivant, 450);
     return;
   }
   arreterCourse();
@@ -2255,6 +2316,11 @@ let guetteur = null;
 function guetterRetour() {
   guetteur?.destroy();
   guetteur = null;
+  if (couche.matches && 'CloseWatcher' in window) {
+    guetteur = new CloseWatcher();
+    guetteur.onclose = guetterRetour;
+    return;
+  }
   const ailleurs = !$('ecran-accueil').hidden && vueAccueil !== 'jouer'; // Missions ou Bureau : le geste ramène d'abord à Quai
   if (!(enPartie() || ailleurs) || !('CloseWatcher' in window) || !matchMedia('(pointer: coarse)').matches) return;
   guetteur = new CloseWatcher();
@@ -2364,7 +2430,7 @@ function naviguer() {
   if (enCourse) {
     montrerEtapes();
     clearInterval(course.montre);
-    course.montre = setInterval(() => { chiffrer('temps', duree(course.debut === null ? 0 : performance.now() - course.debut)); }, 250);
+    course.montre = setInterval(() => { chiffrer('temps', duree(course.debut === null ? course.ecoule : performance.now() - course.debut)); }, 250);
   }
   if (enSans) commencerSans();
   else if (jeu) commencer(cible);
@@ -3144,10 +3210,13 @@ async function demarrer() {
   // Après le chargement des niveaux : sans leurs minimums, on ne sait pas compter les Express. Enregistré avec le prochain colis, pas ici : rien n'a changé pour le joueur.
   // Un article porté dont le palier a reculé rend celui de départ, et ne revient pas seul une fois le palier atteint.
   if (!modeTest) progression = { ...progression, ...Object.fromEntries(CATEGORIES.map(({ cle }) => [cle, actif(progression, cle, compterExpress()).id])) };
+  addEventListener('popstate', encaisserRecul);
   addEventListener('hashchange', (e) => {
+    if (couche.matches && location.hash === adresseDite) return; // l'écran affiché est déjà le bon : la garde a remis son adresse
     if (retenirRecul(e.oldURL)) return;
     if ($('question').open) $('question').close();
     naviguer();
+    if (couche.matches) { poserGarde(); suspendreCourse(); } // un écran arrivé tout seul sous le rideau, ou touché juste avant
   });
   try {
     parcours = lireParcours(localStorage.getItem(CLE_SANS));
@@ -3165,6 +3234,8 @@ async function demarrer() {
   } catch { habitsAnnonces = compterExpress(); /* stockage refusé */ }
   suivreRaccourci();
   naviguer();
+  couche.addEventListener('change', suivreCouche);
+  suivreCouche(); // ouvert téléphone couché
 }
 
 // Rien du jeu ne démarre : la sauvegarde est lue pour le thème, jamais écrite.

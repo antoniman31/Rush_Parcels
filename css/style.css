@@ -614,7 +614,8 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .note { margin-top: var(--e3); }
 .note { font-size: 0.875rem; }
 .serree { padding: var(--e2) var(--e1); }
-.decompte { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); background: color-mix(in srgb, var(--fond) 55%, transparent); color: var(--texte); font-size: 6rem; font-weight: 900; text-shadow: 0 0 0.3em var(--fond), 0 0 0.15em var(--fond); }
+/* Opaque jusqu'à « GO » : au départ comme à la reprise, réfléchir devant le plateau fait partie du temps. */
+.decompte { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); background: var(--fond); color: var(--texte); font-size: 6rem; font-weight: 900; text-shadow: 0 0 0.3em var(--fond), 0 0 0.15em var(--fond); }
 .decompte.go { background: none; }
 .resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }
 .onglets, .series { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e1); }
@@ -1184,12 +1185,16 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-panne .icone { width: 3rem; height: 3rem; margin: 0 auto; color: var(--accent-trait); }
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   body > * { display: none !important; }
-  body > #paysage { display: grid !important; position: fixed; inset: 0; place-content: center; padding: var(--e3); text-align: center; background: var(--fond); color: var(--texte); }
+  body > #paysage { display: grid !important; grid-template-columns: minmax(0, 22rem); place-content: safe center; } /* safe : en texte agrandi, le haut de la fiche reste atteignable */
   html, body { height: 100dvh; overflow: hidden; }
-  /* Lu à bout de bras, téléphone de travers. */
-  #paysage .icone { width: 5rem; height: 5rem; margin: 0 auto var(--e2); color: var(--accent-trait); }
-  #paysage { font-size: 1.5rem; }
 }
+#paysage .fiche { max-width: none; }
+/* Le chrono arrêté, en bon coupé : le temps sur la partie claire, « En pause » sur la partie pleine. */
+#pause { display: flex; flex-wrap: wrap; /* deux lignes en texte très agrandi */ margin-top: var(--e1); border: 2px solid var(--accent-trait); border-radius: var(--rayon); overflow: hidden; font-weight: 800; white-space: nowrap; }
+#pause[hidden] { display: none; }
+#pause > span { flex: 0 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--e2); padding: var(--e2) var(--e3); border-right: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 2rem; font-variant-numeric: tabular-nums; }
+#pause > b { flex: 1; display: grid; place-content: center; padding: var(--e2) var(--e3); background: var(--accent); color: var(--sur-accent); font-size: 1.375rem; }
+#pause .icone { display: block; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
 
 /* Menus des réglages : une carte par section, comme celles des statistiques, avec une icône devant le titre (demande d’Antoni). */
 /* Chaque section est une fiche à étiquette : l'icône sur la bande claire à gauche ; ouverte, la bande prend toute la largeur. */
