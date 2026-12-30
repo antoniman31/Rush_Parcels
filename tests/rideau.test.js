@@ -44,7 +44,7 @@ test('rideau : assez de lames pour toutes les hauteurs', () => {
 });
 
 test('rideau : durées choisies par Antoni, et mêmes mesures dans la feuille de style', () => {
-  assert.deepEqual([DUREES.lancement, DUREES.chapitre, DUREES.camion], [4500, 6000, 600]);
+  assert.deepEqual([DUREES.lancement, DUREES.chapitre, DUREES.camion], [2500, 6000, 600]);
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   assert.match(css, new RegExp(`--lames: repeating-linear-gradient\\(to top,.* 22px ${LAME}px\\)`));
   assert.match(css, new RegExp(`\\.pied-rideau \\{ height: ${BAS}px`));

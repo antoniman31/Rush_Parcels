@@ -1903,13 +1903,13 @@ function fermerRideau() {
   finRideau = null;
 }
 
-// Au premier lancement du jour, le rideau est déjà baissé et se lève sur le jeu (décidé par Antoni). Une fois par jour : chaque fois, il ferait attendre.
+// À chaque démarrage, le rideau est déjà baissé et se lève sur le jeu (décidé par Antoni). La marque vit le temps de la session :
+// une page rechargée par une mise à jour, ou reprise après une autre appli, n'est pas un démarrage.
 const CLE_LANCEMENT = `${CLE}-rideau`;
 function baisserAuLancement() {
-  const jour = dateParis(new Date());
-  let vu = jour; // stockage refusé : il reviendrait à chaque ouverture, autant s'en passer
-  try { vu = localStorage.getItem(CLE_LANCEMENT); if (vu !== jour) localStorage.setItem(CLE_LANCEMENT, jour); } catch { vu = jour; }
-  if (vu === jour || !progression.rideauLancement || sansMouvement() || couche.matches || $('question').open) return null;
+  let vu = '1'; // stockage refusé : il reviendrait à chaque rechargement, autant s'en passer
+  try { vu = sessionStorage.getItem(CLE_LANCEMENT); sessionStorage.setItem(CLE_LANCEMENT, '1'); } catch { vu = '1'; }
+  if (vu === '1' || !progression.rideauLancement || sansMouvement() || couche.matches || $('question').open) return null;
   $('rideau').className = 'rideau vide enseigne';
   $('rideau').setAttribute('aria-label', 'Rush Parcels\u00a0: passer l’animation');
   $('rideau').hidden = false;

@@ -25,7 +25,7 @@
 - [ ] Fin de partie : le colis géant à la couleur du colis porté, le cachet au milieu, rien d’écrit deux fois ; perdu en carton terni ; colis du jour, rush et Sans faute compris.
 - [ ] Camion, arrivée : temps lisible, temps des cinq colis, cachet « Record » ou « Expédié » ; « Repartir », « Série suivante » et « Les séries » mènent au bon endroit ; le geste retour ramène à l’accueil.
 - [ ] Jeu installé sur le S26 : il reste en portrait, téléphone couché.
-- [ ] Rideau à lames : le mouvement est fluide au lancement (une fois par jour), en fin de chapitre et au camion ; un toucher le passe ; le chrono part une fois le petit rideau levé ; Réglages › Confort › Rideaux coupe les trois premiers, bilan alors lisible sur l’écran flouté.
+- [ ] Rideau à lames : le mouvement est fluide au lancement (à chaque démarrage, pas au retour d’une autre appli), en fin de chapitre et au camion ; un toucher le passe ; le chrono part une fois le petit rideau levé ; Réglages › Confort › Rideaux coupe les trois premiers, bilan alors lisible sur l’écran flouté.
 - [ ] Écran couché, dans un onglet du S26 et sur l’iPhone : fiche sur le rideau, geste retour sans effet même répété ; au camion, chrono arrêté puis 3, 2, 1 une fois redressé.
 - [ ] Camion : plateau caché pendant le 3, 2, 1, caisses jouables une fois le petit rideau levé.
 - [ ] Camion, pause : fiche ouverte, appel, autre appli ou écran éteint, le chrono s’arrête et repart après 3, 2, 1 ; maison, réglages, flèche et geste retour demandent avant d’annuler la série ; « Recommencer » remet le chrono à zéro au premier colis seulement.

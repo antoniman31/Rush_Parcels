@@ -5,7 +5,7 @@ export const BAS = 65; // la lame de la poignée et le bas rayé
 export const BARRE = 16; // le petit rideau du plateau n'a qu'une barre, sans poignée ni rayures
 
 // Durées en ms, choisies par Antoni. Un toucher passe toujours, sauf au camion.
-export const DUREES = { baisse: 1200, levee: 1620, chapitre: 6000, lancement: 4500, pause: 700, camion: 600 };
+export const DUREES = { baisse: 1200, levee: 1620, chapitre: 6000, lancement: 2500, pause: 700, camion: 600 };
 
 const doux = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
 

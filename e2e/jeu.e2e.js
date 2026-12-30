@@ -26,8 +26,8 @@ const TOUTES = JSON.stringify(medailles(vide(), { niveaux, palettes: niveaux, fr
 function sansPaliers(chemin, corps, req) {
   // Ouvert ou fermé en ligne, le jeu est essayé en entier : seul l'essai de la maintenance (cookie « maintenance=oui ») voit l'écran.
   if (chemin === '/js/maintenance.js') return String(corps).replace(/MAINTENANCE = \w+/, `MAINTENANCE = ${Boolean(req.headers.cookie?.includes('maintenance=oui'))}`);
-  // Le rideau du lancement couvrirait l'accueil pendant quatre secondes : seuls ses essais le voient (cookie « lancement=oui »).
-  if (chemin === '/js/app.js' && !req.headers.cookie?.includes('lancement=oui')) { const texte = String(corps); assert.equal(texte.split('if (vu === jour ||').length, 2); return texte.replace('if (vu === jour ||', 'if (true ||'); }
+  // Le rideau du lancement couvrirait l'accueil pendant plus de deux secondes : seuls ses essais le voient (cookie « lancement=oui »).
+  if (chemin === '/js/app.js' && !req.headers.cookie?.includes('lancement=oui')) { const texte = String(corps); assert.equal(texte.split("if (vu === '1' ||").length, 2); return texte.replace("if (vu === '1' ||", 'if (true ||'); }
   if (chemin !== '/js/paliers.js' || !req.headers.cookie?.includes('paliers=non')) return corps;
   return [['atteint = (p, id) =>', 'atteint = () => true ||'], ['aAnnoncer = (p, manques = 0) =>', 'aAnnoncer = () => undefined &&'], ['offrir = (p, id) =>', 'offrir = (p, id) => p ||'], ['rushOuvert = (p, manques = 0) =>', 'rushOuvert = () => true ||'], ['collectionOuverte = (express) =>', 'collectionOuverte = () => true ||'], ['nouveau = (p, id) =>', 'nouveau = () => false &&']].reduce((texte, [avant, apres]) => {
     assert.equal(texte.split(avant).length, 2, avant);
@@ -3844,7 +3844,7 @@ test('rideaux des réglages : une ligne « Régler », une fiche à trois interr
   }
 });
 
-test('lancement : une fois par jour, le rideau se lève sur le jeu ; un toucher le passe, les fiches attendent derrière', async () => {
+test('lancement : à chaque démarrage, le rideau se lève sur le jeu ; un toucher le passe, les fiches attendent derrière', async () => {
   const { page, fermer } = await ouvrir('', { lancement: true, viewport: { width: 412, height: 891 } });
   const rideau = page.locator('#rideau');
   await rideau.waitFor({ timeout: 2000 });
@@ -3855,22 +3855,28 @@ test('lancement : une fois par jour, le rideau se lève sur le jeu ; un toucher 
   await page.locator('#rideau.bouge').waitFor({ timeout: 3000 });
   assert.ok(await rideau.locator('.lame .plaque').count() >= 3, 'le logo part avec les lames');
   await rideau.waitFor({ state: 'hidden', timeout: 6000 });
-  assert.ok(Date.now() - debut > 3300, `${Date.now() - debut} ms`);
+  const duree = Date.now() - debut;
+  assert.ok(duree > 1500 && duree < 3600, `${duree} ms`);
   assert.equal(await page.locator('.toile').count(), 0);
   await page.reload();
   await page.locator('#apercu svg').first().waitFor();
-  assert.equal(await rideau.isVisible(), false, 'une fois par jour');
-  // Le lendemain ; coupé dans les réglages, puis animations coupées, il ne revient pas.
-  const hier = () => page.evaluate(() => localStorage.setItem('rush-parcels-rideau', '2026-01-01'));
+  assert.equal(await rideau.isVisible(), false, 'page rechargée : ce n’est pas un démarrage');
+  // L'appli fermée puis rouverte, le même jour : une page neuve garde la progression, pas la session.
+  const neuve = await page.context().newPage();
+  await neuve.goto(page.url());
+  await neuve.locator('#rideau').waitFor({ timeout: 2000 });
+  await neuve.close();
+  // Coupé dans les réglages, puis animations coupées, un démarrage ne le montre pas.
+  const redemarrer = () => page.evaluate(() => sessionStorage.clear());
   for (const [cle, valeur] of [['rideauLancement', false], ['animations', 'coupees']]) {
-    await hier();
+    await redemarrer();
     await page.evaluate(([c, v]) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: ['tuto'], [c]: v })), [cle, valeur]);
     await page.reload();
     await page.locator('#apercu svg').first().waitFor();
     assert.equal(await rideau.isVisible(), false, cle);
   }
   // Une annonce à faire : elle attend que le rideau soit passé, puis vient.
-  await hier();
+  await redemarrer();
   await page.evaluate(() => { localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: ['tuto'] })); localStorage.setItem('rush-parcels-depart', '1'); });
   await page.reload();
   await page.locator('#rideau.bouge').waitFor({ timeout: 3000 });

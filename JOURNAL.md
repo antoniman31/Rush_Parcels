@@ -852,6 +852,8 @@ Demande d’Antoni : un rideau plus joli, dans le style du jeu, partout où il a
 
 Le premier essai d’animation montait d’un bloc. Il voulait voir les lames rentrer l’une dans l’autre : pendant le mouvement, ce sont donc de vrais éléments, qui portent chacun une tranche du logo. Au repos, une seule feuille de style dessine tout, et une minuterie décide de la suite : un écran en veille ne bloque pas la partie.
 
+Au lancement, il venait d’abord une fois par jour, 4,5 s. Antoni le veut à chaque démarrage : il est passé à 2,5 s, pour ne pas faire attendre. La marque vit le temps de la session, sinon une page rechargée par une mise à jour l’aurait montré deux fois.
+
 Coupé dans les réglages, le rideau de chapitre laissait passer le bilan sans rien dire. Le bilan se pose maintenant sur l’écran flouté.
 
 Le soixantième niveau finit un chapitre et ouvre le Dépôt 2 : l’essai a montré le rideau du dépôt tomber sur le tampon, avant celui du chapitre. Un seul rideau porte les deux fiches.
