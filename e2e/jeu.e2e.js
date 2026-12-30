@@ -4463,6 +4463,26 @@ test('bandeau : camion, « Sans faute » et solution ont le même', async () => 
   await fermer();
 });
 
+test('talon : les encoches coupent le cadre, l’arrondi reste ouvert sur l’extérieur', async () => {
+  for (const [colorScheme, width, height] of [['light', 412, 891], ['dark', 360, 740]]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height }, colorScheme, reducedMotion: 'reduce' });
+    await page.locator('.piece').first().waitFor();
+    const image = (await page.screenshot()).toString('base64');
+    // Lu sur l'image : une règle de style ne dirait pas qu'un trait repasse par-dessus.
+    const vu = await page.evaluate(async (b64) => {
+      const im = new Image(); im.src = `data:image/png;base64,${b64}`; await im.decode();
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const point = (a, b) => [...x.getImageData(Math.round(a), Math.round(b), 1, 1).data].slice(0, 3).join();
+      const e = document.querySelector('#entrepot').getBoundingClientRect(); const y = document.querySelector('#souche').getBoundingClientRect().top;
+      const dehors = point(e.left - 3, y);
+      return { gauche: [0, 1, 2, 4].map((d) => point(e.left + d, y) === dehors), droite: [1, 2, 3, 5].map((d) => point(e.right - d, y) === dehors), cadre: point(e.left + 1, y + 30) !== dehors };
+    }, image);
+    assert.deepEqual(vu, { gauche: [true, true, true, true], droite: [true, true, true, true], cadre: true }, `${width}×${height} ${colorScheme}`);
+    await fermer();
+  }
+});
+
 test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talon, jamais au plateau', async () => {
   const mesurer = (page) => page.evaluate(() => {
     const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { haut: b.top, bas: b.bottom, large: b.width, long: b.height }; };
@@ -4487,6 +4507,8 @@ test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talo
     assert.equal(tuto.camion, false, `${ou} : la fiche remplace le camion`);
     if (height > 640) {
       assert.equal(jeu.camion, true, `${ou} : camion`);
+      const fente = jeu.plateau.haut - jeu.talon.bas;
+      assert.ok(fente >= 6 && fente <= 14, `${ou} : un filet de sol entre le talon et le plateau, ${fente.toFixed(1)} px`);
       assert.match(await page.locator('#souche').innerText(), /rush parcels/i, `${ou} : le nom du jeu sur le talon`);
       assert.ok(Math.abs(jeu.plateau.large - tuto.plateau.large) < 1, `${ou} : plateau ${tuto.plateau.large} au lieu de ${jeu.plateau.large}`);
       // Sur un très grand écran, le sol suffit à la fiche.
