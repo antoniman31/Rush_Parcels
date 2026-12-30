@@ -18,18 +18,18 @@
 - [ ] Réglages, Statistiques et Collection : même habillage que l’accueil et les chapitres, rien de coupé, en clair et en sombre.
 - [ ] Espacements : même écart entre les cartes sur tous les écrans, l’accueil ne saute pas d’un onglet à l’autre, rien ne touche la barre du bas.
 - [ ] Caisse fragile : aux niveaux 1, 3, 5 et 6, impossible de finir sans déplacer la caisse cerclée de rouge ; anciens scores gardés.
-- [ ] Fiches : étiquette claire en tête partout (indice, recommencer, médailles, mode fermé, tout effacer), accusé de livraison, tutoriel et rideau compris.
+- [ ] Fiches : étiquette claire en tête partout (indice, recommencer, médailles, mode fermé, tout effacer), tutoriel et rideau compris.
 - [ ] Réf : l’appui long se déclenche au bon moment, sans gêner le glissement ni ouvrir le menu d’Android ; la fiche est lisible.
 - [ ] Barres du bas : onglets et boutons faciles à toucher, haut pâle quand il n’y a rien à annuler ou plus d’indice, relecture de la solution sur deux rangées.
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
-- [ ] Accusé de livraison : les trois cachets et le panneau stop, sur la fiche et en grand sur le plateau ; colis du jour et Sans faute compris.
+- [ ] Fin de partie : le colis géant à la couleur du colis porté, le cachet au milieu, rien d’écrit deux fois ; perdu en carton terni ; colis du jour, rush et Sans faute compris.
 - [ ] Écran de partie : le colis avance sur la piste à chaque coup, un tampon perdu se barre ; avec « Masquer le minimum », course au record ; même hauteur au camion, au Sans faute et pendant la solution.
 - [ ] Entrepôt : talon à code-barres, cadre rayé et porte du quai nets, plateau à portée de pouce ; le petit saut du plateau quand une fiche apparaît ne gêne pas.
 - [ ] Pages de chapitres : cases carrées et lisibles, « Livrer » et « À améliorer », glissement d’un chapitre à l’autre ; avec « Masquer le minimum », aucun « + » nulle part.
 - [ ] Caisses et colis : aucune caisse en double dans un niveau, les huit colis à deux chevrons se repèrent tout de suite, la malle de plutonium se voit en Chimie.
 - [ ] Nouveaux colis express : chacun se repère d’un coup d’œil parmi ses caisses, et les deux colis de la double livraison se distinguent.
 - [ ] Collection, onglet Thèmes seulement : « Assortir » met les caisses et le colis du thème ; un thème dont la famille est fermée dit à combien d’Express elle s’ouvre.
-- [ ] Barres d’avancée (accueil, en partie, accusé de livraison, colis du jour) : les trois tampons se distinguent.
+- [ ] Barres d’avancée (accueil, en partie, colis du jour) : les trois tampons se distinguent.
 - [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.
 - [ ] Caisse fragile mal jouée : la fiche s’ouvre, « Revenir en arrière » et « Recommencer » ; aucun à-coup pendant le calcul.
 - [ ] Sans faute : enchaînement des colis, trois vies, reprise après fermeture, record par mode.

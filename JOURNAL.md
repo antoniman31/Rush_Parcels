@@ -795,3 +795,7 @@ Un nouveau joueur ouvrait Missions sur trois cartes creuses. Chacune montre main
 Le bandeau disait le minimum deux fois, en tête et dans le bon Express, et le plateau flottait entre deux vides. Une piste remplace les trois bons, un talon à code-barres amène le plateau au milieu de l’écran, et un cadre rayé le ferme. Essayés en maquette et écartés : un panneau suspendu à des fils, le logo ou des scènes en couleur sous le plateau (trop chargés), des flèches au sol (redondantes avec le camion).
 
 Trouvé par les essais : une fiche qui change la taille du plateau faisait glisser les caisses jusqu’à leur nouvelle place. Elles sont maintenant placées en part du plateau, plus en taille de case.
+
+### Fin de partie : le colis géant — 30/12/2026
+
+L’accusé de livraison laissait la moitié de l’écran vide et répétait le numéro, le chapitre et le record. Trois maquettes (grand bordereau, plateau tamponné, colis géant) : Antoni a choisi le colis géant, gagné comme perdu. Le minimum n’y est plus : « 2 coups de trop » le remplace. Le prochain article à ouvrir y gagne une ligne.

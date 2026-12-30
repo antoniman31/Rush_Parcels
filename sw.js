@@ -10,7 +10,7 @@ const FICHIERS = [
   'icons/icone-512.png',
   'icons/icone-masque-512.png',
   'index.html',
-  'js/app.js',
+  'js/accuse.js', 'js/app.js',
   'js/dessins.js',
   'js/chrono.js',
   'js/depart.js', 'js/depots.js', 'js/defis.js',

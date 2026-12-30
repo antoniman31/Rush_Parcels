@@ -4,7 +4,8 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, serie, libelleDate, mois, libelleMois, livrer, aTemps, bilanSerie, recent, voisin, dateCourte, jourCourt } from './jour.js';
 import { effet } from './effets.js';
-import { CATEGORIES, actif, ouvert, nouveautes, assortir } from './habillages.js';
+import { CATEGORIES, actif, ouvert, nouveautes, suivant, assortir } from './habillages.js';
+import { lignesVictoire, lignesDefaite } from './accuse.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine, semaines } from './compteurs.js';
@@ -15,7 +16,7 @@ import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, HASARD, REFS_CACHEES, TUTO_RUS
 import { surApple, lireVu, aProposer } from './installer.js';
 import { MAINTENANCE } from './maintenance.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
-import { dessinCaisse, dessinExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
+import { dessinCaisse, dessinExpress, teintesExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree } from './chrono.js';
 import { indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE } from './indice.js';
 import { resoudre } from './solver.js';
@@ -1406,12 +1407,28 @@ function faireSortir(b, p, sort, reste) {
   }
 }
 
+// L'étiquette du bas du colis géant : une ligne par nouvelle, et rien du tout s'il n'y a rien à dire.
+function montrerLignes(id, lignes) {
+  $(id).hidden = !lignes.length;
+  $(id).replaceChildren(...lignes.map(({ image, article, titre, sous, part }) => {
+    const li = document.createElement('li');
+    const dessin = !article ? icone(image) : article.cle === 'caisse' ? dessinCaisse(article.id, 2, 0, false) : article.cle === 'colis' ? dessinExpress(article.id) : icone('palette');
+    li.innerHTML = `<i aria-hidden="true">${dessin}</i><div><b></b>${sous ? '<span></span>' : ''}${part === undefined ? '' : '<i class="jauge"></i>'}</div>`;
+    li.querySelector('b').textContent = titre;
+    if (sous) li.querySelector('span').textContent = sous;
+    li.querySelector('.jauge')?.style.setProperty('--part', part);
+    return li;
+  }));
+}
+const lireLignes = (lignes) => lignes.map(({ titre, sous }) => [titre, sous].filter(Boolean).join(', '));
+
 // Le résultat prend le focus : la caisse qui l'avait vient de se figer, et un lecteur d'écran n'aurait rien dit.
 function direResultat(id, ...phrases) {
   const fiche = $(id);
   fiche.setAttribute('aria-label', phrases.filter(Boolean).join('. '));
   // Elle n'apparaît qu'une fois le colis dehors, et rien d'invisible ne prend le focus. Un bouton de la barre déjà choisi le garde.
   Promise.allSettled(fiche.getAnimations().map((a) => a.finished)).then(() => {
+    fiche.classList.add('posee'); // le bouton du chapitre dit la place : le sous-titre s'efface, mais pas avant que la fiche soit là
     if (!fiche.hidden && !$('barre').contains(document.activeElement)) fiche.focus({ preventScroll: true });
   });
 }
@@ -1445,25 +1462,21 @@ function dessiner() {
   $('choix-defaite').hidden = !perdu();
   $('choix-victoire').hidden = !fini || mode === 'course' || mode === 'sans';
   $('defaite').hidden = !perdu();
+  if (!fini && !perdu()) for (const id of ['victoire', 'defaite']) $(id).classList.remove('posee');
   if (!fini) $('ecran-jeu').style.removeProperty('--sortie'); // sinon une défaite attendrait la sortie d'un colis déjà parti
   if (perdu()) {
     for (const b of boutons) b.disabled = true;
     const { n, vies } = parcours[cleSans()] ?? neuf();
-    $('def-titre').textContent = mode !== 'sans' ? 'Le camion est parti sans ton colis' : vies ? `Pas d’Express : il reste ${nombreVies(vies)}` : `Parcours fini : ${n} colis`;
+    $('def-titre').textContent = mode !== 'sans' ? 'Le camion est parti sans ton colis' : vies ? 'Pas d’Express' : 'Parcours fini';
     couper($('reprendre'), icone('refresh'), mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier');
     $('passer').hidden = !enRush;
     if (enRush) couper($('passer'), icone('chevron_right'), rush.rang + 1 < rush.colis.length ? 'Passer' : 'Voir le bilan');
-    $('def-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numeroAffiche(numero)).padStart(4, '0')}`;
     $('def-coups').textContent = joues();
     $('def-mot').textContent = joues() > 1 ? 'coups' : 'coup';
     cacheter('def-tampon', NON_LIVRE);
-    const groupe = GROUPES[mode] && groupeDe(numero);
-    $('def-bons').replaceChildren(
-      progression.masquer ? bonMinimum() : bon('Minimum', actuel().m),
-      groupe ? bon(`${GROUPES[mode]} ${groupe.rang}`, `${groupe.livres} / ${groupe.fin - groupe.debut + 1}`)
-        : mode !== 'sans' ? bon('Record', progression.jour[numero] ?? '–')
-          : vies ? bon('Vies', `${vies} sur ${VIES}`) : bon('Record', `${progression.sans[cleSans()] ?? 0} colis`));
-    direResultat('defaite', $('def-titre').textContent, `${joues()} ${$('def-mot').textContent}`);
+    const lignes = lignesDefaite({ minimum: actuel().m, masquer: progression.masquer, ...(mode === 'sans' && { vies, livres: n, record: progression.sans[cleSans()] ?? 0 }) });
+    montrerLignes('def-lignes', lignes);
+    direResultat('defaite', $('def-titre').textContent, `${joues()} ${$('def-mot').textContent}`, ...lireLignes(lignes));
   }
   $('victoire').hidden = !fini;
   document.querySelector('.saute').hidden = !(fini || perdu()) || mode === 'course' || (mode === 'sans' && fini);
@@ -1495,31 +1508,28 @@ function dessiner() {
     const note = tampon(scoreRetenu(joues(), min, aide), min);
     cacheter('tampon', note);
     cacheter('saute', note);
-    $('res-numero').textContent = mode === 'jour' ? libelleDate(numero) : `N° ${String(numeroAffiche(numero)).padStart(4, '0')}`;
     $('res-coups').textContent = joues();
     $('res-mot').textContent = joues() > 1 ? 'coups' : 'coup';
     const record = progression[MODES[mode].champ][numero];
     const tournee = GROUPES[mode] && groupeDe(numero);
-    $('res-bons').replaceChildren(
-      bon('Minimum', min),
-      bon('Record', recordAvant && record < recordAvant ? `${recordAvant} → ${record}` : record),
-      ...(tournee ? [bon(`${GROUPES[mode]} ${tournee.rang}`, `${tournee.livres} / ${tournee.fin - tournee.debut + 1}`)] : []));
-    $('astuce').textContent = aide ? 'Indice utilisé : pas de tampon Express.' : gagne ? (gagne > 1 ? `${gagne} indices gagnés.` : 'Indice gagné.') : special && note.id === 'express' ? 'Indice spécial utilisé : Express gardé, pas d’indice gagné.' : note.deTrop ? `${note.deTrop} coup${note.deTrop > 1 ? 's' : ''} de trop pour l’Express.` : '';
-    // Sans rideau, ou si le joueur part avant lui, ce gain ne se verrait nulle part.
-    if (chapitreFini) $('astuce').textContent = `${$('astuce').textContent} ${SPECIAUX_PAR_CHAPITRE} indices spéciaux gagnés.`.trim();
-    $('res-titre').textContent = !enRush ? 'Colis expédié' : note.id === 'express' ? 'Express décroché !' : 'Pas encore l’Express';
+    const lignes = lignesVictoire({
+      aide, special, express: note.id === 'express', gagne, reserve: resteNormaux(), deTrop: note.deTrop, avant: recordAvant, record,
+      speciaux: chapitreFini ? SPECIAUX_PAR_CHAPITRE : 0, prochain: modeTest ? null : suivant(compterExpress()), // en mode test tout est ouvert
+    });
+    montrerLignes('res-lignes', lignes);
+    const [fond, bord] = teintesExpress(actif(progression, 'colis', acquis()).id);
+    $('victoire').style.setProperty('--colis', fond);
+    $('victoire').style.setProperty('--colis-bord', bord);
+    $('res-titre').textContent = !enRush ? 'Colis expédié !' : note.id === 'express' ? 'Express décroché !' : 'Pas encore l’Express';
     $('suivant').hidden = !enRush && (mode === 'jour' || (!tirage && dernierDuDepot(numero)));
-    couper($('vers-chapitre'), icone(mode === 'jour' ? 'calendar_today' : ICONES_ONGLETS[MODES[mode].retour]), tournee ? `${GROUPES[mode]} ${tournee.rang}` : 'Calendrier');
+    couper($('vers-chapitre'), icone(mode === 'jour' ? 'calendar_today' : ICONES_ONGLETS[MODES[mode].retour]), tournee ? `${depotDe(numero) > 1 ? `D${depotDe(numero)} · ` : ''}${GROUPES[mode]} ${tournee.rang} · ${tournee.livres}/${tournee.fin - tournee.debut + 1}` : 'Calendrier');
     couper($('suivant'), icone(tirage ? 'casino' : 'chevron_right'), tirage ? 'Au hasard' : 'Niveau suivant');
     couper($('rejouer'), icone('refresh'), enRush && note.id !== 'express' ? 'Réessayer' : 'Rejouer');
     if (enRush) {
-      const avant = rush.avant[numero];
-      $('res-bons').replaceChildren(bon('Avant', avant), bon('Express', min), bon('Rush', `${rush.rang + 1} sur ${rush.colis.length}`));
-      if (note.id !== 'express' && record < avant) $('astuce').textContent += ` Record : ${avant} → ${record}.`;
       couper($('vers-chapitre'), icone(ICONES_ONGLETS[MODES[mode].retour]), 'Arrêter le rush');
       couper($('suivant'), icone('chevron_right'), rush.rang + 1 === rush.colis.length ? 'Voir le bilan' : note.id === 'express' ? 'Colis suivant' : 'Passer');
     }
-    direResultat('victoire', $('res-titre').textContent, `${joues()} ${$('res-mot').textContent}, tampon ${note.nom}, minimum ${min}`, $('astuce').textContent.replace(/\.$/, ''));
+    direResultat('victoire', $('res-titre').textContent.replace(' !', ''), `${joues()} ${$('res-mot').textContent}, tampon ${note.nom}, minimum ${min}`, ...lireLignes(lignes));
     for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
       const b = $(id);
       b.hidden = mode !== 'jour';
@@ -2252,6 +2262,7 @@ function naviguer() {
   // Sur un écran très étroit, la place dans le chapitre s'efface : le numéro du niveau, juste au-dessus, la donne déjà.
   if (enListe) $('sous-titre').innerHTML = sous.replace(/( · \d+\/\d+)$/, '<span class="rang">$1</span>');
   $('sous-titre').hidden = !sous;
+  $('sous-titre').classList.toggle('place', enListe && !enRush);
   $('titre').textContent = jeu
     ? enSans ? 'Sans faute' : ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? libelleDate(cible) : `${{ pal: 'Palettes', fra: 'Fragile', dou: 'Double' }[mode] ?? 'Niveau'} ${numeroAffiche(n)}`
     : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', sans: 'Sans faute', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', accueil: 'Rush_Parcels' }[vue];
