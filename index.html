@@ -143,33 +143,28 @@
     </section>
 
     <section id="ecran-jeu" hidden>
-      <div class="fiche bandeau" id="fiche-course" hidden>
-        <p class="talon"><span data-icone="timer"></span><strong id="temps">0:00</strong><span>temps</span></p>
-        <div class="corps">
-          <p class="entete"><b id="rang-course"></b><i>Record <span id="record-course"></span></i></p>
-          <ol class="bons" id="etapes" aria-label="Colis de la course"></ol>
+      <div class="entrepot" id="entrepot">
+        <div class="panneau" id="fiche-course" hidden>
+          <p class="talon"><span data-icone="timer"><span class="lu">temps</span></span><strong id="temps">0:00</strong></p>
+          <div class="rail"><i class="curseur" aria-hidden="true"></i><ol class="zones" id="etapes" aria-label="Colis de la course"></ol><p class="note-course" id="record-course"></p></div>
+        </div>
+        <div class="panneau" id="fiche-score">
+          <p class="talon"><strong id="coups">0</strong><span id="mot-coups">coup</span></p>
+          <div class="rail"><i class="curseur" aria-hidden="true"></i><ol class="zones" id="bordereau"></ol><p class="note-course" id="score-note"></p></div>
+        </div>
+        <div class="panneau" id="fiche-relecture" hidden>
+          <p class="talon" id="relecture-compte"><strong id="relecture-rang"></strong> <span id="relecture-total"></span></p>
+          <div class="rail"><i class="curseur" aria-hidden="true"></i><ol class="zones" id="zones-relecture" aria-label="Solution"></ol><p class="note-course" hidden></p></div>
+        </div>
+        <div class="souche" id="souche" aria-hidden="true"><svg viewBox="0 0 240 68" preserveAspectRatio="none"><path d="M0 0h6v68h-6zM10 0h3v68h-3zM17 0h9v68h-9zM30 0h3v68h-3zM37 0h3v68h-3zM46 0h12v68h-12zM62 0h3v68h-3zM69 0h6v68h-6zM80 0h3v68h-3zM88 0h9v68h-9zM101 0h3v68h-3zM108 0h6v68h-6zM120 0h12v68h-12zM136 0h3v68h-3zM143 0h3v68h-3zM151 0h9v68h-9zM164 0h6v68h-6zM174 0h3v68h-3zM182 0h12v68h-12zM198 0h3v68h-3zM205 0h6v68h-6zM216 0h3v68h-3zM223 0h9v68h-9zM236 0h4v68h-4z"/></svg><b>RUSH PARCELS</b></div>
+        <div class="zone-plateau">
+          <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
+        </div>
+        <div class="sol">
+          <span class="decor" aria-hidden="true"><svg viewBox="0 6 380 184"><g id="camion-decor" transform="translate(120 160) scale(.1458)"></g><path class="route" d="M40 150h300M70 170h40M150 170h40M230 170h40M310 170h20"/></svg></span>
+          <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><span id="guide-icone" data-icone="lightbulb"></span><b id="guide-titre"></b><button type="button" id="guide-bouton"></button></p><p><span class="lu" id="guide-lu"></span><span id="guide-texte"></span></p></div>
         </div>
       </div>
-      <div class="fiche bandeau" id="fiche-score">
-        <p class="talon"><strong id="coups">0</strong><span id="mot-coups">coup</span></p>
-        <div class="corps">
-          <p class="entete"><b id="score-gauche"></b><i id="score-droite"></i></p>
-          <ol class="bons" id="bordereau"></ol>
-          <ol class="bons" id="bons-sans" aria-label="Sans faute" hidden></ol>
-        </div>
-      </div>
-      <div class="fiche bandeau" id="fiche-relecture" hidden>
-        <p class="talon" id="relecture-compte"><span data-icone="lightbulb"></span><strong id="relecture-rang"></strong> <span id="relecture-total"></span></p>
-        <div class="corps">
-          <p class="entete"><b>Solution</b><i id="relecture-niveau"></i></p>
-          <ol class="bons" id="bons-relecture" aria-label="Solution"></ol>
-        </div>
-      </div>
-      <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><span data-icone="lightbulb"></span><b id="guide-titre"></b><button type="button" id="guide-bouton"></button></p><p id="guide-texte"></p></div>
-      <div class="zone-plateau">
-        <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
-      </div>
-      <p class="consigne" id="consigne" role="status"></p>
       <div class="victoire defaite" id="defaite" role="group" tabindex="-1" hidden>
         <div class="fiche accuse">
           <p class="talon"><span data-icone="package_2"></span><strong id="def-coups"></strong><span id="def-mot"></span><span class="codebarres" aria-hidden="true"></span></p>

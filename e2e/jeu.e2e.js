@@ -216,7 +216,10 @@ test('suivre les indices : ombre et consigne visibles, pas de tampon Express', a
     await page.getByRole('button', { name: 'Indice' }).click();
     await page.locator('#question-oui').click();
     await page.locator('.fantome').waitFor();
-    assert.match(await page.locator('#consigne').textContent(), /vers l/);
+    assert.equal(await page.locator('#guide-titre').textContent(), 'Indice');
+    assert.match(await page.locator('#guide-texte').textContent(), /^\d cases? vers l[ea] \w+\.$/); // le coup, sans numéro de caisse
+    assert.match(await page.locator('#guide-lu').textContent(), /^(Colis express|Caisse \d+) : $/);
+    assert.equal(await page.locator('#guide-bouton').isVisible(), false);
     const coup = resoudre(pieces)[0];
     await glisser(page, pieces, coup);
     pieces = jouer(pieces, coup);
@@ -555,7 +558,7 @@ test('le camion part : une série de cinq colis, temps gardé par série, partie
   await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 5000 });
   assert.ok(await page.locator('button.piece:enabled').count() > 1);
   for (const [i, n] of series(niveaux)[0].entries()) {
-    await page.locator('#etapes [aria-current]', { hasText: String(i + 1) }).waitFor({ timeout: 5000 });
+    await page.locator(`#etapes li:nth-child(${i + 1})[aria-current]`).waitFor({ timeout: 5000 });
     assert.equal(await page.locator('#indice').isVisible(), false);
     let pieces = lireNiveau(niveaux[n - 1].g);
     await page.waitForTimeout(200);
@@ -646,8 +649,8 @@ test('quai : un volet à deux battants pris dans le mur, à la rangée du colis 
       assert.equal(await quais.count(), rangees.length);
       for (const [i, rangee] of rangees.entries()) {
         const q = await quais.nth(i).boundingBox();
-        // Il recouvre le mur au lieu d'être posé à côté.
-        assert.ok(Math.abs(q.x - (p.x + p.width - p.bord)) < 1, `${width} : ${q.x} au lieu de ${p.x + p.width - p.bord}`);
+        // Prise dans le cadre rayé, elle recouvre aussi son filet intérieur de 2 px.
+        assert.ok(Math.abs(q.x + 2 - (p.x + p.width - p.bord)) < 1, `${width} : ${q.x} au lieu de ${p.x + p.width - p.bord}`);
         assert.ok(q.x + q.width <= width, `${width} : le quai sort de l’écran`);
         assert.ok(Math.abs(q.y + q.height / 2 - (p.y + p.bord + p.pas * (rangee + 0.5))) < 1);
         assert.equal(await quais.nth(i).locator('.battant').count(), 2);
@@ -663,13 +666,13 @@ test('écran de jeu : record, avancement de la tournée et gros boutons', async 
   await page.goto(`${url}#jeu/1`);
   await page.reload();
   await page.locator('.piece').first().waitFor();
-  assert.match(await page.locator('#score-droite').innerText(), /^record 5$/i);
+  assert.equal(await page.locator('#score-note').innerText(), 'Ton record : 5');
   // 48 px et non plus 72 : les gestes sont passés dans la barre du bas (demande d’Antoni, aucun défilement) ;
   // 48 reste le seuil tactile du dépôt.
   assert.ok((await page.locator('#annuler').boundingBox()).height >= 48);
   await page.goto(`${url}#dou/1`);
   await page.locator('.piece').first().waitFor();
-  assert.equal(await page.locator('#score-droite').textContent(), 'Record –');
+  assert.equal(await page.locator('#score-note').isVisible(), false, 'pas de record : rien à en dire');
   await fermer();
 });
 
@@ -1259,7 +1262,7 @@ test('jeu : le plateau ne bouge pas selon qu’il y a un record ou non', async (
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"classement":2,"meilleurs":{"1":4},"vus":["tuto"]}'));
   await page.goto(`${url}#jeu/1`);
   await page.reload();
-  await page.locator('#score-droite', { hasText: 'Record 4' }).waitFor();
+  await page.locator('#score-note', { hasText: 'Ton record : 4' }).waitFor();
   const avec = (await page.locator('#plateau').boundingBox()).y;
   await page.goto(`${url}#jeu/2`);
   await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
@@ -1335,11 +1338,12 @@ test('rush d’amélioration : les colis sans Express à la suite, réessayer ou
   await page.locator('.ameliorer').click();
   assert.match(await page.locator('#question-suite').innerText(), /Rush/);
   await page.locator('#question-oui', { hasText: 'Lancer le rush' }).click();
-  const colis = (n) => page.locator('#score-gauche', { hasText: `Colis ${n} sur 3` }).waitFor({ timeout: 5000 });
+  const colis = (n) => page.locator('#sous-titre', { hasText: `Colis ${n} sur 3` }).waitFor({ timeout: 5000 });
   const boutons = () => page.locator('#choix-victoire button:visible').allTextContents();
   await colis(1);
   assert.equal((await page.locator('#titre').innerText()).trim(), 'Rush');
-  assert.match((await page.locator('#bordereau').innerText()).replace(/\s+/g, ' '), new RegExp(`Express ${niveaux[0].m} coups? À battre ${niveaux[0].m + 3} coups`, 'i'));
+  assert.match(await page.locator('#bordereau').innerText(), new RegExp(`Express\\s+${niveaux[0].m} max`));
+  assert.equal(await page.locator('#score-note').innerText(), `0 Express · à battre : ${niveaux[0].m + 3}`);
   // Express : la suite.
   await resoudreNiveau(page, 1);
   await page.locator('#res-titre', { hasText: 'Express décroché' }).waitFor();
@@ -1347,7 +1351,7 @@ test('rush d’amélioration : les colis sans Express à la suite, réessayer ou
   assert.match((await page.locator('#res-bons').innerText()).replace(/\s+/g, ' '), new RegExp(`Avant ${niveaux[0].m + 3} Express ${niveaux[0].m} Rush 1 sur 3`, 'i'));
   await page.locator('#suivant').click();
   await colis(2);
-  assert.match(await page.locator('#score-droite').innerText(), /1 Express/i);
+  assert.match(await page.locator('#score-note').innerText(), /^1 Express ·/);
   // Un aller-retour de trop : pas d'Express, mais un meilleur score gardé.
   let pieces = lireNiveau(niveaux[1].g);
   const aller = coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c)));
@@ -1377,7 +1381,7 @@ test('rush d’amélioration : les colis sans Express à la suite, réessayer ou
   assert.match(await page.locator('#question-texte').innerText(), /Tournée 1 : 19 Express sur 20\. Il reste 1 colis à améliorer\./);
   assert.match(page.url(), /#tournees$/);
   await page.locator('#question-oui', { hasText: 'Refaire le rush' }).click();
-  await page.locator('#score-gauche', { hasText: 'Colis 1 sur 1' }).waitFor({ timeout: 5000 });
+  await page.locator('#sous-titre', { hasText: 'Colis 1 sur 1' }).waitFor({ timeout: 5000 });
   // Arrêter ramène au chapitre du rush.
   await page.locator('#retour').click();
   await page.locator('#liste .tete-liste .entete', { hasText: 'Tournée 1' }).waitFor({ timeout: 5000 });
@@ -1401,11 +1405,11 @@ test('rush d’amélioration : tient à toutes les tailles, fiche pleine, platea
     assert.equal(numeros, 0, `${ou} : numéros coupés`);
     assert.ok(f.haut >= 0 && f.bas <= height && !f.defile, `${ou} fiche de 20 colis : ${JSON.stringify(f)}`);
     await page.locator('#question-oui').click();
-    await page.locator('#score-gauche', { hasText: 'Colis 1 sur 20' }).waitFor();
-    assert.match(await page.locator('#bordereau').innerText(), /masqué/i);
+    await page.locator('#sous-titre', { hasText: 'Colis 1 sur 20' }).waitFor();
+    assert.equal(await page.locator('#bordereau').innerText(), `Ton record : ${meilleurs[1]}`, 'minimum masqué : la course au record');
     const tient = async (quoi) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} ${quoi} défile`);
-      assert.deepEqual(await coupes(page, '.bandeau:not([hidden]) .entete, .bandeau:not([hidden]) .bons li > *, .accuse .bons li > *, #titre'), [], `${ou} ${quoi}`);
+      assert.deepEqual(await coupes(page, '.panneau:not([hidden]) .zones li > *, .panneau:not([hidden]) .note-course, .accuse .bons li > *, #titre'), [], `${ou} ${quoi}`);
     };
     await tient('plateau');
     await resoudreNiveau(page, 1);
@@ -1413,7 +1417,7 @@ test('rush d’amélioration : tient à toutes les tailles, fiche pleine, platea
     await verifierBarre(page, '#choix-victoire button', `${ou} accusé`);
     await tient('accusé');
     await page.locator('#suivant').click();
-    await page.locator('#score-gauche', { hasText: 'Colis 2 sur 20' }).waitFor();
+    await page.locator('#sous-titre', { hasText: 'Colis 2 sur 20' }).waitFor();
     // Des allers-retours jusqu'à la limite : on peut réessayer ou passer.
     let pieces = lireNiveau(niveaux[1].g);
     const c = coupsPossibles(pieces).find((x) => x.piece !== 0 && !estResolu(jouer(pieces, x)));
@@ -1424,7 +1428,7 @@ test('rush d’amélioration : tient à toutes les tailles, fiche pleine, platea
     }
     await verifierBarre(page, '#choix-defaite button', `${ou} échec`);
     await page.locator('#passer').click();
-    await page.locator('#score-gauche', { hasText: 'Colis 3 sur 20' }).waitFor();
+    await page.locator('#sous-titre', { hasText: 'Colis 3 sur 20' }).waitFor();
     await fermer();
   }
 });
@@ -2258,7 +2262,7 @@ test('réglage « Masquer le minimum » : ni le score à viser ni les seuils ava
   await reglage.click();
   // innerText : seulement ce qui est à l'écran.
   const vu = () => page.evaluate(() => document.querySelector('main').innerText);
-  const interdit = /minimum|\d+ coups\b|\d+ à \d+|et plus/i;
+  const interdit = /minimum|\d+ coups\b|\d+ à \d+|\d+ max|et plus/i;
   await page.goto(`${url}#`);
   await page.locator('#apercu svg').first().waitFor();
   assert.doesNotMatch(await vu(), interdit, 'accueil');
@@ -2267,8 +2271,8 @@ test('réglage « Masquer le minimum » : ni le score à viser ni les seuils ava
   await page.locator('.piece').first().waitFor();
   const passer = page.getByRole('button', { name: 'Passer le tuto' });
   if (await passer.isVisible()) await passer.click();
-  assert.doesNotMatch((await vu()).replace(/minimum\s+masqué/i, ''), interdit, 'jeu');
-  assert.match(await vu(), /ton record\s+aucun\s+minimum\s+masqué/i);
+  assert.doesNotMatch(await vu(), interdit, 'jeu');
+  assert.match(await vu(), /premier essai/i);
   await page.goto(`${url}#calendrier`);
   await page.locator('#seuils-jour li').first().waitFor({ state: 'attached' });
   assert.doesNotMatch((await vu()).replace(/minimum\s+masqué/i, ''), interdit, 'colis du jour');
@@ -2278,7 +2282,7 @@ test('réglage « Masquer le minimum » : ni le score à viser ni les seuils ava
   await reglage.click();
   await page.goto(`${url}#jeu/1`);
   await page.locator('.piece').first().waitFor();
-  assert.match(await vu(), /minimum/i);
+  assert.match(await vu(), /express\s+2 max/i);
   await fermer();
 });
 
@@ -2583,7 +2587,7 @@ test('sortie : dans le camion, le colis est dehors avant l’arrivée du suivant
   await page.locator('#depart').click();
   await page.locator('#decompte', { hasText: 'GO' }).waitFor({ timeout: 8000 }); // caché aussi avant le départ
   await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 8000 });
-  await page.locator('#etapes [aria-current]', { hasText: '1' }).waitFor();
+  await page.locator('#etapes li:first-child[aria-current]').waitFor();
   await page.waitForTimeout(200);
   let etat = lireNiveau(niveaux[series(niveaux)[0][0] - 1].g);
   for (const coup of resoudre(etat)) {
@@ -2941,7 +2945,7 @@ test('nouvelle version : l’appli se recharge seule, sauf en pleine partie ou a
     await reste('quatre', 'au camion');
     const colisSerie = series(niveaux)[0];
     for (const [i, rang] of colisSerie.entries()) {
-      await page.locator('#etapes [aria-current]', { hasText: String(i + 1) }).waitFor({ timeout: 8000 });
+      await page.locator(`#etapes li:nth-child(${i + 1})[aria-current]`).waitFor({ timeout: 8000 });
       await page.waitForFunction(() => document.querySelector('#decompte').hidden && document.querySelector('button.piece:enabled'));
       await page.waitForTimeout(200);
       let plateau = lireNiveau(niveaux[rang - 1].g);
@@ -3205,7 +3209,7 @@ test('caisse fragile : bien déplacée, aucune fiche', async () => {
 // Livre le colis affiché de « Sans faute » : le plateau se reconnaît à son rang dans le parcours.
 const parcoursDe = (lot) => series(lot).flat().map((n) => lot[n - 1]);
 async function livrerRang(page, lot, rang) {
-  await page.locator('#sous-titre', { hasText: `· ${rang}/100 ·` }).waitFor();
+  await page.locator('#score-note', { hasText: `Colis ${rang} sur 100` }).waitFor();
   await page.locator('#coups', { hasText: /^0$/ }).waitFor();
   let etat = lireNiveau(parcoursDe(lot)[rang - 1].g);
   for (const coup of resoudre(etat)) { await glisser(page, etat, coup); etat = jouer(etat, coup); }
@@ -3233,16 +3237,20 @@ test('sans faute : parcours fixe, enchaîné tout seul, trois vies, repris où i
   await page.locator('#ecran-sans').waitFor();
   assert.match(await page.locator('#ecran-sans').innerText(), /Sans Express, tu perds une vie/);
   await page.locator('#depart-sans', { hasText: 'Départ' }).click();
-  await page.locator('#sous-titre', { hasText: 'Tournées · 1/100 · 3 vies' }).waitFor();
-  for (const id of ['#annuler', '#indice', '#recommencer', '#barre', '#bordereau']) assert.equal(await page.locator(id).isVisible(), false, id);
+  await page.locator('#sous-titre', { hasText: /^Tournées$/ }).waitFor();
+  assert.match(await page.locator('#score-note').innerText(), /Colis 1 sur 100/);
+  assert.equal(await page.getByRole('img', { name: '3 vies sur 3' }).isVisible(), true);
+  for (const id of ['#annuler', '#indice', '#recommencer', '#barre']) assert.equal(await page.locator(id).isVisible(), false, id);
   await sansDefiler();
   await livrerRang(page, niveaux, 1);
   await livrerRang(page, niveaux, 2);
-  await page.locator('#sous-titre', { hasText: '3/100 · 3 vies' }).waitFor();
+  await page.locator('#score-note', { hasText: 'Colis 3 sur 100' }).waitFor();
+  await page.getByRole('img', { name: '3 vies sur 3' }).waitFor();
   assert.equal(await page.locator('#victoire').isVisible(), false);
   // Recharger garde le rang, et ce parcours n'a livré aucun niveau.
   await page.reload();
-  await page.locator('#sous-titre', { hasText: '3/100 · 3 vies' }).waitFor();
+  await page.locator('#score-note', { hasText: 'Colis 3 sur 100' }).waitFor();
+  await page.getByRole('img', { name: '3 vies sur 3' }).waitFor();
   const lireSauvegarde = () => page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')));
   assert.deepEqual([(await lireSauvegarde()).meilleurs, (await lireSauvegarde()).sans], [{}, { tournees: 2 }]);
   // Premier raté : quitter en route ne rend pas les coups, puis il reste deux vies et le même colis.
@@ -3258,15 +3266,18 @@ test('sans faute : parcours fixe, enchaîné tout seul, trois vies, repris où i
   await sansDefiler();
   // Recharger devant le raté ne rend pas la vie.
   await page.reload();
-  await page.locator('#sous-titre', { hasText: '3/100 · 2 vies' }).waitFor();
+  await page.locator('#score-note', { hasText: 'Colis 3 sur 100' }).waitFor();
+  await page.getByRole('img', { name: '2 vies sur 3' }).waitFor();
   await rater(page, niveaux, 3);
   assert.match(await page.locator('#def-titre').textContent(), /il reste 1 vie$/);
   await page.locator('#reprendre', { hasText: 'Réessayer' }).click();
-  await page.locator('#sous-titre', { hasText: '3/100 · 1 vie' }).waitFor();
+  await page.locator('#score-note', { hasText: 'Colis 3 sur 100' }).waitFor();
+  await page.getByRole('img', { name: '1 vie sur 3' }).waitFor();
   await rater(page, niveaux, 3);
   assert.match(await page.locator('#def-titre').textContent(), /Parcours fini : 2 colis/);
   await page.locator('#reprendre', { hasText: 'Repartir du premier' }).click();
-  await page.locator('#sous-titre', { hasText: '1/100 · 3 vies' }).waitFor();
+  await page.locator('#score-note', { hasText: 'Colis 1 sur 100' }).waitFor();
+  await page.getByRole('img', { name: '3 vies sur 3' }).waitFor();
   await fermer();
 });
 
@@ -3309,7 +3320,7 @@ test('sans faute : la partie en cours ailleurs n’est pas perdue', async () => 
   await glisser(page, depart, resoudre(depart)[0]);
   await page.goto(`${url}#sans/tournees`);
   await livrerRang(page, niveaux, 1);
-  await page.locator('#sous-titre', { hasText: '2/100' }).waitFor();
+  await page.locator('#score-note', { hasText: 'Colis 2 sur 100' }).waitFor();
   await page.goto(`${url}#jeu/1`);
   await page.locator('#coups', { hasText: /^1$/ }).waitFor({ timeout: 5000 });
   await fermer();
@@ -4301,56 +4312,85 @@ test('cases centrées : les derniers essais du Sans faute', async () => {
   await fermer();
 });
 
-// Bandeau du plateau : même dessin partout, rien de coupé même avec une police large, et l'écran ne défile pas.
+// Bandeau du plateau : même dessin et même hauteur partout, rien de coupé même avec une police large, et l'écran ne défile pas.
 async function verifierBandeau(page, id, ou) {
   const vu = await page.locator(id).evaluate((f) => {
     const t = f.querySelector('.talon'); const temoin = document.createElement('i'); temoin.style.color = 'var(--bande)'; f.append(temoin);
     const attendu = getComputedStyle(temoin).color; temoin.remove();
+    const [cadre, rail] = [f, f.querySelector('.rail')].map((x) => x.getBoundingClientRect());
+    const colis = f.querySelector('.curseur'); const c = colis.getBoundingClientRect();
     return {
-      auBord: t.getBoundingClientRect().left - f.getBoundingClientRect().left <= 2.5,
+      auBord: t.getBoundingClientRect().left - cadre.left <= 2.5,
       etiquette: getComputedStyle(t).backgroundColor === attendu, pointilles: getComputedStyle(t).borderRightStyle,
-      coupe: [f, ...f.querySelectorAll('p, strong, b, i, li, li span')].filter((x) => x.clientWidth && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+      hauteur: Math.round(cadre.height), dedans: rail.top >= cadre.top && rail.bottom <= cadre.bottom,
+      colis: Boolean(colis.querySelector('svg')) && c.left >= rail.left - 0.5 && c.right <= rail.right + 0.5,
+      coupe: [f, ...f.querySelectorAll('p, strong, b, li, li span')].filter((x) => x.clientWidth && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+      petits: [...f.querySelectorAll('b, span')].filter((x) => x.textContent.trim() && parseFloat(getComputedStyle(x).fontSize) < 11).map((x) => x.textContent),
       defile: document.documentElement.scrollHeight > innerHeight,
     };
   });
-  assert.deepEqual(vu, { auBord: true, etiquette: true, pointilles: 'dashed', coupe: [], defile: false }, ou);
+  const { height } = page.viewportSize();
+  const hauteur = height <= 640 ? 104 : height <= 760 ? 132 : 148;
+  assert.deepEqual(vu, { auBord: true, etiquette: true, pointilles: 'dashed', hauteur, dedans: true, colis: true, coupe: [], petits: [], defile: false }, ou);
 }
+const placeColis = (page, liste) => page.locator(liste).evaluate((l) => parseFloat(l.parentElement.style.getPropertyValue('--x')));
 
-test('bandeau : étiquette et bons coupés, tampon en cours puis perdu, à toutes les tailles', async () => {
-  for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
+test('bandeau : le colis avance d’un coup à l’autre, un tampon perdu est barré, à toutes les tailles', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
     const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height } });
     await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
     await page.locator('.piece').first().waitFor();
     await verifierBandeau(page, '#fiche-score', `${width}×${height}`);
-    assert.deepEqual(await page.locator('#bordereau li b').allTextContents(), ['Express', 'Standard', 'Différé']);
+    assert.deepEqual(await page.locator('#bordereau li').allTextContents(), ['Express 2 max', 'Standard 4 max', 'Différé 5 et plus']);
     assert.equal(await page.locator('#bordereau .perdu').count(), 0);
-    await page.locator('#indice').click();
-    await page.locator('#question-oui').click();
+    assert.equal(await placeColis(page, '#bordereau'), 0);
+    // Des allers-retours : le colis avance à chaque coup, et passe dans la zone suivante au premier de trop.
+    let pieces = lireNiveau(niveaux[0].g);
+    const aller = coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c)));
+    let avant = 0;
+    for (let i = 0; i < 3; i++) {
+      const c = i % 2 ? { ...aller, delta: -aller.delta } : aller;
+      await glisser(page, pieces, c);
+      pieces = jouer(pieces, c);
+      await page.locator('#coups', { hasText: new RegExp(`^${i + 1}$`) }).waitFor({ timeout: 5000 });
+      const x = await placeColis(page, '#bordereau');
+      assert.ok(x > avant, `coup ${i + 1} : ${x} après ${avant}`);
+      avant = x;
+    }
+    assert.ok(avant > 100 / 3 && avant < 200 / 3, `troisième coup dans la zone Standard : ${avant}`);
     await page.locator('#bordereau .perdu', { hasText: 'Express' }).waitFor({ timeout: 5000 });
     await verifierBandeau(page, '#fiche-score', `${width}×${height} perdu`);
     await fermer();
   }
 });
 
-test('bandeau, minimum masqué : record et cadenas, rien ne change en jouant', async () => {
+test('bandeau, minimum masqué : la course au record ne trahit pas le minimum', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
-  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: { 1: 4 }, masquer: true, vus: ['tuto'] })));
+  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: { 1: 9 }, masquer: true, vus: ['tuto'] })));
   await page.goto(`${url}?neuf#jeu/1`);
   await page.locator('.piece').first().waitFor();
   await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
   await verifierBandeau(page, '#fiche-score', 'masqué');
-  const corps = () => page.locator('#fiche-score .corps').innerText();
-  const avant = await corps();
-  assert.match(avant, /tournée 1\s+1 \/ 20\s+ton record\s+4 coups\s+minimum\s+masqué/i);
-  // Bien au-delà du minimum : le bandeau ne doit pas trahir que l'Express est perdu.
+  const corps = () => page.locator('#fiche-score .rail').innerText();
+  assert.equal((await corps()).trim(), 'Ton record : 9');
+  // Bien au-delà du minimum : ni texte ni zone barrée ne dit que l'Express est perdu.
   let pieces = lireNiveau(niveaux[0].g);
   const coup = coupsPossibles(pieces).find((c) => !estResolu(jouer(pieces, c)));
   for (let i = 0; i < 5; i++) {
-    await glisser(page, pieces, { piece: coup.piece, delta: i % 2 ? -coup.delta : coup.delta });
-    pieces = jouer(pieces, { piece: coup.piece, delta: i % 2 ? -coup.delta : coup.delta });
+    const c = { piece: coup.piece, delta: i % 2 ? -coup.delta : coup.delta };
+    await glisser(page, pieces, c);
+    pieces = jouer(pieces, c);
     await page.locator('#coups', { hasText: new RegExp(`^${i + 1}$`) }).waitFor({ timeout: 5000 });
   }
-  assert.equal(await corps(), avant);
+  assert.equal((await corps()).trim(), 'Ton record : 9');
+  assert.equal(await page.locator('#bordereau .perdu').count(), 0);
+  assert.equal(await placeColis(page, '#bordereau'), 40, 'cinq coups sur neuf : la moitié du chemin vers le record');
+  // Sans record, il n'y a rien à viser : la piste reste vide.
+  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: { 1: 9 }, masquer: true, vus: ['tuto'] })));
+  await page.goto(`${url}?neuf2#jeu/2`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal((await corps()).trim(), 'Premier essai');
+  await verifierBandeau(page, '#fiche-score', 'masqué, premier essai');
   await fermer();
 });
 
@@ -4360,20 +4400,113 @@ test('bandeau : camion, « Sans faute » et solution ont le même', async () => 
   await page.locator('#depart').click();
   await page.locator('#etapes li').first().waitFor();
   await verifierBandeau(page, '#fiche-course', 'camion');
-  assert.equal(await page.locator('#rang-course').textContent(), 'Colis 1 sur 5');
-  assert.deepEqual(await page.locator('#etapes li span').allTextContents(), ['ici', '–', '–', '–', '–']);
+  assert.deepEqual(await page.locator('#etapes li').allTextContents(), ['ici', '2', '3', '4', '5']);
+  assert.equal(await page.locator('#record-course').isVisible(), false, 'série jamais courue');
+  // Un chronomètre dessiné, sans le mot ; il reste dit au lecteur d'écran (demande d'Antoni).
+  assert.equal(await page.locator('#fiche-course .talon .icone').isVisible(), true);
+  assert.equal((await page.locator('#fiche-course .talon .lu').textContent()), 'temps');
+  const [dessin, chiffres, etiquette] = await Promise.all(['.icone', 'strong', ''].map((q) => page.locator(`#fiche-course .talon ${q}`).boundingBox()));
+  assert.ok(dessin.height >= 36, `chronomètre bien visible : ${dessin.height}`);
+  assert.ok(dessin.y + dessin.height <= chiffres.y, 'le chronomètre au-dessus, le temps en dessous');
+  assert.ok(etiquette.width >= 84, `étiquette élargie pour le camion : ${etiquette.width}`);
+  // Le temps grossit d'un chiffre à dix minutes, puis à cent : jamais collé au bord de l'étiquette (remarque d'Antoni).
+  // La vraie montre du jeu, avancée : c'est elle qui choisit la taille des chiffres.
+  await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 8000 });
+  await page.evaluate(() => { const vraie = performance.now.bind(performance); window.avance = 0; performance.now = () => vraie() + window.avance; });
+  for (const [secondes, format] of [[62, /^1:\d\d$/], [612, /^10:\d\d$/], [6012, /^100:\d\d$/]]) {
+    await page.evaluate((s) => { window.avance = s * 1000; }, secondes);
+    await page.locator('#temps', { hasText: format }).waitFor();
+    for (const [width, height] of [[320, 568], [360, 740], [412, 891]]) {
+      await page.setViewportSize({ width, height });
+      const marge = await page.locator('#temps').evaluate((e) => {
+        const texte = document.createRange(); texte.selectNodeContents(e);
+        const [a, b] = [texte.getBoundingClientRect(), e.closest('.talon').getBoundingClientRect()];
+        return Math.min(a.left - b.left, b.right - a.right);
+      });
+      assert.ok(marge >= 8, `${width}×${height}, ${secondes} s : ${marge.toFixed(1)} px de marge`);
+      await verifierBandeau(page, '#fiche-course', `camion, ${width}×${height}, ${secondes} s`);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(`${url}#sans/tournees`);
-  await page.locator('#bons-sans li').first().waitFor();
+  await page.locator('#bordereau li').first().waitFor();
   await verifierBandeau(page, '#fiche-score', 'sans faute');
-  assert.match(await page.locator('#fiche-score .corps').innerText(), /colis 1 sur 100\s+record 0\s+express\s+\d+ coups?\s+vies\s+3 sur 3/i);
+  assert.match(await page.locator('#fiche-score .rail').innerText(), /express\s+2 max\s+raté\s+une vie\s+colis 1 sur 100/i);
+  // Pas de barre : le sol descend jusqu'en bas de l'écran.
+  assert.ok((await page.locator('#entrepot').boundingBox()).y + (await page.locator('#entrepot').boundingBox()).height >= 568 - 10);
   await page.goto(`${url}#jeu/1`);
   await page.locator('#fiche-score').waitFor();
   await resoudreNiveau(page, 1);
   await page.locator('#revoir').click();
   await page.locator('#fiche-relecture').waitFor();
   await verifierBandeau(page, '#fiche-relecture', 'solution');
-  assert.match(await page.locator('#bons-relecture').innerText(), /au minimum\s+2 coups\s+ton record\s+2 coups/i);
+  assert.equal((await page.locator('#fiche-relecture .rail').innerText()).trim(), 'Ton record : 2');
+  await page.locator('#piece-suivante').click();
+  assert.equal(await page.locator('#guide-titre').textContent(), 'Solution');
+  assert.match(await page.locator('#guide-texte').textContent(), /^\d cases? vers l[ea] \w+\.$/);
   await fermer();
+});
+
+test('talon : les encoches coupent le cadre, l’arrondi reste ouvert sur l’extérieur', async () => {
+  for (const [colorScheme, width, height] of [['light', 412, 891], ['dark', 360, 740]]) {
+    const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width, height }, colorScheme, reducedMotion: 'reduce' });
+    await page.locator('.piece').first().waitFor();
+    const image = (await page.screenshot()).toString('base64');
+    // Lu sur l'image : une règle de style ne dirait pas qu'un trait repasse par-dessus.
+    const vu = await page.evaluate(async (b64) => {
+      const im = new Image(); im.src = `data:image/png;base64,${b64}`; await im.decode();
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const point = (a, b) => [...x.getImageData(Math.round(a), Math.round(b), 1, 1).data].slice(0, 3).join();
+      const e = document.querySelector('#entrepot').getBoundingClientRect(); const y = document.querySelector('#souche').getBoundingClientRect().top;
+      const dehors = point(e.left - 3, y);
+      return { gauche: [0, 1, 2, 4].map((d) => point(e.left + d, y) === dehors), droite: [1, 2, 3, 5].map((d) => point(e.right - d, y) === dehors), cadre: point(e.left + 1, y + 30) !== dehors };
+    }, image);
+    assert.deepEqual(vu, { gauche: [true, true, true, true], droite: [true, true, true, true], cadre: true }, `${width}×${height} ${colorScheme}`);
+    await fermer();
+  }
+});
+
+test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talon, jamais au plateau', async () => {
+  const mesurer = (page) => page.evaluate(() => {
+    const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { haut: b.top, bas: b.bottom, large: b.width, long: b.height }; };
+    const vu = (q) => document.querySelector(q).checkVisibility({ checkVisibilityCSS: true });
+    return { plateau: r('#plateau'), talon: r('#souche'), sol: r('.sol'), entrepot: r('#entrepot'), camion: vu('.decor svg'), rayures: getComputedStyle(document.querySelector('#plateau')).borderImageSource.startsWith('repeating-linear-gradient'), bords: ['Top', 'Right', 'Bottom', 'Left'].map((c) => parseFloat(getComputedStyle(document.querySelector('#plateau'))[`border${c}Width`])), dedans: document.querySelector('.sol').scrollHeight <= document.querySelector('.sol').clientHeight + 1 };
+  });
+  for (const [width, height, avecTalon] of [[320, 568, false], [360, 640, false], [360, 740, true], [412, 891, true], [440, 956, true]]) {
+    const ou = `${width}×${height}`;
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, tuto: true, reducedMotion: 'reduce' });
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await page.evaluate(() => { location.hash = 'jeu/1'; });
+    await page.locator('#guide').waitFor();
+    const tuto = await mesurer(page);
+    await page.getByRole('button', { name: 'Passer le tuto' }).click();
+    await page.locator('#guide').waitFor({ state: 'hidden' });
+    const jeu = await mesurer(page);
+    for (const [quoi, m] of [['tutoriel', tuto], ['partie', jeu]]) {
+      assert.ok(m.rayures && m.bords.every((b) => b >= 12), `${ou} ${quoi} : cadre ${m.bords}`);
+      assert.ok(m.dedans && m.sol.bas <= m.entrepot.bas && m.plateau.bas <= m.sol.haut + 1, `${ou} ${quoi} : ${JSON.stringify(m)}`);
+    }
+    assert.equal(jeu.talon.long > 0, avecTalon, `${ou} : talon ${jeu.talon.long}`);
+    assert.equal(tuto.camion, false, `${ou} : la fiche remplace le camion`);
+    if (height > 640) {
+      assert.equal(jeu.camion, true, `${ou} : camion`);
+      const traits = await page.locator('.zone-plateau').evaluate((e) => { const s = getComputedStyle(e); return [`${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`, `${s.borderBottomWidth} ${s.borderBottomStyle} ${s.borderBottomColor}`]; });
+      assert.ok(traits[0].startsWith('3px solid') && traits[1] === traits[0], `${ou} : le même trait ferme le plateau en haut et en bas, ${traits}`);
+      const fente = jeu.plateau.haut - jeu.talon.bas;
+      assert.ok(fente >= 6 && fente <= 14, `${ou} : un filet de sol entre le talon et le plateau, ${fente.toFixed(1)} px`);
+      assert.match(await page.locator('#souche').innerText(), /rush parcels/i, `${ou} : le nom du jeu sur le talon`);
+      assert.ok(Math.abs(jeu.plateau.large - tuto.plateau.large) < 1, `${ou} : plateau ${tuto.plateau.large} au lieu de ${jeu.plateau.large}`);
+      // Sur un très grand écran, le sol suffit à la fiche.
+      assert.ok(tuto.talon.long < jeu.talon.long || (height > 900 && tuto.talon.long === jeu.talon.long), `${ou} : le talon n’a pas cédé`);
+    }
+    if (height > 800) {
+      const milieu = (jeu.plateau.haut + jeu.plateau.bas) / 2;
+      const zone = (jeu.entrepot.haut + jeu.entrepot.bas) / 2;
+      assert.ok(milieu >= zone, `${ou} : plateau trop haut, ${milieu} pour ${zone}`);
+    }
+    await fermer();
+  }
 });
 
 // Accusé de livraison ou de défaite : étiquette à gauche, rien de coupé, en entier au-dessus de la barre, sans défiler.
@@ -4681,7 +4814,10 @@ test('médailles cachées : trois appuis, une question, puis dévoilée sans êt
 // Cartes de premier niveau d'un écran : ce qui a un cadre et n'est pas déjà dans une carte.
 const ecartsDe = (page) => page.evaluate(() => {
   const vue = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 12; };
-  const cadre = (e) => { const c = getComputedStyle(e); return parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0; };
+  const trait = (c) => parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0;
+  // Le cadre de l'entrepôt est posé par-dessus (les encoches le coupent) : il compte comme une bordure s'il fait tout le tour.
+  const pose = (c) => c.content !== 'none' && c.position === 'absolute' && [c.top, c.right, c.bottom, c.left].every((v) => v === '0px') && trait(c);
+  const cadre = (e) => trait(getComputedStyle(e)) || pose(getComputedStyle(e, '::after'));
   const cartes = [];
   (function marcher(n) { for (const e of n.children) if (vue(e)) (cadre(e) ? cartes.push(e) : marcher(e)); })([...document.querySelectorAll('main > section')].find((s) => !s.hidden));
   const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .chiffres div'), ...e.getBoundingClientRect().toJSON() }));
