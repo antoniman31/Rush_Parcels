@@ -4491,6 +4491,8 @@ test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talo
     assert.equal(tuto.camion, false, `${ou} : la fiche remplace le camion`);
     if (height > 640) {
       assert.equal(jeu.camion, true, `${ou} : camion`);
+      const fente = jeu.plateau.haut - jeu.talon.bas;
+      assert.ok(fente >= 6 && fente <= 14, `${ou} : un filet de sol entre le talon et le plateau, ${fente.toFixed(1)} px`);
       assert.match(await page.locator('#souche').innerText(), /rush parcels/i, `${ou} : le nom du jeu sur le talon`);
       assert.ok(Math.abs(jeu.plateau.large - tuto.plateau.large) < 1, `${ou} : plateau ${tuto.plateau.large} au lieu de ${jeu.plateau.large}`);
       // Sur un très grand écran, le sol suffit à la fiche.

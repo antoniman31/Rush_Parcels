@@ -233,7 +233,8 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 .entrepot {
   /* Des bandes pleines, l'encre à côté de l'accent : un remplissage, pas un contour à lire. */
   --rayures: repeating-linear-gradient(135deg, var(--encre) 0 10px, var(--accent) 10px 20px);
-  --zebre: 0.875rem; --bandeau: 9.25rem; --talon: 6.8125rem; --sol-min: 2.75rem;
+  /* --fente : le filet de sol entre le talon et le plateau (demande d'Antoni) ; il part avec le talon. */
+  --zebre: 0.875rem; --bandeau: 9.25rem; --talon: 6.8125rem; --fente: 8px; --sol-min: 2.75rem;
   flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: var(--entre); container-type: size; overflow: hidden;
   position: relative; padding: 3px; border-radius: 0.875rem; background: repeating-linear-gradient(90deg, #0000 0 62px, var(--trait) 62px 64px), var(--sol);
 }
@@ -298,8 +299,8 @@ body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) #ecran-jeu { -
 
 /* Le talon détachable : pointillés, deux encoches, et le code-barres qui prend la hauteur que la fiche du sol lui laisse. */
 .souche {
-  position: relative; z-index: 3; flex: 0 1000 calc(var(--talon) - 3px); min-height: 0; container-type: size; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px;
-  box-sizing: border-box; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre);
+  position: relative; z-index: 3; flex: 0 1000 calc(var(--talon) - 3px - var(--fente)); min-height: 0; margin-bottom: var(--fente); container-type: size; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px;
+  box-sizing: border-box; border-block: 2px dashed var(--bande-accent); border-bottom: 3px solid var(--cadre); background: var(--bande); color: var(--encre);
 }
 /* Centrées sur le bord extérieur du cadre et de la couleur du fond : elles l'effacent, il ne reste que l'arrondi. */
 .souche::before, .souche::after {
@@ -312,7 +313,7 @@ body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) #ecran-jeu { -
 @container (max-height: 3rem) { .souche b { display: none; } .souche svg { padding-block: 7px; } }
 .sans-talon .souche { display: none; }
 @media (max-height: 760px) {
-  .entrepot { --bandeau: 8.25rem; --talon: 3.5rem; }
+  .entrepot { --bandeau: 8.25rem; --talon: 4.125rem; }
   .panneau .talon strong { font-size: 3.5rem; }
   .panneau .talon strong[data-signes='2'] { font-size: 2.75rem; }
   .rail { --colis: 58px; --segment: 22px; margin: 0 var(--e2); padding-top: calc(var(--colis) / 2 + 7px); }
