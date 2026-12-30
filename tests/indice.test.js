@@ -15,7 +15,8 @@ test('l’indice dit quelle caisse, où et en quels mots', () => {
   assert.equal(i.piece, 1);
   assert.equal(estResolu(jouer(jouer(p, i), { piece: 0, delta: 4 })), true);
   assert.deepEqual(i.cible, jouer(p, i)[1]);
-  assert.match(i.texte, /^Caisse 1 : \d cases? vers le (haut|bas)\.$/);
+  assert.equal(i.nom, 'Caisse 1');
+  assert.match(i.texte, /^\d cases? vers le (haut|bas)\.$/);
 });
 
 test('suivre les indices résout au minimum', () => {

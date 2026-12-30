@@ -789,3 +789,9 @@ Le Dépôt 2 entrait dans les totaux, mais rien ne le séparait du premier, et u
 ### Missions et Bureau : les cartes fermées ne sont plus vides — 29/12/2026
 
 Un nouveau joueur ouvrait Missions sur trois cartes creuses. Chacune montre maintenant ce qui l'attend, puis où il en est. Un plateau estompé sous un cadenas a été essayé en maquette et écarté : le même dessin trois fois, et encore du vide.
+
+### Écran de partie : l’entrepôt — 30/12/2026
+
+Le bandeau disait le minimum deux fois, en tête et dans le bon Express, et le plateau flottait entre deux vides. Une piste remplace les trois bons, un talon à code-barres amène le plateau au milieu de l’écran, et un cadre rayé le ferme. Essayés en maquette et écartés : un panneau suspendu à des fils, le logo ou des scènes en couleur sous le plateau (trop chargés), des flèches au sol (redondantes avec le camion).
+
+Trouvé par les essais : une fiche qui change la taille du plateau faisait glisser les caisses jusqu’à leur nouvelle place. Elles sont maintenant placées en part du plateau, plus en taille de case.

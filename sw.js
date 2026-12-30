@@ -30,6 +30,7 @@ const FICHIERS = [
   'js/notes.js',
   'js/paliers.js',
   'js/partie.js',
+  'js/piste.js',
   'js/progression.js',
   'js/sansfaute.js',
   'js/solver.js',

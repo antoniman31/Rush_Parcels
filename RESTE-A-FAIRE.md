@@ -23,7 +23,8 @@
 - [ ] Barres du bas : onglets et boutons faciles à toucher, haut pâle quand il n’y a rien à annuler ou plus d’indice, relecture de la solution sur deux rangées.
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
 - [ ] Accusé de livraison : les trois cachets et le panneau stop, sur la fiche et en grand sur le plateau ; colis du jour et Sans faute compris.
-- [ ] Bandeau du plateau : lisible en jouant, tampon perdu barré ; avec « Masquer le minimum », cadenas et rien qui change ; même dessin au camion, au Sans faute et pendant la solution.
+- [ ] Écran de partie : le colis avance sur la piste à chaque coup, un tampon perdu se barre ; avec « Masquer le minimum », course au record ; même hauteur au camion, au Sans faute et pendant la solution.
+- [ ] Entrepôt : talon à code-barres, cadre rayé et porte du quai nets, plateau à portée de pouce ; le petit saut du plateau quand une fiche apparaît ne gêne pas.
 - [ ] Pages de chapitres : cases carrées et lisibles, « Livrer » et « À améliorer », glissement d’un chapitre à l’autre ; avec « Masquer le minimum », aucun « + » nulle part.
 - [ ] Caisses et colis : aucune caisse en double dans un niveau, les huit colis à deux chevrons se repèrent tout de suite, la malle de plutonium se voit en Chimie.
 - [ ] Nouveaux colis express : chacun se repère d’un coup d’œil parmi ses caisses, et les deux colis de la double livraison se distinguent.

@@ -8,11 +8,15 @@ export function indice(pieces) {
   const coup = suite?.[0];
   if (!coup) return null;
   const { piece, delta } = coup;
-  const vertical = pieces[piece].vertical;
+  return { piece, delta, reste: suite.length, cible: deplacer(pieces, coup)[piece], ...direCoup(pieces, coup) };
+}
+
+// « nom » n'est dit qu'au lecteur d'écran : aucune caisse ne porte de numéro sur le plateau, où elle est entourée.
+export function direCoup(pieces, { piece, delta }) {
   const n = Math.abs(delta);
-  const sens = vertical ? (delta < 0 ? 'le haut' : 'le bas') : delta < 0 ? 'la gauche' : 'la droite';
-  const nom = piece === 0 ? 'Colis express' : `Caisse ${piece}`;
-  return { piece, delta, reste: suite.length, cible: deplacer(pieces, coup)[piece], texte: `${nom} : ${n} case${n > 1 ? 's' : ''} vers ${sens}.` };
+  const sens = pieces[piece].vertical ? (delta < 0 ? 'le haut' : 'le bas') : delta < 0 ? 'la gauche' : 'la droite';
+  const nom = pieces[piece].id === '2' ? 'Second colis express' : piece === 0 ? 'Colis express' : `Caisse ${piece}`;
+  return { nom, texte: `${n} case${n > 1 ? 's' : ''} vers ${sens}.` };
 }
 
 // La note se déduit du meilleur score enregistré : après un indice, on retient au moins un coup de trop.
