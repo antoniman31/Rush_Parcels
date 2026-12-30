@@ -1,3 +1,5 @@
+import { duree } from './chrono.js';
+
 // Ce que dit l'étiquette du bas sur le colis géant, sans DOM : jamais plus de deux lignes, et rien qui soit déjà écrit ailleurs sur l'écran.
 const s = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
@@ -21,4 +23,20 @@ export function lignesDefaite({ minimum, masquer = false, vies = null, livres = 
   if (vies === null) return faisable ? [{ image: 'bolt', titre: faisable }] : [];
   if (vies) return [{ image: 'local_fire_department', titre: `Il reste ${s(vies, 'vie')}`, sous: faisable }];
   return [{ image: 'trophy', titre: livres ? `${livres} colis livrés`.replace(/^1 colis livrés/, '1 colis livré') : 'Aucun colis livré', sous: `Ton record : ${record} colis` }];
+}
+
+// L'écart se compte sur les secondes affichées, sinon « 0:52 » et « 1:01 » pourraient donner 8 ou 10.
+function ecart(ms, autre) {
+  const n = Math.abs(Math.floor(ms / 1000) - Math.floor(autre / 1000));
+  return !n ? 'Moins d’une seconde' : n < 60 ? s(n, 'seconde') : `${Math.floor(n / 60)} min ${String(n % 60).padStart(2, '0')} s`;
+}
+
+// Arrivée du camion : le temps de chaque colis, l'écart avec le record, puis le cadeau de la toute première série.
+export function lignesArrivee({ colis, temps, avant = 0, offerts = 0 }) {
+  const lignes = [{ colis }];
+  if (!avant) lignes.push({ image: 'timer', titre: 'Premier temps', sous: 'à battre la prochaine fois' });
+  else if (temps < avant) lignes.push({ image: 'trophy', titre: `${ecart(temps, avant)} de mieux`, sous: `ancien temps : ${duree(avant)}` });
+  else lignes.push({ image: 'timer', titre: `${ecart(temps, avant)} de trop`, sous: `ton record : ${duree(avant)}` });
+  if (offerts) lignes.push({ image: 'lightbulb', titre: `+ ${s(offerts, 'indice')}`, sous: 'offerts pour ta première série' });
+  return lignes;
 }

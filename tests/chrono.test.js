@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ONGLETS, series, cleSerie, duree } from '../js/chrono.js';
+import { ONGLETS, series, cleSerie, duree, parColis } from '../js/chrono.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const lot = (f) => JSON.parse(readFileSync(new URL(`../${f}.json`, import.meta.url)));
@@ -33,4 +33,13 @@ test('temps par série : sauvegardés, ancienne sauvegarde acceptée, meilleur g
   }
   const f = fusionner({ ...vide(), series: { 'tournees-1': 90000 } }, { ...vide(), series: { 'tournees-1': 80000, 'doubles-2': 70000 } });
   assert.deepEqual(f.series, { 'tournees-1': 80000, 'doubles-2': 70000 });
+});
+
+test('temps par colis : leur somme est toujours le temps affiché, malgré les fractions de seconde', () => {
+  const secondes = (d) => { const [m, s] = d.split(':').map(Number); return m * 60 + s; };
+  assert.deepEqual(parColis([10600, 10600, 10600, 10600, 10600]), ['0:10', '0:11', '0:10', '0:11', '0:11']);
+  for (const temps of [[999, 999, 999, 999, 999], [61500, 700, 59900, 1, 3000]]) {
+    assert.equal(parColis(temps).reduce((n, d) => n + secondes(d), 0), secondes(duree(temps.reduce((a, b) => a + b))));
+  }
+  assert.deepEqual(parColis([]), []);
 });
