@@ -1637,6 +1637,9 @@ div.carte .avancee i { height: 0.625rem; }
   .semaine { height: 6rem !important; }
   .reste, .reste span { white-space: normal !important; }
   #question-neuf { grid-template-columns: minmax(0, 1fr) !important; }
+  /* L'image au-dessus du texte : côte à côte, elle le poussait hors de la fiche. */
+  #question .enonce { flex-direction: column; align-items: stretch; }
+  :is(#question-app, #question-apercu) { align-self: center; }
   .rideau { overflow-y: auto; }
   .rideau .fiche { min-width: 0 !important; max-width: 100%; }
   #bilan-tournee { display: grid !important; grid-template-columns: 1fr; white-space: normal !important; letter-spacing: 0 !important; }

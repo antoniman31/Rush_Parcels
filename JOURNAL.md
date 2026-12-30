@@ -845,3 +845,7 @@ Revenir à l’adresse d’une série annulée remplace la page par la liste au 
 « En pause » porte les deux traits, en bon coupé, sur le plateau comme téléphone couché : le chronomètre dessiné disait « temps », pas « arrêté » (choisi par Antoni parmi quatre dessins).
 
 « Recommencer » au premier colis relance la série, chrono à zéro (idée d’Antoni) : il gardait le temps du premier essai, alors qu’abandonner puis repartir l’effaçait déjà. Aux colis suivants, le temps est gardé.
+
+### Fiches d’annonce en texte agrandi — 30/12/2026
+
+À 200 %, l’image d’une fiche d’annonce restait à côté du texte et poussait celui-ci hors de l’écran : nouveau thème, mais aussi nouveau mode. L’image passe au-dessus. L’essai des écrans agrandis n’ouvrait aucune de ces fiches ; un autre les couvre.
