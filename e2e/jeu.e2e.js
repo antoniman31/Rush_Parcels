@@ -4448,6 +4448,7 @@ test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talo
     assert.equal(tuto.camion, false, `${ou} : la fiche remplace le camion`);
     if (height > 640) {
       assert.equal(jeu.camion, true, `${ou} : camion`);
+      assert.match(await page.locator('#souche').innerText(), /rush parcels/i, `${ou} : le nom du jeu sur le talon`);
       assert.ok(Math.abs(jeu.plateau.large - tuto.plateau.large) < 1, `${ou} : plateau ${tuto.plateau.large} au lieu de ${jeu.plateau.large}`);
       // Sur un très grand écran, le sol suffit à la fiche.
       assert.ok(tuto.talon.long < jeu.talon.long || (height > 900 && tuto.talon.long === jeu.talon.long), `${ou} : le talon n’a pas cédé`);
@@ -4456,7 +4457,6 @@ test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talo
       const milieu = (jeu.plateau.haut + jeu.plateau.bas) / 2;
       const zone = (jeu.entrepot.haut + jeu.entrepot.bas) / 2;
       assert.ok(milieu >= zone, `${ou} : plateau trop haut, ${milieu} pour ${zone}`);
-      assert.match(await page.locator('#souche').innerText(), /rush parcels/i);
     }
     await fermer();
   }

@@ -301,7 +301,7 @@ body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) #ecran-jeu { -
 .souche::after { left: auto; right: -11px; }
 .souche svg { display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; padding: 10px 20px 0; fill: currentColor; }
 .souche b { padding: 0 0 6px 0.42em; font-size: 0.8125rem; line-height: 1.1; letter-spacing: 0.42em; text-align: center; }
-@container (max-height: 3.6rem) { .souche b { display: none; } .souche svg { padding-block: 7px; } }
+@container (max-height: 3rem) { .souche b { display: none; } .souche svg { padding-block: 7px; } }
 .sans-talon .souche { display: none; }
 @media (max-height: 760px) {
   .entrepot { --bandeau: 8.25rem; --talon: 3.5rem; }
