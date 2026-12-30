@@ -799,3 +799,9 @@ Trouvé par les essais : une fiche qui change la taille du plateau faisait gliss
 ### Fin de partie : le colis géant — 30/12/2026
 
 L’accusé de livraison laissait la moitié de l’écran vide et répétait le numéro, le chapitre et le record. Trois maquettes (grand bordereau, plateau tamponné, colis géant) : Antoni a choisi le colis géant, gagné comme perdu. Le minimum n’y est plus : « 2 coups de trop » le remplace. Le prochain article à ouvrir y gagne une ligne.
+
+### Arrivée du camion : le colis géant — 30/12/2026
+
+C’était la seule fin sans le nouvel écran : la série finie ramenait à la liste, où le même temps se lisait quatre fois et où « Repartir » passait sous la barre des petits écrans. Trois maquettes : cachet seul, cachet et temps par colis, camion chargé. Antoni a choisi la deuxième : on voit enfin où l’on a perdu du temps.
+
+Trouvé en l’écrivant : arrondis chacun de leur côté, les cinq temps ne faisaient pas toujours le total affiché. Ils se comptent maintenant sur le total, pendant la course aussi.

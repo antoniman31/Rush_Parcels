@@ -570,7 +570,7 @@ test('le camion part : une série de cinq colis, temps gardé par série, partie
       pieces = jouer(pieces, coup);
     }
   }
-  await page.locator('#chrono-resultat', { hasText: 'Nouveau record' }).waitFor({ timeout: 5000 });
+  await page.locator('#victoire.posee', { hasText: 'Cinq colis à bord' }).waitFor({ timeout: 5000 });
   assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).series['tournees-1'] > 0);
   assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('rush-parcels'))).meilleurs, {});
   await fermer();
@@ -2971,7 +2971,7 @@ test('nouvelle version : l’appli se recharge seule, sauf en pleine partie ou a
       let plateau = lireNiveau(niveaux[rang - 1].g);
       for (const coup of resoudre(plateau)) { await glisser(page, plateau, coup); plateau = jouer(plateau, coup); }
     }
-    await page.locator('#chrono-resultat', { hasText: 'Nouveau record' }).waitFor({ timeout: 5000 });
+    await page.locator('#victoire.posee', { hasText: 'Cinq colis à bord' }).waitFor({ timeout: 5000 });
     assert.equal(await page.evaluate(() => window.memePage), true, 'le temps de la série reste affiché');
     await page.locator('#maison').click();
     await attendre('quatre');
@@ -5742,4 +5742,101 @@ test('cartes fermées : la règle en images, la jauge au pied, rien de vide ni d
     assert.equal(await page.locator('#ecran-accueil :is(.regles, .but, .prevu)').count(), 0, ou);
     await fermer();
   }
+});
+
+// Cent fois le niveau 1, en deux coups : la vingtième série se court aussi vite que la première.
+async function ouvrirCamion(sauve = {}, options = {}) {
+  const o = await ouvrir('', { reducedMotion: 'reduce', viewport: { width: 412, height: 891 }, serviceWorkers: 'block', ...options });
+  await o.page.route('**/levels.json', (route) => route.fulfill({ json: niveaux.map((_, i) => ({ ...niveaux[0], a: i + 1 })) }));
+  await o.page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: CONSIGNES, ...sauve }));
+  await o.page.goto(`${url}?camion#chrono`);
+  await o.page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+  await o.page.locator('#series button').first().waitFor();
+  return o;
+}
+async function courir(page) {
+  for (let i = 1; i <= 5; i++) {
+    await page.locator(`#etapes li:nth-child(${i})[aria-current]`).waitFor({ timeout: 8000 });
+    await page.waitForFunction(() => document.querySelector('#decompte').hidden && document.querySelector('button.piece:enabled'));
+    await page.waitForTimeout(150);
+    let plateau = lireNiveau(niveaux[0].g);
+    for (const coup of resoudre(plateau)) { await glisser(page, plateau, coup); plateau = jouer(plateau, coup); }
+  }
+  await page.locator('#victoire.posee').waitFor({ timeout: 5000 });
+}
+const mots = async (page, q) => (await page.locator(q).innerText()).replace(/\s+/g, ' ').trim();
+const enSecondes = (d) => d.split(':').reduce((n, x) => n * 60 + Number(x), 0);
+
+test('camion, arrivée : colis géant, temps par colis, premier temps puis record battu ou non, à toutes les tailles', async () => {
+  const cas = [
+    [{ width: 320, height: 568 }, { compteurs: { livraisons: 13 } }, 'Expédié', /Premier temps à battre la prochaine fois \+ 2 indices offerts pour ta première série$/],
+    [{ width: 412, height: 891 }, { series: { 'tournees-1': 3600000 }, cadeaux: ['chrono'] }, 'Record', /59 min \d\d s de mieux ancien temps : 60:00$/],
+    [{ width: 360, height: 640 }, { series: { 'tournees-1': 1 }, cadeaux: ['chrono'] }, 'Expédié', /\d+ secondes? de trop ton record : 0:00$/],
+  ];
+  await Promise.all(cas.map(async ([viewport, sauve, cachet, lignes]) => {
+    const { page, erreurs, fermer } = await ouvrirCamion(sauve, { viewport, paliers: !sauve.series }); // les cadeaux sont coupés hors des essais des paliers
+    const ou = `${viewport.width}×${viewport.height}`;
+    await page.getByRole('button', { name: /^Série 1,/ }).click();
+    await page.locator('#depart').click();
+    await courir(page);
+    assert.equal(await page.locator('#res-titre').textContent(), 'Cinq colis à bord !', ou);
+    assert.equal(await page.locator('#tampon b').textContent(), cachet, ou);
+    assert.match(await mots(page, '#res-lignes'), lignes, ou);
+    const total = await page.locator('#res-coups').textContent();
+    const colis = await page.locator('.par-colis li b').allTextContents();
+    assert.equal(colis.length, 5, ou);
+    assert.equal(colis.reduce((n, d) => n + enSecondes(d), 0), enSecondes(total), `${ou} : ${colis} font ${total}`);
+    const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')).series['tournees-1']);
+    if (cachet === 'Record' || !sauve.series) assert.equal(Math.floor(garde / 1000), enSecondes(total), ou); else assert.equal(garde, 1, `${ou} : le record reste`);
+    assert.deepEqual(await page.locator('.barre button:visible .n').allTextContents(), ['Repartir', 'Série suivante', 'Les séries'], ou);
+    assert.match(await page.locator('#victoire').getAttribute('aria-label'), new RegExp(`^Cinq colis à bord\\. Temps ${total}, tampon ${cachet}\\. Par colis : `), ou);
+    await verifierAccuse(page, '#victoire .accuse', ou);
+    assert.deepEqual(erreurs, [], ou);
+    await fermer();
+  }));
+});
+
+test('camion, arrivée : repartir, série suivante, puis la liste, sans perdre la série choisie', async () => {
+  const { page, fermer } = await ouvrirCamion();
+  await page.locator('#depart').click();
+  await courir(page);
+  await page.locator('#rejouer').click();
+  await page.locator('#decompte', { hasText: '3' }).waitFor();
+  assert.equal(await page.locator('#sous-titre').textContent(), 'Tournées · série 1');
+  assert.equal(await page.locator('#victoire').isVisible(), false);
+  assert.equal(await page.locator('#temps').textContent(), '0:00');
+  await courir(page);
+  await page.locator('#suivant').click();
+  await page.locator('#decompte', { hasText: '3' }).waitFor();
+  assert.equal(await page.locator('#sous-titre').textContent(), 'Tournées · série 2');
+  await courir(page);
+  await page.locator('#vers-chapitre').click();
+  await page.locator('#series button').first().waitFor();
+  assert.equal(await page.locator('#series [aria-pressed=true] b').textContent(), '2');
+  assert.equal(await page.locator('#depart').textContent(), 'Départ');
+  // La victoire d'un niveau retrouve ses boutons après une arrivée.
+  await page.evaluate(() => { location.hash = 'jeu/1'; });
+  await page.locator('.piece').first().waitFor();
+  await page.waitForTimeout(150);
+  await resoudreNiveau(page, 1);
+  await page.locator('#victoire.posee').waitFor();
+  assert.deepEqual(await page.locator('.barre button:visible .n').allTextContents(), ['Rejouer', 'Niveau suivant', 'Tournée 1 · 1/20', 'Solution']);
+  assert.equal(await page.locator('.par-colis').count(), 0);
+  await fermer();
+});
+
+test('camion, arrivée : à la vingtième série, pas de suivante et aucun vide sous le colis', async () => {
+  await Promise.all([[320, 568], [412, 891]].map(async ([width, height]) => {
+    const { page, fermer } = await ouvrirCamion({}, { viewport: { width, height } });
+    await page.getByRole('button', { name: /^Série 20,/ }).click();
+    await page.locator('#depart').click();
+    await courir(page);
+    assert.deepEqual(await page.locator('.barre button:visible .n').allTextContents(), ['Repartir', 'Les séries']);
+    const [a, b] = await page.locator('.barre button:visible').evaluateAll((l) => l.map((x) => x.getBoundingClientRect().top));
+    assert.equal(a, b, 'sur la même rangée');
+    // Un temps de plus d'une heure : le plus long que l'étiquette ait à porter.
+    await page.evaluate(() => { const c = document.querySelector('#res-coups'); c.textContent = '112:34'; c.style.setProperty('--signes', 6); });
+    await verifierAccuse(page, '#victoire .accuse', `${width}×${height}`);
+    await fermer();
+  }));
 });

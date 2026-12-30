@@ -486,8 +486,8 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 /* Le cachet prend toute la place que les étiquettes laissent, sans en déborder. */
 .pose { container-type: size; min-height: 0; display: grid; place-items: center; }
 .pose .tampon.cachet { margin: 0; font-size: min(3rem, 13cqw, 17cqh); }
-.pose .tampon.express { color: var(--colis-bord); }
-.pose .tampon:is(.standard, .differe) { color: var(--encre); }
+.pose .tampon:is(.express, .record) { color: var(--colis-bord); }
+.pose .tampon:is(.standard, .differe, .expedie) { color: var(--encre); }
 .pose .tampon.non { color: var(--encre-danger); }
 ul.papier { display: grid; gap: var(--e3); list-style: none; }
 ul.papier[hidden] { display: none; }
@@ -499,6 +499,21 @@ ul.papier b { display: block; font-size: 1.0625rem; line-height: 1.25; }
 ul.papier span { display: block; font-size: var(--t-corps); line-height: 1.3; }
 .papier .jauge { display: block; height: 8px; margin-top: var(--e1); overflow: hidden; border-radius: 4px; background: var(--papier-lie); }
 .papier .jauge::before { content: ''; display: block; width: calc(100% * var(--part)); height: 100%; background: var(--colis); }
+/* Arrivée du camion : le temps, plus long qu'un nombre de coups, se règle sur la largeur de l'étiquette, et le code-barres cède la place qu'il faut. */
+.arrivee .papier:first-child { container-type: inline-size; }
+.arrivee .papier > p { align-items: center; }
+.arrivee .papier > p b { font-size: min(var(--gros, 5.5rem), 112cqw / var(--signes, 4)); font-variant-numeric: tabular-nums; }
+.arrivee .papier .codebarres { flex: 0 1 6rem; min-width: 0; }
+ul.papier .par-colis { display: block; padding-bottom: var(--e3); border-bottom: 2px dashed var(--colis-bord); }
+.par-colis ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e1); margin: 0; padding: 0; list-style: none; }
+ul.papier .par-colis li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e1); text-align: center; }
+.par-colis svg { width: 100%; height: auto; }
+ul.papier .par-colis b { font-size: var(--t-corps); font-variant-numeric: tabular-nums; }
+/* Pas de tampon qui tombe sur le plateau : l'écran suit la sortie du dernier colis. */
+.arrivee .victoire, body:has(#ecran-jeu.arrivee) .barre #choix-victoire { animation-delay: calc(var(--sortie, 0.3s) + 0.2s); }
+/* Vingtième série : pas de suivante, les deux boutons tiennent sur la rangée du bas. */
+body:has(#ecran-jeu.arrivee) #choix-victoire.derniere .dessus { position: static; width: auto; padding: 0; border: 0; translate: none; }
+body:has(#ecran-jeu.arrivee):has(#choix-victoire.derniere) #victoire { padding-bottom: 0; }
 /* Le bouton du chapitre dit déjà où l'on est. */
 body:has(.victoire.posee:not([hidden])) #sous-titre.place { display: none; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
@@ -521,7 +536,7 @@ button[aria-current='true'] .tampon { color: inherit; }
 .cachet .rond { display: block; width: 100%; height: 100%; overflow: visible; }
 .cachet .icone { position: absolute; left: 50%; top: 0.75em; width: 1.1em; height: 1.1em; transform: translateX(-50%); }
 .cachet b { position: absolute; left: 50%; top: 50%; min-width: 6.4em; padding: 0.25em 0.3em; transform: translate(-50%, -50%); background: var(--carte); border-block: 0.15em solid; text-align: center; white-space: nowrap; }
-.cachet.standard b { border-block-width: 0.1em; }
+.cachet:is(.standard, .expedie) b { border-block-width: 0.1em; }
 .cachet.differe b { border-block-style: dashed; }
 .tampon.non { color: var(--danger); }
 @media (max-height: 640px) {
@@ -530,6 +545,7 @@ button[aria-current='true'] .tampon { color: inherit; }
   .papier > strong { padding-bottom: var(--e1); font-size: 1.125rem; }
   .papier > p { padding-top: var(--e2); font-size: 1rem; }
   .papier > p b { font-size: 3rem; }
+  .arrivee { --gros: 3rem; }
   .papier .codebarres { width: 4.5rem; height: 2rem; }
   ul.papier { gap: var(--e1); }
   ul.papier li { grid-template-columns: 2.25rem minmax(0, 1fr); }
@@ -1579,6 +1595,7 @@ div.carte .avancee i { height: 0.625rem; }
   .papier > strong { font-size: min(1.25rem, 8vw); overflow-wrap: anywhere; }
   .papier > p { flex-wrap: wrap; }
   .papier > p b { font-size: min(3rem, 20vw); }
+  .arrivee { --gros: 3rem; }
   .pose { container-type: inline-size; }
   .pose .tampon.cachet { margin-block: 1em; font-size: 13cqw; }
   /* Barre : deux boutons par rangée, sauf les cinq chapitres et les gestes de la partie, dont le plateau a besoin de la place. */

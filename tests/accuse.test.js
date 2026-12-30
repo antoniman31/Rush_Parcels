@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lignesVictoire, lignesDefaite } from '../js/accuse.js';
+import { lignesVictoire, lignesDefaite, lignesArrivee } from '../js/accuse.js';
 import { suivant } from '../js/habillages.js';
 import { teintesExpress, dessinExpress } from '../js/dessins.js';
 import { CATEGORIES } from '../js/habillages.js';
@@ -45,4 +45,16 @@ test('colis géant : il a les couleurs du colis express porté', () => {
     const [fond, bord] = teintesExpress(id);
     assert.ok(dessinExpress(id).includes(`fill="${fond}" rx="7" stroke="${bord}"`), id);
   }
+});
+
+test('arrivée du camion : l’écart suit les secondes affichées, le cadeau ne se dit qu’à la première série', () => {
+  const colis = ['0:10', '0:10', '0:10', '0:10', '0:12'];
+  const l = (temps, avant, offerts) => lignesArrivee({ colis, temps, avant, offerts });
+  assert.deepEqual(l(52000)[0], { colis });
+  assert.deepEqual(dire(l(58000, 0, 2)).slice(1), [['Premier temps', 'à battre la prochaine fois'], ['+ 2 indices', 'offerts pour ta première série']]);
+  assert.deepEqual(dire(l(52900, 61100)).slice(1), [['9 secondes de mieux', 'ancien temps : 1:01']]);
+  assert.deepEqual(dire(l(62000, 61900)).slice(1), [['1 seconde de trop', 'ton record : 1:01']]);
+  assert.deepEqual(dire(l(61000, 61900)).slice(1), [['Moins d’une seconde de mieux', 'ancien temps : 1:01']]);
+  assert.deepEqual(dire(l(61900, 61900)).slice(1), [['Moins d’une seconde de trop', 'ton record : 1:01']]);
+  assert.deepEqual(dire(l(130000, 65000)).slice(1), [['1 min 05 s de trop', 'ton record : 1:05']]);
 });
