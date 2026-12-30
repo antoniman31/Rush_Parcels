@@ -4418,9 +4418,32 @@ test('bandeau : camion, « Sans faute » et solution ont le même', async () => 
   await verifierBandeau(page, '#fiche-course', 'camion');
   assert.deepEqual(await page.locator('#etapes li').allTextContents(), ['ici', '2', '3', '4', '5']);
   assert.equal(await page.locator('#record-course').isVisible(), false, 'série jamais courue');
-  // Le plus long temps que l'étiquette doive porter.
-  await page.locator('#temps').evaluate((e) => { e.textContent = '88:88'; e.dataset.signes = 5; });
-  await verifierBandeau(page, '#fiche-course', 'camion, dix minutes passées');
+  // Un chronomètre dessiné, sans le mot ; il reste dit au lecteur d'écran (demande d'Antoni).
+  assert.equal(await page.locator('#fiche-course .talon .icone').isVisible(), true);
+  assert.equal((await page.locator('#fiche-course .talon .lu').textContent()), 'temps');
+  const [dessin, chiffres, etiquette] = await Promise.all(['.icone', 'strong', ''].map((q) => page.locator(`#fiche-course .talon ${q}`).boundingBox()));
+  assert.ok(dessin.height >= 36, `chronomètre bien visible : ${dessin.height}`);
+  assert.ok(dessin.y + dessin.height <= chiffres.y, 'le chronomètre au-dessus, le temps en dessous');
+  assert.ok(etiquette.width >= 84, `étiquette élargie pour le camion : ${etiquette.width}`);
+  // Le temps grossit d'un chiffre à dix minutes, puis à cent : jamais collé au bord de l'étiquette (remarque d'Antoni).
+  // La vraie montre du jeu, avancée : c'est elle qui choisit la taille des chiffres.
+  await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 8000 });
+  await page.evaluate(() => { const vraie = performance.now.bind(performance); window.avance = 0; performance.now = () => vraie() + window.avance; });
+  for (const [secondes, format] of [[62, /^1:\d\d$/], [612, /^10:\d\d$/], [6012, /^100:\d\d$/]]) {
+    await page.evaluate((s) => { window.avance = s * 1000; }, secondes);
+    await page.locator('#temps', { hasText: format }).waitFor();
+    for (const [width, height] of [[320, 568], [360, 740], [412, 891]]) {
+      await page.setViewportSize({ width, height });
+      const marge = await page.locator('#temps').evaluate((e) => {
+        const texte = document.createRange(); texte.selectNodeContents(e);
+        const [a, b] = [texte.getBoundingClientRect(), e.closest('.talon').getBoundingClientRect()];
+        return Math.min(a.left - b.left, b.right - a.right);
+      });
+      assert.ok(marge >= 8, `${width}×${height}, ${secondes} s : ${marge.toFixed(1)} px de marge`);
+      await verifierBandeau(page, '#fiche-course', `camion, ${width}×${height}, ${secondes} s`);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(`${url}#sans/tournees`);
   await page.locator('#bordereau li').first().waitFor();
   await verifierBandeau(page, '#fiche-score', 'sans faute');

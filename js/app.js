@@ -1295,7 +1295,7 @@ function casesTournee(tournee, n, champ = 'meilleurs') {
 // Le chiffre de l'étiquette : sa longueur choisit sa taille, un temps ne tiendrait pas en grand.
 function chiffrer(id, texte) {
   $(id).textContent = texte;
-  $(id).dataset.signes = Math.min(5, String(texte).length);
+  $(id).dataset.signes = Math.min(6, String(texte).length);
 }
 
 // La piste du bandeau : ses zones, le colis posé dessus et la note dessous.
