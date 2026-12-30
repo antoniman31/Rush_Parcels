@@ -629,6 +629,9 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 /* Opaque jusqu'à « GO » : au départ comme à la reprise, réfléchir devant le plateau fait partie du temps. */
 .decompte { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); background: var(--fond); color: var(--texte); font-size: 6rem; font-weight: 900; text-shadow: 0 0 0.3em var(--fond), 0 0 0.15em var(--fond); }
 .decompte.go { background: none; }
+.decompte.pause { font-size: min(1.75rem, 12cqw); line-height: 1.1; text-shadow: none; }
+.decompte.pause span { display: grid; justify-items: center; gap: var(--e1); }
+.decompte.pause .icone { width: 2.4em; height: 2.4em; }
 /* La pastille « 1× » dépasse du haut de sa caisse : par-dessus le cache, elle dirait où elle est. */
 #plateau:has(> #decompte:not([hidden], .go)) button.piece.unique::after { display: none; }
 .resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }

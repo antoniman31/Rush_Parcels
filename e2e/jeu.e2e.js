@@ -1690,6 +1690,7 @@ test('maison : après un niveau, pendant la solution et au camion', async () => 
   await page.locator('#depart').click();
   await page.locator('#decompte', { hasText: '3' }).waitFor();
   await page.locator('#maison').click();
+  await page.locator('#question-oui', { hasText: 'Abandonner' }).click(); // en pleine série, la maison demande d'abord
   await page.locator('#ecran-accueil').waitFor();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'la course est bien arrêtée');
@@ -6231,7 +6232,7 @@ test('camion, colis raté : une série propre après une ratée retrouve le coli
   await fermer();
 });
 
-test('camion, colis raté : ni Annuler ni Recommencer ne le rattrapent, et quitter l’écran non plus', async () => {
+test('camion, colis raté : ni Annuler ni Recommencer ne le rattrapent, et la fiche d’abandon non plus', async () => {
   for (const geste of ['#annuler', '#recommencer']) {
     const { page, fermer } = await ouvrirFragile({ confirmer: false });
     await page.locator('#depart').click();
@@ -6240,13 +6241,15 @@ test('camion, colis raté : ni Annuler ni Recommencer ne le rattrapent, et quitt
     await page.locator('#continuer').waitFor();
     assert.ok(await page.locator('button.piece.unique.usee').count() === 1, `${geste} : la caisse est restée où on l’a mise`);
     assert.equal(await page.locator('#etapes li').first().locator('b').textContent(), 'raté', geste);
-    // Un détour par les réglages : on revient au colis suivant, le raté est gardé.
-    await page.locator('#ouvrir-reglages').click();
-    await page.locator('#ecran-reglages').waitFor();
-    await page.goBack();
+    // Partir est encore un abandon : la fiche le dit, et « Continuer » dedans laisse le colis raté tel quel.
+    await page.locator('#maison').click();
+    await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor();
+    await page.locator('#question-non').click();
+    await page.waitForTimeout(900);
+    assert.deepEqual([await page.locator('#continuer').isVisible(), await page.locator('#decompte').isVisible()], [true, false], geste);
+    await page.locator('#continuer').click();
     await page.locator('#decompte', { hasText: '3' }).waitFor();
     assert.deepEqual(await page.locator('#etapes li b').allTextContents(), ['raté', 'ici', '3', '4', '5'], geste);
-    assert.equal(await page.locator('#continuer').isVisible(), false, geste);
     await fermer();
   }
 });
@@ -6324,6 +6327,107 @@ test('camion, colis raté en texte agrandi : le plateau et la croix restent gran
     const lignes = await page.locator('.par-colis b').evaluateAll((l) => l.map((b) => { const r = document.createRange(); r.selectNodeContents(b); return [r.getClientRects().length, b.scrollWidth <= b.clientWidth + 1]; }));
     assert.deepEqual(lignes, Array(5).fill([1, true]), ou);
     assert.deepEqual(await page.evaluate(COUPES), [], ou);
+    await fermer();
+  }));
+});
+
+const placesCaisses = (page) => page.locator('button.piece').evaluateAll((l) => l.map((b) => ['--x', '--y'].map((v) => b.style.getPropertyValue(v)).join(',')).join(' '));
+// En pause : le cache dit « En pause », rien ne se joue, le temps ne bouge plus.
+async function verifierPause(page, ou) {
+  await page.locator('#decompte', { hasText: 'En pause' }).waitFor({ timeout: 3000 });
+  const fige = await page.locator('#temps').textContent();
+  const vu = await page.evaluate(() => {
+    const [d, p] = ['#decompte', '#plateau'].map((q) => document.querySelector(q)); const t = document.createRange(); t.selectNodeContents(d);
+    const [c, q, r] = [d.getBoundingClientRect(), p.getBoundingClientRect(), t.getBoundingClientRect()];
+    return { couvre: c.width >= p.clientWidth && c.height >= p.clientHeight, dedans: r.left >= q.left && r.right <= q.right, icone: d.querySelectorAll('svg').length, jouables: document.querySelectorAll('button.piece:enabled').length };
+  });
+  assert.deepEqual(vu, { couvre: true, dedans: true, icone: 1, jouables: 0 }, ou);
+  await page.waitForTimeout(2300);
+  assert.equal(await page.locator('#temps').textContent(), fige, `${ou} : chrono arrêté`);
+  assert.equal(await page.locator('#decompte').textContent().then((x) => x.trim()), 'En pause', ou);
+  return fige;
+}
+async function verifierReprise(page, fige, ou) {
+  await page.locator('#decompte', { hasText: '3' }).waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('#temps').textContent(), fige, `${ou} : le décompte n’est pas compté`);
+  await attendreGo(page);
+  await page.waitForTimeout(1300);
+  const ecart = enSecondes(await page.locator('#temps').textContent()) - enSecondes(fige);
+  assert.ok(ecart >= 1 && ecart <= 3, `${ou} : reparti de ${fige}, ${ecart} s plus tard`);
+}
+async function partirEtJouer(options) {
+  const o = await ouvrirCamion({}, options);
+  // Depuis l'accueil, comme un joueur : entré par l'adresse, le geste retour n'aurait nulle part où revenir.
+  await o.page.goto(url);
+  await o.page.locator('[data-vue="defis"]').click();
+  await o.page.locator('#mode-chrono').click();
+  await o.page.locator('#depart').click();
+  await attendreGo(o.page);
+  const plateau = lireNiveau(niveaux[0].g);
+  o.depart = await placesCaisses(o.page);
+  await glisser(o.page, plateau, coupsPossibles(plateau).find((c) => !estResolu(jouer(plateau, c))));
+  await o.page.waitForFunction((d) => [...document.querySelectorAll('button.piece')].map((b) => ['--x', '--y'].map((v) => b.style.getPropertyValue(v)).join(',')).join(' ') !== d, o.depart);
+  return o;
+}
+const QUITTER = { maison: (p) => p.locator('#maison').click(), réglages: (p) => p.locator('#ouvrir-reglages').click(), flèche: (p) => p.locator('#retour').click(), 'geste retour': (p) => p.evaluate(() => history.back()) };
+
+test('camion, fiche ouverte : chrono en pause, plateau caché, puis un décompte ; les coups joués restent', async () => {
+  const tailles = [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 412, height: 891 }, { width: 1280, height: 800 }];
+  await Promise.all(Object.entries(QUITTER).map(async ([nom, quitter], i) => {
+    const { page, fermer } = await partirEtJouer({ viewport: tailles[i], colorScheme: i % 2 ? 'dark' : 'light' });
+    const places = await placesCaisses(page);
+    await quitter(page);
+    await page.waitForFunction(() => document.querySelector('#question').open, null, { timeout: 3000 }).catch(() => assert.fail(`${nom} : pas de fiche`));
+    assert.match(await page.locator('#question-titre').textContent(), /^Abandonner la série/, nom);
+    const fige = await verifierPause(page, nom);
+    await page.locator('#question-non').click();
+    await verifierReprise(page, fige, nom);
+    assert.equal(await placesCaisses(page), places, `${nom} : les coups joués restent`);
+    await fermer();
+  }));
+});
+
+test('camion, « Recommencer » : en pause pendant la question, puis les caisses au départ et le temps gardé', async () => {
+  await Promise.all(['#question-oui', '#question-non'].map(async (reponse) => {
+    const { page, fermer, depart } = await partirEtJouer();
+    const places = await placesCaisses(page);
+    await page.locator('#recommencer').click();
+    const fige = await verifierPause(page, reponse);
+    await page.locator(reponse).click();
+    await verifierReprise(page, fige, reponse);
+    assert.equal(await placesCaisses(page), reponse === '#question-oui' ? depart : places, reponse);
+    await fermer();
+  }));
+});
+
+test('camion, plateau quitté : la série est annulée, y revenir mène à la liste, rien n’est noté', async () => {
+  const la = { maison: 'accueil', réglages: 'reglages', flèche: 'chrono', 'geste retour': 'accueil' };
+  await Promise.all(Object.entries(QUITTER).map(async ([nom, quitter]) => {
+    const { page, fermer } = await partirEtJouer();
+    await quitter(page);
+    await page.locator('#question-oui', { hasText: 'Abandonner' }).click();
+    await page.locator(`#ecran-${la[nom]}`).waitFor();
+    const pas = await page.evaluate(() => history.length);
+    if (nom === 'réglages') await page.evaluate(() => history.back()); else await page.evaluate(() => { location.hash = 'course'; });
+    await page.locator('#ecran-chrono').waitFor();
+    assert.equal(await page.locator('#question').evaluate((q) => q.open), false, nom);
+    assert.deepEqual(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rush-parcels')); return [p.series ?? {}, p.ratees ?? {}]; }), [{}, {}], nom);
+    // Remplacée, pas ajoutée : sinon le geste retour tournerait en rond entre la liste et la série annulée.
+    assert.ok(await page.evaluate(() => history.length) <= pas + (nom === 'réglages' ? 0 : 1), nom);
+    await fermer();
+  }));
+});
+
+test('camion, appli en arrière-plan : en pause, puis un décompte au retour, fiche ouverte comprise', async () => {
+  const montrer = (page, etat) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, etat);
+  await Promise.all([false, true].map(async (fiche) => {
+    const { page, fermer } = await partirEtJouer();
+    if (fiche) await page.locator('#maison').click();
+    await montrer(page, 'hidden');
+    const fige = await verifierPause(page, `fiche ${fiche}`);
+    await montrer(page, 'visible');
+    if (fiche) { await verifierPause(page, 'revenu, fiche encore ouverte'); await page.locator('#question-non').click(); }
+    await verifierReprise(page, fige, `fiche ${fiche}`);
     await fermer();
   }));
 });
