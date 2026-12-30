@@ -2641,7 +2641,7 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
     assert.match(await page.locator('#sous-titre').textContent(), /^(Tournée|Palette|Caisse fragile|Double livraison) 1 · \d+\/20$/);
     await finirTirage(page);
     assert.equal(await page.locator('#titre').textContent(), 'Au hasard');
-    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Rejouer', 'Au hasard', await page.evaluate(() => document.querySelector('#sous-titre').textContent.split(' · ')[0]), 'Solution']);
+    assert.deepEqual(await page.locator('#choix-victoire button:visible').allTextContents(), ['Rejouer', 'Au hasard', await page.evaluate(() => document.querySelector('#sous-titre').textContent), 'Solution']);
     avant = await page.evaluate(() => location.hash);
     if (i < 3) await page.locator('#suivant').click(); // jamais le même deux fois de suite : l'adresse change toujours
   }
@@ -2850,7 +2850,7 @@ test('colis du jour livré : jour d’avant et jour d’après, grisés s’ils 
   await page.evaluate(() => { location.hash = 'jeu/1'; });
   await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
   await finirNiveau1(page);
-  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Rejouer', 'Niveau suivant', 'Tournée 1', 'Solution']);
+  assert.deepEqual((await page.locator('#choix-victoire button:visible').allTextContents()), ['Rejouer', 'Niveau suivant', 'Tournée 1 · 1/20', 'Solution']);
   await fermer();
 });
 
@@ -4690,7 +4690,7 @@ test('boutons de la partie : habillage complet, jamais grisés, haut pâle quand
     await page.locator('#annuler').click();
     await resoudreNiveau(page, 1);
     await page.locator('#suivant').waitFor();
-    assert.deepEqual(await hauts('#choix-victoire button', 'livré'), [['Rejouer', true], ['Niveau suivant', true], ['Tournée 1', true], ['Solution', true]]);
+    assert.deepEqual(await hauts('#choix-victoire button', 'livré'), [['Rejouer', true], ['Niveau suivant', true], ['Tournée 1 · 1/20', true], ['Solution', true]]);
     await page.locator('#revoir').click();
     await page.locator('#relecture-suite').waitFor();
     const relecture = await hauts('#relecture button', 'solution');
@@ -5368,7 +5368,7 @@ test('indice spécial : l’Express reste possible, sans indice gagné ; refait 
   await page.reload(); // la partie reprise se souvient de l'aide
   await page.locator('.piece').first().waitFor();
   await resoudreNiveau(page, 1);
-  await page.locator('#res-lignes', { hasText: /Express gardé\s*Indice spécial : pas d’indice gagné/ }).waitFor({ timeout: 6000 });
+  await page.locator('#res-lignes', { hasText: /Express gardé\s*Mais pas d’indice gagné/ }).waitFor({ timeout: 6000 });
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   let p = await sauvee(page);
   assert.deepEqual([p.utilises, p.speciales, p.aidees], [0, { 'jeu/1': 1 }, ['jeu/1']]);

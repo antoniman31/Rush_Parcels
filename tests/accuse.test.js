@@ -12,7 +12,7 @@ test('victoire : un indice gagné, des coups en trop, une aide ou un Express gar
   assert.deepEqual(dire(lignesVictoire({ express: true, gagne: 3, reserve: 6 })), [['+ 3 indices', 'Tu en as 6']]);
   assert.deepEqual(dire(lignesVictoire({ express: false, deTrop: 1 })), [['1 coup de trop', 'pour décrocher l’Express']]);
   assert.deepEqual(dire(lignesVictoire({ express: false, aide: true, deTrop: 2 })), [['Pas d’Express', 'Tu as pris un indice']]);
-  assert.deepEqual(dire(lignesVictoire({ express: true, special: true })), [['Express gardé', 'Indice spécial : pas d’indice gagné']]);
+  assert.deepEqual(dire(lignesVictoire({ express: true, special: true })), [['Express gardé', 'Mais pas d’indice gagné']]);
   assert.deepEqual(lignesVictoire({ express: true }), [], 'un Express refait n’a rien à dire');
 });
 

@@ -1529,7 +1529,7 @@ function dessiner() {
       couper($('vers-chapitre'), icone(ICONES_ONGLETS[MODES[mode].retour]), 'Arrêter le rush');
       couper($('suivant'), icone('chevron_right'), rush.rang + 1 === rush.colis.length ? 'Voir le bilan' : note.id === 'express' ? 'Colis suivant' : 'Passer');
     }
-    direResultat('victoire', $('res-titre').textContent, `${joues()} ${$('res-mot').textContent}, tampon ${note.nom}, minimum ${min}`, ...lireLignes(lignes));
+    direResultat('victoire', $('res-titre').textContent.replace(' !', ''), `${joues()} ${$('res-mot').textContent}, tampon ${note.nom}, minimum ${min}`, ...lireLignes(lignes));
     for (const [id, ecart, dessin] of [['veille', -1, 'chevron_left'], ['lendemain', 1, 'chevron_right']]) {
       const b = $(id);
       b.hidden = mode !== 'jour';

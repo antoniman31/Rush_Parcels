@@ -7,7 +7,7 @@ export function lignesVictoire({ aide = false, special = false, express, gagne =
   const lignes = [];
   if (aide) lignes.push({ image: 'lightbulb', titre: 'Pas d’Express', sous: battu || 'Tu as pris un indice' });
   else if (gagne) lignes.push({ image: 'lightbulb', titre: `+ ${s(gagne, 'indice')}`, sous: battu || `Tu en as ${reserve}` });
-  else if (special && express) lignes.push({ image: 'diamond', titre: 'Express gardé', sous: battu || 'Indice spécial : pas d’indice gagné' });
+  else if (special && express) lignes.push({ image: 'diamond', titre: 'Express gardé', sous: battu || 'Mais pas d’indice gagné' });
   else if (deTrop) lignes.push({ image: 'bolt', titre: `${s(deTrop, 'coup')} de trop`, sous: battu || 'pour décrocher l’Express' });
   // Un chapitre fini ne se reproduit pas : il passe avant l'article, qui sera là au colis suivant.
   if (speciaux) lignes.push({ image: 'diamond', titre: `+ ${speciaux} indices spéciaux`, sous: 'Chapitre terminé' });
