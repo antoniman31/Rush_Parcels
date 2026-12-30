@@ -540,7 +540,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .accuse', { hasText: 'Colis expédié' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 2], ['stats', 17], ['reglages', 7]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 17], ['reglages', 8]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche:visible`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -870,9 +870,8 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
-  assert.equal(await page.locator('#ecran-reglages .fiche').count(), 7);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 9); // les trois rideaux ont les leurs dans une fiche
-  assert.equal(await page.locator('#question-rideaux .interrupteur').count(), 3);
+  assert.equal(await page.locator('#ecran-reglages .fiche').count(), 8);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 13);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -1985,7 +1984,7 @@ test('camion : tout sur une page, les quatre modes dans la barre du bas', async 
 });
 
 test('réglages : chaque section ouverte tient sur une page, mode test compris', async () => {
-  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 800], [412, 891]]) {
     for (const essai of [false, true]) {
       const { page, fermer } = await ouvrir('', { viewport: { width, height } });
       await page.evaluate((t) => { localStorage.setItem('rush-parcels', '{"v":1,"classement":2,"meilleurs":{},"vus":["tuto"]}'); if (t) localStorage.setItem('rush-parcels-test', '1'); }, essai);
@@ -1995,8 +1994,8 @@ test('réglages : chaque section ouverte tient sur une page, mode test compris',
       const titres = page.locator('#ecran-reglages summary');
       await titres.first().waitFor();
       await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-      assert.equal(await titres.count(), 7);
-      for (let i = 0; i < 7; i++) {
+      assert.equal(await titres.count(), 8);
+      for (let i = 0; i < 8; i++) {
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
         assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
@@ -2209,7 +2208,7 @@ test('réglages : des cartes simples, et rien ne touche le trait du titre ni le 
     const { page, fermer } = await ouvrir('#reglages', { viewport: { width, height } });
     await page.locator('#ecran-reglages summary').first().waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-    for (const titre of ['Affichage', 'Sons et vibrations', 'Jeu', 'Confort', 'Revoir un tutoriel', 'Ma progression', 'À propos']) {
+    for (const titre of ['Affichage', 'Sons et vibrations', 'Jeu', 'Confort', 'Animations', 'Revoir un tutoriel', 'Ma progression', 'À propos']) {
       await deplier(page, titre);
       const m = await page.evaluate(() => {
         const d = document.querySelector('#ecran-reglages details[open]');
@@ -2231,15 +2230,15 @@ test('réglages : des cartes simples, et rien ne touche le trait du titre ni le 
   }
 });
 
-test('réglages : sept menus à icône, et chaque réglage dans le sien', async () => {
+test('réglages : huit menus à icône, et chaque réglage dans le sien', async () => {
   const { page, fermer } = await ouvrir('#reglages', { viewport: { width: 320, height: 568 } });
   await page.locator('#ecran-reglages summary').first().waitFor();
   await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
-  const menus = ['Affichage', 'Sons et vibrations', 'Jeu', 'Confort', 'Revoir un tutoriel', 'Ma progression', 'À propos'];
+  const menus = ['Affichage', 'Sons et vibrations', 'Jeu', 'Confort', 'Animations', 'Revoir un tutoriel', 'Ma progression', 'À propos'];
   assert.deepEqual(await page.locator('#ecran-reglages summary b').allTextContents(), menus);
-  assert.equal(await page.locator('#ecran-reglages summary .icone').count(), 7);
-  const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]', '[data-valeur=fort]'], 'Jeu': ['[data-effet=confirmer]', '[data-effet=double]', '[data-effet=confirmerIndice]'], 'Confort': ['[data-effet=veille]', '#regler-rideaux', '[data-effet=enchainer]', '[data-effet=gaucher]'] };
-  // « À propos » ouvert : les six autres se rangent deux par deux, bien alignés.
+  assert.equal(await page.locator('#ecran-reglages summary .icone').count(), 8);
+  const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]', '[data-valeur=fort]'], 'Jeu': ['[data-effet=confirmer]', '[data-effet=double]', '[data-effet=confirmerIndice]'], 'Animations': ['[data-valeur=lentes]', '[data-effet=rideauLancement]', '[data-effet=petites]'], 'Confort': ['[data-effet=veille]', '[data-effet=enchainer]', '[data-effet=gaucher]'] };
+  // « À propos » ouvert : les sept autres se rangent deux par deux, bien alignés.
   await deplier(page, 'À propos');
   const [a, b] = await Promise.all([0, 1].map((i) => page.locator('#ecran-reglages details').nth(i).boundingBox()));
   assert.ok(a.y === b.y && a.height === b.height && b.x > a.x, JSON.stringify([a, b]));
@@ -3755,11 +3754,12 @@ test('réglage « Confirmer l’indice » : coupé, l’indice se montre sans qu
   await fermer();
 });
 
-test('réglage « Animations » : coupées, rien ne bouge ; rapides, deux fois plus vite', async () => {
+test('réglage « Animations » : petites coupées, rien ne bouge ; rapide, deux fois plus vite ; lente, une fois et demie plus long', async () => {
   const { page, fermer } = await ouvrir('#reglages');
-  await deplier(page, 'Affichage');
-  await page.locator('[data-valeur=coupees]').click();
-  assert.equal(await page.locator('[data-valeur=coupees]').getAttribute('aria-pressed'), 'true');
+  await deplier(page, 'Animations');
+  assert.deepEqual(await page.locator('[data-liste=animations]').allTextContents(), ['Lente', 'Normale', 'Rapide']);
+  await page.locator('[data-effet=petites]').click();
+  assert.equal(await page.locator('[data-effet=petites]').getAttribute('aria-pressed'), 'false');
   const depart = lireNiveau(niveaux[0].g);
   const [coup] = resoudre(depart);
   const rythmes = async () => {
@@ -3773,9 +3773,13 @@ test('réglage « Animations » : coupées, rien ne bouge ; rapides, deux fois p
     return page.evaluate(() => window.vus);
   };
   assert.deepEqual(await rythmes(), []);
-  await page.goto(`${url}#reglages`);
-  await page.locator('[data-valeur=rapides]').click();
-  assert.ok((await rythmes()).includes(2));
+  for (const [valeur, rythme] of [['rapides', 2], ['lentes', 2 / 3]]) {
+    await page.goto(`${url}#reglages`);
+    await deplier(page, 'Animations');
+    if (valeur === 'rapides') await page.locator('[data-effet=petites]').click();
+    await page.locator(`[data-valeur=${valeur}]`).click();
+    assert.ok((await rythmes()).some((x) => Math.abs(x - rythme) < 0.001), valeur);
+  }
   await fermer();
 });
 
@@ -3838,29 +3842,22 @@ test('réglage « Rideau de fin de chapitre » : coupé, le bilan se pose sur l�
   }
 });
 
-test('rideaux des réglages : une ligne « Régler », une fiche à trois interrupteurs, chacun gardé à part', async () => {
-  for (const viewport of [{ width: 320, height: 568 }, { width: 412, height: 891 }]) {
+test('animations des réglages : trois vitesses et leurs interrupteurs, chacun gardé à part, sans défiler', async () => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 360, height: 740 }, { width: 412, height: 800 }, { width: 412, height: 891 }]) {
     const ou = `${viewport.width}×${viewport.height}`;
     const { page, fermer } = await ouvrir('#reglages', { viewport });
-    await deplier(page, 'Confort');
-    const ligne = page.locator('#regler-rideaux');
-    assert.match((await ligne.innerText()).replace(/\s+/g, ' '), /Rideaux.*3 \/ 3 Régler/, ou);
-    const bon = await ligne.evaluate((l) => { const [a, b] = [l, l.querySelector('.regler')].map((e) => e.getBoundingClientRect()); return { haut: a.height, droite: a.right - b.right, coupe: l.querySelector('.regler').scrollWidth > l.querySelector('.regler').clientWidth + 1 }; });
-    assert.ok(bon.haut >= 48 && Math.abs(bon.droite) < 1 && !bon.coupe, `${ou} ${JSON.stringify(bon)}`);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} défile`);
-    await ligne.click();
-    const fiche = page.locator('#question[open]');
-    const boutons = fiche.locator('.ligne-reglage');
-    assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2'], ou);
-    assert.ok((await boutons.evaluateAll((l) => l.map((b) => b.getBoundingClientRect().height))).every((h) => h >= 48), ou);
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", sans-serif !important; }' });
+    await deplier(page, 'Animations');
+    const section = page.locator('#ecran-reglages details[open]');
+    const boutons = section.locator('.ligne-reglage');
+    assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2', 'Petites animations'], ou);
+    const m = await section.locator('button').evaluateAll((l) => l.map((b) => ({ h: b.getBoundingClientRect().height, coupe: [b, ...b.querySelectorAll('b, small')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') })));
+    assert.ok(m.every((x) => x.h >= 48 && !x.coupe), `${ou} ${JSON.stringify(m)}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
     await boutons.nth(1).click();
-    assert.equal(await page.locator('#question-note').textContent(), '2 / 3', ou);
-    assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true'], ou);
+    assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true', 'true'], ou);
     const p = await sauvee(page);
-    assert.deepEqual([p.rideauLancement, p.rideau, p.rideauDepot], [true, false, true], ou);
-    assert.ok(await fiche.evaluate((d) => { const r = d.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && d.scrollHeight <= d.clientHeight + 1; }), `${ou} la fiche tient`);
-    await page.locator('#question-oui').click();
-    assert.equal(await page.locator('#rideaux-compte').textContent(), '2 / 3', ou);
+    assert.deepEqual([p.rideauLancement, p.rideau, p.rideauDepot, p.petites], [true, false, true, true], ou);
     await fermer();
   }
 });
@@ -3887,9 +3884,9 @@ test('lancement : à chaque démarrage, le rideau se lève sur le jeu ; un touch
   await neuve.goto(page.url());
   await neuve.locator('#rideau').waitFor({ timeout: 2000 });
   await neuve.close();
-  // Coupé dans les réglages, puis animations coupées, un démarrage ne le montre pas.
+  // Coupé dans les réglages, un démarrage ne le montre pas.
   const redemarrer = () => page.evaluate(() => sessionStorage.clear());
-  for (const [cle, valeur] of [['rideauLancement', false], ['animations', 'coupees']]) {
+  for (const [cle, valeur] of [['rideauLancement', false]]) {
     await redemarrer();
     await page.evaluate(([c, v]) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: ['tuto'], [c]: v })), [cle, valeur]);
     await page.reload();
@@ -5093,8 +5090,8 @@ test('habillage : étiquettes claires, bons coupés et cases des chapitres dans 
 
     await ouvrirEcran(1, 'reglages');
     await page.locator('#ecran-reglages summary').first().waitFor();
-    assert.deepEqual(await claire('#ecran-reglages summary > .icone'), Array(7).fill(true), `${ou} : icône de section`);
-    for (const titre of ['Affichage', 'Jeu', 'Confort', 'Ma progression', 'À propos']) {
+    assert.deepEqual(await claire('#ecran-reglages summary > .icone'), Array(8).fill(true), `${ou} : icône de section`);
+    for (const titre of ['Affichage', 'Jeu', 'Confort', 'Animations', 'Ma progression', 'À propos']) {
       await deplier(page, titre);
       assert.deepEqual(await claire('#ecran-reglages details[open] > summary'), [true], `${ou} : ${titre}`);
       await tient(titre);

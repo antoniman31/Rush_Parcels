@@ -409,12 +409,6 @@
           <button type="button" data-choix="clair">Clair</button>
           <button type="button" data-choix="sombre">Sombre</button>
         </div>
-        <p class="sous-reglage" id="titre-animations">Animations</p>
-        <div class="themes" role="group" aria-labelledby="titre-animations">
-          <button type="button" data-liste="animations" data-valeur="normales">Normales</button>
-          <button type="button" data-liste="animations" data-valeur="rapides">Rapides</button>
-          <button type="button" data-liste="animations" data-valeur="coupees">Coupées</button>
-        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="volume_up"><b>Sons et vibrations</b><span class="chevron" aria-hidden="true"></span></summary>
@@ -437,9 +431,22 @@
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="chair"><b>Confort</b><span class="chevron" aria-hidden="true"></span></summary>
         <button type="button" class="ligne-reglage" data-effet="veille" data-icone="wb_sunny"><span><b>Écran toujours allumé</b><small>Pas de veille pendant une partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" id="regler-rideaux" data-icone="warehouse"><span><b>Rideaux</b><small>Quand les montrer</small></span><em class="regler"><b id="rideaux-compte"></b> <span>Régler</span><i class="chevron" aria-hidden="true"></i></em></button>
         <button type="button" class="ligne-reglage" data-effet="enchainer" data-icone="bolt"><span><b>Enchaîner seul</b><small>Colis suivant après 3 secondes</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="gaucher" data-icone="undo"><span><b>Barre pour gaucher</b><small>Inverse les boutons du bas en partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete" data-icone="animation"><b>Animations</b><span class="chevron" aria-hidden="true"></span></summary>
+        <div class="themes" role="group" aria-label="Vitesse des animations">
+          <button type="button" data-liste="animations" data-valeur="lentes">Lente</button>
+          <button type="button" data-liste="animations" data-valeur="normales">Normale</button>
+          <button type="button" data-liste="animations" data-valeur="rapides">Rapide</button>
+        </div>
+        <div class="deux-colonnes">
+          <button type="button" class="ligne-reglage" data-effet="rideauLancement" data-icone="warehouse"><span><b>Rideau au lancement</b><small>À chaque démarrage</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+          <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="local_shipping"><span><b>Rideau de fin de chapitre</b><small>Coupé&nbsp;: bilan sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+          <button type="button" class="ligne-reglage" data-effet="rideauDepot" data-icone="add_home"><span><b>Rideau du Dépôt&nbsp;2</b><small>Coupé&nbsp;: annonce sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+          <button type="button" class="ligne-reglage" data-effet="petites" data-icone="door_sliding"><span><b>Petites animations</b><small>Caisses, quai et tampon</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="school"><b>Revoir un tutoriel</b><span class="chevron" aria-hidden="true"></span></summary>
@@ -553,11 +560,6 @@
         <li><span data-icone="ios_share"></span><span>Touche <b>«&nbsp;Partager&nbsp;»</b> dans Safari</span></li>
         <li><span data-icone="add_box"></span><span>Puis <b>«&nbsp;Sur l’écran d’accueil&nbsp;»</b></span></li>
       </ol>
-      <div id="question-rideaux" hidden>
-        <button type="button" class="ligne-reglage" data-effet="rideauLancement" data-icone="warehouse"><span><b>Rideau au lancement</b><small>À chaque démarrage</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="local_shipping"><span><b>Rideau de fin de chapitre</b><small>Coupé&nbsp;: bilan sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" data-effet="rideauDepot" data-icone="add_home"><span><b>Rideau du Dépôt&nbsp;2</b><small>Coupé&nbsp;: annonce sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-      </div>
       <button type="button" id="question-sauver" data-icone="download" hidden><span>Télécharger une sauvegarde</span></button>
       <div class="reponses"><button type="button" id="question-non"></button><button type="button" id="question-oui"></button></div>
     </div>

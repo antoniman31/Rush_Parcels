@@ -25,7 +25,7 @@
 - [ ] Fin de partie : le colis géant à la couleur du colis porté, le cachet au milieu, rien d’écrit deux fois ; perdu en carton terni ; colis du jour, rush et Sans faute compris.
 - [ ] Camion, arrivée : temps lisible, temps des cinq colis, cachet « Record » ou « Expédié » ; « Repartir », « Série suivante » et « Les séries » mènent au bon endroit ; le geste retour ramène à l’accueil.
 - [ ] Jeu installé sur le S26 : il reste en portrait, téléphone couché.
-- [ ] Rideau à lames : le mouvement est fluide au lancement (à chaque démarrage, pas au retour d’une autre appli), en fin de chapitre et au camion ; un toucher le passe ; le chrono part une fois le petit rideau levé ; Réglages › Confort › Rideaux coupe les trois premiers, bilan alors lisible sur l’écran flouté.
+- [ ] Rideau à lames : le mouvement est fluide au lancement (à chaque démarrage, pas au retour d’une autre appli), en fin de chapitre et au camion ; un toucher le passe ; le chrono part une fois le petit rideau levé ; Réglages › Animations coupe les trois premiers, bilan alors lisible sur l’écran flouté.
 - [ ] Écran couché, dans un onglet du S26 et sur l’iPhone : fiche sur le rideau, geste retour sans effet même répété ; au camion, chrono arrêté puis 3, 2, 1 une fois redressé.
 - [ ] Camion : plateau caché pendant le 3, 2, 1, caisses jouables une fois le petit rideau levé.
 - [ ] Camion, pause : fiche ouverte, appel, autre appli ou écran éteint, le chrono s’arrête et repart après 3, 2, 1 ; maison, réglages, flèche et geste retour demandent avant d’annuler la série ; « Recommencer » remet le chrono à zéro au premier colis seulement.
@@ -50,7 +50,7 @@
 - [ ] Missions et Bureau, au début du jeu : les cartes fermées sont remplies, rien de coupé.
 - [ ] Statistiques : les quatre pages tiennent en entier, les blocs « par dépôt » n’arrivent qu’avec le Dépôt 2, et un glissement change de page.
 - [ ] Statistiques, page Résumé : Express, Standard (rayures) et Différé se distinguent, en clair et en sombre.
-- [ ] Réglages : volume, animations rapides et coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
+- [ ] Réglages : volume, animations lentes et rapides, petites animations coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
 - [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.
 - [ ] Double appui sur une caisse : elle file du seul côté libre, tremble sinon ; tutoriels à jour.
 - [ ] Sans faute : les cinq derniers essais, par mode.

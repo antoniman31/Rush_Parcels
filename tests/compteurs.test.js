@@ -47,9 +47,12 @@ test('sauvegarde : anciens fichiers acceptés, compteurs abîmés refusés, impo
 
 test('nouveaux réglages : valeurs de départ, gardés, valeurs inconnues refusées', () => {
   const v = vide();
-  assert.deepEqual([v.double, v.confirmerIndice, v.rideau, v.enchainer, v.gaucher, v.animations, v.volume], [true, true, true, false, false, 'normales', 'moyen']);
-  const p = { ...v, double: false, enchainer: true, animations: 'coupees', volume: 'fort' };
+  assert.deepEqual([v.double, v.confirmerIndice, v.rideau, v.enchainer, v.gaucher, v.petites, v.animations, v.volume], [true, true, true, false, false, true, 'normales', 'moyen']);
+  const p = { ...v, double: false, enchainer: true, animations: 'lentes', petites: false, volume: 'fort' };
   assert.deepEqual(lire(ecrire(p)), p);
+  // « Coupées » n'existe plus : qui l'avait choisi garde un jeu sans mouvement, par les interrupteurs.
+  const avant = lire(JSON.stringify({ ...JSON.parse(ecrire(v)), animations: 'coupees' }));
+  assert.deepEqual([avant.animations, avant.petites, avant.rideau, avant.rideauLancement, avant.rideauDepot], ['normales', false, false, false, false]);
   for (const faux of [{ double: 1 }, { enchainer: 'oui' }, { animations: 'folles' }, { volume: 11 }]) {
     assert.throws(() => lire(JSON.stringify({ v: 1, meilleurs: {}, ...faux })), /sauvegarde/i, JSON.stringify(faux));
   }

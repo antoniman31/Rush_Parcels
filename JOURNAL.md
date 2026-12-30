@@ -861,3 +861,11 @@ Le soixantième niveau finit un chapitre et ouvre le Dépôt 2 : l’essai a mon
 ### Fiches d’annonce en texte agrandi — 30/12/2026
 
 À 200 %, l’image d’une fiche d’annonce restait à côté du texte et poussait celui-ci hors de l’écran : nouveau thème, mais aussi nouveau mode. L’image passe au-dessus. L’essai des écrans agrandis n’ouvrait aucune de ces fiches ; un autre les couvre.
+
+### Menu « Animations » — 30/12/2026
+
+Demande d’Antoni : une section à part dans les réglages, trois vitesses (lente, normale, rapide), et un interrupteur par animation à la place de « Coupées ». La vitesse quitte « Affichage », les rideaux quittent « Confort » et leur fiche.
+
+Une huitième section ne tenait plus sur les écrans moyens : les sections fermées s’y rangent deux par deux, comme déjà sur les petits. Les interrupteurs font de même.
+
+À vitesse lente, la sortie du colis aurait duré plus longtemps que l’attente du suivant au camion : elle y garde son temps. Ailleurs, le rideau et les fiches attendent autant que l’animation.

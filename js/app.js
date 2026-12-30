@@ -201,31 +201,28 @@ const bilanLivres = (n, total) => `${n} ${motLivre(n)} sur ${total}`;
 
 const colisNotes = () => ['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'].reduce((n, c) => n + Object.keys(progression[c]).length, 0);
 
-const RIDEAUX = ['rideauLancement', 'rideau', 'rideauDepot'];
-function compterRideaux() {
-  const compte = `${RIDEAUX.filter((cle) => progression[cle]).length} / ${RIDEAUX.length}`;
-  $('rideaux-compte').textContent = compte;
-  if (!$('question-rideaux').hidden) $('question-note').textContent = compte;
-}
-
 function afficherEffets() {
   // « Masquer le minimum » : tout ce qui donne le score à viser porte la classe « visee ».
   document.body.classList.toggle('sans-minimum', progression.masquer);
   $('reg-colis').textContent = `${colisNotes()} colis`;
   for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
   for (const b of document.querySelectorAll('[data-liste]')) b.setAttribute('aria-pressed', String(progression[b.dataset.liste] === b.dataset.valeur));
-  compterRideaux();
-  document.documentElement.dataset.animations = progression.animations;
+  document.documentElement.dataset.petites = progression.petites ? 'oui' : 'non';
   document.body.classList.toggle('gaucher', progression.gaucher);
 }
 
-// Rien ne bouge si le système ou le joueur l'a demandé.
-const sansMouvement = () => progression.animations === 'coupees' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-// « Rapides » : deux fois plus vite, délais compris, sans dupliquer chaque durée de la feuille de style.
+// Le système passe avant tout. Les rideaux ont chacun leur interrupteur ; « Petites animations » coupe le reste.
+const systemeImmobile = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sansMouvement = () => !progression.petites || systemeImmobile();
+// « Rapide » : deux fois plus vite. « Lente » : une fois et demie plus long. Délais compris, sans dupliquer chaque durée de la feuille de style.
+const ALLURES = { lentes: 2 / 3, normales: 1, rapides: 2 };
+// Ce qui attend la fin d'une animation patiente autant qu'elle ; à vitesse rapide, les délais d'avant sont gardés.
+const patience = (ms) => ms * Math.max(1, 1 / ALLURES[progression.animations]);
+const dureeSortie = () => parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300;
 // La relecture et les rideaux gardent leur temps de lecture.
 const accelerer = () => {
-  if (progression.animations !== 'rapides') return;
-  for (const a of document.getAnimations()) a.playbackRate = 2;
+  if (progression.animations === 'normales') return;
+  for (const a of document.getAnimations()) a.playbackRate = ALLURES[progression.animations];
 };
 
 // Compteurs d'activité. Le temps se mesure d'un coup à l'autre : quitter l'appli l'arrête.
@@ -1258,13 +1255,12 @@ function enchainer() {
   if (mode !== 'jour' && !enRush && !['tirage', 'niveau'].includes(suiteFin()?.quoi)) return; // le bout du dépôt : à lui de choisir
   if (enRush && progression[MODES[mode].champ][numero] > actuel().m) return; // sans Express, réessayer ou passer se choisit
   const depart = location.hash;
-  const sortie = parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300;
   b.classList.add('attend');
   enchainement = setTimeout(() => {
     const libre = enchainement && location.hash === depart && !$('question').open && !relecture && $('rideau').hidden && document.visibilityState === 'visible';
     arreterEnchainement();
     if (libre) b.click();
-  }, sortie + 800 + 3000); // la sortie et le tampon d'abord
+  }, patience(dureeSortie() + 800 + 3000)); // la sortie et le tampon d'abord
 }
 
 function commencer(n) {
@@ -1435,7 +1431,7 @@ function faireSortir(b, p, sort, reste) {
   const bout = p.long * pas + quai.offsetWidth;
   const recul = reste - pas * 0.12;
   let total = PORTE + 200 + ((bout - recul) / pas) * 38;
-  if (mode === 'course' || mode === 'sans') total = Math.min(total, 440); // le colis suivant arrive à 450 ms
+  if (mode === 'course' || mode === 'sans') total = Math.min(total, 440 / Math.max(1, 1 / ALLURES[progression.animations])); // le colis suivant arrive à 450 ms, même à vitesse lente
   total = Math.round(total);
   $('ecran-jeu').style.setProperty('--sortie', `${total}ms`);
   const elan = PORTE / total;
@@ -1774,11 +1770,11 @@ function tenter(piece, delta) {
   dessiner();
   if (estResolu(pieces)) enchainer();
   // Tout dernier chapitre : pas de « Niveau suivant », le rideau suit le tampon.
-  if (estResolu(pieces)) setTimeout(annoncer, 1700 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
+  if (estResolu(pieces)) setTimeout(annoncer, patience(1700 + dureeSortie()));
   if (estResolu(pieces) && rideauDu && suiteFin()?.quoi !== 'niveau' && !tirage) {
     const textes = bilanRideau(mode, rideauDu);
     rideauDu = null;
-    setTimeout(() => jouerRideau(textes, null), 900 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
+    setTimeout(() => jouerRideau(textes, null), patience(900 + dureeSortie()));
   }
 }
 
@@ -1837,7 +1833,7 @@ function jouerRideau({ avant, apres, icone: dessin = ICONES_MODES.jeu, cases, ex
   ficheSuivante = ensuite;
   $('rideau-explication').hidden = !explique;
   $('rideau-compris').hidden = !attend;
-  const bouge = !flou && !sansMouvement();
+  const bouge = !flou && !systemeImmobile();
   $('rideau').className = `rideau${flou ? ' flou' : ''}${bouge ? ' vide' : ''}`; // « vide » : la fiche attend qu'il soit posé
   $('rideau').hidden = false;
   if (bouge) baisser($('rideau'), DUREES.baisse);
@@ -1880,7 +1876,7 @@ function leverRideau() {
   minuteursRideau.forEach(clearTimeout);
   passerSuite();
   $('rideau').classList.remove('attend');
-  if (sansMouvement() || $('rideau').classList.contains('flou')) { fermerRideau(); return; }
+  if (systemeImmobile() || $('rideau').classList.contains('flou')) { fermerRideau(); return; }
   $('rideau').classList.add('vide');
   lever($('rideau'), DUREES.levee);
   minuteursRideau = [setTimeout(fermerRideau, DUREES.levee)];
@@ -1909,7 +1905,7 @@ const CLE_LANCEMENT = `${CLE}-rideau`;
 function baisserAuLancement() {
   let vu = '1'; // stockage refusé : il reviendrait à chaque rechargement, autant s'en passer
   try { vu = sessionStorage.getItem(CLE_LANCEMENT); sessionStorage.setItem(CLE_LANCEMENT, '1'); } catch { vu = '1'; }
-  if (vu === '1' || !progression.rideauLancement || sansMouvement() || couche.matches || $('question').open) return null;
+  if (vu === '1' || !progression.rideauLancement || systemeImmobile() || couche.matches || $('question').open) return null;
   $('rideau').className = 'rideau vide enseigne';
   $('rideau').setAttribute('aria-label', 'Rush Parcels\u00a0: passer l’animation');
   $('rideau').hidden = false;
@@ -1932,7 +1928,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, rideaux = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
+function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -1953,7 +1949,6 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   delete $('question-apercu').dataset.ambiance;
   if (apercu) illustrer(apercu);
   $('question-sauver').hidden = !sauvegarde;
-  $('question-rideaux').hidden = !rideaux;
   $('question-neuf').hidden = !neuves.length;
   $('question-neuf').innerHTML = neuves.map(([dessin, nom, detail]) => `<li><span class="haut">${icone(dessin)}</span><span class="bas"><b>${nom}</b><small>${detail}</small></span></li>`).join('');
   $('question-cadeau').hidden = !cadeau;
@@ -2292,7 +2287,7 @@ function arriver(total) {
   course.fini = { temps: total, avant, offerts };
   chiffrer('temps', duree(total)); // la dernière lecture du chronomètre peut avoir un quart de seconde de retard
   dessiner();
-  setTimeout(annoncer, 900 + (parseFloat($('ecran-jeu').style.getPropertyValue('--sortie')) || 300));
+  setTimeout(annoncer, patience(900 + dureeSortie()));
 }
 
 const nomMode = () => ONGLETS.find(([id]) => id === onglet)[1];
@@ -2799,10 +2794,6 @@ function brancherCommandes() {
   });
   for (const [id, ecart] of [['veille', -1], ['lendemain', 1]]) $(id).addEventListener('click', () => { location.hash = `jour/${voisin(numero, ecart)}`; });
   $('rideau').addEventListener('click', toucherRideau);
-  $('regler-rideaux').addEventListener('click', () => {
-    demander({ image: 'warehouse', sujet: 'Rideaux', titre: 'Quand les montrer', texte: '', rideaux: true, oui: 'Fermer' });
-    compterRideaux();
-  });
   $('voir-rideau').hidden = !modeTest;
   $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Chapitre livré', '', 'Tournée 2', insecables(['7 Express', '9 Standard', '4 Différé']), `+${SPECIAUX_PAR_CHAPITRE} indices spéciaux`], apres: ['À suivre', '', 'Tournée 3', 'Niveaux 41 à 60'] }, null));
   for (const b of document.querySelectorAll('[data-choix]')) {
@@ -3156,7 +3147,7 @@ function animerRush(exemples) {
     montrer(pas);
     const pause = pas === 0 || pas > cases.length ? 1900 : 850;
     pas = pas > cases.length ? 0 : pas + 1;
-    setTimeout(suivre, progression.animations === 'rapides' ? pause / 2 : pause);
+    setTimeout(suivre, pause / ALLURES[progression.animations]);
   };
   requestAnimationFrame(suivre);
 }

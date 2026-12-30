@@ -768,14 +768,6 @@ button.ligne-reglage, button.ligne-reglage[aria-pressed='true'] { margin-top: va
 .ligne-reglage small, .maj small { font-size: var(--t-petit); font-weight: 400; }
 .interrupteur { position: relative; flex: none; width: 3.25rem; height: 1.875rem; border-radius: 1rem; background: var(--bord); }
 .interrupteur::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--carte); transition: left 0.15s; }
-/* « Régler » ouvre une fiche : un bon coupé, le compte à gauche, pour ne pas le prendre pour un interrupteur. */
-.regler { flex: none; display: flex; align-items: center; height: 2.625rem; border: 2px solid var(--accent-trait); border-radius: 8px; overflow: hidden; background: var(--accent); color: var(--sur-accent); font: 800 0.8125rem/1 system-ui, sans-serif; white-space: nowrap; }
-.regler b { display: grid; place-content: center; align-self: stretch; padding: 0 9px; border-right: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 1rem; }
-.regler span { padding-left: 10px; }
-.regler .chevron { margin: 0 12px 0 8px; rotate: -45deg; }
-#question-rideaux { margin-bottom: var(--e2); }
-#question-rideaux[hidden] { display: none; }
-#question-rideaux button.ligne-reglage { margin-top: 0; }
 [aria-pressed='true'] > .interrupteur { background: var(--accent); box-shadow: inset 0 0 0 2px var(--accent-trait); }
 [aria-pressed='true'] > .interrupteur::after { left: calc(100% - 1.5rem - 3px); }
 .grille { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }
@@ -1245,6 +1237,8 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
   #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e1); }
   #ecran-reglages small:not(#maj-etat), #ecran-reglages .note, #ecran-reglages .maj b { display: none; }
   #ecran-reglages .ligne-reglage, #ecran-reglages .maj { min-height: var(--tactile); }
+  #ecran-reglages .ligne-reglage b { line-height: 1.2; } /* un libellé sur deux lignes tient dans la hauteur d'un bouton */
+  #ecran-reglages button.ligne-reglage { padding-block: var(--e1); }
   #ecran-reglages button.ligne-reglage { margin-top: 0; }
   #ecran-reglages .colonne { margin-top: var(--e1); }
   /* Logo à gauche, mention et version à sa droite : une rangée au lieu de trois. */
@@ -1287,12 +1281,29 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-reglages .ligne-reglage, #ecran-reglages .maj { width: calc(100% - 2 * var(--e3)); }
 @media (max-width: 359px) { #ecran-reglages .maj:has(#maj-etat) { flex-wrap: wrap; } #ecran-reglages .maj:has(#maj-etat) > span { flex-basis: 100%; } #ecran-reglages .maj:has(#maj-etat) > button { flex: 1; } } /* l'état de la mise à jour au-dessus de ses boutons, au lieu d'un mot par ligne */
 #ecran-reglages :is(.themes, .grille) button { border: 2px solid var(--accent-trait); font-weight: 800; }
-/* Petit écran : six menus l’un sous l’autre ne tiennent pas ; les fermés passent deux par deux, l’ouvert garde la largeur. */
+/* Animations : ses quatre lignes et ses vitesses ne tiennent qu’à 48 px chacune ; plus bas, elles passent deux par deux. */
+#ecran-reglages .deux-colonnes button.ligne-reglage { width: 100%; min-height: var(--tactile); margin-top: 0; }
+#ecran-reglages .deux-colonnes button.ligne-reglage:last-child { border-bottom: 0; }
+@media (max-height: 860px) {
+  #ecran-reglages .deux-colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e3); }
+  #ecran-reglages .deux-colonnes button.ligne-reglage { gap: var(--e1); }
+  #ecran-reglages .deux-colonnes :is(.ligne-reglage > .icone, small) { display: none; }
+  #ecran-reglages .deux-colonnes b { font-size: 0.8125rem; line-height: 1.15; }
+  #ecran-reglages .deux-colonnes .interrupteur { width: 2.75rem; }
+}
+/* Très petit écran : avec le bouton « Installer », « À propos » débordait. Les marges cèdent, pas les boutons. */
+@media (max-height: 640px) {
+  #ecran-reglages .maj { margin-bottom: 2px; padding-bottom: 2px; }
+  #ecran-reglages .signature { row-gap: 0; }
+  #ecran-reglages .signature p { grid-area: 1 / 1 / 2 / 3; margin: 0; }
+  #ecran-reglages .signature :is(.am31, .version) { grid-row: 2; }
+}
+/* Petit écran : les menus l’un sous l’autre ne tiennent pas ; les fermés passent deux par deux, l’ouvert garde la largeur. */
 @media (max-height: 780px) {
   #ecran-reglages summary.entete { min-height: 3rem; }
   #ecran-reglages summary > .icone { height: 3rem; padding-block: 0.625rem; }
 }
-@media (max-height: 640px) {
+@media (max-height: 860px) {
   #ecran-reglages:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; align-content: start; }
   #ecran-reglages details[open] { grid-column: 1 / -1; }
   #ecran-reglages summary > .icone { width: 2.75rem; height: 3rem; min-height: 0; padding: 0.625rem 0.5rem; }
@@ -1610,7 +1621,7 @@ div.carte .avancee i { height: 0.625rem; }
 .defis-stats td { font-weight: 900; white-space: nowrap; }
 .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* Sept sections : serrées même sur un grand téléphone, la place va à celle qui est ouverte. */
+/* Huit sections : serrées même sur un grand téléphone, la place va à celle qui est ouverte. */
 @media (min-height: 641px) and (max-height: 860px) {
   #ecran-reglages button.ligne-reglage { margin-top: 0; }
   #ecran-reglages .ligne-reglage { min-height: 3.25rem; }
@@ -1623,9 +1634,9 @@ div.carte .avancee i { height: 0.625rem; }
 .gaucher .barre .actions { flex-direction: row-reverse; }
 .gaucher .barre #relecture { flex-wrap: wrap-reverse; }
 
-/* Réglage « Animations : coupées » : la même chose que le réglage du système. */
-:root[data-animations='coupees'] *, :root[data-animations='coupees'] *::before, :root[data-animations='coupees'] *::after { transition: none !important; animation: none !important; }
-:root[data-animations='coupees'] .saute { display: none; }
+/* Réglage « Petites animations » coupé : la même chose que le réglage du système. */
+:root[data-petites='non'] *, :root[data-petites='non'] *::before, :root[data-petites='non'] *::after { transition: none !important; animation: none !important; }
+:root[data-petites='non'] .saute { display: none; }
 /* « Enchaîner seul » : une barre se remplit au pied du bouton pendant l’attente. */
 .attend .n { background-image: linear-gradient(var(--encre), var(--encre)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 5px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1697,7 +1708,6 @@ div.carte .avancee i { height: 0.625rem; }
   #question .enonce { flex-direction: column; align-items: stretch; }
   :is(#question-app, #question-apercu) { align-self: center; }
   .rideau { overflow-y: auto; }
-  .regler span { display: none; } /* la ligne entière reste le bouton */
   .rideau .fiche { min-width: 0 !important; max-width: 100%; }
   #bilan-tournee { display: grid !important; grid-template-columns: 1fr; white-space: normal !important; letter-spacing: 0 !important; }
   #carte-jour { padding: 0 0 var(--e2) !important; }
