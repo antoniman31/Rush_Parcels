@@ -26,6 +26,8 @@ const TOUTES = JSON.stringify(medailles(vide(), { niveaux, palettes: niveaux, fr
 function sansPaliers(chemin, corps, req) {
   // Ouvert ou fermé en ligne, le jeu est essayé en entier : seul l'essai de la maintenance (cookie « maintenance=oui ») voit l'écran.
   if (chemin === '/js/maintenance.js') return String(corps).replace(/MAINTENANCE = \w+/, `MAINTENANCE = ${Boolean(req.headers.cookie?.includes('maintenance=oui'))}`);
+  // Le rideau du lancement couvrirait l'accueil pendant quatre secondes : seuls ses essais le voient (cookie « lancement=oui »).
+  if (chemin === '/js/app.js' && !req.headers.cookie?.includes('lancement=oui')) { const texte = String(corps); assert.equal(texte.split('if (vu === jour ||').length, 2); return texte.replace('if (vu === jour ||', 'if (true ||'); }
   if (chemin !== '/js/paliers.js' || !req.headers.cookie?.includes('paliers=non')) return corps;
   return [['atteint = (p, id) =>', 'atteint = () => true ||'], ['aAnnoncer = (p, manques = 0) =>', 'aAnnoncer = () => undefined &&'], ['offrir = (p, id) =>', 'offrir = (p, id) => p ||'], ['rushOuvert = (p, manques = 0) =>', 'rushOuvert = () => true ||'], ['collectionOuverte = (express) =>', 'collectionOuverte = () => true ||'], ['nouveau = (p, id) =>', 'nouveau = () => false &&']].reduce((texte, [avant, apres]) => {
     assert.equal(texte.split(avant).length, 2, avant);
@@ -55,6 +57,7 @@ async function ouvrir(chemin = '', options = {}) {
   // De même pour les articles de la collection : 9999 Express déjà annoncés.
   if (!options.habits) await page.addInitScript(() => localStorage.getItem('rush-parcels-habits') ?? localStorage.setItem('rush-parcels-habits', '9999'));
   if (!options.paliers) await contexte.addCookies([{ name: 'paliers', value: 'non', url }]);
+  if (options.lancement) await contexte.addCookies([{ name: 'lancement', value: 'oui', url }]);
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
@@ -555,11 +558,11 @@ test('le camion part : une série de cinq colis, temps gardé par série, partie
   assert.equal(await page.locator('#series button').count(), 20);
   await page.getByRole('button', { name: /^Série 1,/ }).click();
   await page.getByRole('button', { name: 'Départ' }).click();
-  // Décompte : le premier plateau est déjà là, figé, et le chrono attend « GO ».
+  // Décompte : le premier plateau est déjà là, figé, et le chrono attend que le rideau soit levé.
   await page.locator('#decompte', { hasText: '3' }).waitFor({ timeout: 5000 });
   assert.ok(await page.locator('.piece').count() > 1);
   assert.equal(await page.locator('button.piece:enabled').count(), 0);
-  await page.locator('#decompte', { hasText: 'GO' }).waitFor({ timeout: 5000 });
+  await page.locator('#decompte.bouge').waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#temps').textContent(), '0:00');
   await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 5000 });
   assert.ok(await page.locator('button.piece:enabled').count() > 1);
@@ -868,7 +871,8 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 7);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 10);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 9); // les trois rideaux ont les leurs dans une fiche
+  assert.equal(await page.locator('#question-rideaux .interrupteur').count(), 3);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -972,15 +976,27 @@ test('animations : la caisse pulse au tutoriel et à l’indice, sauf animations
   }
 });
 
-test('camion : à « GO » le plateau n’est plus voilé', async () => {
+test('camion : après 3, 2, 1, les lames se rangent en 0,6 s, puis seulement les caisses se jouent et le temps part', async () => {
   const { page, fermer } = await ouvrir('#chrono');
   await page.locator('#depart').click();
-  // « GO » ne reste qu'une demi-seconde, autant que l'attente entre deux regards de Playwright : la page le guette à chaque image.
-  const fond = await page.waitForFunction(() => {
-    const d = document.querySelector('#decompte');
-    return !d.hidden && d.textContent === 'GO' && getComputedStyle(d).backgroundColor;
-  }, null, { polling: 'raf', timeout: 10000 });
-  assert.equal(await fond.jsonValue(), 'rgba(0, 0, 0, 0)');
+  // La levée est plus courte que l'attente entre deux regards de Playwright : la page la suit à chaque image.
+  const vu = await page.evaluate(() => new Promise((fin) => {
+    const d = document.querySelector('#decompte'); const images = []; let debut = 0;
+    const image = () => {
+      if (d.classList.contains('bouge')) {
+        debut ||= performance.now();
+        const lames = [...d.querySelectorAll('.lame')];
+        images.push({ rangees: lames.filter((l) => l.classList.contains('rangee')).length, lames: lames.length, libres: document.querySelectorAll('button.piece:enabled').length, temps: document.querySelector('#temps').textContent, fond: getComputedStyle(d).backgroundColor });
+      } else if (debut) { setTimeout(() => fin({ images, duree: performance.now() - debut, cache: d.hidden, libres: document.querySelectorAll('button.piece:enabled').length, reste: d.querySelectorAll('.toile').length }), 0); return; }
+      requestAnimationFrame(image);
+    };
+    image();
+  }));
+  const { images } = vu;
+  assert.ok(images.length > 4 && images[0].lames > 8, JSON.stringify(vu));
+  assert.ok(images.every((x, i) => x.libres === 0 && x.temps === '0:00' && x.fond === 'rgba(0, 0, 0, 0)' && (!i || x.rangees >= images[i - 1].rangees - 1)), JSON.stringify(images));
+  assert.ok(images.some((x) => x.rangees > 0 && x.rangees < x.lames), 'une par une');
+  assert.ok(vu.cache && vu.libres > 1 && vu.reste === 0 && vu.duree > 500 && vu.duree < 1100, `${vu.duree} ms`);
   await fermer();
 });
 
@@ -2222,7 +2238,7 @@ test('réglages : sept menus à icône, et chaque réglage dans le sien', async 
   const menus = ['Affichage', 'Sons et vibrations', 'Jeu', 'Confort', 'Revoir un tutoriel', 'Ma progression', 'À propos'];
   assert.deepEqual(await page.locator('#ecran-reglages summary b').allTextContents(), menus);
   assert.equal(await page.locator('#ecran-reglages summary .icone').count(), 7);
-  const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]', '[data-valeur=fort]'], 'Jeu': ['[data-effet=confirmer]', '[data-effet=double]', '[data-effet=confirmerIndice]'], 'Confort': ['[data-effet=veille]', '[data-effet=rideau]', '[data-effet=enchainer]', '[data-effet=gaucher]'] };
+  const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]', '[data-valeur=fort]'], 'Jeu': ['[data-effet=confirmer]', '[data-effet=double]', '[data-effet=confirmerIndice]'], 'Confort': ['[data-effet=veille]', '#regler-rideaux', '[data-effet=enchainer]', '[data-effet=gaucher]'] };
   // « À propos » ouvert : les six autres se rangent deux par deux, bien alignés.
   await deplier(page, 'À propos');
   const [a, b] = await Promise.all([0, 1].map((i) => page.locator('#ecran-reglages details').nth(i).boundingBox()));
@@ -2616,7 +2632,7 @@ test('sortie : dans le camion, le colis est dehors avant l’arrivée du suivant
   await page.locator('#compris-chrono').click();
   await page.getByRole('button', { name: /^Série 1,/ }).click();
   await page.locator('#depart').click();
-  await page.locator('#decompte', { hasText: 'GO' }).waitFor({ timeout: 8000 }); // caché aussi avant le départ
+  await page.locator('#decompte', { hasText: '1' }).waitFor({ timeout: 8000 }); // caché aussi avant le départ
   await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 8000 });
   await page.locator('#etapes li:first-child[aria-current]').waitFor();
   await page.waitForTimeout(200);
@@ -2780,7 +2796,7 @@ test('textes : jamais moins de 11 px, sur chaque écran, au plus petit télépho
 test('mode au hasard : fin de chapitre, le rideau montre le bilan puis un autre tirage ; dernier niveau compris', async () => {
   const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
   const meilleurs = Object.fromEntries(niveaux.slice(0, 99).map((n, i) => [i + 1, n.m]));
-  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, classement: 2, meilleurs, vus: ['tuto', 'pal', 'fra', 'dou', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'tuto-speciaux'] }));
+  await page.evaluate((v) => localStorage.setItem('rush-parcels', v), JSON.stringify({ v: 1, classement: 2, meilleurs, vus: ['tuto', 'pal', 'fra', 'dou', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'tuto-speciaux', 'ouvert-depot-2'] }));
   await page.goto(`${url}#hasard/jeu/100`);
   await page.reload();
   await page.locator('#plateau .piece').first().waitFor();
@@ -3782,15 +3798,112 @@ test('réglage « Enchaîner seul » : le niveau suivant part après trois secon
   await fermer();
 });
 
-test('réglage « Rideau de chapitre » : coupé, le chapitre suivant s’ouvre directement', async () => {
-  const { page, fermer } = await ouvrir('#jeu/20');
-  await reglage(page, { rideau: false, vus: ['tuto', 'tuto-speciaux'], meilleurs: Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 1, 99])) });
-  await page.locator('.piece').first().waitFor();
-  await resoudreNiveau(page, 20);
-  await page.locator('#suivant').click();
-  await page.waitForURL(/#jeu\/21$/, { timeout: 1000 });
-  assert.equal(await page.locator('#rideau').isVisible(), false);
+test('réglage « Rideau de fin de chapitre » : coupé, le bilan se pose sur l’écran flouté, un toucher le passe', async () => {
+  for (const passe of [false, true]) {
+    const { page, fermer } = await ouvrir('#jeu/20');
+    await reglage(page, { rideau: false, vus: ['tuto', 'tuto-speciaux'], meilleurs: Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 1, 99])) });
+    await page.locator('.piece').first().waitFor();
+    await resoudreNiveau(page, 20);
+    await page.locator('#suivant').click();
+    await page.waitForURL(/#jeu\/21$/, { timeout: 1500 }); // le niveau change derrière le flou
+    const rideau = page.locator('#rideau');
+    assert.match(await rideau.innerText(), /chapitre livré\s+tournée 1/i);
+    const etat = await rideau.evaluate((e) => ({ flou: getComputedStyle(e).backdropFilter, voile: getComputedStyle(e).backgroundColor, decor: getComputedStyle(e, '::before').display, plaque: getComputedStyle(e.querySelector(':scope > .plaque')).display, lames: e.querySelectorAll('.lame').length }));
+    assert.deepEqual([etat.flou, etat.decor, etat.plaque, etat.lames], ['blur(7px)', 'none', 'none', 0]);
+    assert.doesNotMatch(etat.voile, /^rgb\(/, 'on devine le jeu derrière');
+    if (passe) { await rideau.click(); assert.equal(await rideau.isVisible(), false); }
+    else { await page.locator('#rideau', { hasText: 'Niveaux 21 à 40' }).waitFor({ timeout: 5000 }); await rideau.waitFor({ state: 'hidden', timeout: 4000 }); }
+    await fermer();
+  }
+});
+
+test('rideaux des réglages : une ligne « Régler », une fiche à trois interrupteurs, chacun gardé à part', async () => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 412, height: 891 }]) {
+    const ou = `${viewport.width}×${viewport.height}`;
+    const { page, fermer } = await ouvrir('#reglages', { viewport });
+    await deplier(page, 'Confort');
+    const ligne = page.locator('#regler-rideaux');
+    assert.match((await ligne.innerText()).replace(/\s+/g, ' '), /Rideaux.*3 \/ 3 Régler/, ou);
+    const bon = await ligne.evaluate((l) => { const [a, b] = [l, l.querySelector('.regler')].map((e) => e.getBoundingClientRect()); return { haut: a.height, droite: a.right - b.right, coupe: l.querySelector('.regler').scrollWidth > l.querySelector('.regler').clientWidth + 1 }; });
+    assert.ok(bon.haut >= 48 && Math.abs(bon.droite) < 1 && !bon.coupe, `${ou} ${JSON.stringify(bon)}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} défile`);
+    await ligne.click();
+    const fiche = page.locator('#question[open]');
+    const boutons = fiche.locator('.ligne-reglage');
+    assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2'], ou);
+    assert.ok((await boutons.evaluateAll((l) => l.map((b) => b.getBoundingClientRect().height))).every((h) => h >= 48), ou);
+    await boutons.nth(1).click();
+    assert.equal(await page.locator('#question-note').textContent(), '2 / 3', ou);
+    assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true'], ou);
+    const p = await sauvee(page);
+    assert.deepEqual([p.rideauLancement, p.rideau, p.rideauDepot], [true, false, true], ou);
+    assert.ok(await fiche.evaluate((d) => { const r = d.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && d.scrollHeight <= d.clientHeight + 1; }), `${ou} la fiche tient`);
+    await page.locator('#question-oui').click();
+    assert.equal(await page.locator('#rideaux-compte').textContent(), '2 / 3', ou);
+    await fermer();
+  }
+});
+
+test('lancement : une fois par jour, le rideau se lève sur le jeu ; un toucher le passe, les fiches attendent derrière', async () => {
+  const { page, fermer } = await ouvrir('', { lancement: true, viewport: { width: 412, height: 891 } });
+  const rideau = page.locator('#rideau');
+  await rideau.waitFor({ timeout: 2000 });
+  const debut = Date.now();
+  const logo = await rideau.locator(':scope > .plaque > span').boundingBox();
+  assert.ok(Math.abs(logo.x + logo.width / 2 - 206) < 2 && logo.x >= 9 && logo.width > 250, JSON.stringify(logo));
+  assert.equal(await rideau.locator('.fiche').isVisible(), false);
+  await page.locator('#rideau.bouge').waitFor({ timeout: 3000 });
+  assert.ok(await rideau.locator('.lame .plaque').count() >= 3, 'le logo part avec les lames');
+  await rideau.waitFor({ state: 'hidden', timeout: 6000 });
+  assert.ok(Date.now() - debut > 3300, `${Date.now() - debut} ms`);
+  assert.equal(await page.locator('.toile').count(), 0);
+  await page.reload();
+  await page.locator('#apercu svg').first().waitFor();
+  assert.equal(await rideau.isVisible(), false, 'une fois par jour');
+  // Le lendemain ; coupé dans les réglages, puis animations coupées, il ne revient pas.
+  const hier = () => page.evaluate(() => localStorage.setItem('rush-parcels-rideau', '2026-01-01'));
+  for (const [cle, valeur] of [['rideauLancement', false], ['animations', 'coupees']]) {
+    await hier();
+    await page.evaluate(([c, v]) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: ['tuto'], [c]: v })), [cle, valeur]);
+    await page.reload();
+    await page.locator('#apercu svg').first().waitFor();
+    assert.equal(await rideau.isVisible(), false, cle);
+  }
+  // Une annonce à faire : elle attend que le rideau soit passé, puis vient.
+  await hier();
+  await page.evaluate(() => { localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: ['tuto'] })); localStorage.setItem('rush-parcels-depart', '1'); });
+  await page.reload();
+  await page.locator('#rideau.bouge').waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('#question[open]').count(), 0);
+  await rideau.click();
+  assert.equal(await rideau.isVisible(), false);
+  await page.locator('#question[open]').waitFor({ timeout: 2000 });
   await fermer();
+});
+
+test('rideau de chapitre : les vingt colis avec leur tampon, le logo sur les lames, rien ne se touche', async () => {
+  for (const [viewport, colorScheme] of [[{ width: 320, height: 568 }, 'light'], [{ width: 360, height: 640 }, 'dark'], [{ width: 412, height: 891 }, 'light']]) {
+    const ou = `${viewport.width}×${viewport.height}`;
+    const { page, fermer } = await ouvrir('', { viewport, colorScheme });
+    const meilleurs = Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 1, niveaux[i].m + [0, 1, 60][i % 3]]));
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: m, vus: ['tuto', 'tuto-speciaux'] })), meilleurs);
+    await page.goto(`${url}#jeu/20`); await page.reload();
+    await page.locator('.piece').first().waitFor();
+    await resoudreNiveau(page, 20);
+    await page.locator('#suivant').click({ timeout: 10000 });
+    await page.locator('#rideau.bouge').waitFor({ timeout: 1000 });
+    await page.locator('#rideau:not(.vide, .bouge)').waitFor({ timeout: 3000 });
+    const cases = await page.locator('#rideau-cases i').evaluateAll((l) => l.map((i) => i.className));
+    assert.deepEqual(cases, [...Array.from({ length: 19 }, (_, i) => ['express', 'standard', 'differe'][i % 3]), 'express'], ou);
+    const m = await page.evaluate(() => {
+      const b = (q) => { const e = document.querySelector(q); const r = e.getBoundingClientRect(); return r.height ? { x: r.left, y: r.top, d: r.right, b: r.bottom } : null; };
+      return { fiche: b('#rideau .fiche'), logo: b('#rideau > .plaque > span'), h: innerHeight, l: innerWidth };
+    });
+    assert.ok(m.fiche.y >= 26 && m.fiche.b <= m.h - 65 && m.fiche.x >= 9 && m.fiche.d <= m.l - 9, `${ou} ${JSON.stringify(m)}`);
+    if (m.logo) assert.ok(m.logo.y >= m.fiche.b && m.logo.b <= m.h - 58 && m.logo.x >= 8 && m.logo.d <= m.l - 8, `${ou} ${JSON.stringify(m)}`);
+    if (viewport.height > 600) assert.ok(m.logo, `${ou} : le logo se voit`);
+    await fermer();
+  }
 });
 
 test('en-tête : l’icône et les étiquettes suivent les couleurs du thème, le colis reste en carton', async () => {
@@ -5543,21 +5656,70 @@ test('dépôts : fermé, son bouton est grisé et en pointillés, à l’accueil
   await fermer();
 });
 
-test('dépôts : à la soixantième Tournée, une fiche annonce tout le Dépôt 2, et « Essayer » y mène', async () => {
-  const { page, fermer } = await ouvrir('', { paliers: true, reducedMotion: 'reduce' });
-  await page.locator('#apercu svg').first().waitFor();
-  await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 2, meilleurs: scoresDe(niveaux, 60), vus: CONSIGNES.filter((c) => c !== 'ouvert-depot-2') }));
-  await page.reload();
-  const fiche = page.locator('#question.annonce[open]');
-  await fiche.waitFor({ timeout: 6000 });
-  assert.match(await fiche.innerText(), /Nouveau dépôt\s+60 niveaux[\s\S]*Dépôt 2/i);
-  await page.locator('#question-oui').click();
-  await page.waitForFunction(() => location.hash === '#jeu/101');
-  await page.goto(url); await page.reload();
-  assert.equal(await page.locator('#depots-accueil button').nth(1).getAttribute('aria-pressed'), 'true');
-  await page.waitForTimeout(300);
-  assert.equal(await page.locator('#question[open]').count(), 0, 'une seule fois');
-  await fermer();
+test('dépôts : à la soixantième Tournée, le rideau annonce le Dépôt 2 et attend un toucher, une seule fois', async () => {
+  for (const [rideauDepot, reducedMotion] of [[true, 'no-preference'], [true, 'reduce'], [false, 'no-preference']]) {
+    const ou = `${rideauDepot} ${reducedMotion}`;
+    const { page, fermer } = await ouvrir('', { paliers: true, reducedMotion });
+    await page.locator('#apercu svg').first().waitFor();
+    await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 2, meilleurs: scoresDe(niveaux, 60), rideauDepot, vus: CONSIGNES.filter((c) => c !== 'ouvert-depot-2') }));
+    await page.reload();
+    const rideau = page.locator('#rideau');
+    await page.locator('#rideau.attend:not(.vide)').waitFor({ timeout: 6000 });
+    assert.equal(await rideau.evaluate((e) => e.classList.contains('flou')), !rideauDepot, ou);
+    assert.match(await rideau.innerText(), /Entrepôt agrandi\s+Dépôt 2 ouvert\s+400 niveaux de plus\s+Compris/i, ou);
+    assert.equal(await page.locator('#rideau-cases, #rideau-don, #rideau-explication').evaluateAll((l) => l.some((e) => e.offsetHeight)), false, ou);
+    await page.waitForTimeout(700);
+    assert.equal(await rideau.isVisible(), true, `${ou} : il attend`);
+    await rideau.click();
+    if (rideauDepot && reducedMotion !== 'reduce') await page.locator('#rideau.bouge').waitFor({ timeout: 1000 });
+    await rideau.waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await page.locator('#question[open]').count(), 0, ou);
+    await page.locator('#depots-accueil button').nth(1).click();
+    assert.equal(await page.locator('#depots-accueil button').nth(1).getAttribute('aria-pressed'), 'true', ou);
+    await page.reload();
+    await page.locator('#apercu svg').first().waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await rideau.isVisible(), false, `${ou} : une seule fois`);
+    await fermer();
+  }
+});
+
+test('soixantième Tournée : un seul rideau, le bilan du chapitre puis le Dépôt 2, qui attend un toucher', async () => {
+  await Promise.all(['seul', 'touché', 'accueil', 'coupé'].map(async (cas) => {
+    const { page, fermer } = await ouvrir('', { paliers: true });
+    const meilleurs = Object.fromEntries(Array.from({ length: 59 }, (_, i) => [i + 1, 99])); // aucun Express : pas d'article de la Collection à annoncer en plus
+    await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 2, meilleurs, rideau: cas !== 'coupé', vus: CONSIGNES.filter((c) => c !== 'ouvert-depot-2') }));
+    await page.goto(`${url}#jeu/60`); await page.reload();
+    await page.locator('.piece').first().waitFor();
+    await resoudreNiveau(page, 60);
+    const rideau = page.locator('#rideau');
+    await page.waitForTimeout(3200); // l'annonce seule tombait deux secondes après la livraison
+    assert.equal(await rideau.isVisible(), false, `${cas} : rien avant « Niveau suivant »`);
+    const depot = page.locator('#rideau.attend', { hasText: 'Dépôt 2 ouvert' });
+    if (cas === 'accueil') { // pas de chapitre suivant demandé : le Dépôt 2 s'annonce à l'accueil
+      await page.locator('#maison').click();
+      await depot.waitFor({ timeout: 4000 });
+      await fermer();
+      return;
+    }
+    await page.locator('#suivant').click();
+    await page.locator('#rideau:not(.vide)', { hasText: 'Chapitre livré' }).waitFor({ timeout: 3000 });
+    assert.match(await rideau.innerText(), /Tournée 3/i, cas);
+    if (cas === 'touché') { await rideau.click(); await depot.waitFor({ timeout: 300 }); } else await depot.waitFor({ timeout: 4000 });
+    assert.match(await rideau.innerText(), /Entrepôt agrandi\s+Dépôt 2 ouvert\s+400 niveaux de plus\s+Compris/i, cas);
+    assert.equal(await page.locator('#rideau-cases').isVisible(), false, cas);
+    assert.equal(await rideau.evaluate((e) => e.classList.contains('flou')), cas === 'coupé');
+    if (cas === 'seul') await page.waitForTimeout(3000); // plus long que ce qui restait des six secondes
+    assert.equal(await rideau.isVisible(), true, `${cas} : il attend`);
+    await rideau.click();
+    await rideau.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.waitForURL(/#jeu\/61$/);
+    await page.goto(url); await page.reload();
+    await page.locator('#apercu svg').first().waitFor();
+    await page.waitForTimeout(400);
+    assert.equal(await rideau.isVisible(), false, `${cas} : une seule fois`);
+    await fermer();
+  }));
 });
 
 test('rush : fermé, sa fiche dit à quoi il sert ; il s’ouvre à quatre colis sans Express ou au premier chapitre fini', async () => {
@@ -5860,7 +6022,7 @@ test('camion, téléphone couché pendant le décompte ou entre deux colis : rie
   await page.setViewportSize(COUCHE);
   await page.locator('#pause').waitFor();
   assert.equal(await page.locator('#pause-temps').textContent(), '0:00');
-  await page.waitForTimeout(2600); // un décompte oublié serait déjà à « GO »
+  await page.waitForTimeout(2600); // un décompte oublié serait déjà fini
   await page.setViewportSize(DEBOUT);
   await page.locator('#decompte', { hasText: '3' }).waitFor({ timeout: 700 });
   assert.equal(await page.locator('#temps').textContent(), '0:00');

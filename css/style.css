@@ -626,10 +626,14 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .note { margin-top: var(--e3); }
 .note { font-size: 0.875rem; }
 .serree { padding: var(--e2) var(--e1); }
-/* Opaque jusqu'à « GO » : au départ comme à la reprise, réfléchir devant le plateau fait partie du temps. */
-.decompte { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); background: var(--fond); color: var(--texte); font-size: 6rem; font-weight: 900; text-shadow: 0 0 0.3em var(--fond), 0 0 0.15em var(--fond); }
-.decompte.go { background: none; }
-.decompte.pause { font-size: min(1.75rem, 12cqw); line-height: 1.1; text-shadow: none; }
+/* Un petit rideau, opaque jusqu'au départ comme à la reprise : réfléchir devant le plateau fait partie du temps. Sans rayures, le cadre du plateau en a déjà (demande d’Antoni). */
+.decompte { position: absolute; inset: 0; z-index: 4; isolation: isolate; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); overflow: hidden; background: var(--sol); color: var(--encre); font-size: min(5rem, 24cqw); font-weight: 900; line-height: 1; }
+.decompte::before { content: ''; position: absolute; inset: 0 0 16px; z-index: -1; background: var(--lames); }
+.decompte::after, .decompte .pied-rideau { content: ''; position: absolute; inset: auto 0 0; z-index: -1; height: 16px; background: linear-gradient(var(--clair-lame) 0 3px, var(--cadre) 3px); }
+.decompte .pied-rideau { inset: 0 0 auto; }
+.decompte .pied-rideau::before { display: none; }
+.decompte > b { display: grid; place-content: center; width: 1.5em; height: 1.5em; border: 4px solid var(--cadre); border-radius: 0.17em; background: var(--bande); }
+.decompte.pause { font-size: min(1.75rem, 12cqw); line-height: 1.1; }
 /* Le même bon coupé que « Redresse ton téléphone » : les deux traits sur la partie claire, le mot sur la partie pleine. */
 .decompte.pause span { display: grid; justify-items: center; width: 7.4em; max-width: 100%; border: 2px solid var(--accent-trait); border-radius: var(--rayon); overflow: hidden; background: var(--bande); color: var(--bande-accent); }
 .decompte.pause .icone { width: 4em; height: 4em; }
@@ -637,7 +641,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 /* Écran court : la fiche monte jusqu'au milieu du plateau, le bon se range au-dessus d'elle. */
 @media (max-height: 640px) { .decompte.pause { align-items: start; padding-top: var(--e2); } .decompte.pause .icone { width: 3.25em; height: 3.25em; } }
 /* La pastille « 1× » dépasse du haut de sa caisse : par-dessus le cache, elle dirait où elle est. */
-#plateau:has(> #decompte:not([hidden], .go)) button.piece.unique::after { display: none; }
+#plateau:has(> #decompte:not([hidden])) button.piece.unique::after { display: none; }
 .resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }
 .onglets, .series { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e1); }
 .series { gap: var(--e2); }
@@ -764,6 +768,14 @@ button.ligne-reglage, button.ligne-reglage[aria-pressed='true'] { margin-top: va
 .ligne-reglage small, .maj small { font-size: var(--t-petit); font-weight: 400; }
 .interrupteur { position: relative; flex: none; width: 3.25rem; height: 1.875rem; border-radius: 1rem; background: var(--bord); }
 .interrupteur::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--carte); transition: left 0.15s; }
+/* « Régler » ouvre une fiche : un bon coupé, le compte à gauche, pour ne pas le prendre pour un interrupteur. */
+.regler { flex: none; display: flex; align-items: center; height: 2.625rem; border: 2px solid var(--accent-trait); border-radius: 8px; overflow: hidden; background: var(--accent); color: var(--sur-accent); font: 800 0.8125rem/1 system-ui, sans-serif; white-space: nowrap; }
+.regler b { display: grid; place-content: center; align-self: stretch; padding: 0 9px; border-right: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 1rem; }
+.regler span { padding-left: 10px; }
+.regler .chevron { margin: 0 12px 0 8px; rotate: -45deg; }
+#question-rideaux { margin-bottom: var(--e2); }
+#question-rideaux[hidden] { display: none; }
+#question-rideaux button.ligne-reglage { margin-top: 0; }
 [aria-pressed='true'] > .interrupteur { background: var(--accent); box-shadow: inset 0 0 0 2px var(--accent-trait); }
 [aria-pressed='true'] > .interrupteur::after { left: calc(100% - 1.5rem - 3px); }
 .grille { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }
@@ -783,33 +795,77 @@ body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y
 .en-test .titre { padding-right: calc(var(--tactile) + var(--e2)); overflow-wrap: anywhere; }
 
 
-/* Rideau de quai entre deux chapitres. Le texte est sur une fiche : son contraste ne dépend pas des lames. */
+/* Rideau à lames : fin de chapitre, lancement, Dépôt 2, maintenance et téléphone couché. Fermé, tout est dessiné ici ; js/rideau.js ne fait que le mouvement, avec les mêmes mesures (LAME, BAS). */
+/* Le texte est sur une fiche : son contraste ne dépend pas des lames. Le décor est fixe : en texte agrandi, seule la fiche défile. */
+.rideau, .decompte {
+  --lames: repeating-linear-gradient(to top, color-mix(in srgb, var(--cadre), transparent 30%) 0 2px, rgb(0 0 0 / 0.17) 2px 7px, transparent 7px 22px, rgb(255 255 255 / 0.18) 22px 27px);
+  --danger-raye: repeating-linear-gradient(135deg, var(--encre) 0 15px, var(--accent) 15px 30px);
+  --fente: light-dark(color-mix(in srgb, var(--cadre), black 35%), color-mix(in srgb, var(--sol), black 70%));
+  --clair-lame: color-mix(in srgb, var(--cadre), white 18%); --sombre-lame: color-mix(in srgb, var(--cadre), black 30%);
+  --rail: linear-gradient(90deg, var(--sombre-lame), var(--clair-lame), var(--sombre-lame));
+  --coffre: linear-gradient(var(--clair-lame), var(--cadre) 40%, var(--sombre-lame));
+}
 .rideau {
-  position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; width: 100%; padding: var(--e3); border: 0; border-bottom: var(--e3) solid var(--accent-trait); border-radius: 0;
-  background: repeating-linear-gradient(var(--sol) 0 26px, var(--cadre) 26px 31px); color: var(--texte); animation: rideau 4s forwards;
+  position: fixed; inset: 0; z-index: 20; isolation: isolate; display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr); justify-items: center;
+  width: 100%; padding: calc(26px + var(--e2)) 17px calc(65px + var(--e1)); border: 0; border-radius: 0; background: var(--sol); color: var(--texte);
 }
 .rideau[hidden] { display: none; }
-.rideau .fiche { display: grid; gap: var(--e2); min-width: 17rem; margin: 0; border: 2px solid var(--accent-trait); text-align: center; }
+.rideau::before {
+  content: ''; position: fixed; inset: 0 0 38px; z-index: 1; pointer-events: none;
+  /* de haut en bas des couches : la poignée (deux bouts ronds et un trait), le coffre et son ombre, les rails, les lames */
+  background: radial-gradient(circle, var(--cadre) 6.2px, transparent 6.8px) calc(50% - 39px) calc(100% - 7px) / 13px 13px no-repeat, radial-gradient(circle, var(--cadre) 6.2px, transparent 6.8px) calc(50% + 39px) calc(100% - 7px) / 13px 13px no-repeat, linear-gradient(var(--cadre), var(--cadre)) 50% calc(100% - 7px) / 78px 13px no-repeat,
+    var(--coffre) top / 100% 26px no-repeat, linear-gradient(rgb(0 0 0 / 0.38), transparent) 0 26px / 100% 13px no-repeat, var(--rail) left / 9px no-repeat, var(--rail) right / 9px no-repeat, var(--lames);
+}
+.rideau::after { content: ''; position: fixed; inset: auto 0 0; z-index: 3; height: 38px; box-sizing: border-box; border: solid var(--cadre); border-width: 4px 9px 0; background: var(--danger-raye); pointer-events: none; }
+.rideau .fiche { grid-row: 2; position: relative; z-index: 2; display: grid; gap: var(--e2); min-width: 17rem; max-width: 22rem; margin: 0; border: 2px solid var(--accent-trait); text-align: center; box-shadow: 0 6px 18px rgb(0 0 0 / 0.31); transition: opacity 0.18s; }
 .rideau .fiche .entete { margin-bottom: 0; }
-.rideau strong { font-size: 1.75rem; text-transform: uppercase; }
+.rideau .fiche strong { font-size: 1.75rem; text-transform: uppercase; }
+.rideau.vide .fiche { opacity: 0; } /* pas de « visibility » : un lecteur d'écran lit déjà le bilan pendant la descente */
+/* Le logo du jeu, peint sur les lames ; il rétrécit puis disparaît quand la fiche prend la place. */
+.plaque { grid-row: 3; align-self: stretch; justify-self: stretch; container-type: size; display: grid; place-items: center; margin-inline: -8px; }
+.plaque > span { display: flex; gap: var(--e3); align-items: center; padding: var(--e3) 18px; border: 3px solid var(--cadre); border-radius: var(--rayon); background: var(--bande); color: var(--encre); line-height: 1; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.plaque em { display: block; font-size: 1.5rem; font-style: normal; font-weight: 900; color: var(--bande-accent); }
+.plaque strong { display: block; font-size: 2.125rem; font-weight: 900; }
+.plaque .logo-jeu { width: 4.6rem; height: 4.6rem; }
+@container (max-height: 8rem) { .plaque > span { zoom: 0.62; } }
+@container (max-height: 4.5rem) { .plaque > span { display: none; } }
+/* Au lancement, le logo est seul, en grand, au milieu. */
+.rideau.enseigne .fiche { display: none; }
+.enseigne > .plaque, .enseigne .lame .plaque { grid-row: 1 / 4; }
+.enseigne .plaque > span { zoom: 1.25; }
+@container (max-width: 370px) { .enseigne .plaque > span { zoom: 1; } }
+/* Coupé dans les réglages : la fiche se pose sur l'écran flouté. */
+.rideau.flou { padding: var(--e3); border: 0; background: color-mix(in srgb, var(--fond), transparent 55%); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+.rideau.flou::before, .rideau.flou::after, .rideau.flou > .plaque { display: none; }
+/* Les vingt colis du chapitre, avec leur tampon : le même dessin que la barre de l'accueil. */
+#rideau-cases { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+#rideau-cases[hidden] { display: none; }
+#rideau-cases i { height: 1.25rem; border: 2px solid var(--accent-trait); border-radius: 4px; background: var(--accent); }
+#rideau-cases .standard { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, var(--carte) 4px 8px); }
+#rideau-cases .differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+/* En mouvement : de vraies lames prennent la place du dessin fermé, le fond laisse voir l'écran du dessous. */
+.bouge { background: none !important; }
+.bouge::before, .bouge::after, .bouge > .plaque { visibility: hidden; }
+.toile { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; font-size: 1rem; }
+.toile > * { position: absolute; inset: 0 0 auto; }
+.lame { height: 27.5px; overflow: hidden; background: var(--sol); will-change: transform; } /* un demi-pixel de plus : aucun jour entre deux lames */
+.lame::after { content: ''; position: absolute; inset: 0 0 0.5px; background: var(--lames); }
+.lame.rangee::after { box-shadow: inset 0 -0.9px var(--fente), inset 0 -2.9px light-dark(color-mix(in srgb, var(--sol), black 8%), color-mix(in srgb, var(--sol), white 14%)); }
+.lame.rangee.paire::after { box-shadow: inset 0 -0.9px var(--fente), inset 0 -2.9px light-dark(color-mix(in srgb, var(--sol), white 35%), color-mix(in srgb, var(--sol), white 24%)); }
+.pied-rideau { height: 65px; will-change: transform; background: linear-gradient(var(--cadre), var(--cadre)) 0 27px / 100% 4px no-repeat, var(--danger-raye) 0 31px / 100% 34px no-repeat, var(--lames) 0 0 / 100% 27px no-repeat, var(--sol); }
+.pied-rideau::before { content: ''; position: absolute; left: calc(50% - 46px); top: 7px; width: 92px; height: 13px; border-radius: 7px; background: var(--cadre); }
+.toile > .ombre { height: 46px; background: linear-gradient(rgb(0 0 0 / 0.42), transparent); }
+.toile > .montant { inset: 0 auto 0 0; z-index: 100; width: 9px; background: var(--rail); }
+.toile > .montant.droit { inset: 0 0 0 auto; }
+.toile > .coffre { z-index: 101; height: 26px; background: var(--coffre); box-shadow: 0 5px 8px rgb(0 0 0 / 0.38); }
 /* Maintenance : le même rideau, baissé pour de bon. */
-.rideau.ferme-tout { animation: none; overflow-y: auto; }
+.rideau.ferme-tout { overflow-y: auto; }
 .ferme-tout .fiche { max-width: 21rem; min-width: 0; }
 .ferme-tout :is(h1, p) { margin: 0; }
 .ferme-tout .fiche .entete { margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) 0; }
 .ferme-tout h1 { font-size: 1.5rem; }
 .ferme-tout h1:focus { outline: none; } /* le focus n'y est que pour le lecteur d'écran */
 #maintenance-verifier { width: 100%; margin: var(--e1) 0 0; min-height: var(--tactile); }
-/* Descente avec rebond, pause pour lire, remontée. */
-@keyframes rideau {
-  0% { transform: translateY(-102%); } 17% { transform: translateY(0); } 20% { transform: translateY(-3%); }
-  23%, 82% { transform: translateY(0); } 100% { transform: translateY(-102%); }
-}
-
-/* Le premier reste baissé jusqu'à « Compris ». */
-.rideau.attend { animation: rideau-baisse 0.9s forwards; }
-@keyframes rideau-baisse { 0% { transform: translateY(-102%); } 75% { transform: translateY(0); } 87% { transform: translateY(-3%); } 100% { transform: translateY(0); } }
-
 /* Accueil : trois onglets dans la barre du bas, chacun sur toute la page. Espaces, logo et aperçu suivent la hauteur de l’appareil, les cibles gardent 48 px. */
 body:has(#ecran-accueil:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: calc(var(--barre) + var(--entre)); --air: var(--entre); }
 body:has(#ecran-accueil:not([hidden])) main { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
@@ -1206,7 +1262,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-panne .icone { width: 3rem; height: 3rem; margin: 0 auto; color: var(--accent-trait); }
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   body > * { display: none !important; }
-  body > #paysage { display: grid !important; grid-template-columns: minmax(0, 22rem); place-content: safe center; } /* safe : en texte agrandi, le haut de la fiche reste atteignable */
+  body > #paysage { display: grid !important; }
   html, body { height: 100dvh; overflow: hidden; }
 }
 #paysage .fiche { max-width: none; }
@@ -1638,6 +1694,7 @@ div.carte .avancee i { height: 0.625rem; }
   .reste, .reste span { white-space: normal !important; }
   #question-neuf { grid-template-columns: minmax(0, 1fr) !important; }
   .rideau { overflow-y: auto; }
+  .regler span { display: none; } /* la ligne entière reste le bouton */
   .rideau .fiche { min-width: 0 !important; max-width: 100%; }
   #bilan-tournee { display: grid !important; grid-template-columns: 1fr; white-space: normal !important; letter-spacing: 0 !important; }
   #carte-jour { padding: 0 0 var(--e2) !important; }

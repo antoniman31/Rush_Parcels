@@ -845,3 +845,13 @@ Revenir à l’adresse d’une série annulée remplace la page par la liste au 
 « En pause » porte les deux traits, en bon coupé, sur le plateau comme téléphone couché : le chronomètre dessiné disait « temps », pas « arrêté » (choisi par Antoni parmi quatre dessins).
 
 « Recommencer » au premier colis relance la série, chrono à zéro (idée d’Antoni) : il gardait le temps du premier essai, alors qu’abandonner puis repartir l’effaçait déjà. Aux colis suivants, le temps est gardé.
+
+### Rideau à lames — 30/12/2026
+
+Demande d’Antoni : un rideau plus joli, dans le style du jeu, partout où il apparaît. Il a choisi les lames parmi quatre dessins, le logo sur plaque blanche plutôt que le camion, pas de bruit, et trois endroits de plus : lancement, Dépôt 2, départ du camion.
+
+Le premier essai d’animation montait d’un bloc. Il voulait voir les lames rentrer l’une dans l’autre : pendant le mouvement, ce sont donc de vrais éléments, qui portent chacun une tranche du logo. Au repos, une seule feuille de style dessine tout, et une minuterie décide de la suite : un écran en veille ne bloque pas la partie.
+
+Coupé dans les réglages, le rideau de chapitre laissait passer le bilan sans rien dire. Le bilan se pose maintenant sur l’écran flouté.
+
+Le soixantième niveau finit un chapitre et ouvre le Dépôt 2 : l’essai a montré le rideau du dépôt tomber sur le tampon, avant celui du chapitre. Un seul rideau porte les deux fiches.

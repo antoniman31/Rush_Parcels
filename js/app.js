@@ -15,6 +15,7 @@ import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
 import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, HASARD, REFS_CACHEES, TUTO_RUSH, SEUIL_COLLECTION, palier, toutLivre, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert, RUSH_MANQUES, visite, nouveau, collectionOuverte } from './paliers.js';
 import { surApple, lireVu, aProposer } from './installer.js';
 import { MAINTENANCE } from './maintenance.js';
+import { DUREES, lever, baisser, immobiliser } from './rideau.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, teintesExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree, parColis, noterSerie, PENALITE } from './chrono.js';
@@ -91,6 +92,8 @@ let chapitreFini = false; // la dernière victoire vient d'en terminer un
 let rideauDu = null; // chapitre que la dernière victoire vient de terminer
 let minuteursRideau = [];
 let suiteRideau = null;
+let finRideau = null;
+let ficheSuivante = null; // seconde fiche du même rideau
 let recordAvant; // le record d'avant cette victoire, pour montrer « avant → maintenant »
 let course = null; // { onglet, serie, tirage, rang, debut, montre, suite, rates : rangs des colis ratés, arret : « Continuer » attendu, fini : { temps, avant, offerts } }
 let onglet = 'tournees'; // onglet et série choisis sur l'écran du camion
@@ -198,12 +201,20 @@ const bilanLivres = (n, total) => `${n} ${motLivre(n)} sur ${total}`;
 
 const colisNotes = () => ['meilleurs', 'palettes', 'fragiles', 'doubles', 'jour'].reduce((n, c) => n + Object.keys(progression[c]).length, 0);
 
+const RIDEAUX = ['rideauLancement', 'rideau', 'rideauDepot'];
+function compterRideaux() {
+  const compte = `${RIDEAUX.filter((cle) => progression[cle]).length} / ${RIDEAUX.length}`;
+  $('rideaux-compte').textContent = compte;
+  if (!$('question-rideaux').hidden) $('question-note').textContent = compte;
+}
+
 function afficherEffets() {
   // « Masquer le minimum » : tout ce qui donne le score à viser porte la classe « visee ».
   document.body.classList.toggle('sans-minimum', progression.masquer);
   $('reg-colis').textContent = `${colisNotes()} colis`;
   for (const b of document.querySelectorAll('[data-effet]')) b.setAttribute('aria-pressed', String(progression[b.dataset.effet]));
   for (const b of document.querySelectorAll('[data-liste]')) b.setAttribute('aria-pressed', String(progression[b.dataset.liste] === b.dataset.valeur));
+  compterRideaux();
   document.documentElement.dataset.animations = progression.animations;
   document.body.classList.toggle('gaucher', progression.gaucher);
 }
@@ -211,10 +222,10 @@ function afficherEffets() {
 // Rien ne bouge si le système ou le joueur l'a demandé.
 const sansMouvement = () => progression.animations === 'coupees' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // « Rapides » : deux fois plus vite, délais compris, sans dupliquer chaque durée de la feuille de style.
-// La relecture et le rideau gardent leur temps de lecture.
+// La relecture et les rideaux gardent leur temps de lecture.
 const accelerer = () => {
   if (progression.animations !== 'rapides') return;
-  for (const a of document.getAnimations()) if (a.effect?.target?.id !== 'rideau') a.playbackRate = 2;
+  for (const a of document.getAnimations()) a.playbackRate = 2;
 };
 
 // Compteurs d'activité. Le temps se mesure d'un coup à l'autre : quitter l'appli l'arrête.
@@ -1750,8 +1761,7 @@ function tenter(piece, delta) {
       const g = groupeDe(numero);
       const taille = g.fin - g.debut + 1;
       chapitreFini = chapitreAvant.livres < taille && g.livres === taille;
-      // Le premier explique les indices spéciaux : il se montre même coupé dans les réglages.
-      if (chapitreFini && (progression.rideau || premierRideau())) rideauDu = g;
+      if (chapitreFini) rideauDu = g; // coupé dans les réglages, le bilan se montre quand même, sur l'écran flouté
     }
     oublierPartie();
     if (GROUPES[mode] && numero === 1) { marquerVu(cleTuto(mode)); if (TEXTES[mode]) marquerVu(mode); }
@@ -1786,43 +1796,79 @@ function suiteFin() {
 }
 
 // Textes du rideau : le chapitre fini, puis le suivant s'il existe.
+const FICHE_DEPOT = { avant: ['Entrepôt agrandi', '', 'Dépôt 2 ouvert', `${Object.keys(GROUPES).length * PAR_DEPOT} niveaux de plus`], icone: 'warehouse' };
+const depotAAnnoncer = () => !modeTest && depotOuvert(progression, 2) && !progression.vus.includes(marque(DEPOT_2.id));
 function bilanRideau(m, g) {
   const nom = GROUPES[m];
   const bout = dernierDuDepot(g.fin);
+  const { champ, niveau } = MODES[m];
   return {
-    attend: premierRideau(),
+    explique: premierRideau(),
+    flou: !progression.rideau,
+    // Le soixantième niveau finit un chapitre et ouvre le Dépôt 2 : un seul rideau pour les deux (décidé par Antoni).
+    ensuite: depotAAnnoncer() ? { ...FICHE_DEPOT, vu: () => { noterAnnonce(); marquerVu(marque(DEPOT_2.id)); } } : null,
     icone: ICONES_MODES[m],
+    cases: Array.from({ length: g.fin - g.debut + 1 }, (_, i) => tampon(progression[champ][g.debut + i], niveau(g.debut + i).m).id),
     avant: ['Chapitre livré', '', `${nom} ${g.rang}`, insecables([`${g.express} Express`, `${g.standard} Standard`, `${g.differe} Différé`]), `+${SPECIAUX_PAR_CHAPITRE} indices spéciaux`],
     apres: tirage ? ['À suivre', '', 'Au hasard', 'Un autre niveau'] : !bout || (numero === g.fin && suiteFin()?.quoi === 'niveau') ? ['À suivre', bout ? `Dépôt ${g.depot + 1}` : '', `${nom} ${bout ? 1 : g.rang + 1}`, `Niveaux ${numeroAffiche(g.fin + 1)} à ${numeroAffiche(g.fin + PAR_TOURNEE)}`] : null,
   };
 }
 
-function ecrireRideau([sujet, note, titre, texte, don = '']) {
+function ecrireRideau([sujet, note, titre, texte, don = ''], cases = []) {
   $('rideau-sujet').textContent = sujet;
   $('rideau-note').textContent = note;
   $('rideau-titre').textContent = titre;
+  $('rideau-cases').hidden = !cases.length;
+  $('rideau-cases').innerHTML = cases.map((id) => `<i class="${id}"></i>`).join('');
   $('rideau-texte').textContent = texte;
   $('rideau-don').hidden = !don;
   $('rideau-don').lastElementChild.textContent = don;
 }
 
-function jouerRideau({ avant, apres, icone: dessin = ICONES_MODES.jeu, attend = false }, suite) {
+// Le rideau tombe, ou, coupé dans les réglages (« flou »), sa fiche se pose sur l'écran flouté. Rend la main une fois tout refermé.
+// « explique » et « attend » : du texte à lire, donc un toucher pour finir ; les autres se ferment seuls.
+function jouerRideau({ avant, apres, icone: dessin = ICONES_MODES.jeu, cases, explique = false, attend = explique, flou = false, ensuite = null }, suite) {
   fermerRideau();
   $('rideau-icone').innerHTML = icone(dessin);
   const depart = location.hash;
   // Rien ne force le niveau suivant si le joueur est parti ailleurs entre-temps.
   suiteRideau = suite && (() => { if (location.hash === depart) suite(); });
-  ecrireRideau(avant);
-  for (const id of ['rideau-explication', 'rideau-compris']) $(id).hidden = !attend;
-  $('rideau').classList.toggle('attend', attend);
+  ecrireRideau(avant, cases);
+  ficheSuivante = ensuite;
+  $('rideau-explication').hidden = !explique;
+  $('rideau-compris').hidden = !attend;
+  const bouge = !flou && !sansMouvement();
+  $('rideau').className = `rideau${flou ? ' flou' : ''}${bouge ? ' vide' : ''}`; // « vide » : la fiche attend qu'il soit posé
   $('rideau').hidden = false;
-  // Quatre secondes ne suffisent pas pour lire l'explication : ce rideau-là attend un toucher.
-  if (attend) { marquerVu(TUTO_SPECIAUX); $('rideau').focus({ preventScroll: true }); minuteursRideau = [setTimeout(passerSuite, 1200)]; return; }
+  if (bouge) baisser($('rideau'), DUREES.baisse);
+  const pose = bouge ? DUREES.baisse : 0;
+  const fin = DUREES.chapitre - (bouge ? DUREES.levee : 0);
   minuteursRideau = [
-    setTimeout(passerSuite, 1200), // rideau fermé : le niveau change dessous
-    setTimeout(() => { if (apres) ecrireRideau(apres); }, 2500),
-    setTimeout(fermerRideau, 4000),
+    setTimeout(() => $('rideau').classList.remove('vide'), pose),
+    setTimeout(passerSuite, pose + 150), // l'écran est caché ou flouté : le niveau change dessous
   ];
+  if (explique) marquerVu(TUTO_SPECIAUX);
+  if (attend) $('rideau').focus({ preventScroll: true });
+  else minuteursRideau.push(setTimeout(() => { if (ficheSuivante) montrerSuivante(); else if (apres) ecrireRideau(apres); }, pose + (fin - pose) * 0.62), setTimeout(leverRideau, fin));
+  $('rideau').classList.toggle('attend', attend);
+  return new Promise((ferme) => { finRideau = ferme; });
+}
+
+// La seconde fiche annonce une nouveauté : elle reste jusqu'au toucher.
+function montrerSuivante() {
+  const { avant, icone: dessin, vu } = ficheSuivante;
+  ficheSuivante = null;
+  minuteursRideau.forEach(clearTimeout);
+  passerSuite();
+  immobiliser($('rideau'));
+  $('rideau-icone').innerHTML = icone(dessin);
+  ecrireRideau(avant);
+  $('rideau-explication').hidden = true;
+  $('rideau-compris').hidden = false;
+  $('rideau').classList.remove('vide');
+  $('rideau').classList.add('attend');
+  $('rideau').focus({ preventScroll: true });
+  vu();
 }
 
 function passerSuite() {
@@ -1830,10 +1876,54 @@ function passerSuite() {
   suiteRideau = null;
 }
 
+function leverRideau() {
+  minuteursRideau.forEach(clearTimeout);
+  passerSuite();
+  $('rideau').classList.remove('attend');
+  if (sansMouvement() || $('rideau').classList.contains('flou')) { fermerRideau(); return; }
+  $('rideau').classList.add('vide');
+  lever($('rideau'), DUREES.levee);
+  minuteursRideau = [setTimeout(fermerRideau, DUREES.levee)];
+}
+
+// Un toucher passe tout de suite, sauf quand le rideau attendait ce toucher : il se lève alors.
+function toucherRideau() {
+  if (ficheSuivante) montrerSuivante();
+  else if ($('rideau').classList.contains('attend') && !$('rideau').classList.contains('vide')) leverRideau();
+  else fermerRideau();
+}
+
 function fermerRideau() {
   minuteursRideau.forEach(clearTimeout);
   passerSuite();
+  immobiliser($('rideau'));
   $('rideau').hidden = true;
+  ficheSuivante = null;
+  finRideau?.();
+  finRideau = null;
+}
+
+// Au premier lancement du jour, le rideau est déjà baissé et se lève sur le jeu (décidé par Antoni). Une fois par jour : chaque fois, il ferait attendre.
+const CLE_LANCEMENT = `${CLE}-rideau`;
+function baisserAuLancement() {
+  const jour = dateParis(new Date());
+  let vu = jour; // stockage refusé : il reviendrait à chaque ouverture, autant s'en passer
+  try { vu = localStorage.getItem(CLE_LANCEMENT); if (vu !== jour) localStorage.setItem(CLE_LANCEMENT, jour); } catch { vu = jour; }
+  if (vu === jour || !progression.rideauLancement || sansMouvement() || couche.matches || $('question').open) return null;
+  $('rideau').className = 'rideau vide enseigne';
+  $('rideau').setAttribute('aria-label', 'Rush Parcels\u00a0: passer l’animation');
+  $('rideau').hidden = false;
+  return performance.now();
+}
+function leverAuLancement(depuis) {
+  if (depuis === null || $('rideau').hidden) return; // déjà passé d'un toucher
+  finRideau = () => {
+    $('rideau').removeAttribute('aria-label');
+    if (!$('ecran-accueil').hidden) { annoncer(); proposerInstallation(); } // les fiches attendaient derrière
+  };
+  const pause = Math.max(0, DUREES.pause - (performance.now() - depuis)); // le temps de lire le logo, chargement compris
+  const levee = DUREES.lancement - DUREES.pause;
+  minuteursRideau = [setTimeout(() => lever($('rideau'), levee), pause), setTimeout(fermerRideau, pause + levee)];
 }
 
 // Le navigateur n'annonce la fermeture d'une fiche qu'à l'image suivante. Si une autre s'ouvre avant, cette annonce
@@ -1842,7 +1932,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
+function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, rideaux = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -1863,6 +1953,7 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   delete $('question-apercu').dataset.ambiance;
   if (apercu) illustrer(apercu);
   $('question-sauver').hidden = !sauvegarde;
+  $('question-rideaux').hidden = !rideaux;
   $('question-neuf').hidden = !neuves.length;
   $('question-neuf').innerHTML = neuves.map(([dessin, nom, detail]) => `<li><span class="haut">${icone(dessin)}</span><span class="bas"><b>${nom}</b><small>${detail}</small></span></li>`).join('');
   $('question-cadeau').hidden = !cadeau;
@@ -1905,9 +1996,9 @@ function illustrer(id) {
     montrerApercu(suivantDe('jeu'), cible, tenue('caisse'), tenue('colis'));
     return;
   }
-  const lot = { palettes, fragiles, doubles, [DEPOT_2.id]: niveaux }[id];
+  const lot = { palettes, fragiles, doubles }[id];
   cible.className = lot ? 'apercu' : 'grande-icone';
-  if (lot) montrerApercu(id === DEPOT_2.id ? PAR_DEPOT + 1 : 1, cible, undefined, undefined, lot); else cible.innerHTML = icone(palier(id).icone);
+  if (lot) montrerApercu(1, cible, undefined, undefined, lot); else cible.innerHTML = icone(palier(id).icone);
 }
 
 const APPUI_LONG = 500;
@@ -2038,7 +2129,7 @@ function arreterCourse() {
 
 function partir() {
   arreterCourse();
-  course = { cle: cleCamion(), lot: defiDe('chrono').niveaux, serie: serieChoisie, tirage: defiDe('chrono').series[serieChoisie - 1], rang: 0, temps: [], rates: [], arret: false, debut: null, ecoule: 0, fini: null }; // debut : posé au « GO » ; ecoule : temps déjà couru avant une pause
+  course = { cle: cleCamion(), lot: defiDe('chrono').niveaux, serie: serieChoisie, tirage: defiDe('chrono').series[serieChoisie - 1], rang: 0, temps: [], rates: [], arret: false, debut: null, ecoule: 0, fini: null }; // debut : posé une fois le rideau levé ; ecoule : temps déjà couru avant une pause
   chiffrer('temps', duree(0));
   if (location.hash !== '#course') { location.hash = 'course'; return; }
   adresseDite = ''; // depuis l'arrivée, l'adresse ne change pas : on relance l'écran, et le lecteur d'écran l'annonce
@@ -2047,21 +2138,25 @@ function partir() {
 
 const enAttente = () => mode === 'course' && course?.fini === null && course.debut === null;
 
-// Le plateau reste caché pendant le décompte, au départ comme à la reprise (décidé par Antoni) : coucher et redresser son téléphone donnerait sinon du temps gratuit pour réfléchir. Le temps part à « GO ».
+// Le plateau reste caché pendant le décompte, au départ comme à la reprise (décidé par Antoni) : coucher et redresser son téléphone donnerait sinon du temps gratuit pour réfléchir. Le temps part une fois le rideau levé.
 function decompter(reste = 3) {
-  if (reste < 0) {
-    $('decompte').hidden = true;
+  immobiliser($('decompte'));
+  $('decompte').classList.remove('pause');
+  $('decompte').hidden = false;
+  if (reste > 0) {
+    $('decompte').innerHTML = `<b>${reste}</b>`;
+    if (reste === 3) dessiner(); // retire la main sur les caisses, boutons de la partie compris
+    course.suite = setTimeout(() => decompter(reste - 1), 800);
     return;
   }
-  $('decompte').textContent = reste || 'GO';
-  $('decompte').classList.remove('pause');
-  $('decompte').classList.toggle('go', reste === 0); // le temps part : plus de voile
-  $('decompte').hidden = false;
-  if (reste === 0) {
+  $('decompte').innerHTML = '<span class="lu">C’est parti</span>'; // le rideau levé le dit aux autres
+  if (!sansMouvement()) lever($('decompte'), DUREES.camion, { petit: true });
+  course.suite = setTimeout(() => {
+    immobiliser($('decompte'));
+    $('decompte').hidden = true;
     course.debut = performance.now() - course.ecoule;
-    dessiner(); // rend la main sur les caisses
-  } else if (reste === 3) dessiner(); // et la retire, boutons de la partie compris
-  course.suite = setTimeout(() => decompter(reste - 1), reste === 0 ? 500 : 800);
+    dessiner(); // rend la main
+  }, sansMouvement() ? 0 : DUREES.camion);
 }
 
 // Écran couché (iPhone ou onglet : l'appli installée sur Android reste en portrait). Même condition que le rideau, dans css/style.css.
@@ -2082,8 +2177,8 @@ function suspendreCourse() {
   chiffrer('temps', duree(course.ecoule));
   if (course.arret) return; // colis raté : déjà arrêté, il n'y a plus rien à chercher sur le plateau
   // Le plateau se cache : le voir en pause donnerait du temps gratuit pour réfléchir.
+  immobiliser($('decompte'));
   $('decompte').innerHTML = `<span>${icone('pause')}<b>En pause</b></span>`;
-  $('decompte').classList.remove('go');
   $('decompte').classList.add('pause');
   $('decompte').hidden = false;
   dessiner();
@@ -2703,7 +2798,11 @@ function brancherCommandes() {
     jouerRideau(textes, suite);
   });
   for (const [id, ecart] of [['veille', -1], ['lendemain', 1]]) $(id).addEventListener('click', () => { location.hash = `jour/${voisin(numero, ecart)}`; });
-  $('rideau').addEventListener('click', fermerRideau);
+  $('rideau').addEventListener('click', toucherRideau);
+  $('regler-rideaux').addEventListener('click', () => {
+    demander({ image: 'warehouse', sujet: 'Rideaux', titre: 'Quand les montrer', texte: '', rideaux: true, oui: 'Fermer' });
+    compterRideaux();
+  });
   $('voir-rideau').hidden = !modeTest;
   $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Chapitre livré', '', 'Tournée 2', insecables(['7 Express', '9 Standard', '4 Différé']), `+${SPECIAUX_PAR_CHAPITRE} indices spéciaux`], apres: ['À suivre', '', 'Tournée 3', 'Niveaux 41 à 60'] }, null));
   for (const b of document.querySelectorAll('[data-choix]')) {
@@ -2881,7 +2980,7 @@ function noterAnnoncees(ids) {
 // Une fiche s'ouvre sur l'accueil, l'écran d'un défi ou une victoire, jamais par-dessus une partie ou une autre fiche.
 const peutAnnoncer = () => !$('question').open && $('rideau').hidden && !relecture && ($('ecran-jeu').hidden || (mode === 'course' ? course?.fini : mode !== 'sans' && estResolu(pieces)));
 
-const allerA = { jour: () => `jour/${dateParis(new Date())}`, palettes: () => `pal/${suivantDe('pal')}`, fragiles: () => `fra/${suivantDe('fra')}`, doubles: () => `dou/${suivantDe('dou')}`, chrono: () => 'chrono', sans: () => 'sans', [DEPOT_2.id]: () => `jeu/${suivantDe('jeu', 2)}`, [RUSH.id]: () => 'tournees' };
+const allerA = { jour: () => `jour/${dateParis(new Date())}`, palettes: () => `pal/${suivantDe('pal')}`, fragiles: () => `fra/${suivantDe('fra')}`, doubles: () => `dou/${suivantDe('dou')}`, chrono: () => 'chrono', sans: () => 'sans', [RUSH.id]: () => 'tournees' };
 
 // Tout ce que l'appareil garde à côté de la progression : partie et parcours en cours, annonces déjà faites.
 function oublierTout() {
@@ -2950,17 +3049,22 @@ async function annoncer() {
   if (!annonceLibre() || !peutAnnoncer()) return;
   const nouveau = !modeTest && aAnnoncer(progression, plusDeManques());
   if (!nouveau) { if (!await annoncerHabits()) annoncerMedailles(); return; }
+  if (nouveau.id === DEPOT_2.id && rideauDu && enPartie()) return; // le rideau du chapitre, à « Niveau suivant », l'annoncera
   noterAnnonce();
   marquerVu(nouveau.vu ?? marque(nouveau.id));
   if (nouveau.id === REFS_CACHEES.id) { await direRefsCachees(); return; }
   if (nouveau.id === RUSH.id) { await montrerRush(); return; }
+  if (nouveau.id === DEPOT_2.id) {
+    await jouerRideau({ ...FICHE_DEPOT, attend: true, flou: !progression.rideauDepot }, null);
+    if (!$('ecran-accueil').hidden) afficherAccueil(); // l'onglet du dépôt s'est ouvert
+    return;
+  }
   const essayer = await demander({
     image: nouveau.icone, sujet: nouveau.sujet ?? (nouveau.mission ? 'Nouvelle mission' : 'Nouveau mode'), note: nouveau.note ?? `${nouveau.seuil} colis`, titre: nouveau.nom, texte: nouveau.texte,
     non: 'Plus tard', oui: 'Essayer', apercu: nouveau.id, suite: nouveau.aussi,
     cadeau: !nouveau.seuil || progression.cadeaux.includes(nouveau.id) ? '' : `Premier colis livré\u00a0: <b>${INDICES_OFFERTS} indices offerts</b>`,
   });
   if (essayer) {
-    if (nouveau.id === DEPOT_2.id) { progression = { ...progression, depot: 2 }; sauver(); }
     location.hash = allerA[nouveau.id]();
   } else if (!$('ecran-accueil').hidden) afficherAccueil();
 }
@@ -3237,7 +3341,7 @@ async function installer() {
 }
 
 async function proposerInstallation() {
-  if (dejaPropose || !installable() || majPrete || $('ecran-accueil').hidden || $('question').open) return;
+  if (dejaPropose || !installable() || majPrete || $('ecran-accueil').hidden || $('question').open || !$('rideau').hidden) return;
   const livres = colisNotes();
   let vu = lireVu(null);
   try { vu = lireVu(localStorage.getItem(CLE_INSTALLER)); } catch { /* stockage refusé : dejaPropose suffit */ }
@@ -3263,7 +3367,8 @@ function suivreInstallation() {
 let majPrete = false;
 function passerMaj() {
   majPrete = true;
-  if ($('ecran-jeu').hidden && !$('question').open) location.reload();
+  const aLire = !$('rideau').hidden && $('rideau').classList.contains('attend'); // rechargée, son annonce serait perdue
+  if ($('ecran-jeu').hidden && !$('question').open && !aLire) location.reload();
 }
 
 async function demarrer() {
@@ -3276,6 +3381,7 @@ async function demarrer() {
   navigator.serviceWorker?.register('sw.js').catch(() => {});
   afficherEffets();
   brancherCommandes();
+  const rideauBaisse = baisserAuLancement();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', teinterBarre);
   suivreInstallation();
   try {
@@ -3289,6 +3395,7 @@ async function demarrer() {
     [niveaux, palettes, fragiles, doubles] = lots.map((_, k) => [...lus[k], ...lus[k + lots.length]]);
     colis = lus.at(-1);
   } catch {
+    fermerRideau();
     // Rien d'autre à l'écran ne répondrait : un seul bouton, au centre, qui reste une fois la fiche fermée.
     $('ecran-panne').hidden = false;
     $('retour').hidden = $('maison').hidden = $('ouvrir-reglages').hidden = $('barre').hidden = true;
@@ -3323,6 +3430,7 @@ async function demarrer() {
   } catch { habitsAnnonces = compterExpress(); /* stockage refusé */ }
   suivreRaccourci();
   naviguer();
+  leverAuLancement(rideauBaisse);
   couche.addEventListener('change', suivreCouche);
   suivreCouche(); // ouvert téléphone couché
 }

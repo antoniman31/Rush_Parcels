@@ -26,6 +26,7 @@ const FICHIERS = [
   'js/maj.js',
   'js/medailles.js',
   'js/refs.js',
+  'js/rideau.js',
   'js/mention.js',
   'js/notes.js',
   'js/paliers.js',
