@@ -427,6 +427,7 @@ function svg(dessin, long, debout) {
 }
 
 export const dessinCaisse = (habillage, long, variante, debout) => svg(CAISSES[habillage][long][variante], long, debout);
+export const teintesExpress = (habillage) => EXPRESS[habillage].slice(0, 2); // fond et bord, pour le colis géant de la fin
 export const dessinExpress = (habillage, debout = false) => svg(express(EXPRESS[habillage]), 2, debout);
 export const dessinSecond = (habillage) => svg(express(EXPRESS[habillage], true), 2, false);
 

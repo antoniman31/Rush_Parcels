@@ -22,6 +22,10 @@
   --fragile: #d42015;
   --etiquette: light-dark(#fffaf0, #fffaf0);
   --encre: light-dark(#2b2014, #2b2014);
+  /* Sur du papier blanc dans les deux thèmes, d'où la même valeur. */
+  --encre-danger: light-dark(#b91c1c, #b91c1c);
+  --terni: light-dark(#c9b08a, #c9b08a);
+  --terni-bord: light-dark(#6b5535, #6b5535);
   --encre-accent: light-dark(#b83c0a, #b83c0a);
   --logo-carton: #b98d55;
   --logo-ruban: #dbbd88;
@@ -449,22 +453,41 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 #question .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); }
 :is(#question, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
 :is(#question, .guide, .rideau) .entete i { margin-left: auto; white-space: nowrap; }
-/* Accusé de livraison : l'étiquette du bandeau en grand, le cachet, puis les bons au pied. */
-#ecran-jeu .accuse.fiche { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); margin-block: auto; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
-#ecran-jeu .defaite .accuse.fiche { border-style: dashed; }
-.accuse p { margin: 0; }
-.accuse .talon { padding: var(--e3) 0; font-size: var(--t-corps); }
-.accuse .talon .icone { width: 1.75rem; height: 1.75rem; }
-.accuse .talon #res-coups, .accuse .talon #def-coups { font-size: 3.25rem; letter-spacing: 0; }
-.accuse .codebarres { flex: none; width: 4rem; height: 1.5rem; margin-top: var(--e2); background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
-.accuse .corps { display: grid; align-content: center; justify-items: center; gap: var(--e2); min-width: 0; padding: var(--e3) var(--e2); }
-.accuse .corps > strong { font-size: 1.25rem; line-height: 1.2; }
-.accuse .corps > i { font-style: normal; font-size: 0.9375rem; }
-.accuse .pied { grid-column: 1 / -1; display: grid; gap: var(--e2); padding: var(--e3); border-top: 2px dashed var(--bord); }
-.accuse .bons b { padding: 6px 2px; font-size: var(--t-petit); }
-.accuse .bons span { padding: 6px 2px; font-size: 1.0625rem; font-weight: 900; }
-#astuce { font-size: 0.9375rem; }
-#astuce:empty { display: none; }
+/* Fin de partie : l'écran devient le colis express porté, une étiquette en haut, le cachet, une étiquette en bas. */
+.accuse {
+  --carte: var(--bande); --papier-lie: color-mix(in srgb, var(--terni) 45%, var(--bande));
+  flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(5.5rem, 1fr) auto; gap: var(--e2); overflow: hidden; margin-bottom: var(--entre);
+  padding: var(--e4); border: 3px solid var(--colis-bord); border-radius: var(--rayon, 14px); text-align: left; color: var(--encre);
+  background: linear-gradient(90deg, #0000 calc(50% - 2.25rem), color-mix(in srgb, var(--colis) 50%, var(--bande)) 0 calc(50% + 2.25rem), #0000 0), var(--colis);
+}
+/* Perdu : du carton terni, le même dans tous les thèmes. */
+.defaite { --colis: var(--terni); --colis-bord: var(--terni-bord); }
+.defaite .accuse { border-style: dashed; }
+.papier { min-width: 0; margin: 0; padding: var(--e3) var(--e4); border-radius: 8px; background: var(--bande); box-shadow: 0 3px 0 var(--colis-bord); }
+.papier > strong { display: block; padding-bottom: var(--e2); border-bottom: 2px dashed var(--colis-bord); font-size: 1.5rem; line-height: 1.15; }
+.papier > p { display: flex; align-items: baseline; gap: var(--e2); margin: 0; padding-top: var(--e3); font-size: 1.25rem; font-weight: 800; }
+/* La ligne garde sa hauteur entière, rien n'est coupé : le blanc sous le chiffre remplace celui de l'étiquette. */
+.papier:first-child { padding-bottom: var(--e1); }
+.papier > p b { margin-top: -0.18em; font-size: 5.5rem; font-weight: 900; line-height: 1.2; letter-spacing: -0.04em; }
+.papier .codebarres { flex: none; align-self: center; width: 6rem; height: 3.25rem; margin-left: auto; background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px, var(--encre) 11px 12px, #0000 12px 16px); }
+/* Le cachet prend toute la place que les étiquettes laissent, sans en déborder. */
+.pose { container-type: size; min-height: 0; display: grid; place-items: center; }
+.pose .tampon.cachet { margin: 0; font-size: min(3rem, 13cqw, 17cqh); }
+.pose .tampon.express { color: var(--colis-bord); }
+.pose .tampon:is(.standard, .differe) { color: var(--encre); }
+.pose .tampon.non { color: var(--encre-danger); }
+ul.papier { display: grid; gap: var(--e3); list-style: none; }
+ul.papier[hidden] { display: none; }
+ul.papier li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--e3); align-items: center; }
+ul.papier li > i { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 10px; background: var(--papier-lie); }
+ul.papier .icone { width: 1.75rem; height: 1.75rem; }
+ul.papier li > i svg:not(.icone) { width: 2.6rem; height: 1.25rem; }
+ul.papier b { display: block; font-size: 1.0625rem; line-height: 1.25; }
+ul.papier span { display: block; font-size: var(--t-corps); line-height: 1.3; }
+.papier .jauge { display: block; height: 8px; margin-top: var(--e1); overflow: hidden; border-radius: 4px; background: var(--papier-lie); }
+.papier .jauge::before { content: ''; display: block; width: calc(100% * var(--part)); height: 100%; background: var(--colis); }
+/* Le bouton du chapitre dit déjà où l'on est. */
+body:has(.victoire.posee:not([hidden])) #sous-titre.place { display: none; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
 .note + [id^='liste-'] { margin-top: var(--e3); }
 
@@ -489,11 +512,19 @@ button[aria-current='true'] .tampon { color: inherit; }
 .cachet.differe b { border-block-style: dashed; }
 .tampon.non { color: var(--danger); }
 @media (max-height: 640px) {
-  .accuse .corps, .accuse .pied { gap: var(--e1); padding: var(--e2); }
-  .accuse .talon #res-coups, .accuse .talon #def-coups { font-size: 2.5rem; }
-  .accuse .corps > strong { font-size: 1.0625rem; }
-  .accuse .tampon.cachet { font-size: 1.0625rem; }
-  .accuse .bons b, .accuse .bons span { padding-block: 3px; }
+  .accuse { gap: var(--e1); padding: var(--e2); }
+  .papier { padding: var(--e2) var(--e3); }
+  .papier > strong { padding-bottom: var(--e1); font-size: 1.125rem; }
+  .papier > p { padding-top: var(--e2); font-size: 1rem; }
+  .papier > p b { font-size: 3rem; }
+  .papier .codebarres { width: 4.5rem; height: 2rem; }
+  ul.papier { gap: var(--e1); }
+  ul.papier li { grid-template-columns: 2.25rem minmax(0, 1fr); }
+  ul.papier li > i { width: 2.25rem; height: 2.25rem; }
+  ul.papier li > i svg:not(.icone) { width: 2rem; height: 1rem; }
+  ul.papier b { font-size: 0.9375rem; }
+  ul.papier span { font-size: var(--t-petit); }
+  .papier .jauge { height: 5px; margin-top: 2px; }
 }
 @keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
 
@@ -1473,7 +1504,7 @@ div.carte .avancee i { height: 0.625rem; }
   .depart, .carte.large, #carte-jour, #carte-jour > #mode-jour, #carte-mois, #mode-mois, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
   .depart-bloc { display: block !important; }
   .depots button { flex-direction: column; gap: 0; font-size: min(1rem, 6vw); }
-  .depart > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #mode-mois > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon, .accuse .talon {
+  .depart > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #mode-mois > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon {
     width: auto !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e2) !important; padding: var(--e1) var(--e2) !important; border-right: 0 !important; border-bottom: 2px dashed var(--bande-accent) !important; }
   .codebarres { display: none !important; }
   .corps, .texte { min-width: 0; }
@@ -1496,7 +1527,7 @@ div.carte .avancee i { height: 0.625rem; }
   #carte-jour { padding: 0 0 var(--e2) !important; }
   #carte-jour > .principal { width: calc(100% - 2 * var(--e2)); margin: 0 var(--e2); }
   #mode-jour .texte { padding: var(--e1) var(--e2); }
-  .modes, .deux, .duo, .themes, .accuse.fiche, .chiffres, .scores, #liste-medailles { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto !important; height: auto !important; max-height: none !important; }
+  .modes, .deux, .duo, .themes, .chiffres, .scores, #liste-medailles { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto !important; height: auto !important; max-height: none !important; }
   .deux[hidden], .chiffres[hidden] { display: none !important; }
   .modes .texte { padding-block: var(--e1); }
   .large .tete { flex-wrap: wrap; }
@@ -1529,7 +1560,12 @@ div.carte .avancee i { height: 0.625rem; }
   .bons :is(b, span) { display: grid; place-items: center; padding: 1px 2px !important; font-size: 0.625rem !important; letter-spacing: 0 !important; }
   .bons li > span { border-top: 0 !important; border-left: 2px dashed var(--bande-accent); }
   .victoire { overflow-y: auto; }
-  .accuse .corps .cachet { margin-inline: auto; }
+  .accuse { flex: none; grid-template-rows: auto auto auto; }
+  .papier > strong { font-size: min(1.25rem, 8vw); overflow-wrap: anywhere; }
+  .papier > p { flex-wrap: wrap; }
+  .papier > p b { font-size: min(3rem, 20vw); }
+  .pose { container-type: inline-size; }
+  .pose .tampon.cachet { margin-block: 1em; font-size: 13cqw; }
   /* Barre : deux boutons par rangée, sauf les cinq chapitres et les gestes de la partie, dont le plateau a besoin de la place. */
   .barre { --coupon: auto; }
   .barre .coupon { min-width: 0 !important; height: auto !important; min-height: var(--tactile); }

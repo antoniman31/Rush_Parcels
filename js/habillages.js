@@ -37,6 +37,12 @@ export function assortir(theme, express) {
   };
 }
 
+// Le prochain article à ouvrir, le plus proche d'abord ; null quand tout est ouvert.
+export function suivant(express) {
+  const [h] = CATEGORIES.flatMap(({ cle, choix: liste }) => liste.filter((x) => !ouvert(x, express)).map((x) => ({ cle, ...x }))).sort((a, b) => a.seuil - b.seuil);
+  return h ? { ...h, reste: h.seuil - express, part: express / h.seuil } : null;
+}
+
 // Ce qui vient de s'ouvrir depuis « annonce » Express, un palier à la fois.
 export function nouveautes(annonce, express) {
   const neufs = CATEGORIES.flatMap(({ cle, choix: liste }) => liste.filter((h) => h.seuil > annonce && h.seuil <= express).map((h) => ({ cle, ...h })));
