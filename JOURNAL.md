@@ -799,3 +799,7 @@ Trouvé par les essais : une fiche qui change la taille du plateau faisait gliss
 ### Fin de partie : le colis géant — 30/12/2026
 
 L’accusé de livraison laissait la moitié de l’écran vide et répétait le numéro, le chapitre et le record. Trois maquettes (grand bordereau, plateau tamponné, colis géant) : Antoni a choisi le colis géant, gagné comme perdu. Le minimum n’y est plus : « 2 coups de trop » le remplace. Le prochain article à ouvrir y gagne une ligne.
+
+### Maintenance : nouvelle phrase — 30/12/2026
+
+Demande d'Antoni : « Le jeu sera de nouveau accessible dès qu’elle sera prête » remplace « Le jeu rouvrira tout seul… ». Le jeu reste fermé, rien d'autre ne change.
