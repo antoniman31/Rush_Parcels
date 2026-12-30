@@ -6,7 +6,7 @@
 ## À vérifier sur le S26 et l’iPhone 17 Pro Max
 
 - [ ] Le jeu rouvre seul après la maintenance.
-- [ ] Grande mise à jour : « Tout le monde repart de zéro », « Quoi de neuf », puis la médaille et 20 indices spéciaux ; tes réglages sont gardés ; rien ne revient au lancement suivant.
+- [ ] Grande mise à jour : « Quoi de neuf », « Tout le monde repart de zéro », puis la médaille et 20 indices spéciaux ; tes réglages sont gardés ; rien ne revient au lancement suivant.
 - [ ] Accueil : Quai, Missions et Bureau remplissent l’écran sans défiler ; toucher et glisser changent d’onglet ; la maison ramène à l’onglet quitté.
 - [ ] Geste retour depuis Missions ou Bureau : Quai d’abord, puis le jeu se ferme (Android).
 - [ ] « Nouveau » et cadenas ouvert à chaque ouverture, partis après la première visite.
@@ -36,8 +36,11 @@
 - [ ] Sans faute : enchaînement des colis, trois vies, reprise après fermeture, record par mode.
 - [ ] Statistiques : après quelques colis, la page Activité compte juste ; une pause ne gonfle pas le temps de jeu.
 - [ ] Caisses réf : les mots se lisent sur le plateau, sans que la caisse détonne à côté des autres.
+- [ ] Tutoriels : « Passer » et « Compris » se touchent bien, en clair et en sombre ; celui de la Caisse fragile nomme la bonne caisse.
+- [ ] Import et « Tout effacer » : une ligne dit que c’est fait.
+- [ ] Tout livré : l’accueil propose « Améliorer » ou « Au hasard », jamais « Livrer ».
 - [ ] Missions et Bureau, au début du jeu : les cartes fermées sont remplies, rien de coupé.
-- [ ] Statistiques : les quatre pages tiennent en entier, le Dépôt 2 a ses chiffres (cadenas avant 60 Tournées), et un glissement change de page.
+- [ ] Statistiques : les quatre pages tiennent en entier, les blocs « par dépôt » n’arrivent qu’avec le Dépôt 2, et un glissement change de page.
 - [ ] Statistiques, page Résumé : Express, Standard (rayures) et Différé se distinguent, en clair et en sombre.
 - [ ] Réglages : volume, animations rapides et coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
 - [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.

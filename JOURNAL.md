@@ -809,3 +809,11 @@ Trouvé en l’écrivant : arrondis chacun de leur côté, les cinq temps ne fai
 ### Maintenance : nouvelle phrase — 30/12/2026
 
 Demande d'Antoni : « Le jeu sera de nouveau accessible dès qu’elle sera prête » remplace « Le jeu rouvrira tout seul… ». Le jeu reste fermé, rien d'autre ne change.
+
+### Bilan des écrans : 55 corrections et les textes — 30/12/2026
+
+Antoni a validé en entier le troisième bilan, fait sur les captures de tous les écrans. Trois familles de corrections : ce qui était coupé ou trompeur, ce qui était écrit deux fois, et ce qui se comprenait mal. Deux règles changent : une carte fermée ne répète plus son palier, et le bandeau du rush montre le record du niveau à la place du compte d’Express.
+
+Les espaces insécables manquaient presque partout, ce qui laissait un « ? » seul en début de ligne sur un petit écran. Un outil les pose et un test les surveille, plutôt qu’une relecture à refaire à chaque texte.
+
+Trouvé en route : la grille du Sans faute débordait sur un petit écran, la page de onze médailles défilait en fenêtre PC, et « Passer » est devenu un instant noir sur noir en thème sombre. Chacun a maintenant son test.

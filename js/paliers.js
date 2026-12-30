@@ -1,4 +1,4 @@
-// Modes et défis ouverts un par un, sans DOM. Une « livraison » est un colis sorti, dans n'importe quel mode, colis refaits compris :
+// Modes et missions (« mission : true », l'onglet qui les porte) ouverts un par un, sans DOM. Une « livraison » est un colis sorti, dans n'importe quel mode, colis refaits compris :
 // ne compter que les niveaux neufs enfermerait dehors un joueur qui a déjà fini les tournées.
 // Aucun palier ne tombe sur celui d'un article de la Collection : deux ouvertures sous le même nombre se confondraient.
 import { depotOuvert, SEUIL_DEPOT } from './depots.js';
@@ -6,17 +6,17 @@ import { PAR_TOURNEE } from './tournees.js';
 import { CATEGORIES } from './habillages.js';
 
 export const PALIERS = [
-  { id: 'jour', seuil: 3, nom: 'Colis du jour', icone: 'calendar_month', texte: 'Un plateau par jour, de plus en plus dur du lundi au dimanche. Joue chaque jour pour allonger ta série.' },
-  { id: 'palettes', seuil: 8, nom: 'Palettes', icone: 'pallet', texte: 'Des palettes fixes bloquent le passage : contourne-les.', aussi: '« Au hasard » s’ouvre aussi : un niveau tiré parmi tes modes.' },
-  { id: 'chrono', seuil: 13, nom: 'Le camion part', icone: 'timer', texte: 'Cinq colis d’affilée, contre la montre. Ni tampon ni indice.', regles: [['package_2', 'Cinq colis d’affilée'], ['timer', 'Contre la montre'], ['lightbulb', 'Ni tampon ni indice']] },
+  { id: 'jour', seuil: 3, mission: true, nom: 'Colis du jour', icone: 'calendar_month', texte: 'Un plateau par jour, de plus en plus dur du lundi au dimanche. Joue chaque jour pour allonger ta série.' },
+  { id: 'palettes', seuil: 8, nom: 'Palettes', icone: 'pallet', texte: 'Des palettes fixes bloquent le passage\u00a0: contourne\u2011les.', aussi: '«\u00a0Au hasard\u00a0» s’ouvre aussi\u00a0: il tire un niveau dans un de tes modes.' },
+  { id: 'chrono', seuil: 13, mission: true, nom: 'Le camion part', icone: 'timer', texte: 'Cinq colis d’affilée, contre la montre. Ni tampon ni indice.', regles: [['package_2', 'Cinq colis d’affilée'], ['timer', 'Contre la montre'], ['lightbulb', 'Ni tampon ni indice']] },
   { id: 'fragiles', seuil: 18, nom: 'Caisse fragile', icone: 'wine_bar', texte: 'Une caisse ne bouge qu’une fois. Choisis bien le moment.' },
-  { id: 'doubles', seuil: 23, nom: 'Double livraison', icone: 'move_group', texte: 'Deux colis express, deux quais : le premier sorti part.' },
-  { id: 'sans', seuil: 28, nom: 'Sans faute', icone: 'local_fire_department', texte: 'Cent colis d’affilée, tous en Express, avec trois vies.', regles: [['package_2', 'Cent colis d’affilée'], ['bolt', 'Tous en Express'], ['local_fire_department', 'Trois vies']] },
+  { id: 'doubles', seuil: 23, nom: 'Double livraison', icone: 'move_group', texte: 'Deux colis express, deux quais\u00a0: le premier sorti part.' },
+  { id: 'sans', seuil: 28, mission: true, nom: 'Sans faute', icone: 'local_fire_department', texte: 'Cent colis d’affilée, tous en Express, avec trois vies.', regles: [['package_2', 'Cent colis d’affilée'], ['bolt', 'Tous en Express'], ['local_fire_department', 'Trois vies']] },
 ];
 export const INDICES_OFFERTS = 2;
 export const marque = (id) => `ouvert-${id}`; // note « déjà annoncé » dans « vus »
 // Avec un seul mode ouvert, tirer un niveau au hasard n'apporte rien : il s'ouvre avec le deuxième.
-export const HASARD = { id: 'hasard', seuil: PALIERS.find(({ id }) => id === 'palettes').seuil, nom: 'Au hasard', texte: 'Tire un niveau parmi tous tes modes ouverts.' };
+export const HASARD = { id: 'hasard', seuil: PALIERS.find(({ id }) => id === 'palettes').seuil, nom: 'Au hasard', texte: 'Tire un niveau dans un de tes modes ouverts.' };
 // La Collection s'ouvre avec son premier article à gagner : avant, il n'y a rien à y choisir.
 export const SEUIL_COLLECTION = Math.min(...CATEGORIES.flatMap((c) => c.choix.map((h) => h.seuil)).filter(Boolean));
 export const collectionOuverte = (express) => express >= SEUIL_COLLECTION;
@@ -26,7 +26,7 @@ export const REFS_CACHEES = { id: 'refs', vu: 'tuto-refs', seuil: 11 };
 export const TUTO_RUSH = 'tuto-rush';
 
 // Deux ouvertures qui ne se comptent pas en colis livrés.
-export const DEPOT_2 = { id: 'depot-2', nom: 'Dépôt 2', icone: 'warehouse', sujet: 'Nouveau dépôt', note: `${SEUIL_DEPOT} Tournées`, texte: 'Cent niveaux de plus dans chaque mode, repartis du plus simple, et de nouveaux défis au camion et au Sans faute.' };
+export const DEPOT_2 = { id: 'depot-2', nom: 'Dépôt 2', icone: 'warehouse', sujet: 'Nouveau dépôt', note: `${SEUIL_DEPOT} niveaux`, texte: 'Cent niveaux de plus dans chaque mode, en repartant du plus simple, et de nouvelles missions au camion et au Sans faute.' };
 export const RUSH = { id: 'rush', nom: 'Rush d’amélioration', icone: 'stars', sujet: 'Nouveau', note: '', texte: 'Il te redonne tes colis sans Express, l’un après l’autre. Fais le minimum de coups pour gagner le tampon.' };
 // Quatre colis sans Express dans un même chapitre, ou un premier chapitre fini : le second cas sert les bons joueurs, qui n'en laissent jamais quatre.
 export const RUSH_MANQUES = 4;

@@ -21,7 +21,7 @@ test('136 médailles, toutes différentes, avec leur icône : 40 par dépôt, 10
   const l = toutes({});
   assert.equal(l.length, 136);
   for (const cle of ['id', 'nom']) assert.equal(new Set(l.map((m) => m[cle])).size, 136, cle);
-  assert.deepEqual(COTES.map((c) => c.nom), ['Dépôt 1', 'Dépôt 2', 'Défis', 'Réf']);
+  assert.deepEqual(COTES.map((c) => c.nom), ['Dépôt 1', 'Dépôt 2', 'Missions', 'Réfs']);
   assert.deepEqual(COTES.map((c) => c.pages.map(({ id }) => l.filter((m) => m.page === id).length)), [[10, 10, 10, 10], [10, 10, 10, 10], [10, 10, 10], [9, 9, 8]]);
   assert.deepEqual(COTES[0].pages.map((p) => p.icone), COTES[1].pages.map((p) => p.icone), 'mêmes icônes dans les deux dépôts');
   for (const nom of [...l.map((m) => m.icone), ...COTES.flatMap((c) => [c.icone, ...c.pages.map((p) => p.icone)])]) assert.doesNotMatch(icone(nom), /undefined/, nom);
@@ -37,7 +37,7 @@ test('réf : chaque univers a ses deux caisses, sa médaille et une phrase par c
   assert.deepEqual(noms, [...noms].sort((a, b) => a.localeCompare(b, 'fr')), 'ordre alphabétique');
   const phrases = REFS.map((r) => raconter(vide(), r).texte);
   assert.equal(new Set(phrases).size, REFS.length);
-  assert.ok(phrases.every((p) => /[.»] Encore 2 réf dans cet univers/.test(p)));
+  assert.ok(phrases.every((p) => /[.»] Encore 2 réfs dans cet univers/.test(p)));
 });
 
 test('réf : la première dévoile l’univers, la seconde gagne la médaille', () => {
