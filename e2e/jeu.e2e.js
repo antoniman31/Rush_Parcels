@@ -4491,6 +4491,8 @@ test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talo
     assert.equal(tuto.camion, false, `${ou} : la fiche remplace le camion`);
     if (height > 640) {
       assert.equal(jeu.camion, true, `${ou} : camion`);
+      const traits = await page.locator('.zone-plateau').evaluate((e) => { const s = getComputedStyle(e); return [`${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`, `${s.borderBottomWidth} ${s.borderBottomStyle} ${s.borderBottomColor}`]; });
+      assert.ok(traits[0].startsWith('3px solid') && traits[1] === traits[0], `${ou} : le même trait ferme le plateau en haut et en bas, ${traits}`);
       const fente = jeu.plateau.haut - jeu.talon.bas;
       assert.ok(fente >= 6 && fente <= 14, `${ou} : un filet de sol entre le talon et le plateau, ${fente.toFixed(1)} px`);
       assert.match(await page.locator('#souche').innerText(), /rush parcels/i, `${ou} : le nom du jeu sur le talon`);
