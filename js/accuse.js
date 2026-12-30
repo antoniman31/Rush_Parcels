@@ -1,4 +1,4 @@
-import { duree } from './chrono.js';
+import { duree, PENALITE } from './chrono.js';
 
 // Ce que dit l'étiquette du bas sur le colis géant, sans DOM : jamais plus de deux lignes, et rien qui soit déjà écrit ailleurs sur l'écran.
 const s = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -33,7 +33,16 @@ function ecart(ms, autre) {
 }
 
 // Arrivée du camion : le temps de chaque colis, l'écart avec le record, puis le cadeau de la toute première série.
-export function lignesArrivee({ colis, temps, avant = 0, offerts = 0 }) {
+// Avec un raté, le temps n'est pas retenu : ni record ni écart, mais la raison de la pénalité (décidé par Antoni).
+export function lignesArrivee({ colis, temps, avant = 0, offerts = 0, rates = [] }) {
+  if (rates.length) {
+    const quels = [rates.slice(0, -1).join(', '), rates.at(-1)].filter(Boolean).join(' et ');
+    return [
+      { colis: colis.map((t, i) => (rates.includes(i + 1) ? 'raté' : t)), rates },
+      { image: 'close', titre: `+${duree(rates.length * PENALITE)} de pénalité`, sous: `Colis ${quels} bloqué${rates.length > 1 ? 's' : ''} par la caisse fragile` },
+      { image: 'timer', titre: 'Temps non retenu', sous: avant ? `ton record reste ${duree(avant)}` : 'Refais la série sans raté' },
+    ];
+  }
   const lignes = [{ colis }];
   if (!avant) lignes.push({ image: 'timer', titre: 'Premier temps', sous: 'à battre la prochaine fois' });
   else if (temps < avant) lignes.push({ image: 'trophy', titre: `${ecart(temps, avant)} de mieux`, sous: `ancien temps\u00a0: ${duree(avant)}` });

@@ -51,3 +51,11 @@ test('piste du camion et de la solution', () => {
   assert.equal(pisteSolution(4, 4).x, 1);
   assert.deepEqual([pisteSolution(1, 4, 7), pisteSolution(1, 4)].map((p) => p.zones[0].nom), ['Ton record\u00a0: 7', 'Solution']);
 });
+
+test('piste du camion : un colis raté est barré, le suivant prend sa place une fois le jeu repris', () => {
+  const arret = pisteCourse(1, ['0:14', '0:44'], 5, [2]);
+  assert.deepEqual(arret.zones.map((z) => [z.id, z.nom]), [['express', '0:14'], ['manque', 'raté'], ['vide', '3'], ['vide', '4'], ['vide', '5']]);
+  assert.equal(arret.x, 0.3);
+  const reprise = pisteCourse(2, ['0:14', '0:44'], 5, [2]);
+  assert.deepEqual(reprise.zones.map((z) => [z.id, z.nom]), [['express', '0:14'], ['manque', 'raté'], ['vide', 'ici'], ['vide', '4'], ['vide', '5']]);
+});

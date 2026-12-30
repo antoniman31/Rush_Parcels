@@ -27,8 +27,11 @@ export const pisteSans = (coups, min, masquer) => ({
   x: masquer ? 0 : Math.min(1, (0.75 * coups) / (min + 1)),
 });
 
-export const pisteCourse = (rang, temps, total) => ({
-  zones: Array.from({ length: total }, (_, i) => ({ id: i < rang ? 'express' : 'vide', nom: i < rang ? temps[i] : i === rang ? 'ici' : String(i + 1), vise: i === rang, part: 1 })),
+// « rates » : rangs des colis ratés, de 1 à 5. Celui du dernier est barré dès l'arrêt, avant le passage au suivant.
+export const pisteCourse = (rang, temps, total, rates = []) => ({
+  zones: Array.from({ length: total }, (_, i) => (rates.includes(i + 1)
+    ? { id: 'manque', nom: 'raté', vise: i === rang, part: 1 }
+    : { id: i < rang ? 'express' : 'vide', nom: i < rang ? temps[i] : i === rang ? 'ici' : String(i + 1), vise: i === rang, part: 1 })),
   x: (Math.min(rang, total - 1) + 0.5) / total,
 });
 

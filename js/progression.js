@@ -1,10 +1,11 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées, speciaux : indices spéciaux reçus, speciales : { mode/niveau: spéciaux pris }, aidees : Express obtenus avec un spécial }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées, speciaux : indices spéciaux reçus, speciales : { mode/niveau: spéciaux pris }, aidees : Express obtenus avec un spécial, ratees : { série: { t : temps, r : rangs des colis ratés } } }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
 import { PALIERS, DEPOT_2, RUSH, marque, REFS_CACHEES, TUTO_RUSH, VISITABLES, visite } from './paliers.js';
 import { REFS } from './dessins.js';
 import { DEVOILABLES } from './refs.js';
 import { depotDe, depotOuvert, numeroAffiche } from './depots.js';
 import { CLES_DEFIS, LOTS, cleSerieValable } from './defis.js';
+import { noterSerie } from './chrono.js';
 import { IDENTIFIANTS } from './medailles.js';
 import { SPECIAUX_PAR_NIVEAU } from './indice.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
@@ -22,7 +23,7 @@ export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fr
 
 // La numérotation des niveaux, notée dans la sauvegarde : 2 depuis la grande mise à jour. Une plus petite ne se reprend pas (depart.js).
 export const CLASSEMENT = 2;
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, ratees: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
 
 const CHAMP_DE = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles', jour: 'jour' };
 const cleNiveau = (cle) => /^((jeu|pal|fra|dou)\/[1-9]\d{0,3}|jour\/\d{4}-\d{2}-\d{2})$/.test(cle);
@@ -101,6 +102,9 @@ export function lire(texte) {
   if (depuis !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(depuis)) throw refus();
   const series = o.series ?? {};
   if (!estObjet(series) || !Object.entries(series).every(([k, ms]) => cleSerieValable(k) && Number.isInteger(ms) && ms > 0)) throw refus();
+  const ratees = o.ratees ?? {};
+  const rangs = (l) => Array.isArray(l) && l.length > 0 && new Set(l).size === l.length && l.every((n) => Number.isInteger(n) && n >= 1 && n <= 5);
+  if (!estObjet(ratees) || !Object.entries(ratees).every(([k, e]) => cleSerieValable(k) && estObjet(e) && Number.isInteger(e.t) && e.t > 0 && rangs(e.r))) throw refus();
   const habits = Object.fromEntries(Object.entries(defauts()).map(([cle, offert]) => [cle, o[cle] ?? offert]));
   // Thèmes retirés au profit d'univers assortis aux caisses : une ancienne sauvegarde reste valable.
   habits.ambiance = { chantier: 'verrerie', foret: 'menuiserie' }[habits.ambiance] ?? habits.ambiance;
@@ -112,7 +116,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, classement, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  return { v: 1, classement, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, ratees: Object.fromEntries(Object.entries(ratees).map(([k, { t, r }]) => [k, { t, r: [...r] }])), sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;
@@ -151,6 +155,13 @@ const aideesCommunes = (a, b) => {
   return [...new Set([...a.aidees, ...b.aidees])].filter((cle) => !seul(a, b, cle) && !seul(b, a, cle));
 };
 
+// Mêmes règles qu'à l'arrivée : une série sans raté passe toujours avant.
+function seriesCommunes(ici, fichier) {
+  const p = [...Object.entries(fichier.series).map(([k, t]) => [k, t, []]), ...Object.entries(fichier.ratees).map(([k, { t, r }]) => [k, t, r])]
+    .reduce((acquis, [k, t, r]) => noterSerie(acquis, k, t, r), { series: ici.series, ratees: ici.ratees });
+  return { series: p.series, ratees: p.ratees };
+}
+
 // L'import complète la progression au lieu de l'écraser.
 export function fusionner(ici, fichier) {
   return { ...assembler(ici, fichier), cadeaux: [...new Set([...ici.cadeaux, ...fichier.cadeaux])] };
@@ -164,7 +175,7 @@ const assembler = (ici, fichier) =>
       ...ici, compteurs: fusionnerCompteurs(ici.compteurs, fichier.compteurs), utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier),
       // 0 veut dire « pas de record » : il ne doit pas gagner la comparaison (Infinity % Infinity donne NaN, rabattu sur 0).
       chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
-      series: Object.entries(fichier.series).reduce((s, [k, ms]) => ({ ...s, [k]: Math.min(s[k] ?? Infinity, ms) }), { ...ici.series }),
+      ...seriesCommunes(ici, fichier),
       sans: Object.fromEntries([...new Set([...Object.keys(ici.sans), ...Object.keys(fichier.sans)])].map((id) => [id, Math.max(ici.sans[id] ?? 0, fichier.sans[id] ?? 0)])),
       essais: Object.fromEntries([...new Set([...Object.keys(ici.essais), ...Object.keys(fichier.essais)])].map((id) => [id, recents([...(ici.essais[id] ?? []), ...(fichier.essais[id] ?? [])])])),
       vus: [...new Set([...ici.vus, ...fichier.vus])],

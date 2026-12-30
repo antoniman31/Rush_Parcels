@@ -58,3 +58,13 @@ test('arrivée du camion : l’écart suit les secondes affichées, le cadeau ne
   assert.deepEqual(dire(l(61900, 61900)).slice(1), [['Moins d’une seconde de trop', 'ton record\u00a0: 1:01']]);
   assert.deepEqual(dire(l(130000, 65000)).slice(1), [['1 min 05 s de trop', 'ton record\u00a0: 1:05']]);
 });
+
+test('arrivée du camion avec un raté : la pénalité, les colis bloqués, et un temps non retenu', () => {
+  const colis = ['0:10', '0:40', '0:10', '0:10', '0:12'];
+  const l = (rates, avant) => lignesArrivee({ colis, temps: 82000, avant, rates });
+  assert.deepEqual(l([2])[0], { colis: ['0:10', 'raté', '0:10', '0:10', '0:12'], rates: [2] });
+  assert.deepEqual(dire(l([2])).slice(1), [['+0:30 de pénalité', 'Colis 2 bloqué par la caisse fragile'], ['Temps non retenu', 'Refais la série sans raté']]);
+  assert.deepEqual(dire(l([2, 4], 71000)).slice(1), [['+1:00 de pénalité', 'Colis 2 et 4 bloqués par la caisse fragile'], ['Temps non retenu', 'ton record reste 1:11']]);
+  assert.equal(dire(l([1, 3, 5]))[1][1], 'Colis 1, 3 et 5 bloqués par la caisse fragile');
+  assert.equal(dire(l([1, 2, 3, 4, 5]))[1][0], '+2:30 de pénalité');
+});

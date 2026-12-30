@@ -6120,3 +6120,210 @@ test('tutoriel : « Passer » reste lisible en clair comme en sombre', async () 
     await fermer();
   }
 });
+
+// Vingt séries du même plateau fragile : un seul coup de la caisse rouge suffit à le bloquer.
+const FRAGILE = fragiles[0];
+const BLOQUANT = coupsPossibles(lireNiveau(FRAGILE.g)).find((c) => lireNiveau(FRAGILE.g)[c.piece].fragile && !resoudre(jouer(lireNiveau(FRAGILE.g), c)));
+async function ouvrirFragile(sauve = {}, options = {}) {
+  const o = await ouvrirCamion({ fragiles: { 1: FRAGILE.m }, ...sauve }, options);
+  await o.page.route('**/levels-fragiles.json', (route) => route.fulfill({ json: fragiles.map((_, i) => ({ ...FRAGILE, a: i + 1 })) }));
+  await o.page.reload();
+  await o.page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+  await o.page.locator('#onglets button', { hasText: 'Fragile' }).click();
+  return o;
+}
+async function livrerFragile(page, rang) {
+  await page.locator(`#etapes li:nth-child(${rang})[aria-current]`).waitFor();
+  await attendreGo(page);
+  let plateau = lireNiveau(FRAGILE.g);
+  for (const coup of resoudre(plateau)) { await glisser(page, plateau, coup); plateau = jouer(plateau, coup); }
+}
+async function bloquerFragile(page, rang) {
+  await page.locator(`#etapes li:nth-child(${rang})[aria-current]`).waitFor();
+  await attendreGo(page);
+  await glisser(page, lireNiveau(FRAGILE.g), BLOQUANT);
+}
+const boutonsBarre = (page) => page.locator('.barre button:visible .n').allTextContents();
+
+test('camion, colis raté : croix, pénalité, chrono arrêté, « Continuer », puis l’arrivée incomplète et la liste', async () => {
+  const cas = [[{ width: 320, height: 568 }, 'light', {}], [{ width: 360, height: 640 }, 'dark', { series: { 'fragiles-1': 71000 } }], [{ width: 412, height: 891 }, 'dark', {}]];
+  await Promise.all(cas.map(async ([viewport, colorScheme, sauve]) => {
+    const { page, fermer } = await ouvrirFragile(sauve, { viewport, colorScheme });
+    const ou = `${viewport.width}×${viewport.height}`;
+    await page.getByRole('button', { name: /^Série 1,/ }).click();
+    await page.locator('#depart').click();
+    await livrerFragile(page, 1);
+    await bloquerFragile(page, 2);
+    await page.locator('#continuer').waitFor();
+    const fige = await page.locator('#temps').textContent();
+    assert.ok(enSecondes(fige) >= 30 && enSecondes(fige) < 45, `${ou} : ${fige}`);
+    assert.deepEqual(await page.locator('#etapes li b').allTextContents().then((l) => l.slice(1)), ['raté', '3', '4', '5'], ou);
+    assert.match(await mots(page, '#guide'), /^Colis raté · \+30 s La caisse fragile ne bouge qu’une fois\. Ainsi placée, elle bloque le colis\.$/i, ou);
+    assert.deepEqual(await boutonsBarre(page), ['Continuer'], ou);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'continuer', ou);
+    assert.equal(await page.locator('button.piece:enabled').count(), 0, ou);
+    // Une croix sur la case, une sur le colis : chacune couvre ce qu'elle barre.
+    const croix = await page.evaluate(() => ['#etapes li:nth-child(2)', 'button.piece.express'].map((q) => {
+      const [c, b] = [document.querySelector(`${q} .croix`).getBoundingClientRect(), document.querySelector(q).getBoundingClientRect()];
+      const haut = parseFloat(getComputedStyle(document.querySelector(q), '::before').height) || b.height; // la case de la piste, sans son texte
+      return Math.abs(c.width - b.width) <= 2 && Math.abs(c.height - haut) <= 2 && Math.abs(c.top - b.top) <= 2;
+    }));
+    assert.deepEqual(croix, [true, true], ou);
+    const tient = await page.evaluate(() => {
+      const [g, b, p] = ['#guide', '.barre', '#plateau'].map((q) => document.querySelector(q).getBoundingClientRect());
+      return { defile: document.documentElement.scrollHeight > innerHeight, dessous: g.top >= p.bottom - 1, dessus: g.bottom <= b.top + 1, coupe: [...document.querySelectorAll('#guide p, #guide b, #guide span')].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).length, bouton: document.querySelector('#continuer').getBoundingClientRect().height >= 48 };
+    });
+    assert.deepEqual(tient, { defile: false, dessous: true, dessus: true, coupe: 0, bouton: true }, ou);
+    await page.waitForTimeout(1300);
+    assert.equal(await page.locator('#temps').textContent(), fige, `${ou} : chrono arrêté`);
+    await page.locator('#continuer').click();
+    await page.locator('#decompte', { hasText: '3' }).waitFor();
+    assert.equal(await page.locator('#temps').textContent(), fige, ou);
+    assert.deepEqual(await page.locator('#etapes li b').allTextContents().then((l) => l.slice(1)), ['raté', 'ici', '4', '5'], ou);
+    assert.deepEqual(await boutonsBarre(page), ['Annuler', 'Recommencer'], ou);
+    assert.equal(await page.locator('button.piece .croix').count(), 0, ou);
+    // La pastille « 1× » dépasse de sa caisse : elle trahirait sa place par-dessus le cache.
+    const pastille = () => page.locator('button.piece.unique').evaluate((b) => getComputedStyle(b, '::after').display);
+    assert.equal(await pastille(), 'none', ou);
+    await attendreGo(page);
+    assert.notEqual(await pastille(), 'none', ou);
+    await livrerFragile(page, 3);
+    await livrerFragile(page, 4);
+    // Le cinquième raté : « Continuer » mène droit à l'arrivée, sans décompte.
+    await bloquerFragile(page, 5);
+    await page.locator('#continuer').click();
+    await page.locator('#victoire.posee').waitFor();
+    assert.equal(await page.locator('#decompte').isVisible(), false, ou);
+    assert.equal(await page.locator('#res-titre').textContent(), '3 colis à bord sur 5', ou);
+    assert.equal(await page.locator('#tampon b').textContent(), 'Incomplet', ou);
+    assert.deepEqual(await page.locator('.par-colis li b').allTextContents().then((l) => l.map((x) => x === 'raté')), [false, true, false, false, true], ou);
+    assert.equal(await page.locator('.par-colis .croix').count(), 2, ou);
+    assert.match(await mots(page, '#res-lignes'), sauve.series ? /\+1:00 de pénalité Colis 2 et 5 bloqués par la caisse fragile Temps non retenu ton record reste 1:11$/ : /\+1:00 de pénalité Colis 2 et 5 bloqués par la caisse fragile Temps non retenu Refais la série sans raté$/, ou);
+    assert.match(await page.locator('#victoire').getAttribute('aria-label'), /^3 colis à bord sur 5\. Temps 1:\d\d, tampon Incomplet\. /, ou);
+    assert.ok(await page.locator('#victoire').evaluate((v) => v.classList.contains('defaite')), ou);
+    await verifierAccuse(page, '#victoire .accuse', ou);
+    const garde = await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rush-parcels')); return { series: p.series, r: p.ratees['fragiles-1']?.r }; });
+    assert.deepEqual(garde, sauve.series ? { series: sauve.series, r: undefined } : { series: {}, r: [2, 5] }, ou);
+    await page.locator('#vers-chapitre').click();
+    await page.locator('#series button').first().waitFor();
+    assert.equal(await page.locator('#bilan-series').textContent(), sauve.series ? '1' : '0', ou);
+    if (!sauve.series) assert.match(await page.locator('#series button').first().getAttribute('aria-label'), /^Série 1, 2 colis ratés, temps 1:\d\d non retenu$/, ou);
+    await fermer();
+  }));
+});
+
+test('camion, colis raté : une série propre après une ratée retrouve le colis porté et le cachet', async () => {
+  const { page, fermer } = await ouvrirFragile({ ratees: { 'fragiles-1': { t: 98000, r: [2] } } });
+  await page.getByRole('button', { name: /^Série 1,/ }).click();
+  await page.locator('#depart').click();
+  for (let k = 1; k <= 4; k++) await livrerFragile(page, k);
+  await bloquerFragile(page, 5);
+  await page.locator('#continuer').click();
+  await page.locator('#victoire.defaite.posee').waitFor();
+  await page.locator('#rejouer').click();
+  for (let k = 1; k <= 5; k++) await livrerFragile(page, k);
+  await page.locator('#victoire.posee').waitFor();
+  assert.equal(await page.locator('#tampon b').textContent(), 'Expédié');
+  assert.ok(await page.locator('#victoire').evaluate((v) => !v.classList.contains('defaite') && v.style.getPropertyValue('--colis') !== ''));
+  await verifierAccuse(page, '#victoire .accuse', 'série propre');
+  const p = await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')));
+  assert.deepEqual([Object.keys(p.series), p.ratees], [['fragiles-1'], {}]);
+  await fermer();
+});
+
+test('camion, colis raté : ni Annuler ni Recommencer ne le rattrapent, et quitter l’écran non plus', async () => {
+  for (const geste of ['#annuler', '#recommencer']) {
+    const { page, fermer } = await ouvrirFragile({ confirmer: false });
+    await page.locator('#depart').click();
+    await bloquerFragile(page, 1);
+    await page.locator(geste).click({ timeout: 250 }); // avant la réponse du solveur
+    await page.locator('#continuer').waitFor();
+    assert.ok(await page.locator('button.piece.unique.usee').count() === 1, `${geste} : la caisse est restée où on l’a mise`);
+    assert.equal(await page.locator('#etapes li').first().locator('b').textContent(), 'raté', geste);
+    // Un détour par les réglages : on revient au colis suivant, le raté est gardé.
+    await page.locator('#ouvrir-reglages').click();
+    await page.locator('#ecran-reglages').waitFor();
+    await page.goBack();
+    await page.locator('#decompte', { hasText: '3' }).waitFor();
+    assert.deepEqual(await page.locator('#etapes li b').allTextContents(), ['raté', 'ici', '3', '4', '5'], geste);
+    assert.equal(await page.locator('#continuer').isVisible(), false, geste);
+    await fermer();
+  }
+});
+
+test('camion, colis raté puis téléphone couché : pas de décompte derrière le rideau, « Continuer » attend', async () => {
+  for (const attendre of [true, false]) { // couché après l'arrêt, ou juste après le coup, avant la réponse du solveur
+    const { page, fermer } = await ouvrirFragile({}, { ...AU_DOIGT, viewport: DEBOUT });
+    await page.locator('#depart').click();
+    await bloquerFragile(page, 1);
+    if (attendre) await page.locator('#continuer').waitFor();
+    await page.setViewportSize(COUCHE);
+    await page.locator('#pause').waitFor();
+    await page.waitForFunction(() => document.querySelector('#pause-temps').textContent >= '0:30');
+    await page.waitForTimeout(900);
+    await page.setViewportSize(DEBOUT);
+    await page.locator('#continuer').waitFor();
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator('#decompte').isVisible(), false);
+    assert.ok(enSecondes(await page.locator('#temps').textContent()) < 40);
+    await page.locator('#continuer').click();
+    await page.locator('#etapes li:nth-child(2)[aria-current]').waitFor();
+    await attendreGo(page);
+    await fermer();
+  }
+});
+
+test('liste du camion : une série avec un raté se voit sans compter, et tout tient à chaque taille', async () => {
+  const series = { 'fragiles-1': 71000, 'fragiles-3': 124000, 'fragiles-5': 171000 };
+  const ratees = { 'fragiles-2': { t: 38000, r: [2] }, 'fragiles-4': { t: 743000, r: [1, 2, 3, 4, 5] } };
+  await Promise.all([[320, 568], [360, 640], [360, 740], [412, 891], [1280, 800]].map(async ([width, height]) => {
+    const { page, fermer } = await ouvrirFragile({ series, ratees }, { viewport: { width, height } });
+    const ou = `${width}×${height}`;
+    assert.equal(await page.locator('#bilan-series').textContent(), '3', ou);
+    assert.equal(await page.locator('#chrono-meilleur').textContent(), '1:11 · série 1', ou);
+    assert.equal(await page.locator('#chrono-cumul').textContent(), '6:06', ou);
+    assert.deepEqual(await page.locator('#avancee-chrono i').evaluateAll((l) => l.slice(0, 6).map((i) => i.className)), ['livre', 'manque', 'livre', 'manque', 'livre', 'suivant'], ou);
+    const [deux, quatre] = [page.locator('#series button').nth(1), page.locator('#series button').nth(3)];
+    assert.equal(await deux.getAttribute('aria-label'), 'Série 2, 1 colis raté, temps 0:38 non retenu', ou);
+    assert.equal(await quatre.getAttribute('aria-label'), 'Série 4, 5 colis ratés, temps 12:23 non retenu', ou);
+    assert.deepEqual([await deux.locator('.cinq i').count(), await deux.locator('.cinq .manque').count(), await quatre.locator('.cinq .manque').count()], [5, 1, 5], ou);
+    const deborde = await page.locator('#series button').evaluateAll((l) => l.filter((b) => { const r = b.getBoundingClientRect(); return r.height < 48 || [...b.children].some((e) => { const x = e.getBoundingClientRect(); return x.top < r.top + 1 || x.bottom > r.bottom - 1 || x.left < r.left + 1 || x.right > r.right - 1; }); }).map((b) => b.textContent));
+    assert.deepEqual(deborde, [], ou);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} défile`);
+    await deux.click();
+    assert.equal(await page.locator('#ligne-temps').isVisible(), false, ou);
+    // Choisie, la case prend un cadre épais de 5 px : les cinq petits colis restent dedans.
+    const dedans = await deux.evaluate((b) => { const [r, c] = [b, b.querySelector('.cinq')].map((e) => e.getBoundingClientRect()); return Math.min(c.left - r.left, r.right - c.right, r.bottom - c.bottom); });
+    assert.ok(dedans >= 5, `${ou} : ${dedans} px du bord`);
+    await fermer();
+  }));
+});
+
+test('camion, colis raté en texte agrandi : le plateau et la croix restent grands, rien n’est coupé, « raté » d’un seul tenant', async () => {
+  await Promise.all([[{ width: 206, height: 445 }, false], [DEBOUT, true]].map(async ([viewport, police]) => {
+    const { page, fermer } = await ouvrirFragile({}, { viewport });
+    if (police) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Page.enable');
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    }
+    const ou = police ? 'police doublée' : 'zoom à 200 %';
+    await page.locator('#depart').click();
+    for (let k = 1; k <= 5; k++) {
+      await bloquerFragile(page, k);
+      await page.locator('#continuer').waitFor();
+      if (k === 1) {
+        assert.ok(await page.locator('#plateau').evaluate((p) => p.getBoundingClientRect().width > innerWidth * 0.75), ou);
+        assert.deepEqual(await page.evaluate(COUPES), [], ou);
+        const reste = await page.evaluate(() => { scrollTo(0, 1e6); return document.querySelector('.barre').getBoundingClientRect().top - document.querySelector('#guide').getBoundingClientRect().bottom; });
+        assert.ok(reste >= 0, `${ou} : la barre cache ${-reste} px de la fiche`);
+      }
+      await page.locator('#continuer').click();
+    }
+    await page.locator('#victoire.posee').waitFor();
+    const lignes = await page.locator('.par-colis b').evaluateAll((l) => l.map((b) => { const r = document.createRange(); r.selectNodeContents(b); return [r.getClientRects().length, b.scrollWidth <= b.clientWidth + 1]; }));
+    assert.deepEqual(lignes, Array(5).fill([1, true]), ou);
+    assert.deepEqual(await page.evaluate(COUPES), [], ou);
+    await fermer();
+  }));
+});
