@@ -6237,11 +6237,12 @@ test('camion, colis raté : ni Annuler ni Recommencer ne le rattrapent, et la fi
   for (const geste of ['#annuler', '#recommencer']) {
     const { page, fermer } = await ouvrirFragile({ confirmer: false });
     await page.locator('#depart').click();
-    await bloquerFragile(page, 1);
+    await livrerFragile(page, 1); // au premier colis, « Recommencer » relance toute la série : il n'y a rien à rattraper
+    await bloquerFragile(page, 2);
     await page.locator(geste).click({ timeout: 250 }); // avant la réponse du solveur
     await page.locator('#continuer').waitFor();
     assert.ok(await page.locator('button.piece.unique.usee').count() === 1, `${geste} : la caisse est restée où on l’a mise`);
-    assert.equal(await page.locator('#etapes li').first().locator('b').textContent(), 'raté', geste);
+    assert.equal(await page.locator('#etapes li').nth(1).locator('b').textContent(), 'raté', geste);
     // Partir est encore un abandon : la fiche le dit, et « Continuer » dedans laisse le colis raté tel quel.
     await page.locator('#maison').click();
     await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor();
@@ -6250,9 +6251,23 @@ test('camion, colis raté : ni Annuler ni Recommencer ne le rattrapent, et la fi
     assert.deepEqual([await page.locator('#continuer').isVisible(), await page.locator('#decompte').isVisible()], [true, false], geste);
     await page.locator('#continuer').click();
     await page.locator('#decompte', { hasText: '3' }).waitFor();
-    assert.deepEqual(await page.locator('#etapes li b').allTextContents(), ['raté', 'ici', '3', '4', '5'], geste);
+    assert.deepEqual((await page.locator('#etapes li b').allTextContents()).slice(1), ['raté', 'ici', '4', '5'], geste);
     await fermer();
   }
+});
+
+test('camion, premier colis bloqué puis « Recommencer » avant la croix : la série repart de zéro, sans raté', async () => {
+  const { page, fermer } = await ouvrirFragile({ confirmer: false });
+  await page.locator('#depart').click();
+  await bloquerFragile(page, 1);
+  await page.locator('#recommencer').click({ timeout: 250 }); // avant la réponse du solveur, qui ne doit pas tomber sur la série neuve
+  await page.locator('#decompte', { hasText: '3' }).waitFor();
+  assert.equal(await page.locator('#temps').textContent(), '0:00');
+  await attendreGo(page);
+  assert.deepEqual(await page.locator('#etapes li b').allTextContents(), ['ici', '2', '3', '4', '5']);
+  assert.equal(await page.locator('#continuer').isVisible(), false);
+  assert.equal(await page.locator('button.piece.unique.usee').count(), 0);
+  await fermer();
 });
 
 test('camion, colis raté puis téléphone couché : pas de décompte derrière le rideau, « Continuer » attend', async () => {
@@ -6401,17 +6416,45 @@ test('camion, fiche ouverte : chrono en pause, plateau caché, puis un décompte
   }));
 });
 
-test('camion, « Recommencer » : en pause pendant la question, puis les caisses au départ et le temps gardé', async () => {
-  await Promise.all(['#question-oui', '#question-non'].map(async (reponse) => {
+test('camion, « Recommencer » : au premier colis la série repart de zéro, aux suivants le temps est gardé', async () => {
+  await Promise.all([1, 2].flatMap((colis) => ['#question-oui', '#question-non'].map(async (reponse) => {
+    const ou = `colis ${colis}, ${reponse}`;
     const { page, fermer, depart } = await partirEtJouer();
+    if (colis === 2) {
+      await page.locator('#annuler').click();
+      let plateau = lireNiveau(niveaux[0].g);
+      await page.waitForFunction((d) => [...document.querySelectorAll('button.piece')].map((b) => ['--x', '--y'].map((v) => b.style.getPropertyValue(v)).join(',')).join(' ') === d, depart);
+      for (const coup of resoudre(plateau)) { await glisser(page, plateau, coup); plateau = jouer(plateau, coup); }
+      await page.locator('#etapes li:nth-child(2)[aria-current]').waitFor();
+      await attendreGo(page);
+      plateau = lireNiveau(niveaux[0].g);
+      await glisser(page, plateau, coupsPossibles(plateau).find((c) => !estResolu(jouer(plateau, c))));
+      await page.waitForFunction((d) => [...document.querySelectorAll('button.piece')].map((b) => ['--x', '--y'].map((v) => b.style.getPropertyValue(v)).join(',')).join(' ') !== d, depart);
+    }
+    await page.waitForFunction(() => document.querySelector('#temps').textContent >= '0:02'); // un chrono gardé doit se distinguer d'un chrono remis à zéro
     const places = await placesCaisses(page);
     await page.locator('#recommencer').click();
-    const fige = await verifierPause(page, reponse);
+    assert.match(await page.locator('#question-titre').textContent(), colis === 1 ? /^Recommencer la série/ : /^Recommencer ce colis/, ou);
+    assert.equal(/repart de zéro/.test(await page.locator('#question-texte').textContent()), colis === 1, ou);
+    const fige = await verifierPause(page, ou);
     await page.locator(reponse).click();
-    await verifierReprise(page, fige, reponse);
-    assert.equal(await placesCaisses(page), reponse === '#question-oui' ? depart : places, reponse);
+    await verifierReprise(page, colis === 1 && reponse === '#question-oui' ? '0:00' : fige, ou);
+    assert.equal(await placesCaisses(page), reponse === '#question-oui' ? depart : places, ou);
+    assert.equal(await page.locator('#etapes li[aria-current]').evaluate((l) => [...l.parentElement.children].indexOf(l)), colis - 1, ou);
     await fermer();
-  }));
+  })));
+});
+
+test('camion, « Recommencer » sans question : au premier colis, la série repart aussi de zéro', async () => {
+  const { page, fermer } = await ouvrirCamion({ confirmer: false });
+  await page.locator('#depart').click();
+  await attendreGo(page);
+  const plateau = lireNiveau(niveaux[0].g);
+  await glisser(page, plateau, coupsPossibles(plateau).find((c) => !estResolu(jouer(plateau, c))));
+  await page.waitForFunction(() => document.querySelector('#temps').textContent >= '0:02');
+  await page.locator('#recommencer').click();
+  await verifierReprise(page, '0:00', 'sans question');
+  await fermer();
 });
 
 test('camion, plateau quitté : la série est annulée, y revenir mène à la liste, rien n’est noté', async () => {

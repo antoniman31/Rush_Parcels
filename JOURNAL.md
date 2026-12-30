@@ -843,3 +843,5 @@ Demande d’Antoni : le chrono ne doit pas courir quand on ne peut pas jouer. Me
 Revenir à l’adresse d’une série annulée remplace la page par la liste au lieu de l’ajouter : le geste retour aurait tourné en rond entre les deux.
 
 « En pause » porte les deux traits, en bon coupé, sur le plateau comme téléphone couché : le chronomètre dessiné disait « temps », pas « arrêté » (choisi par Antoni parmi quatre dessins).
+
+« Recommencer » au premier colis relance la série, chrono à zéro (idée d’Antoni) : il gardait le temps du premier essai, alors qu’abandonner puis repartir l’effaçait déjà. Aux colis suivants, le temps est gardé.

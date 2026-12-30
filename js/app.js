@@ -2671,9 +2671,12 @@ function brancherCommandes() {
     $('maj').disabled = false;
   });
   $('compris-chrono').addEventListener('click', () => { marquerVu('chrono'); afficherChrono(); });
+  // Refaire le premier colis, c'est refaire la série : le chrono n'a rien d'autre à garder (demande d'Antoni).
+  const serieNeuve = () => mode === 'course' && course.rang === 0;
   const recommencer = () => {
     if (mode === 'course' && course.arret) return; // colis raté pendant que la question était ouverte
-    compter((c) => ajouter(c, 'recommencees')); sauver(); oublierPartie(); commencer(numero);
+    compter((c) => ajouter(c, 'recommencees')); sauver(); oublierPartie();
+    if (serieNeuve()) partir(); else commencer(numero);
   };
   $('question').addEventListener('close', reprendreCourse);
   $('question-oui').addEventListener('click', () => $('question').close('oui'));
@@ -2681,7 +2684,7 @@ function brancherCommandes() {
   // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
   $('question').addEventListener('click', (e) => { if (e.target === $('question')) $('question').close(); });
   $('recommencer').addEventListener('click', async () => {
-    if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', note: `${joues()} coup${joues() > 1 ? 's' : ''}`, titre: 'Recommencer ce colis\u00a0?', texte: 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
+    if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', note: `${joues()} coup${joues() > 1 ? 's' : ''}`, titre: serieNeuve() ? 'Recommencer la série\u00a0?' : 'Recommencer ce colis\u00a0?', texte: serieNeuve() ? 'Le chrono repart de zéro.' : 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
   });
   $('reprendre').addEventListener('click', () => { if (mode === 'sans') commencerSans(); else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
   $('rejouer').addEventListener('click', () => { if (mode === 'course') partir(); else recommencer(); });
