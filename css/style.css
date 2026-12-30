@@ -235,8 +235,10 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
   --rayures: repeating-linear-gradient(135deg, var(--encre) 0 10px, var(--accent) 10px 20px);
   --zebre: 0.875rem; --bandeau: 9.25rem; --talon: 6.8125rem; --sol-min: 2.75rem;
   flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: var(--entre); container-type: size; overflow: hidden;
-  border: 3px solid var(--cadre); border-radius: 0.875rem; background: repeating-linear-gradient(90deg, #0000 0 62px, var(--trait) 62px 64px), var(--sol);
+  position: relative; padding: 3px; border-radius: 0.875rem; background: repeating-linear-gradient(90deg, #0000 0 62px, var(--trait) 62px 64px), var(--sol);
 }
+/* Le cadre est posé dessus, pas une bordure : les encoches du talon peuvent alors le couper. */
+.entrepot::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 3px solid var(--cadre); border-radius: inherit; pointer-events: none; }
 .zone-plateau {
   flex: 0 1 min(100cqw + 3px, 100cqh - var(--bandeau) - var(--talon) - var(--sol-min) - var(--sous-barre, 0px)); min-height: 0;
   container-type: size; display: flex; justify-content: center; border-top: 3px solid var(--cadre);
@@ -296,14 +298,15 @@ body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) #ecran-jeu { -
 
 /* Le talon détachable : pointillés, deux encoches, et le code-barres qui prend la hauteur que la fiche du sol lui laisse. */
 .souche {
-  position: relative; flex: 0 1000 calc(var(--talon) - 3px); min-height: 0; container-type: size; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px;
+  position: relative; z-index: 3; flex: 0 1000 calc(var(--talon) - 3px); min-height: 0; container-type: size; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px;
   box-sizing: border-box; border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre);
 }
+/* Centrées sur le bord extérieur du cadre et de la couleur du fond : elles l'effacent, il ne reste que l'arrondi. */
 .souche::before, .souche::after {
-  content: ''; position: absolute; z-index: 1; top: -10px; left: -11px; box-sizing: border-box; width: 18px; height: 18px;
+  content: ''; position: absolute; z-index: 1; top: -12px; left: -14px; box-sizing: border-box; width: 22px; height: 22px;
   border: 3px solid var(--cadre); border-radius: 50%; background: var(--fond);
 }
-.souche::after { left: auto; right: -11px; }
+.souche::after { left: auto; right: -14px; }
 .souche svg { display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; padding: 10px 20px 0; fill: currentColor; }
 .souche b { padding: 0 0 6px 0.42em; font-size: 0.8125rem; line-height: 1.1; letter-spacing: 0.42em; text-align: center; }
 @container (max-height: 3rem) { .souche b { display: none; } .souche svg { padding-block: 7px; } }
