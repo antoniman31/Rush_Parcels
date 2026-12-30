@@ -2831,6 +2831,7 @@ test('maintenance : le jeu est fermé, la sauvegarde intacte, et il rouvre seul 
       await ecran.waitFor({ timeout: 5000 });
       const ou = `${width}x${height}`;
       assert.match(await ecran.innerText(), /On réorganise l’entrepôt/i, ou);
+      assert.match(await ecran.innerText(), /Une grande mise à jour arrive\. Le jeu sera de nouveau accessible dès qu’elle sera prête\./, ou);
       assert.equal(await page.locator('main').evaluate((m) => m.inert), true, ou);
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'sombre', `${ou} : le thème choisi`);
       const b = await page.locator('#maintenance-verifier').boundingBox();

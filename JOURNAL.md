@@ -743,3 +743,7 @@ Le compte des chapitres parfaits, lui, suit le nouvel ordre ; seules les médail
 Demande d'Antoni, en attendant la grande mise à jour : le jeu en ligne montre un rideau de quai baissé au lieu de démarrer, raccourcis et adresses directes compris. La sauvegarde est seulement lue, pour garder le thème choisi. Il rouvre seul dès qu'une version avec `MAINTENANCE = false` est publiée, ou avec « Vérifier maintenant ».
 
 Les essais du jeu continuent de tourner derrière l'écran : le serveur d'essai l'ouvre, sauf pour l'essai de la maintenance elle-même.
+
+### Maintenance : nouvelle phrase — 30/12/2026
+
+Demande d'Antoni : « Le jeu sera de nouveau accessible dès qu’elle sera prête » remplace « Le jeu rouvrira tout seul… ». Le jeu reste fermé, rien d'autre ne change.
