@@ -5830,7 +5830,7 @@ test('camion, téléphone couché : le chrono s’arrête, puis un décompte le 
   const avant = await places();
   await page.waitForFunction(() => document.querySelector('#temps').textContent >= '0:02');
   await page.setViewportSize(COUCHE);
-  await page.locator('#paysage').waitFor();
+  await page.locator('#pause').waitFor(); // pas le rideau : la feuille de style l'affiche un instant avant que le jeu n'écrive le temps
   assert.match(await page.locator('#pause').innerText(), /En pause/);
   const fige = await secondes(page, '#pause-temps');
   assert.ok(fige >= 2 && fige <= 4, `${fige} s`);
