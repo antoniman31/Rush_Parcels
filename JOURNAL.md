@@ -817,3 +817,11 @@ Antoni a validé en entier le troisième bilan, fait sur les captures de tous le
 Les espaces insécables manquaient presque partout, ce qui laissait un « ? » seul en début de ligne sur un petit écran. Un outil les pose et un test les surveille, plutôt qu’une relecture à refaire à chaque texte.
 
 Trouvé en route : la grille du Sans faute débordait sur un petit écran, la page de onze médailles défilait en fenêtre PC, et « Passer » est devenu un instant noir sur noir en thème sombre. Chacun a maintenant son test.
+
+### Écran couché et décompte du camion — 30/12/2026
+
+Demandes d’Antoni. « Redresse ton téléphone » était un simple texte sur fond uni : c’est maintenant une fiche du jeu sur le rideau, comme la maintenance. L’idée de départ était de supprimer cet écran et de bloquer le jeu en portrait ; un site ne le peut ni sur iPhone ni dans un onglet, donc l’écran reste pour ces deux cas.
+
+Au camion, le chrono courait derrière ce message. Il s’arrête, et un décompte le relance où il en était. Pour que coucher son téléphone ne donne pas du temps gratuit devant les caisses, le plateau est caché pendant le décompte, au départ d’une série aussi.
+
+Le geste retour ne fait rien sous le rideau. Sur Android, un guetteur l’avale ; sur iPhone, qui ne prévient pas, une entrée de plus dans l’historique encaisse le recul, puis disparaît une fois le téléphone redressé.

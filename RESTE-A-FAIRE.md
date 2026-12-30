@@ -24,6 +24,9 @@
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
 - [ ] Fin de partie : le colis géant à la couleur du colis porté, le cachet au milieu, rien d’écrit deux fois ; perdu en carton terni ; colis du jour, rush et Sans faute compris.
 - [ ] Camion, arrivée : temps lisible, temps des cinq colis, cachet « Record » ou « Expédié » ; « Repartir », « Série suivante » et « Les séries » mènent au bon endroit ; le geste retour ramène à l’accueil.
+- [ ] Jeu installé sur le S26 : il reste en portrait, téléphone couché.
+- [ ] Écran couché, dans un onglet du S26 et sur l’iPhone : fiche sur le rideau, geste retour sans effet même répété ; au camion, chrono arrêté puis 3, 2, 1 une fois redressé.
+- [ ] Camion : plateau caché pendant le 3, 2, 1, caisses au « GO ».
 - [ ] Écran de partie : le colis avance sur la piste à chaque coup, un tampon perdu se barre ; avec « Masquer le minimum », course au record ; même hauteur au camion, au Sans faute et pendant la solution.
 - [ ] Entrepôt : talon à code-barres, cadre rayé et porte du quai nets, plateau à portée de pouce ; le petit saut du plateau quand une fiche apparaît ne gêne pas.
 - [ ] Pages de chapitres : cases carrées et lisibles, « Livrer » et « À améliorer », glissement d’un chapitre à l’autre ; avec « Masquer le minimum », aucun « + » nulle part.

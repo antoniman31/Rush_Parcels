@@ -2005,6 +2005,10 @@ test('paysage sur téléphone : un écran demande de redresser, jamais sur PC ni
       const b = await avis.boundingBox();
       assert.ok(b.width >= width && b.height >= height, `${ou} : ${JSON.stringify(b)}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} défile`);
+      // Une fiche du jeu sur le rideau, comme la maintenance, et rien sur un chrono qui n'existe pas ici.
+      assert.equal(await avis.evaluate((e) => e.classList.contains('rideau')), true, ou);
+      assert.equal((await avis.locator('.fiche .entete b').textContent()).trim(), 'Écran couché', ou);
+      assert.equal(await page.locator('#pause').isVisible(), false, ou);
     }
     await fermer();
   }
@@ -5773,6 +5777,7 @@ async function ouvrirCamion(sauve = {}, options = {}) {
   const o = await ouvrir('', { reducedMotion: 'reduce', viewport: { width: 412, height: 891 }, serviceWorkers: 'block', ...options });
   await o.page.route('**/levels.json', (route) => route.fulfill({ json: niveaux.map((_, i) => ({ ...niveaux[0], a: i + 1 })) }));
   await o.page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: CONSIGNES, ...sauve }));
+  o.page.setDefaultTimeout(9000);
   await o.page.goto(`${url}?camion#chrono`);
   await o.page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
   await o.page.locator('#series button').first().waitFor();
@@ -5790,6 +5795,184 @@ async function courir(page) {
 }
 const mots = async (page, q) => (await page.locator(q).innerText()).replace(/\s+/g, ' ').trim();
 const enSecondes = (d) => d.split(':').reduce((n, x) => n * 60 + Number(x), 0);
+
+// Seuls l'iPhone et l'onglet passent par là : l'appli installée sur Android reste en portrait.
+const DEBOUT = { width: 412, height: 891 };
+const COUCHE = { width: 891, height: 412 };
+const AU_DOIGT = { isMobile: true, hasTouch: true };
+const secondes = async (page, id) => { const [m, s] = (await page.locator(id).textContent()).split(':').map(Number); return m * 60 + s; };
+const attendreGo = (page) => page.waitForFunction(() => document.querySelector('#decompte').hidden && document.querySelector('button.piece:enabled'));
+
+test('camion : le plateau est caché pendant le décompte, Annuler et Recommencer sans effet', async () => {
+  for (const colorScheme of ['light', 'dark']) {
+    const { page, fermer } = await ouvrirCamion({}, { colorScheme });
+    await page.locator('#depart').click();
+    await page.locator('#decompte', { hasText: '3' }).waitFor();
+    const vu = await page.evaluate(() => {
+      const d = document.querySelector('#decompte'); const p = document.querySelector('#plateau').getBoundingClientRect(); const r = d.getBoundingClientRect();
+      const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(d).backgroundColor; c.fillRect(0, 0, 1, 1);
+      return { opaque: c.getImageData(0, 0, 1, 1).data[3], couvre: r.width >= document.querySelector('#plateau').clientWidth && r.height >= document.querySelector('#plateau').clientHeight, dedans: r.left >= p.left - 1 };
+    });
+    assert.deepEqual(vu, { opaque: 255, couvre: true, dedans: true }, colorScheme);
+    await attendreGo(page);
+    await fermer();
+  }
+});
+
+test('camion, téléphone couché : le chrono s’arrête, puis un décompte le relance où il en était', async () => {
+  const { page, fermer } = await ouvrirCamion({}, { ...AU_DOIGT, viewport: DEBOUT });
+  await page.locator('#depart').click();
+  await attendreGo(page);
+  const pieces = lireNiveau(niveaux[0].g);
+  const solution = resoudre(pieces);
+  if (solution.length > 1) await glisser(page, pieces, solution[0]);
+  const places = () => page.locator('button.piece').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label')));
+  const avant = await places();
+  await page.waitForFunction(() => document.querySelector('#temps').textContent >= '0:02');
+  await page.setViewportSize(COUCHE);
+  await page.locator('#paysage').waitFor();
+  assert.match(await page.locator('#pause').innerText(), /En pause/);
+  const fige = await secondes(page, '#pause-temps');
+  assert.ok(fige >= 2 && fige <= 4, `${fige} s`);
+  await page.waitForTimeout(2200); // plus long que la marge : un chrono qui tourne encore se verrait
+  assert.equal(await secondes(page, '#pause-temps'), fige);
+  await page.setViewportSize(DEBOUT);
+  await page.locator('#decompte', { hasText: '3' }).waitFor();
+  assert.equal(await page.locator('#paysage').isVisible(), false);
+  assert.equal(await secondes(page, '#temps'), fige);
+  assert.equal(await page.locator('button.piece:enabled').count(), 0);
+  assert.ok(await page.locator('#annuler').isDisabled() && await page.locator('#recommencer').isDisabled());
+  assert.deepEqual(await places(), avant);
+  await attendreGo(page);
+  assert.ok(await secondes(page, '#temps') - fige <= 1);
+  await page.waitForTimeout(1300);
+  assert.ok(await secondes(page, '#temps') > fige, 'le chrono repart');
+  if (solution.length > 1) assert.ok(await page.locator('#annuler').isEnabled());
+  await fermer();
+});
+
+test('camion, téléphone couché pendant le décompte ou entre deux colis : rien n’est perdu ni compté', async () => {
+  const { page, fermer } = await ouvrirCamion({}, { ...AU_DOIGT, viewport: DEBOUT });
+  await page.locator('#depart').click();
+  await page.locator('#decompte', { hasText: '2' }).waitFor();
+  await page.setViewportSize(COUCHE);
+  await page.locator('#pause').waitFor();
+  assert.equal(await page.locator('#pause-temps').textContent(), '0:00');
+  await page.waitForTimeout(2600); // un décompte oublié serait déjà à « GO »
+  await page.setViewportSize(DEBOUT);
+  await page.locator('#decompte', { hasText: '3' }).waitFor({ timeout: 700 });
+  assert.equal(await page.locator('#temps').textContent(), '0:00');
+  await attendreGo(page);
+  let pieces = lireNiveau(niveaux[0].g);
+  for (const coup of resoudre(pieces)) { await glisser(page, pieces, coup); pieces = jouer(pieces, coup); }
+  await page.setViewportSize(COUCHE); // avant l'arrivée du deuxième colis
+  await page.locator('#pause').waitFor();
+  await page.waitForTimeout(700);
+  await page.setViewportSize(DEBOUT);
+  await page.locator('#etapes li:nth-child(2)[aria-current]').waitFor();
+  await page.locator('#decompte', { hasText: '3' }).waitFor({ timeout: 700 });
+  await attendreGo(page);
+  pieces = lireNiveau(niveaux[0].g);
+  for (const coup of resoudre(pieces)) { await glisser(page, pieces, coup); pieces = jouer(pieces, coup); }
+  await page.locator('#etapes li:nth-child(3)[aria-current]').waitFor();
+  await fermer();
+});
+
+test('camion, téléphone couché pendant un glissement : la caisse reste jouable ensuite', async () => {
+  const { page, fermer } = await ouvrirCamion({}, { ...AU_DOIGT, viewport: DEBOUT });
+  await page.locator('#depart').click();
+  await attendreGo(page);
+  const pieces = lireNiveau(niveaux[0].g);
+  const coup = resoudre(pieces)[0];
+  const b = await page.locator('button.piece').nth(coup.piece).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 8, b.y + b.height / 2 + 8, { steps: 3 });
+  await page.setViewportSize(COUCHE);
+  await page.locator('#pause').waitFor();
+  await page.mouse.up();
+  await page.setViewportSize(DEBOUT);
+  await page.locator('#decompte', { hasText: '3' }).waitFor();
+  await attendreGo(page);
+  await glisser(page, pieces, coup);
+  await page.waitForFunction(() => !document.querySelector('#annuler').disabled || document.querySelector('#etapes li:nth-child(2)[aria-current]'), null, { timeout: 3000 });
+  await fermer();
+});
+
+test('écran couché : le geste retour ne fait rien, puis remarche une fois le téléphone redressé', async () => {
+  // iPhone et bouton du navigateur : un pas en arrière dans l'historique. Même deux d'affilée ne quittent pas l'écran.
+  const { page, fermer } = await ouvrirCamion({}, { ...AU_DOIGT, viewport: DEBOUT });
+  // Par l'accueil, comme un joueur : arrivé droit sur une adresse, le jeu ne retient pas le recul.
+  await page.evaluate(() => { location.hash = ''; });
+  await page.locator('#ecran-accueil').waitFor();
+  await page.evaluate(() => { location.hash = 'chrono'; });
+  await page.locator('#depart').click();
+  await attendreGo(page);
+  await page.setViewportSize(COUCHE);
+  await page.locator('#pause').waitFor();
+  const temps = await page.locator('#pause-temps').textContent();
+  for (let i = 0; i < 4; i++) { await page.goBack(); await page.waitForTimeout(120); }
+  await page.evaluate(() => history.go(-2));
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#question').evaluate((d) => d.open), false);
+  assert.match(page.url(), /#course$/);
+  assert.equal(await page.locator('#pause-temps').textContent(), temps);
+  // Android : le geste arrive au guetteur, ici par Échap.
+  for (let i = 0; i < 4; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
+  assert.equal(await page.locator('#question').evaluate((d) => d.open), false);
+  await page.setViewportSize(DEBOUT);
+  await page.locator('#decompte', { hasText: '3' }).waitFor();
+  await attendreGo(page);
+  assert.match(page.url(), /#course$/);
+  await page.goBack();
+  await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor();
+  await page.locator('#question-oui').click();
+  await page.locator('#ecran-accueil').waitFor();
+  assert.equal(await page.evaluate(() => location.hash), '');
+  await fermer();
+});
+
+test('écran couché : à l’accueil et dans une liste, le geste retour ne quitte ni le jeu ni l’écran', async () => {
+  for (const chemin of ['', '#tournees']) {
+    const { page, fermer } = await ouvrir('', { ...AU_DOIGT, viewport: DEBOUT });
+    if (chemin) { await page.evaluate((c) => { location.hash = c; }, chemin); await page.locator('#ecran-tournees').waitFor(); }
+    const [adresse, vu] = [page.url(), () => page.evaluate(() => document.querySelector('main > section:not([hidden])').id)];
+    const ecran = await vu();
+    await page.setViewportSize(COUCHE);
+    await page.locator('#paysage').waitFor();
+    await page.waitForFunction(() => history.state?.garde);
+    for (let i = 0; i < 3; i++) { await page.goBack(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
+    assert.equal(page.url(), adresse);
+    await page.setViewportSize(DEBOUT);
+    await page.waitForFunction(() => !history.state?.garde);
+    assert.deepEqual([page.url(), await vu()], [adresse, ecran]);
+    if (chemin) { await page.goBack(); await page.locator('#ecran-accueil').waitFor(); }
+    await fermer();
+  }
+});
+
+test('écran couché : tout se lit, même en texte agrandi et avec un long temps', async () => {
+  for (const [viewport, taille] of [[COUCHE, 100], [{ width: 568, height: 320 }, 100], [{ width: 568, height: 320 }, 200], [COUCHE, 200]]) {
+    for (const colorScheme of ['light', 'dark']) {
+      const { page, fermer } = await ouvrirCamion({}, { ...AU_DOIGT, viewport: DEBOUT, colorScheme });
+      await page.locator('#depart').click();
+      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, taille);
+      await page.setViewportSize(viewport);
+      await page.locator('#pause').waitFor();
+      const ou = `${viewport.width}×${viewport.height}, ${taille} %, ${colorScheme}`;
+      const mesure = await page.evaluate(() => {
+        document.querySelector('#pause-temps').textContent = '12:34';
+        const r = document.querySelector('#paysage'); r.scrollTop = 0;
+        const f = r.querySelector('.fiche').getBoundingClientRect();
+        const coupes = [...r.querySelectorAll('h1, p, b, span:not(.lu)')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent);
+        const pause = document.querySelector('#pause').getBoundingClientRect();
+        return { haut: f.top >= 0, cotes: f.left >= 0 && f.right <= innerWidth, basAtteint: f.bottom <= r.clientHeight || r.scrollHeight >= f.bottom, coupes, ligne: pause.top >= document.querySelector('#paysage-texte').getBoundingClientRect().bottom, defile: r.scrollHeight > r.clientHeight };
+      });
+      assert.deepEqual(mesure, { haut: true, cotes: true, basAtteint: true, coupes: [], ligne: true, defile: taille > 100 ? mesure.defile : false }, ou);
+      await fermer();
+    }
+  }
+});
 
 test('camion, arrivée : colis géant, temps par colis, premier temps puis record battu ou non, à toutes les tailles', async () => {
   const cas = [
