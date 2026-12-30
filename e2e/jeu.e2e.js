@@ -2751,6 +2751,27 @@ for (const [nom, taille, police] of [['zoom à 200\u00a0%', { width: 206, height
   });
 }
 
+test('texte agrandi : les fiches d’annonce à image, rien de coupé ni de caché', async () => {
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 37).map((x, i) => [i + 1, x.m + (i % 4 === 1 ? 2 : 0)]));
+  const fiches = { thème: ['19', CONSIGNES, /Nouveau thème/i], mode: ['999', CONSIGNES.filter((c) => c !== 'ouvert-palettes'), /Palettes/i] };
+  await Promise.all(Object.entries(fiches).flatMap(([nom, [annonces, vus, dit]]) => [[{ width: 206, height: 445 }, false], [{ width: 412, height: 891 }, true]].map(async ([viewport, police]) => {
+    const ou = `${nom}, ${police ? 'police doublée' : 'zoom'}`;
+    const { page, fermer } = await ouvrir('', { viewport, paliers: true, reducedMotion: 'reduce' });
+    await page.evaluate(([s, n]) => { localStorage.setItem('rush-parcels', s); localStorage.setItem('rush-parcels-habits', n); }, [JSON.stringify({ v: 1, classement: 2, meilleurs, vus }), annonces]);
+    if (police) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Page.enable');
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    }
+    await page.reload();
+    await page.locator('#question.annonce[open]').waitFor({ timeout: 6000 });
+    assert.match(await page.locator('#question').innerText(), dit, ou);
+    await page.waitForTimeout(200);
+    assert.deepEqual([...await page.evaluate(COUPES), ...await page.evaluate(CACHES)], [], ou);
+    await fermer();
+  })));
+});
+
 test('lecteur d’écran : chaque écran a son nom d’onglet et prend le focus, sauf au premier affichage', async () => {
   const { page, fermer } = await ouvrir();
   const etat = () => page.evaluate(() => [document.title, document.activeElement.id, document.querySelector('#titre').checkVisibility()]);
