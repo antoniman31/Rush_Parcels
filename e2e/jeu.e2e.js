@@ -4511,6 +4511,8 @@ test('entrepôt : talon, cadre rayé et camion ; la fiche prend sa place au talo
     assert.equal(tuto.camion, false, `${ou} : la fiche remplace le camion`);
     if (height > 640) {
       assert.equal(jeu.camion, true, `${ou} : camion`);
+      const traits = await page.locator('.zone-plateau').evaluate((e) => { const s = getComputedStyle(e); return [`${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`, `${s.borderBottomWidth} ${s.borderBottomStyle} ${s.borderBottomColor}`]; });
+      assert.ok(traits[0].startsWith('3px solid') && traits[1] === traits[0], `${ou} : le même trait ferme le plateau en haut et en bas, ${traits}`);
       const fente = jeu.plateau.haut - jeu.talon.bas;
       assert.ok(fente >= 6 && fente <= 14, `${ou} : un filet de sol entre le talon et le plateau, ${fente.toFixed(1)} px`);
       assert.match(await page.locator('#souche').innerText(), /rush parcels/i, `${ou} : le nom du jeu sur le talon`);
@@ -4857,7 +4859,10 @@ test('médailles cachées : trois appuis, une question, puis dévoilée sans êt
 // Cartes de premier niveau d'un écran : ce qui a un cadre et n'est pas déjà dans une carte.
 const ecartsDe = (page) => page.evaluate(() => {
   const vue = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 12; };
-  const cadre = (e) => { const c = getComputedStyle(e); return parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0; };
+  const trait = (c) => parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0;
+  // Le cadre de l'entrepôt est posé par-dessus (les encoches le coupent) : il compte comme une bordure s'il fait tout le tour.
+  const pose = (c) => c.content !== 'none' && c.position === 'absolute' && [c.top, c.right, c.bottom, c.left].every((v) => v === '0px') && trait(c);
+  const cadre = (e) => trait(getComputedStyle(e)) || pose(getComputedStyle(e, '::after'));
   const cartes = [];
   (function marcher(n) { for (const e of n.children) if (vue(e)) (cadre(e) ? cartes.push(e) : marcher(e)); })([...document.querySelectorAll('main > section')].find((s) => !s.hidden));
   const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .chiffres div'), ...e.getBoundingClientRect().toJSON() }));

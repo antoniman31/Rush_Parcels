@@ -245,8 +245,8 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 /* Le cadre est posé dessus, pas une bordure : les encoches du talon peuvent alors le couper. */
 .entrepot::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 3px solid var(--cadre); border-radius: inherit; pointer-events: none; }
 .zone-plateau {
-  flex: 0 1 min(100cqw + 3px, 100cqh - var(--bandeau) - var(--talon) - var(--sol-min) - var(--sous-barre, 0px)); min-height: 0;
-  container-type: size; display: flex; justify-content: center; border-top: 3px solid var(--cadre);
+  flex: 0 1 min(100cqw + 6px, 100cqh - var(--bandeau) - var(--talon) - var(--sol-min) - var(--sous-barre, 0px)); min-height: 0;
+  container-type: size; display: flex; justify-content: center; border-block: 3px solid var(--cadre);
 }
 /* Sans faute : pas de barre, donc du sol jusqu'en bas. Le plateau garde la taille qu'il aura si elle revient, après un raté. */
 body:has(#barre[hidden]):has(#ecran-jeu.sans:not([hidden])) { padding-bottom: env(safe-area-inset-bottom); }
