@@ -4814,7 +4814,10 @@ test('médailles cachées : trois appuis, une question, puis dévoilée sans êt
 // Cartes de premier niveau d'un écran : ce qui a un cadre et n'est pas déjà dans une carte.
 const ecartsDe = (page) => page.evaluate(() => {
   const vue = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 12; };
-  const cadre = (e) => { const c = getComputedStyle(e); return parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0; };
+  const trait = (c) => parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0;
+  // Le cadre de l'entrepôt est posé par-dessus (les encoches le coupent) : il compte comme une bordure s'il fait tout le tour.
+  const pose = (c) => c.content !== 'none' && c.position === 'absolute' && [c.top, c.right, c.bottom, c.left].every((v) => v === '0px') && trait(c);
+  const cadre = (e) => trait(getComputedStyle(e)) || pose(getComputedStyle(e, '::after'));
   const cartes = [];
   (function marcher(n) { for (const e of n.children) if (vue(e)) (cadre(e) ? cartes.push(e) : marcher(e)); })([...document.querySelectorAll('main > section')].find((s) => !s.hidden));
   const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .chiffres div'), ...e.getBoundingClientRect().toJSON() }));
