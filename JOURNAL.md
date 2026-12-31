@@ -879,3 +879,7 @@ Demande d’Antoni : une ligne par section, comme avant, quitte à ce que l’é
 Demande d’Antoni : les jokers ne se voyaient pas et ne récompensaient pas assez. Ils deviennent des primes, affichées sous le calendrier, et le gain s’ouvre dans un colis à part, pour ne pas passer inaperçu sur l’écran de victoire. Pour que cela ne se « farme » pas, les anciens jours ne se rejouent plus et chaque jour n’a que quatre essais. Le colis du jour s’ouvre au deuxième colis livré, avec deux indices spéciaux. La courbe de la semaine est refaite, dimanche calme.
 
 En mode test, les essais sont sans limite, à sa demande, pour pouvoir tout vérifier.
+
+### Mode gaucher : le haut aussi — 31/12/2026
+
+Antoni a demandé que les boutons du haut s’inversent comme ceux du bas. Le réglage « Barre pour gaucher » devient « Mode gaucher ».
