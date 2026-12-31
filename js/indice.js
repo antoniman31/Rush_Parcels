@@ -5,18 +5,19 @@ import { INDICES_OFFERTS, chapitresFinis, atteint } from './paliers.js';
 import { normauxGagnes, speciauxGagnes } from './primes.js';
 import { PAR_TOURNEE } from './tournees.js';
 
-export function indice(pieces) {
+export function indice(pieces, miroir = false) {
   const suite = resoudre(pieces);
   const coup = suite?.[0];
   if (!coup) return null;
   const { piece, delta } = coup;
-  return { piece, delta, reste: suite.length, cible: deplacer(pieces, coup)[piece], ...direCoup(pieces, coup) };
+  return { piece, delta, reste: suite.length, cible: deplacer(pieces, coup)[piece], ...direCoup(pieces, coup, miroir) };
 }
 
 // « nom » n'est dit qu'au lecteur d'écran : aucune caisse ne porte de numéro sur le plateau, où elle est entourée.
-export function direCoup(pieces, { piece, delta }) {
+// « miroir » : en mode gaucher le plateau est retourné, donc gauche et droite échangées à l’écran (pas dans les règles).
+export function direCoup(pieces, { piece, delta }, miroir = false) {
   const n = Math.abs(delta);
-  const sens = pieces[piece].vertical ? (delta < 0 ? 'le haut' : 'le bas') : delta < 0 ? 'la gauche' : 'la droite';
+  const sens = pieces[piece].vertical ? (delta < 0 ? 'le haut' : 'le bas') : (delta < 0) !== miroir ? 'la gauche' : 'la droite';
   const nom = pieces[piece].id === '2' ? 'Second colis express' : piece === 0 ? 'Colis express' : `Caisse ${piece}`;
   return { nom, texte: `${n} case${n > 1 ? 's' : ''} vers ${sens}.` };
 }

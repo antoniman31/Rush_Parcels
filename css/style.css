@@ -1801,7 +1801,7 @@ div.carte .avancee i { height: 0.625rem; }
 .sous-reglage { margin: var(--e2) 0 var(--e1); font-weight: 800; }
 #ecran-reglages .themes button { padding-inline: var(--e1); font-size: clamp(0.8125rem, 3.8vw, 1rem); }
 
-/* Mode gaucher : les boutons du haut en miroir, et les gestes de la partie sous l’autre pouce. */
+/* Mode gaucher : tout ce que le pouce atteint passe en miroir, plateau compris. */
 .gaucher header { flex-direction: row-reverse; }
 .gaucher header #ouvrir-reglages { margin: 0 auto 0 0; }
 .gaucher:has(#ecran-accueil:not([hidden])) header { right: auto; left: 0; }
@@ -1813,6 +1813,33 @@ div.carte .avancee i { height: 0.625rem; }
 .gaucher .barre .actions { flex-direction: row-reverse; }
 .gaucher .barre :is(#actions, #relecture) { direction: rtl; flex-direction: row; }
 .gaucher .barre :is(#actions, #relecture) > * { direction: ltr; }
+/* « direction » plutôt que « row-reverse » : empilé en grand texte, l’ordre de haut en bas ne bouge pas. */
+.gaucher :is(.depart-actions, .duo, #question .reponses, .carte-jour, #mode-mois, .barre .chapitres) { direction: rtl; }
+.gaucher :is(.depart-actions, .duo, #question .reponses, .carte-jour, #mode-mois, .barre .chapitres) > * { direction: ltr; }
+/* Après la règle au-dessus : « #mode-jour » est lui-même un enfant de la carte, et remis à l’endroit par elle. */
+.gaucher #mode-jour { direction: rtl; }
+.gaucher #mode-jour > * { direction: ltr; }
+.gaucher .carte-jour { padding: 0 0 0 var(--air); }
+.gaucher :is(#mode-jour, #mode-mois) > .etiquette { border-right: 0; border-left: 2px dashed var(--bande-accent); }
+.gaucher #jouer-mois { right: auto; left: var(--e2); }
+.gaucher #mode-mois .tete { padding-right: 0; padding-left: 7rem; }
+.gaucher #mode-mois.ferme .tete { padding-left: 0; }
+/* Le plateau et ses aperçus, vus dans un miroir : quai à gauche. Les mots, le tampon, le décompte et « 1× » sont retournés une
+   seconde fois pour rester lisibles. « scale » et non « transform » : les animations gardent « transform » pour elles. */
+.gaucher :is(#plateau, .apercu),
+.gaucher :is(#plateau, .apercu) svg text,
+.gaucher #plateau > :is(.saute, .decompte),
+.gaucher #plateau button.piece.unique::after { scale: -1 1; }
+.gaucher :is(#plateau, .apercu) svg text { transform-box: fill-box; transform-origin: center; }
+/* La piste du colis part de la droite, comme lui. */
+.gaucher .rail .zones { direction: rtl; }
+.gaucher .rail .zones li { direction: ltr; }
+.gaucher .rail .zones li:first-child::before { border-radius: 0 8px 8px 0; }
+.gaucher .rail .zones li:last-child::before { border-radius: 8px 0 0 8px; }
+.gaucher .rail .zones li:only-child::before { border-radius: 8px; }
+.gaucher .curseur { left: auto; right: clamp(0px, var(--x) - var(--colis) / 2, 100% - var(--colis)); transition-property: right; }
+.gaucher .curseur svg { scale: -1 1; }
+.gaucher .rail::before { left: auto; right: clamp(8px, var(--x), 100% - 8px); translate: 50%; transition-property: right; }
 
 /* Réglage « Petites animations » coupé : la même chose que le réglage du système. */
 :root[data-petites='non'] *, :root[data-petites='non'] *::before, :root[data-petites='non'] *::after { transition: none !important; animation: none !important; }
@@ -1899,6 +1926,7 @@ div.carte .avancee i { height: 0.625rem; }
   .depart-actions button { width: 100% !important; flex: none !important; white-space: normal !important; }
   #jouer-mois { position: static !important; margin: 0 var(--e2) var(--e2) !important; }
   #mode-mois .tete { padding-right: 0 !important; }
+  .gaucher #mode-mois .tete { padding-left: 0 !important; }
   :is(#vue-defis, #vue-suivi) > * { flex: none !important; }
   .mois { grid-auto-rows: 1.75rem !important; gap: 2px !important; }
   .semaine { height: 6rem !important; }

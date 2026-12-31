@@ -1348,7 +1348,7 @@ function afficherGroupes(liste, prefixe) {
     f.addEventListener('pointerup', (e) => {
       const [dx, dy] = depart ? [e.clientX - depart[0], e.clientY - depart[1]] : [0, 0];
       depart = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu - Math.sign(dx), -Math.sign(dx));
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu + sensGlisse(dx), sensGlisse(dx));
     });
   }
   const dossier = document.createElement('div');
@@ -1423,7 +1423,7 @@ function montrerGuide() {
     else if (TEXTES[mode] && !progression.vus.includes(mode)) afficherGuide('Nouveau', TEXTES[mode], 'Compris', mode);
     return;
   }
-  const i = indice(pieces);
+  const i = indice(pieces, progression.gaucher);
   if (!i) return;
   $('annuler').disabled = true;
   $('indice').disabled = true;
@@ -1484,7 +1484,7 @@ function montrerEtape(rang) {
     boutons[coups[rang - 1].piece].classList.add('indice');
   }
   // Une fiche dès le départ : apparue au premier coup, elle ferait sauter le plateau.
-  const coup = rang > 0 && direCoup(etats[rang - 1], coups[rang - 1]);
+  const coup = rang > 0 && direCoup(etats[rang - 1], coups[rang - 1], progression.gaucher);
   $('guide').classList.remove('finie');
   afficherGuide('Solution', coup ? coup.texte : 'Position de départ.', '', '', { image: 'visibility', lu: coup ? `${coup.nom}\u00a0: ` : '' });
   tracer('zones-relecture', pisteSolution(rang, coups.length, progression[MODES[mode].champ]?.[numero]));
@@ -1580,7 +1580,7 @@ function commencer(n) {
       const mur = document.createElement('span');
       mur.className = 'palette';
       mur.setAttribute('role', 'img');
-      mur.setAttribute('aria-label', `Palette fixe, ligne ${p.y + 1}, colonne ${p.x + 1}`);
+      mur.setAttribute('aria-label', `Palette fixe, ligne ${p.y + 1}, colonne ${colonneVue(p)}`);
       mur.style.setProperty('--x', p.x);
       mur.style.setProperty('--y', p.y);
       $('plateau').append(mur);
@@ -1691,6 +1691,11 @@ function groupeDe(n) {
 }
 
 // Place la pièce ; le temps du trajet suit la distance qui reste à parcourir. Rend cette distance, en pixels.
+// La colonne annoncée au lecteur d’écran est celle qu’on voit, comptée depuis la gauche.
+const colonneVue = (p) => (progression.gaucher ? 7 - p.x - (p.vertical ? 1 : p.long ?? 1) : p.x + 1);
+// En mode gaucher les onglets sont rangés de droite à gauche : le glissement les suit.
+const sensGlisse = (dx) => -Math.sign(dx) * (progression.gaucher ? -1 : 1);
+
 function placer(b, p) {
   // À l'ouverture, ne rien mesurer : le plateau n'a pas encore sa taille finale, les caisses glisseraient jusqu'à leur place.
   if (!b.style.getPropertyValue('--x')) {
@@ -1846,7 +1851,7 @@ function dessiner() {
     b.disabled = enAttente();
     b.classList.toggle('usee', Boolean(p.use));
     b.setAttribute('aria-label',
-      `${p.id === '2' ? 'Second colis express' : i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${p.x + 1}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}${p.fragile ? (p.use ? ', fragile déjà déplacée' : ', fragile, un seul déplacement') : ''}`);
+      `${p.id === '2' ? 'Second colis express' : i === 0 ? 'Colis express' : `Caisse ${i}`}, ligne ${p.y + 1}, colonne ${colonneVue(p)}, flèches ${p.vertical ? 'haut et bas' : 'gauche et droite'}${p.fragile ? (p.use ? ', fragile déjà déplacée' : ', fragile, un seul déplacement') : ''}`);
   });
   pieces.forEach((p, i) => {
     if (!estExpress(p)) return;
@@ -2017,7 +2022,7 @@ async function montrerIndice() {
     demander({ image: 'lock', sujet: 'Indices', note: 'fermé', titre: 'Tu verras plus tard', texte: 'Continue à livrer\u00a0: ils arrivent avec le colis du jour.', oui: 'Compris' });
     return;
   }
-  const i = indice(pieces);
+  const i = indice(pieces, progression.gaucher);
   // Seule une caisse fragile mal jouée peut rendre le plateau sans issue ; l'indice n'est alors pas facturé.
   if (!i) {
     direBloque();
@@ -2519,7 +2524,8 @@ function brancher(bouton, i) {
   bouton.addEventListener('pointermove', (e) => {
     if (e.pointerId !== geste?.id) return;
     if (!immobile(e)) lacherAppui();
-    const d = (pieces[i].vertical ? e.clientY : e.clientX) - geste.origine;
+    // Plateau retourné en mode gaucher : la caisse suit le doigt si l’écart horizontal est inversé.
+    const d = pieces[i].vertical ? e.clientY - geste.origine : (e.clientX - geste.origine) * (progression.gaucher ? -1 : 1);
     geste.ecart = Math.max(geste.min * geste.pas, Math.min(geste.max * geste.pas, d));
     bouton.style.transform = pieces[i].vertical ? `translateY(${geste.ecart}px)` : `translateX(${geste.ecart}px)`;
   });
@@ -2542,7 +2548,7 @@ function brancher(bouton, i) {
   bouton.addEventListener('pointercancel', lacher);
   bouton.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); regarder(i); return; } // au clavier, Entrée remplace l'appui long
-    const sens = (pieces[i].vertical ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 })[e.key];
+    const sens = (pieces[i].vertical ? { ArrowUp: -1, ArrowDown: 1 } : progression.gaucher ? { ArrowLeft: 1, ArrowRight: -1 } : { ArrowLeft: -1, ArrowRight: 1 })[e.key];
     if (!sens) return;
     e.preventDefault();
     if (deltasPermis(i).includes(sens)) tenter(i, sens);
@@ -2864,7 +2870,7 @@ function glisserEcran(e, faire) {
     if (!depart) return;
     const [dx, dy] = [x.clientX - depart[0], x.clientY - depart[1]];
     depart = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) faire(-Math.sign(dx));
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) faire(sensGlisse(dx));
   });
 }
 

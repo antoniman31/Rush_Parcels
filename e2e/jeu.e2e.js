@@ -86,7 +86,7 @@ async function ouvrir(chemin = '', options = {}) {
   return { page, erreurs, fermer: async () => { assert.deepEqual(erreurs, []); await contexte.close(); } };
 }
 
-async function glisser(page, pieces, { piece, delta }) {
+async function glisser(page, pieces, { piece, delta }, miroir = false) {
   const cible = page.locator('.piece').nth(piece);
   const cadre = await cible.boundingBox();
   const pas = (await page.locator('#plateau').evaluate((e) => e.clientWidth)) / 6;
@@ -95,7 +95,7 @@ async function glisser(page, pieces, { piece, delta }) {
   const v = pieces[piece].vertical;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + (v ? 0 : delta * pas), y + (v ? delta * pas : 0), { steps: 4 });
+  await page.mouse.move(x + (v ? 0 : (miroir ? -delta : delta) * pas), y + (v ? delta * pas : 0), { steps: 4 });
   await page.mouse.up();
 }
 
@@ -4027,6 +4027,125 @@ test('réglage « Mode gaucher » : les boutons du haut changent de côté, à l
   assert.ok(r.d <= m.g, `la roue à gauche du titre : ${JSON.stringify({ r, m })}`);
   assert.ok(pastille.g >= r.d && pastille.g >= m.d, `la pastille à droite, sans rien couvrir : ${JSON.stringify({ r, m, pastille })}`);
   await fermer();
+});
+
+// Le signe de tous les « scale » de l’élément à la racine : -1, il est vu dans un miroir.
+const sensVu = (page, q) => page.locator(q).first().evaluate((depart) => {
+  let s = 1;
+  for (let e = depart; e; e = e.parentElement) s *= Math.sign(parseFloat(getComputedStyle(e).scale) || 1);
+  return s;
+});
+const milieu = async (page, q) => { const b = await page.locator(q).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+async function ouvrirGaucher(hash = '', livres = 27, options = {}, enTrop = {}) {
+  const o = await ouvrir('', { reducedMotion: 'reduce', ...options });
+  await o.page.locator('#apercu svg').first().waitFor();
+  await o.page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify({ v: 1, classement: 2, gaucher: true, meilleurs: { ...scoresDe(niveaux, livres), ...enTrop }, vus: CONSIGNES }));
+  await o.page.goto(`${url}?gaucher${hash}`);
+  return o;
+}
+
+test('gaucher : le plateau est en miroir, le quai à gauche, les mots restent à l’endroit et le colis sort à gauche', async () => {
+  const { page, fermer } = await ouvrirGaucher('#jeu/28');
+  await page.locator('#plateau .piece').first().waitFor();
+  let etat = lireNiveau(niveaux[27].g);
+  const [cadre, colis, quai] = [await milieu(page, '#plateau'), await milieu(page, '#plateau .piece.express'), await milieu(page, '#plateau .quai')];
+  const pas = (await page.locator('#plateau').evaluate((e) => e.clientWidth)) / 6;
+  assert.ok(Math.abs((colis.x - cadre.x) / pas - (2 - etat[0].x)) < 0.1, `colis en miroir : ${(colis.x - cadre.x) / pas} pour la colonne ${etat[0].x}`);
+  assert.ok(quai.x < cadre.x - 2.5 * pas, `quai à gauche : ${quai.x} / ${cadre.x}`);
+  assert.equal(await sensVu(page, '#plateau .piece.express svg'), -1, 'les chevrons pointent vers le quai');
+  assert.equal(await sensVu(page, '#plateau svg text'), 1, 'les mots des caisses se lisent');
+  for (const coup of resoudre(etat)) { await glisser(page, etat, coup, true); etat = jouer(etat, coup); }
+  await page.locator('#victoire').waitFor({ timeout: 6000 });
+  await fermer();
+});
+
+test('gaucher : les flèches du clavier, la colonne lue et le sens de l’indice suivent le miroir', async () => {
+  const depart = lireNiveau(niveaux[0].g);
+  const c = coupsPossibles(depart).find((x) => !depart[x.piece].vertical && Math.abs(x.delta) === 1);
+  const o = await ouvrirGaucher('#jeu/1');
+  const caisse = o.page.locator('#plateau .piece').nth(c.piece);
+  const p = depart[c.piece];
+  const colonne = (x) => new RegExp(`colonne ${6 - x - p.long + 1},`);
+  await caisse.waitFor();
+  assert.match(await caisse.getAttribute('aria-label'), colonne(p.x));
+  await caisse.press(c.delta > 0 ? 'ArrowLeft' : 'ArrowRight');
+  assert.match(await caisse.getAttribute('aria-label'), colonne(p.x + c.delta));
+  await o.fermer();
+
+  const n = niveaux.findIndex((x, i) => i >= 2 && !lireNiveau(x.g)[resoudre(lireNiveau(x.g))[0].piece].vertical) + 1;
+  const [coup] = resoudre(lireNiveau(niveaux[n - 1].g));
+  const { page, fermer } = await ouvrirGaucher(`#jeu/${n}`, n - 1);
+  await page.locator('#plateau .piece').first().waitFor();
+  await page.locator('#indice').click();
+  await page.locator('#question-oui').click();
+  await page.locator('.fantome').waitFor({ timeout: 5000 });
+  assert.match(await page.locator('#guide').innerText(), coup.delta > 0 ? /vers la gauche/ : /vers la droite/);
+  await fermer();
+});
+
+test('gaucher : la piste du colis va de droite à gauche, les seuils restent lisibles', async () => {
+  const { page, fermer } = await ouvrirGaucher('#jeu/28');
+  await page.locator('#bordereau li').first().waitFor();
+  const [express, differe, curseur, rail] = [await milieu(page, '#bordereau li.express'), await milieu(page, '#bordereau li.differe'), await milieu(page, '#fiche-score .curseur'), await milieu(page, '#fiche-score .rail')];
+  assert.ok(express.x > differe.x, `Express à droite : ${express.x} / ${differe.x}`);
+  assert.ok(curseur.x > rail.x, `départ à droite : ${curseur.x} / ${rail.x}`);
+  assert.equal(await sensVu(page, '#fiche-score .curseur svg'), -1);
+  const li = page.locator('#bordereau li.express');
+  assert.match(await li.innerText(), /^Express\s+\d+ max$/);
+  assert.equal(await sensVu(page, '#bordereau li.express'), 1);
+  assert.deepEqual(await li.evaluate((e) => [getComputedStyle(e).direction, getComputedStyle(e, '::before').borderTopRightRadius]), ['ltr', '8px']);
+  await fermer();
+});
+
+test('gaucher : les barres d’onglets sont en ordre inverse, et le glissement avec elles', async () => {
+  const { page, fermer } = await ouvrirGaucher('', 25);
+  const lancer = (q, de, a) => page.evaluate(([s, x, y]) => {
+    const e = document.querySelector(s);
+    for (const [type, cx] of [['pointerdown', x], ['pointerup', y]]) e.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 5, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: 400 }));
+  }, [q, de, a]);
+  const xs = async (q) => page.locator(q).evaluateAll((l) => l.map((b) => b.getBoundingClientRect().x));
+  const decroit = (l) => l.length > 1 && l.every((x, i) => i === 0 || x < l[i - 1]);
+  await page.locator('#onglets-accueil button').first().waitFor();
+  assert.ok(decroit(await xs('#onglets-accueil button')), 'accueil');
+  await lancer('#ecran-accueil', 60, 300);
+  await page.locator('[data-vue="defis"][aria-pressed="true"]').waitFor({ timeout: 3000 });
+  await page.goto(`${url}?gaucher#tournees`);
+  await page.locator('#chapitres button').first().waitFor();
+  assert.ok(decroit(await xs('#chapitres button')), 'chapitres');
+  const ouvert = async () => (await page.locator('#chapitres [aria-pressed="true"]').innerText()).trim();
+  assert.equal(await ouvert(), '2');
+  await lancer('.groupe-niveaux', 300, 60);
+  assert.equal(await ouvert(), '1');
+  for (const [hash, barre] of [['stats', '#volets'], ['medailles', '#pages-medailles'], ['chrono', '#onglets'], ['collection', '#rayons']]) {
+    await page.goto(`${url}?gaucher#${hash}`);
+    await page.locator(`${barre} button`).first().waitFor();
+    assert.ok(decroit(await xs(`${barre} button`)), hash);
+  }
+  await fermer();
+});
+
+test('gaucher : le bouton principal des cartes et des fiches passe à gauche, sauf empilés en grand texte', async () => {
+  // Un colis du chapitre en cours sans Express : « À améliorer » existe.
+  const { page, fermer } = await ouvrirGaucher('', 27, {}, { 22: niveaux[21].m + 9 });
+  const x = async (q) => (await milieu(page, q)).x;
+  await page.locator('#apercu svg').first().waitFor();
+  assert.equal(await sensVu(page, '#apercu svg'), -1, 'l’aperçu du niveau est en miroir');
+  assert.ok(await x('#jouer') > await x('#hasard'), 'Livrer à droite, « Au hasard » à gauche : en miroir');
+  assert.ok(await x('#jouer-aujourdhui') < await x('#mode-jour'), 'Jouer le colis du jour');
+  await page.goto(`${url}?gaucher#tournees`);
+  await page.locator('.duo .ameliorer').first().waitFor();
+  assert.ok(await x('.duo .principal') > await x('.duo .ameliorer'), 'page de chapitre');
+  await page.goto(`${url}?gaucher#jeu/28`);
+  await page.locator('#plateau .piece').first().waitFor();
+  await page.locator('#indice').click();
+  await page.locator('#question[open]').waitFor();
+  assert.ok(await x('#question-oui') < await x('#question-non'), 'fiche');
+  await fermer();
+
+  const grand = await ouvrirGaucher('', 27, { viewport: { width: 280, height: 700 } });
+  await grand.page.locator('#apercu svg').first().waitFor();
+  assert.ok((await milieu(grand.page, '#jouer')).y < (await milieu(grand.page, '#hasard')).y, '« Livrer » reste au-dessus');
+  await grand.fermer();
 });
 
 test('indices : la jauge après un Express, puis « +1 indice » au cinquième du chapitre', async () => {
