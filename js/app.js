@@ -1210,12 +1210,12 @@ function boutonNiveau(n, actuel, prefixe) {
 const PLURIELS = { jeu: 'Tournées', pal: 'Palettes', fra: 'Caisses fragiles', dou: 'Doubles livraisons' };
 
 // Chapitre fermé : quoi finir, combien il reste, et le prochain niveau à livrer.
-async function direSeriesFermees(quel, serie) {
+async function direSeriesFermees(quel, serie, p = progression) {
   const prefixe = PREFIXE_DE[onglet];
   const bloc = Math.floor((serie - 1) / SERIES_PALIER); // le nombre de chapitres à avoir finis
   const lot = lotVoulu(quel);
   const depots = lot === MIXTE ? [1, 2] : [lot];
-  const avant = tournees(tousDe(onglet), progression, MODES[prefixe].champ).filter((g) => depots.includes(g.depot) && g.rang <= bloc);
+  const avant = tournees(tousDe(onglet), p, MODES[prefixe].champ).filter((g) => depots.includes(g.depot) && g.rang <= bloc);
   const manquants = avant.filter((g) => g.livres < PAR_TOURNEE);
   if (!manquants.length) return;
   const reste = manquants.reduce((s, g) => s + PAR_TOURNEE - g.livres, 0);
@@ -3513,7 +3513,7 @@ function remettreAZero() {
 const NOUVEAUTES = [
   ['warehouse', 'Dépôt 2', `400 niveaux de plus, à ${SEUIL_DEPOT} niveaux des Tournées`],
   ['route', 'Niveaux reclassés', 'Chaque chapitre repart en douceur'],
-  ['lock_open_right', 'Nouveaux paliers', 'Modes et missions s’ouvrent un par un'],
+  ['lock_open_right', 'Nouveaux paliers', 'Modes et missions un par un, puis agrandis par chapitre'],
   ['lock', 'Chapitres', 'Chacun s’ouvre en finissant ceux d’avant'],
   ['calendar_today', 'Colis du jour', 'Quatre essais, et des primes à la clé'],
   ['redeem', 'Primes', 'Indices pour tes jours d’affilée'],
@@ -3523,9 +3523,9 @@ const NOUVEAUTES = [
   ['diamond', 'Indices spéciaux', `${SPECIAUX_PAR_CHAPITRE} par chapitre fini, l’Express reste possible`],
   ['military_tech', '136 médailles', '80 de niveaux, 30 de missions, 26 de réfs'],
   ['bar_chart', 'Statistiques', 'Pages «\u00a0Jour\u00a0» et «\u00a0Détails\u00a0»'],
-  ['settings', 'Réglages', 'Un par ligne, avec de nouveaux choix'],
+  ['settings', 'Réglages et Mode gaucher', 'Un réglage par ligne, les boutons peuvent changer de côté'],
   ['animation', 'Animations', 'Chacune se coupe à part'],
-  ['swap_horiz', 'Mode gaucher', 'Les boutons changent de côté'],
+  ['pause', 'Quitter et Pause', 'Sur chaque plateau ; Pause au camion'],
   ['flag', 'Annonces discrètes', 'Un bandeau au lieu d’une fiche'],
   ['save', 'Rappel de sauvegarde', 'Une fois par mois'],
   ['palette', 'Fiches en couleur', 'Rouge et rayée pour une erreur'],
@@ -4120,6 +4120,7 @@ const ATELIER = [
     ['Rideau au lancement', () => { try { sessionStorage.removeItem(CLE_LANCEMENT); } catch { /* il ne se rejouera pas */ } progression = { ...progression, rideauLancement: true }; leverAuLancement(baisserAuLancement()); }],
     ['Rideau de chapitre', () => { progression = { ...progression, rideau: true }; jouerRideau(bilanRideau('jeu', chapitreEssai()[0]), null); }],
     ['Rideau du Dépôt 2', () => { progression = { ...progression, rideauDepot: true }; jouerRideau({ ...FICHE_DEPOT, attend: true }, null); }],
+    ['Rideau du palier', () => { progression = { ...progression, rideau: true }; jouerRideau({ avant: ['Missions agrandies', '', 'Séries 5 à 8', 'Au camion, quatre séries de plus. Au Sans faute, vingt colis de plus.'], icone: 'timer', attend: true }, null); }],
     ['Rideau du camion', () => camion()],
     ['Surprise, 1 gain', () => surpriseEssai([`paire:${jourEssai()}`])],
     ['Surprise, 3 gains', () => surpriseEssai([`paire:${jourEssai()}`, `m7:${moisEssai()}`, `exp:${jourEssai()}`])],
@@ -4156,6 +4157,10 @@ const ATELIER = [
     ['Installer, iPhone', () => demander({ ...INSTALLER, etapes: true, oui: 'Compris' }), true],
     ['Rappel', () => ficheRappel({}), true],
     ['Bandeau discret', () => discret('Nouveau mode\u00a0: Palettes'), true],
+    ['Abandonner le Sans faute', () => demander(abandonSans()), true],
+    // Sur une progression vide : la fiche se montre même à qui a déjà fini ces chapitres.
+    ['Séries fermées', () => direSeriesFermees('chrono', 5, prog.vide()), true],
+    ['Colis fermés', () => direSeriesFermees('sans', 5, prog.vide()), true],
   ]],
   ['warning', 'Fiches', () => [
     ['Indice', () => avecIndice({ utilises: 0, confirmerIndice: true, speciaux: 0 })],
