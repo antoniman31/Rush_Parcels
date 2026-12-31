@@ -4073,6 +4073,33 @@ test('chapitres fermés : cadenas, la fiche dit quoi finir et combien, et le gli
   await fermer();
 });
 
+test('fiches : bandeau à la couleur du thème ; une erreur en rouge, triangle et contour de chantier', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  const lire = () => page.locator('#question[open]').evaluate((d) => {
+    const temoin = document.createElement('i'); d.append(temoin);
+    const couleur = (v) => { temoin.style.color = v; return getComputedStyle(temoin).color; };
+    const [accent, danger] = [couleur('var(--accent)'), couleur('var(--danger)')]; temoin.remove();
+    const e = d.querySelector('.entete'); const f = getComputedStyle(d.querySelector('.fiche')); const s = getComputedStyle(e);
+    return { fond: s.backgroundColor === accent ? 'accent' : s.backgroundColor === danger ? 'danger' : s.backgroundColor, casse: s.textTransform,
+      rond: getComputedStyle(e.querySelector('.icone')).borderRadius, raye: f.backgroundImage.includes('repeating-linear-gradient'), bord: f.borderTopWidth, erreur: d.classList.contains('erreur') };
+  });
+  await reglage(page, { meilleurs: {} });
+  await page.goto(`${url}#tournees`);
+  await page.locator('#chapitres button').nth(1).click();
+  const normale = await lire();
+  assert.deepEqual([normale.fond, normale.casse, normale.rond, normale.raye, normale.erreur], ['accent', 'none', '50%', false, false]);
+  await page.locator('#question-non').click();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', 'pas du JSON'));
+  await page.goto(`${url}?abimee`);
+  await page.locator('#question[open]', { hasText: 'Progression illisible' }).waitFor();
+  const erreur = await lire();
+  assert.deepEqual([erreur.fond, erreur.raye, erreur.bord, erreur.erreur], ['danger', true, '8px', true]);
+  const dessin = await page.locator('#question .entete .icone path').getAttribute('d');
+  assert.ok(dessin.startsWith('M92-120'), 'le triangle d’alerte');
+  assert.ok(await page.locator('#question[open]').evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.getBoundingClientRect().top >= 0), 'la fiche tient');
+  await fermer();
+});
+
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await reglage(page, { enchainer: true });
@@ -4621,13 +4648,13 @@ test('paliers : les colis d’avant comptent et n’annoncent que les modes jama
   await fermer();
 });
 
-// Une seule étiquette pour toutes les fenêtres : bandeau clair, pointillés, icône ; rien de coupé, boutons assez grands.
+// Un seul bandeau pour toutes les fenêtres : couleur du thème (rouge pour une erreur), sans pointillés, icône ; rien de coupé, boutons assez grands.
 async function verifierEtiquette(page, fiche, ou) {
   // La fiche glisse à l'ouverture : mesurée en route, elle paraîtrait hors de l'écran et plus petite.
   await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect.getComputedTiming().iterations === Infinity));
   const vu = await page.locator(fiche).evaluate((f) => {
     const e = f.querySelector('.entete'); const s = getComputedStyle(e);
-    const bande = document.createElement('i'); bande.style.color = 'var(--bande)'; f.append(bande);
+    const bande = document.createElement('i'); bande.style.color = f.closest('.erreur') ? 'var(--danger)' : 'var(--accent)'; f.append(bande);
     const attendu = getComputedStyle(bande).color; bande.remove();
     const cadre = f.getBoundingClientRect();
     return {
@@ -4637,10 +4664,10 @@ async function verifierEtiquette(page, fiche, ou) {
       petits: [...f.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 48).map((b) => b.id),
     };
   });
-  assert.deepEqual(vu, { bandeau: true, pointilles: 'dashed', icone: true, coupe: [], dehors: false, petits: [] }, ou);
+  assert.deepEqual(vu, { bandeau: true, pointilles: 'none', icone: true, coupe: [], dehors: false, petits: [] }, ou);
 }
 
-test('fiches : la même étiquette claire partout, rien de coupé, du petit au grand téléphone', async () => {
+test('fiches : le même bandeau de couleur partout, rien de coupé, du petit au grand téléphone', async () => {
   for (const [width, height, colorScheme] of [[320, 568, 'dark'], [360, 640, 'light'], [412, 891, 'dark']]) {
     const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height }, colorScheme }, { meilleurs: { 1: 2, 2: 9 }, ...annonces('jour', 'rush') });
     // La police de la CI est plus large que celle du téléphone : ce qui tient ici tient partout.
