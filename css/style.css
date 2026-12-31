@@ -322,6 +322,17 @@ body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) #ecran-jeu { -
 .souche b { padding: 0 0 6px 0.42em; font-size: 0.8125rem; line-height: 1.1; letter-spacing: 0.42em; text-align: center; }
 @container (max-height: 3rem) { .souche b { display: none; } .souche svg { padding-block: 7px; } }
 .sans-talon .souche { display: none; }
+/* Colis du jour : les essais à la place du code-barres. Sans talon, ils passent sous le titre. */
+.souche.compte > :not(.essais) { display: none; }
+.essais { grid-row: 1 / -1; display: flex; align-items: center; justify-content: center; gap: var(--e2); margin: 0; font-size: 0.875rem; font-weight: 800; }
+.essais[hidden] { display: none; }
+.essais i { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; box-sizing: border-box; border: 2px dashed var(--bande-accent); border-radius: 6px; color: var(--bande-accent); }
+.essais i .icone { width: 1.375rem; height: 1.375rem; padding: 0; }
+.essais .ici { border-style: solid; background: var(--accent); color: var(--sur-accent); }
+.essais .fait { border-style: solid; }
+@container (max-height: 2.75rem) { .essais i { width: 1.75rem; height: 1.75rem; } }
+#sous-titre .essai { display: none; }
+body:has(.sans-talon) #sous-titre .essai { display: inline; }
 @media (max-height: 760px) {
   .entrepot { --bandeau: 8.25rem; --talon: 4.125rem; }
   .panneau .talon strong { font-size: 3.5rem; }
@@ -446,6 +457,21 @@ body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) { --barre: cal
 #choix-victoire .rang { display: flex; flex: 1; gap: var(--e1); }
 #choix-victoire .rang > * { flex: 1 1 0; }
 .barre #choix-victoire { position: relative; }
+#choix-victoire.seule .dessus { display: none; }
+body:has(#choix-victoire.seule) #victoire { padding-bottom: 0; }
+/* « Voir ma surprise » : un petit colis saute sur le bouton et une onde en part. */
+#voir-surprise { position: relative; overflow: visible; }
+#voir-surprise .h { border-radius: calc(var(--rayon) - 2px) calc(var(--rayon) - 2px) 0 0; }
+#voir-surprise .n { border-radius: 0 0 calc(var(--rayon) - 2px) calc(var(--rayon) - 2px); }
+#voir-surprise .sauteur { position: absolute; z-index: 1; left: calc(50% - 1.5rem); top: -1.25rem; width: 3rem; height: 2.375rem; transform-origin: 50% 100%; animation: sauteur 1.9s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
+#voir-surprise:not(.calme) .h .icone { visibility: hidden; }
+#voir-surprise:not(.calme)::before { content: ''; position: absolute; inset: -2px; border-radius: var(--rayon); pointer-events: none; animation: onde 1.9s ease-out infinite; }
+#voir-surprise.calme .sauteur { display: none; }
+@keyframes onde { from { box-shadow: 0 0 0 0 var(--accent); } 75%, to { box-shadow: 0 0 0 14px transparent; } }
+@keyframes sauteur {
+  0%, 38%, to { transform: none; } 6% { transform: scale(1.12, 0.84); } 18% { transform: translateY(-15px) rotate(-7deg) scale(0.95, 1.07); }
+  30% { transform: scale(1.14, 0.85); } 46% { transform: rotate(5deg); } 53% { transform: rotate(-5deg); } 60% { transform: rotate(3deg); }
+}
 #choix-victoire .dessus { position: absolute; left: 50%; bottom: 100%; width: 100vw; box-sizing: border-box; translate: -50%; padding: var(--e2) max(var(--cote), (100vw - var(--largeur)) / 2, env(safe-area-inset-right), env(safe-area-inset-left)) var(--e1); border-top: 2px solid var(--bord); background: var(--carte); }
 #victoire { padding-bottom: calc(var(--coupon) + var(--e1) + 2px); }
 .gaucher #choix-victoire .rang { flex-direction: row-reverse; }
@@ -724,7 +750,6 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 .calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .calendrier > b { font-size: var(--t-petit); }
 .calendrier button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
-.joker { border: 2px dashed var(--accent-trait); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
 /* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
 
@@ -1031,6 +1056,10 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .calendrier .milieu { font-size: var(--t-corps); }
 .calendrier .standard b { padding: 0 0.3em; }
 .calendrier .bas { height: 0.9375rem; font-size: var(--t-petit); }
+/* Un jour livré ne se rejoue pas, mais il reste à lire : pas de gris. */
+.calendrier button:is(.express, .standard, .differe, .paye):disabled { opacity: 1; }
+.calendrier .paye { border-style: solid; }
+.calendrier .paye .haut { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); text-transform: none; }
 .calendrier .rate { border-style: dashed; }
 .calendrier .rate .haut { background: none; color: var(--texte); border-bottom: 1px dashed var(--accent-trait); text-transform: none; }
 .calendrier button[aria-current='date'] { border-width: 3px; }
@@ -1178,15 +1207,45 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
 body:has(#ecran-calendrier:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 #ecran-calendrier:not([hidden]) { flex: 1; min-height: 0; }
+/* Plus rien à jouer aujourd'hui : la barre s'en va, le mois prend sa place. */
+body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: env(safe-area-inset-bottom); }
 #ecran-calendrier > .fiche:not(#aide-jour) { flex: none; }
 .barre .jouer-barre { flex: 1; max-width: var(--largeur); }
-#ecran-calendrier > .joker { margin: 0; font-size: 0.8125rem; }
 #ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tete-mois { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--e2); }
+.tete-mois { display: grid; grid-template-columns: 1fr repeat(3, auto); align-items: center; column-gap: var(--e1); }
 .tete-mois h2 { margin: 0; font-size: var(--t-corps); text-transform: capitalize; }
-.tete-mois #serie-courte { display: none; }
-.tete-mois p { grid-column: 1; margin: 0; font-size: 0.8125rem; }
-.tete-mois button { grid-column: 2; grid-row: 1 / 3; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
+.tete-mois h2 { grid-area: 1 / 1; }
+.tete-mois p { grid-area: 2 / 1; margin: 0; font-size: 0.8125rem; }
+.tete-mois button { grid-row: 1 / 3; margin: 0; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
+/* Les primes du mois : quatre bons coupés, remplis quand ils sont gagnés, en pointillés tant qu'ils sont loin. */
+.primes { padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
+.primes .entete { display: flex; align-items: center; justify-content: flex-start; gap: var(--e2); margin: 0; padding: 5px var(--e2); border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); }
+.primes .entete > .icone { width: 1.25rem; height: 1.25rem; color: var(--bande-accent); }
+#primes-gains { display: flex; gap: var(--e2); margin-left: auto; font-style: normal; }
+#primes-gains span:not(.lu) { display: flex; align-items: center; gap: 3px; }
+#primes-gains .icone { width: 1rem; height: 1rem; }
+#primes-courte { display: none; margin: 0; font-weight: 700; }
+#primes-cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: var(--e2); padding: 0; list-style: none; text-align: center; }
+#primes-cases li { display: flex; flex-direction: column; overflow: hidden; border: 2px dashed var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
+#primes-cases .haut { display: flex; align-items: center; justify-content: center; gap: 3px; height: 1.875rem; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
+#primes-cases .haut .icone { width: 1.125rem; height: 1.125rem; }
+#primes-cases .bas { padding: 2px 0 3px; font-size: var(--t-petit); line-height: 1.2; }
+#primes-cases :is(.gagnee, .prochaine) { border-style: solid; }
+#primes-cases .gagnee .bas { background: var(--accent); color: var(--sur-accent); }
+/* L'avancée est un trait au pied du bon : derrière le texte, elle le rendrait illisible en sombre. */
+#primes-cases .prochaine .bas { background: linear-gradient(var(--accent-trait) 0 0) left bottom / calc(var(--part) * 100%) 4px no-repeat; padding-bottom: 6px; }
+#primes-paire { display: flex; align-items: center; gap: var(--e2); margin: 0 var(--e2); padding: 5px 0 6px; border-top: 1px dashed var(--bord); font-size: 0.8125rem; font-weight: 700; }
+#primes-paire[hidden] { display: none; }
+#primes-paire .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
+#primes-paire .pas { display: flex; gap: 4px; margin-left: auto; }
+#primes-paire .pas i { width: 1.375rem; height: 0.75rem; box-sizing: border-box; border: 2px solid var(--accent-trait); border-radius: 4px; }
+#primes-paire .pas .fait { background: var(--accent); }
+/* Tous les jours faits : un cachet en travers du mois. Il se regarde, il ne se touche pas. */
+#ecran-calendrier .serree { position: relative; }
+.cachet-mois { position: absolute; z-index: 2; left: 50%; top: 58%; margin: 0; padding: 0.3em 0.6em; border: 5px solid var(--bande-accent); border-radius: var(--rayon); outline: 2px solid var(--bande-accent); outline-offset: 3px; background: var(--bande); color: var(--bande-accent); font-size: clamp(1.25rem, 8vw, 2.25rem); font-weight: 900; letter-spacing: 0.04em; line-height: 1.1; text-transform: uppercase; white-space: nowrap; pointer-events: none; transform: translate(-50%, -50%) rotate(-9deg); }
+.cachet-mois[hidden] { display: none; }
+.cachet-mois.tombe { animation: cachet-tombe 0.5s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+@keyframes cachet-tombe { from { opacity: 0; transform: translate(-50%, -50%) rotate(-22deg) scale(2.4); } 70% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(0.94); } }
 /* Le mois prend toute la hauteur qui reste : ses semaines se la partagent, 48 px au moins chacune. */
 #ecran-calendrier .calendrier { flex: 1; min-height: 0; margin: 0; grid-template-rows: auto; grid-auto-rows: minmax(var(--tactile), 1fr); }
 #ecran-calendrier > #aide-jour { position: fixed; inset: 0; margin: auto; width: min(20rem, calc(100vw - 2rem)); height: fit-content; color: var(--texte); }
@@ -1196,9 +1255,8 @@ body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: 
   /* Écran court : la fiche du jour s'efface, « Jouer » reste dans la barre. */
   #ecran-calendrier > .fiche:first-child { display: none; }
   #ecran-calendrier > .serree { padding: var(--e1) var(--e2); }
-  /* Six semaines et l'annonce du joker : sans cela, le dernier jour passe sous la barre. */
-  #ecran-calendrier:has(#joker:not([hidden])) .calendrier { gap: 3px; }
-  #ecran-calendrier > .joker { line-height: 1.1; }
+  #ecran-calendrier .calendrier { gap: 3px; }
+  #bilan-mois { display: none; }
 }
 
 /* Camion : une page ; les modes sont dans la barre du bas. */
@@ -1289,6 +1347,25 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 }
 
 /* Question du jeu (recommencer, effacer, quitter le test) : une fiche en bas de l’écran, sous le pouce. */
+/* La surprise : tout l'écran, le calendrier flouté derrière. Le dessin suit l'écran, les gains restent du texte. */
+#surprise { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #fff; text-align: center; }
+#surprise::backdrop { background: rgb(0 0 0 / 0.62); backdrop-filter: blur(7px); }
+#surprise .rayons { position: absolute; left: 50%; top: var(--centre); width: 200vmax; height: 200vmax; margin: -100vmax; background: repeating-conic-gradient(var(--accent) 0 9deg, transparent 9deg 18deg); mask: radial-gradient(circle, #000 5%, transparent 32%); opacity: calc(var(--rayons) * 0.42); rotate: var(--tour); pointer-events: none; }
+#surprise-dessin { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#surprise .cri { position: absolute; inset: calc(12% + env(safe-area-inset-top)) var(--e3) auto; margin: 0; font-size: 2rem; font-weight: 900; line-height: 1.1; opacity: var(--cri); }
+#surprise-colis { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 0 calc(12% + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: none; color: #fff; display: flex; align-items: flex-end; justify-content: center; font-size: 1.125rem; font-weight: 800; }
+#surprise-colis span { opacity: var(--aide); }
+#surprise :is([hidden], #surprise-fin[hidden]) { display: none; }
+#surprise :focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+#surprise-fin { position: absolute; inset: auto 0 0; max-width: 24rem; margin: 0 auto; padding: 0 var(--e3) calc(var(--e3) + env(safe-area-inset-bottom)); opacity: var(--fiche); translate: 0 calc((1 - var(--fiche)) * 1.5rem); }
+#surprise-fin h2 { margin: 0 0 var(--e2); font-size: 1.75rem; }
+#surprise-gains { display: grid; gap: var(--e1); margin: 0 0 var(--e3); padding: 0; list-style: none; text-align: left; }
+#surprise-gains li { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--e2); padding: var(--e1) var(--e2); border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--carte); color: var(--texte); }
+#surprise-gains .icone { grid-row: 1 / 3; width: 1.75rem; height: 1.75rem; color: var(--accent-trait); }
+#surprise-gains small { font-size: var(--t-petit); }
+#surprise-ok { width: 100%; min-height: var(--tactile); margin: 0; }
+#question-note { white-space: nowrap; }
+#question-note .icone { width: 1rem; height: 1rem; margin-left: 3px; vertical-align: -0.15em; }
 #question { inset: auto 0 calc(var(--e3) + env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--e3)); max-width: var(--largeur); max-height: calc(100dvh - 2 * var(--e3)); margin: 0 auto; overflow: auto; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); }
 /* Le focus y va pour le lecteur d'écran seulement : un cadre autour d'un texte ferait croire à un bouton. */
 :is(dialog, h1[tabindex='-1']):focus-visible { outline: none; }
@@ -1531,9 +1608,11 @@ div.carte .avancee i { height: 0.625rem; }
   div.carte > .etiquette small { font-size: var(--t-mini); letter-spacing: -0.03em; }
 }
 @media (max-height: 800px) {
-  /* Joker annoncé, mois de six semaines : la série passe dans l'en-tête du mois, les cases montrent déjà les tampons. */
-  #ecran-calendrier:has(#joker:not([hidden])) :is(.chiffres, #bilan-mois) { display: none; }
-  #ecran-calendrier:has(#joker:not([hidden])) #serie-courte { display: block; }
+  /* Six semaines à loger : le bandeau des primes tient sur une ligne, avec la prochaine et les gains. */
+  .primes:not([hidden]) { display: flex; align-items: center; gap: var(--e2); padding: 2px var(--e2); font-size: 0.8125rem; }
+  .primes .entete { order: 1; margin: 0 0 0 auto; padding: 0; border: 0; background: none; color: inherit; }
+  .primes .entete > :is(b, .icone), #primes-cases, #primes-paire { display: none !important; }
+  #primes-courte { display: block; white-space: nowrap; }
 }
 @media (max-height: 660px) {
   /* Écran court : les chiffres tiennent sur une ligne, sans cadre. */
@@ -1737,6 +1816,17 @@ div.carte .avancee i { height: 0.625rem; }
   /* Trois onglets de dépôt côte à côte sortiraient de l'écran : l'un sous l'autre. */
   .dossier > .depots { grid-auto-flow: row; }
   .dossier > .depots button { font-size: 1rem; }
+  /* La fiche des gains monte jusqu'au carton : un fond sous le titre, et elle défile s'il y a beaucoup de gains. */
+  /* Mois, flèches et aide ne tiennent plus côte à côte : ils passent à la ligne. */
+  .tete-mois { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; }
+  .tete-mois h2 { grid-area: 1 / 1 / 2 / -1; }
+  .tete-mois p { grid-area: 2 / 1 / 3 / -1; }
+  .tete-mois button { grid-row: 3; }
+  /* Quatre bons de front couperaient « encore 7 ». */
+  #primes-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .primes:not([hidden]) { flex-wrap: wrap; }
+  #primes-courte { min-width: 0; white-space: normal; }
+  #surprise-fin { box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding-top: var(--e2); background: rgb(0 0 0 / 0.75); }
 }
 
 /* Petit téléphone : le minimum passe à la ligne plutôt que de sortir de la fiche. */

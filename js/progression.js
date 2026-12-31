@@ -1,4 +1,4 @@
-// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, rattrapes : dates livrées après coup, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées, speciaux : indices spéciaux reçus, speciales : { mode/niveau: spéciaux pris }, aidees : Express obtenus avec un spécial, ratees : { série: { t : temps, r : rangs des colis ratés } } }.
+// Progression, sans DOM ni stockage : { v, meilleurs, palettes, fragiles et doubles : { numéro: coups }, theme, utilises : indices dépensés, jour : { date : coups }, son, vibre, confirmer : demander avant « Recommencer », veille : écran allumé en partie, masquer : cacher le minimum, caisse, colis, ambiance, tentatives : { date : { n : essais faits, r : essai qui a livré } } du colis du jour, payes : jours ratés sauvés avec un indice spécial, refus : dernier jour raté que le joueur n'a pas voulu sauver, ouvertes : primes déjà ouvertes, cadeaux : modes dont les indices offerts sont reçus, refs : réf trouvées, revelees : médailles cachées dévoilées, speciaux : indices spéciaux reçus, speciales : { mode/niveau: spéciaux pris }, aidees : Express obtenus avec un spécial, ratees : { série: { t : temps, r : rangs des colis ratés } } }.
 import { CATEGORIES, defauts, connu } from './habillages.js';
 import { PALIERS, DEPOT_2, RUSH, marque, REFS_CACHEES, TUTO_RUSH, VISITABLES, visite } from './paliers.js';
 import { REFS } from './dessins.js';
@@ -8,14 +8,15 @@ import { CLES_DEFIS, LOTS, cleSerieValable } from './defis.js';
 import { noterSerie } from './chrono.js';
 import { IDENTIFIANTS } from './medailles.js';
 import { SPECIAUX_PAR_NIVEAU } from './indice.js';
+import { ESSAIS_PAR_JOUR, gainValable } from './primes.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
 export const ANIMATIONS = ['lentes', 'normales', 'rapides'];
 export const VOLUMES = ['bas', 'moyen', 'fort'];
 // Réglages ajoutés après coup : une ancienne sauvegarde prend ces valeurs de départ.
-// double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au démarrage, à l'ouverture du Dépôt 2 ; petites : caisses, quai et tampon ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
-const REGLAGES = { double: true, confirmerIndice: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
+// double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au démarrage, à l'ouverture du Dépôt 2 ; surprise : ouverture animée des primes ; petites : caisses, quai et tampon ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
+const REGLAGES = { double: true, confirmerIndice: true, surprise: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
@@ -23,7 +24,7 @@ export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fr
 
 // La numérotation des niveaux, notée dans la sauvegarde : 2 depuis la grande mise à jour. Une plus petite ne se reprend pas (depart.js).
 export const CLASSEMENT = 2;
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), rattrapes: [], chrono: 0, series: {}, ratees: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), tentatives: {}, payes: [], refus: '', ouvertes: [], chrono: 0, series: {}, ratees: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
 
 const CHAMP_DE = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles', jour: 'jour' };
 const cleNiveau = (cle) => /^((jeu|pal|fra|dou)\/[1-9]\d{0,3}|jour\/\d{4}-\d{2}-\d{2})$/.test(cle);
@@ -53,7 +54,6 @@ export function lire(texte) {
   const confirmer = o.confirmer ?? true;
   const veille = o.veille ?? false;
   const masquer = o.masquer ?? false;
-  const rattrapes = o.rattrapes ?? [];
   // Meilleur temps de « Le camion part » en millisecondes, 0 tant qu'aucune course n'est finie.
   const chrono = o.chrono ?? 0;
   if (!Number.isInteger(chrono) || chrono < 0) throw refus();
@@ -69,7 +69,7 @@ export function lire(texte) {
   if (!estObjet(essais) || !Object.entries(essais).every(([id, l]) => CLES_DEFIS.includes(id) && Array.isArray(l) && l.length <= ESSAIS && l.every(essaiBon))) throw refus();
   const reglages = Object.fromEntries(Object.entries(REGLAGES).map(([cle, depart]) => [cle, o[cle] ?? depart]));
   // « Coupées » a laissé la place à un interrupteur par animation : qui l'avait choisi garde un jeu sans mouvement.
-  if (reglages.animations === 'coupees') Object.assign(reglages, { animations: 'normales', petites: false, rideau: false, rideauLancement: false, rideauDepot: false });
+  if (reglages.animations === 'coupees') Object.assign(reglages, { animations: 'normales', petites: false, rideau: false, rideauLancement: false, rideauDepot: false, surprise: false });
   if (!ANIMATIONS.includes(reglages.animations) || !VOLUMES.includes(reglages.volume)) throw refus();
   if (Object.keys(REGLAGES).some((cle) => typeof reglages[cle] !== typeof REGLAGES[cle])) throw refus();
   const compteurs = lireCompteurs(o.compteurs ?? {});
@@ -98,7 +98,12 @@ export function lire(texte) {
   if (!LOTS.includes(lotChrono) || !LOTS.includes(lotSans)) throw refus();
   const vus = o.vus ?? [];
   if (!Array.isArray(vus) || !vus.every((c) => CONSIGNES.includes(c))) throw refus();
-  if (!Array.isArray(rattrapes) || !rattrapes.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw refus();
+  // Colis du jour : essais faits, jours sauvés ou abandonnés, primes ouvertes.
+  const { tentatives = {}, payes = [], refus: abandon = '', ouvertes = [] } = o;
+  const uneDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const rangBon = (n) => Number.isInteger(n) && n >= 1 && n <= ESSAIS_PAR_JOUR;
+  if (!estObjet(tentatives) || !Object.entries(tentatives).every(([d, e]) => uneDate(d) && estObjet(e) && rangBon(e.n) && (e.r === undefined || rangBon(e.r)))) throw refus();
+  if (!Array.isArray(payes) || !payes.every(uneDate) || (abandon !== '' && !uneDate(abandon)) || !Array.isArray(ouvertes) || !ouvertes.every((id) => typeof id === 'string' && gainValable(id))) throw refus();
   // Date du premier usage : le calendrier ne remonte pas avant. Vide tant qu'elle n'est pas posée.
   const depuis = o.depuis ?? '';
   if (depuis !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(depuis)) throw refus();
@@ -118,7 +123,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, classement, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, rattrapes: [...rattrapes], chrono, series: { ...series }, ratees: Object.fromEntries(Object.entries(ratees).map(([k, { t, r }]) => [k, { t, r: [...r] }])), sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  return { v: 1, classement, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, tentatives: { ...tentatives }, payes: [...new Set(payes)].sort(), refus: abandon, ouvertes: [...new Set(ouvertes)], chrono, series: { ...series }, ratees: Object.fromEntries(Object.entries(ratees).map(([k, { t, r }]) => [k, { t, r: [...r] }])), sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;
@@ -145,10 +150,12 @@ export function courant(p, total, champ = 'meilleurs', debut = 1) {
   return total;
 }
 
-// Rattrapé seulement si aucune des deux sauvegardes ne l'a livré le jour même.
-function rattrapesCommuns(a, b) {
-  const aLHeure = (p, d) => p.jour[d] !== undefined && !p.rattrapes.includes(d);
-  return [...new Set([...a.rattrapes, ...b.rattrapes])].filter((d) => !aLHeure(a, d) && !aLHeure(b, d));
+// Le plus d'essais faits, et le premier rang qui a livré.
+function tentativesCommunes(a, b) {
+  return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((d) => {
+    const r = Math.min(a[d]?.r ?? Infinity, b[d]?.r ?? Infinity);
+    return [d, { n: Math.max(a[d]?.n ?? 0, b[d]?.n ?? 0), ...(r < Infinity && { r }) }];
+  }));
 }
 
 // Un Express obtenu seul dans l'une des deux sauvegardes a mérité son indice.
@@ -174,7 +181,8 @@ const assembler = (ici, fichier) =>
     (acquis, champ) => Object.entries(fichier[champ]).reduce((p, [n, c]) => reussir(p, n, c, champ), acquis),
     // Le plus grand des deux : importer ne doit pas rendre des indices déjà dépensés.
     {
-      ...ici, compteurs: fusionnerCompteurs(ici.compteurs, fichier.compteurs), utilises: Math.max(ici.utilises, fichier.utilises), rattrapes: rattrapesCommuns(ici, fichier),
+      ...ici, compteurs: fusionnerCompteurs(ici.compteurs, fichier.compteurs), utilises: Math.max(ici.utilises, fichier.utilises), tentatives: tentativesCommunes(ici.tentatives, fichier.tentatives),
+      payes: [...new Set([...ici.payes, ...fichier.payes])].sort(), refus: [ici.refus, fichier.refus].sort().at(-1), ouvertes: [...new Set([...ici.ouvertes, ...fichier.ouvertes])],
       // 0 veut dire « pas de record » : il ne doit pas gagner la comparaison (Infinity % Infinity donne NaN, rabattu sur 0).
       chrono: Math.min(ici.chrono || Infinity, fichier.chrono || Infinity) % Infinity || 0,
       ...seriesCommunes(ici, fichier),

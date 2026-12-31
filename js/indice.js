@@ -1,7 +1,8 @@
 // Indice : le premier coup d'une solution minimale depuis la position en cours.
 import { deplacer } from './engine.js';
 import { resoudre } from './solver.js';
-import { INDICES_OFFERTS, chapitresFinis } from './paliers.js';
+import { INDICES_OFFERTS, chapitresFinis, atteint } from './paliers.js';
+import { SPECIAUX_DU_JOUR, normauxGagnes, speciauxGagnes } from './primes.js';
 
 export function indice(pieces) {
   const suite = resoudre(pieces);
@@ -31,9 +32,11 @@ export const stock = (utilises, express, modes = 0) => Math.max(0, 3 + express +
 export const SPECIAUX_PAR_NIVEAU = 5;
 // Déduits des scores, pas notés : refaire un chapitre fini n'en redonne pas.
 export const SPECIAUX_PAR_CHAPITRE = 5;
-export const speciauxRestants = (p) => Math.max(0, p.speciaux + SPECIAUX_PAR_CHAPITRE * chapitresFinis(p) - Object.values(p.speciales).reduce((s, n) => s + n, 0));
+// Offerts avec le colis du jour, déduits de son palier. Les primes ouvertes s'ajoutent, les jours sauvés se retirent.
+export const offertsDuJour = (p) => (atteint(p, 'jour') ? SPECIAUX_DU_JOUR : 0);
+export const speciauxRestants = (p) => Math.max(0, p.speciaux + offertsDuJour(p) + speciauxGagnes(p) + SPECIAUX_PAR_CHAPITRE * chapitresFinis(p) - Object.values(p.speciales).reduce((s, n) => s + n, 0));
 // Fermés tant qu'aucun n'a été reçu : un « 0 » ne dirait rien à qui débute.
-export const speciauxOuverts = (p) => p.speciaux > 0 || chapitresFinis(p) > 0;
+export const speciauxOuverts = (p) => p.speciaux > 0 || offertsDuJour(p) > 0 || chapitresFinis(p) > 0;
 export const speciauxIci = (p, cle) => Math.min(speciauxRestants(p), SPECIAUX_PAR_NIVEAU - (p.speciales[cle] ?? 0));
 export const depenserSpecial = (p, cle) => ({ ...p, speciales: { ...p.speciales, [cle]: (p.speciales[cle] ?? 0) + 1 } });
 
@@ -44,4 +47,4 @@ export function noterAide(p, cle, { avant, express, special }) {
   return avant || p.aidees.includes(cle) ? p : { ...p, aidees: [...p.aidees, cle] };
 }
 
-export const normaux = (p, express) => stock(p.utilises, express - p.aidees.length, p.cadeaux.length);
+export const normaux = (p, express) => stock(p.utilises, express - p.aidees.length + normauxGagnes(p), p.cadeaux.length);
