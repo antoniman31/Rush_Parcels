@@ -4514,6 +4514,33 @@ test('réglage « Ouvrir le jeu sur » : le colis du jour s’ouvre au lancement
   await fermer();
 });
 
+// La barre d'avancée court sur les pointillés du bon (demande d'Antoni), pas à son pied.
+const barre = (boite) => boite.evaluate((e) => {
+  const s = getComputedStyle(e, '::before');
+  return { haut: parseFloat(s.top), part: parseFloat(s.width) / e.getBoundingClientRect().width, anime: s.animationName, fond: s.backgroundColor, dessous: getComputedStyle(e).backgroundImage };
+});
+
+test('barre sur les pointillés : les bons des primes, pleine s’il est gagné, en cours sinon', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, {}, '2026-12-10', 'calendrier');
+  const bas = page.locator('#primes-cases .bas');
+  const [gagne, prochain] = [await barre(bas.nth(0)), await barre(bas.nth(1))];
+  assert.ok(gagne.haut < 0 && gagne.part > 0.98, JSON.stringify(gagne));
+  assert.ok(prochain.haut < 0 && Math.abs(prochain.part - 2 / 7) < 0.02 && prochain.dessous === 'none', JSON.stringify(prochain));
+  await fermer();
+});
+
+test('barre sur les pointillés : le compte à rebours d’« Enchaîner seul »', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await reglage(page, { enchainer: true });
+  await page.locator('.piece').first().waitFor();
+  let etat = lireNiveau(niveaux[0].g);
+  for (const coup of resoudre(etat)) { await glisser(page, etat, coup); etat = jouer(etat, coup); }
+  await page.locator('#suivant.attend').waitFor();
+  const n = await barre(page.locator('#suivant .n'));
+  assert.ok(n.haut < 0 && n.anime === 'attend' && n.dessous === 'none', JSON.stringify(n));
+  await fermer();
+});
+
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await reglage(page, { enchainer: true });

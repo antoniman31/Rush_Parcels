@@ -1359,7 +1359,9 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
 #primes-cases :is(.gagnee, .prochaine) { border-style: solid; }
 #primes-cases .gagnee .bas { background: var(--accent); color: var(--sur-accent); }
 /* L'avancée est un trait au pied du bon : derrière le texte, elle le rendrait illisible en sombre. */
-#primes-cases .prochaine .bas { background: linear-gradient(var(--accent-trait) 0 0) left bottom / calc(var(--part) * 100%) 4px no-repeat; padding-bottom: 6px; }
+/* L'avancée court sur les pointillés : pleine pour une prime gagnée. */
+#primes-cases .bas { position: relative; }
+#primes-cases :is(.gagnee, .prochaine) .bas::before { content: ''; position: absolute; left: 0; top: -3px; width: calc(var(--part, 1) * 100%); height: 4px; background: var(--accent-trait); }
 #primes-paire { display: flex; align-items: center; gap: var(--e2); margin: 0 var(--e2); padding: 5px 0 6px; border-top: 1px dashed var(--bord); font-size: 0.8125rem; font-weight: 700; }
 #primes-paire[hidden] { display: none; }
 #primes-paire .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
@@ -1769,7 +1771,6 @@ div.carte .avancee i { height: 0.625rem; }
   #primes-cases { margin: 0; gap: 4px; }
   #primes-cases .haut { height: auto; flex: 1; min-height: 1.25rem; border-bottom-width: 1px; }
   #primes-cases .bas { flex: none; padding-block: 0; font-size: var(--t-mini); line-height: 1.4; white-space: nowrap; }
-  #primes-cases .prochaine .bas { padding-bottom: 2px; }
 }
 @media (max-height: 600px) {
   #ecran-calendrier:has(#calendrier.six) .chiffres { display: none; }
@@ -1865,12 +1866,13 @@ div.carte .avancee i { height: 0.625rem; }
 /* Réglage « Petites animations » coupé : la même chose que le réglage du système. */
 :root[data-petites='non'] *, :root[data-petites='non'] *::before, :root[data-petites='non'] *::after { transition: none !important; animation: none !important; }
 :root[data-petites='non'] .saute { display: none; }
-/* « Enchaîner seul » : une barre se remplit au pied du bouton pendant l’attente. */
-.attend .n { background-image: linear-gradient(var(--encre), var(--encre)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 5px; }
+/* « Enchaîner seul » : une barre se remplit sur les pointillés du bouton pendant l’attente. */
+.attend .n { position: relative; }
+.attend .n::before { content: ''; position: absolute; left: 0; top: -3px; width: 100%; height: 4px; background: var(--encre); }
 @media (prefers-reduced-motion: no-preference) {
-  .attend .n { animation: attend 3s linear calc(var(--sortie, 0.3s) + 0.8s) backwards; }
-  .attend.repris .n { animation-delay: 0s; }
-  @keyframes attend { from { background-size: 0 5px; } }
+  .attend .n::before { animation: attend 3s linear calc(var(--sortie, 0.3s) + 0.8s) backwards; }
+  .attend.repris .n::before { animation-delay: 0s; }
+  @keyframes attend { from { width: 0; } }
 }
 
 @media (max-height: 700px) {

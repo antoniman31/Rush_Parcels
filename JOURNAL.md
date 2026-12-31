@@ -1019,3 +1019,7 @@ Demande d’Antoni : pouvoir choisir un indice qui bouge la caisse tout seul. No
 ### Bons des primes à toucher — 31/12/2026
 
 Demande d’Antoni : chaque bon des primes ouvre une fiche, mystère tant qu’il n’est pas découvert, avancée ensuite. Il a aussi voulu les bons visibles à toutes les hauteurs : le bandeau sur une ligne disparaît.
+
+### Barre sur les pointillés — 31/12/2026
+
+Demande d’Antoni : la barre d’avancée des bons des primes et le compte à rebours d’« Enchaîner seul » passent sur les pointillés.
