@@ -87,6 +87,16 @@ test('rappel de sauvegarde : trente jours après le dernier export, « Plus tard
   assert.equal(rappelDu('2027-02-01', {}, ''), false);
 });
 
+test('indice « Auto » : « Manuel » au départ, gardé, remis par les réglages d’origine ; autre valeur refusée', () => {
+  const { coupIndice, ...ancienne } = vide();
+  assert.equal(coupIndice, 'manuel');
+  assert.equal(lire(JSON.stringify(ancienne)).coupIndice, 'manuel');
+  const p = { ...vide(), coupIndice: 'auto' };
+  assert.equal(lire(JSON.stringify(p)).coupIndice, 'auto');
+  assert.equal(dorigine(p, false).coupIndice, 'manuel');
+  assert.throws(() => lire(JSON.stringify({ ...vide(), coupIndice: 'x' })));
+});
+
 test('réglages d’origine : goûts au départ, habillage sur demande, scores intacts ; choix inconnus refusés', () => {
   const p = { ...vide(), meilleurs: { 1: 3 }, gaucher: true, appui: 'long', ambiance: 'menuiserie', depuis: '2027-01-01' };
   assert.deepEqual([dorigine(p, false).gaucher, dorigine(p, false).appui, dorigine(p, false).ambiance, dorigine(p, false).depuis, dorigine(p, false).meilleurs], [false, 'normal', 'menuiserie', '2027-01-01', { 1: 3 }]);

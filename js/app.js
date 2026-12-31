@@ -2032,7 +2032,24 @@ function ficheChoix({ normaux, speciaux, ici, possible, jour, ouverts = true }) 
   };
 }
 
+// Indice « Auto » (demande d'Antoni) : les pointillés restent le temps de lire le coup, puis la caisse y va seule.
+const DELAI_AUTO = 1000;
+let minuteurAuto = 0;
+function jouerIndiceSeul(i, position, affiche) {
+  minuteurAuto = setTimeout(() => {
+    // Parti ailleurs, ou plateau changé : le coup prévu ne vaut plus.
+    if ($('ecran-jeu').hidden || relecture || position !== `${cleSpeciale()}/${versTexte(pieces)}`) return;
+    // Fiche ouverte, autre appli, téléphone couché ou doigt sur une caisse : on attend, rien ne bouge dans le dos du joueur.
+    if ($('question').open || document.hidden || couche.matches || document.querySelector('.piece.glisse')) return jouerIndiceSeul(i, position, affiche);
+    tenter(i.piece, i.delta);
+    if (estResolu(pieces) || perdu()) return;
+    conseil = { ...affiche, texte: `Joué pour toi\u00a0: ${i.texte}` };
+    montrerGuide();
+  }, DELAI_AUTO);
+}
+
 function effacerIndice() {
+  clearTimeout(minuteurAuto);
   conseil = null;
   document.querySelector('.fantome')?.remove();
   for (const b of boutons) b.classList.remove('indice');
@@ -2107,6 +2124,7 @@ async function montrerIndice() {
   conseil = { image: fiche.image, titre: fiche.sujet, lu: `${i.nom}\u00a0: `, texte: i.texte };
   dessiner();
   boutons[i.piece].classList.add('indice');
+  if (progression.coupIndice === 'auto') jouerIndiceSeul(i, `${cle}/${versTexte(pieces)}`, conseil);
 }
 
 function tenter(piece, delta) {
@@ -4274,6 +4292,7 @@ const jourEssai = () => dateParis(new Date());
 // Chaque bouton : [nom, geste, « dans la revue »]. La revue enchaîne ceux qui se ferment d'un toucher.
 const ATELIER = [
   ['animation', 'Anim.', () => [
+    ['Indice auto', () => avecIndice({ utilises: 0, speciaux: 0, confirmerIndice: false, coupIndice: 'auto' })],
     ['Rideau au lancement', () => { try { sessionStorage.removeItem(CLE_LANCEMENT); } catch { /* il ne se rejouera pas */ } progression = { ...progression, rideauLancement: true }; leverAuLancement(baisserAuLancement()); }],
     ['Rideau de chapitre', () => { progression = { ...progression, rideau: true }; jouerRideau(bilanRideau('jeu', chapitreEssai()[0]), null); }],
     ['Rideau du Dépôt 2', () => { progression = { ...progression, rideauDepot: true }; jouerRideau({ ...FICHE_DEPOT, attend: true }, null); }],
