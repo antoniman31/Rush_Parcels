@@ -911,3 +911,7 @@ Deux pages de plus. « Jour » : primes reçues, mois complets, série, jours sa
 ### Nouveaux réglages — 31/12/2026
 
 Sons de fête, durée des vibrations, durée de l’appui long, annonces discrètes, écran d’ouverture, rappel de sauvegarde, réglages d’origine. La « force des vibrations » demandée d’abord n’existe pas pour un jeu web : seule la durée se règle.
+
+### « Quoi de neuf » complet — 31/12/2026
+
+La fiche de la grande mise à jour dit maintenant tout ce qui est nouveau, en trois pages, avec « Suite » et « Retour ».

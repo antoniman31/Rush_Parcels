@@ -5748,16 +5748,31 @@ test('grande mise à jour : tout repart de zéro sauf les réglages, puis « Quo
     const entiere = async () => assert.ok(await fiche.locator('.fiche').evaluate((f) => f.scrollHeight <= f.clientHeight && f.getBoundingClientRect().top >= 0), `${ou} : fiche coupée`);
     // Ce qui arrive, ce qui disparaît, ce qui est offert.
     await titre('Quoi de neuf');
-    await entiere();
-    for (const mot of [/Dépôt 2/, /reclassés/, /paliers/, /136 médailles/, /Indices spéciaux/]) assert.match(await fiche.innerText(), mot, ou);
-    await page.locator('#question-oui').click();
+    // Feuilletée : chaque page tient en entier, « Retour » revient, et tout y est.
+    let vu = '';
+    for (let n = 1; n <= 3; n++) {
+      await page.waitForFunction((x) => document.querySelector('#question').open && document.querySelector('#question-note').textContent === x, `${n} / 3`);
+      await entiere();
+      vu += await fiche.innerText();
+      if (n === 2) {
+        await page.locator('#question-non').click();
+        await page.waitForFunction(() => document.querySelector('#question-note').textContent === '1 / 3');
+        await page.locator('#question-oui').click();
+        await page.waitForFunction(() => document.querySelector('#question-note').textContent === '2 / 3');
+      }
+      await page.locator('#question-oui').click();
+    }
+    for (const mot of [/Dépôt 2/, /reclassés/, /paliers/, /Chapitres/, /Primes/, /136 médailles/, /Indices spéciaux/, /Statistiques/, /Mode gaucher/, /Annonces discrètes/]) assert.match(vu, mot, ou);
     await titre('Tout le monde repart de zéro');
     await entiere();
     assert.equal(await page.locator('#question-non').isVisible(), false, 'un seul bouton');
     // Fermer l'appli sans répondre : elle revient, les scores non.
     await page.reload();
     await titre('Quoi de neuf');
-    await page.locator('#question-oui').click();
+    for (let n = 1; n <= 3; n++) {
+      await page.waitForFunction((x) => document.querySelector('#question').open && document.querySelector('#question-note').textContent === x, `${n} / 3`);
+      await page.locator('#question-oui').click();
+    }
     await titre('Tout le monde repart de zéro');
     const p = await sauvee(page);
     assert.deepEqual([p.classement, p.meilleurs, p.palettes, p.jour, p.series, p.utilises, p.theme, p.son, p.speciaux, p.acquises], [2, {}, {}, {}, {}, 0, 'sombre', false, 20, ['nouveau-depart']]);
