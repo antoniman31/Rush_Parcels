@@ -1,6 +1,5 @@
 # Reste à faire
 
-- [ ] Accueil large sur PC, par exemple Quai à gauche et Missions à droite (repoussé par Antoni le 29/12/2026).
 - [ ] Très petit écran (320 × 568) : sous la consigne du tutoriel, les cases font 37 px, sous les 48 de la règle.
 - [ ] Mode test à 200 % (206 × 445) : la pastille « TEST » écrase l’en-tête et le plateau tombe à 16 px de haut (vu le 31/12/2026, déjà là avant le bouton « finir »). Un joueur normal n’est pas concerné (141 px).
 - [ ] iPhone : le geste retour depuis Missions ou Bureau ne ramène pas à Quai, Safari ne prévient pas l’appli.
