@@ -311,13 +311,13 @@ test('indices limités : le compteur baisse, le cinquième Express en rend un, �
   await reglage(page, { meilleurs: Object.fromEntries([2, 3, 4, 5].map((n) => [n, niveaux[n - 1].m])) });
   await page.locator('.piece').first().waitFor();
   const bouton = page.locator('#indice');
-  assert.equal(await bouton.textContent(), '3 indices');
+  assert.equal(await bouton.getAttribute('aria-label'), 'Indice, 3 normaux');
   await bouton.click();
   await page.locator('#question-oui').click();
   await page.locator('.fantome').waitFor();
   await bouton.click(); // même position : déjà payé, donc sans question
   assert.equal(await page.locator('#question').isVisible(), false);
-  assert.equal(await bouton.textContent(), '2 indices');
+  assert.equal(await bouton.getAttribute('aria-label'), 'Indice, 2 normaux');
   await page.locator('#recommencer').isDisabled();
   await resoudreNiveau(page, 1);
   await page.reload();
@@ -325,7 +325,7 @@ test('indices limités : le compteur baisse, le cinquième Express en rend un, �
   await resoudreNiveau(page, 1);
   await page.locator('#victoire.posee').waitFor();
   assert.match(await page.locator('#res-lignes').innerText(), /\+1 indice\s+Record battu\s: 3 → 2/); // l'essai aidé comptait un coup de plus
-  assert.equal(await bouton.textContent(), '3 indices');
+  assert.equal(await bouton.getAttribute('aria-label'), 'Indice, 3 normaux');
   await page.evaluate(() => localStorage.setItem('rush-parcels', '{"v":1,"classement":2,"meilleurs":{},"utilises":3,"vus":["tuto"]}'));
   await page.reload();
   await bouton.click();
@@ -943,9 +943,9 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
   await page.locator('#liste-collection button').first().waitFor();
   assert.equal(await page.locator('#liste-collection button[data-verrou]').count(), 0);
   await page.goto(`${url}#jeu/90`);
-  await page.getByRole('button', { name: '∞ spéciaux' }).click(); // les spéciaux d’abord, comme pour un joueur
-  assert.equal(await page.locator('#question-texte').textContent(), 'Le tampon Express reste possible, sans indice gagné.'); // stock illimité : rien à compter
-  await page.locator('#question-oui').click();
+  await page.getByRole('button', { name: 'Indice, ∞ normaux, ∞ spéciaux' }).click(); // comme pour un joueur : la fiche demande lequel
+  assert.equal(await carte(page, 'special').locator('small').textContent(), 'L’Express reste possible'); // stock illimité : rien à compter
+  await carte(page, 'special').click();
   await page.locator('.fantome').waitFor();
   const apres = JSON.parse((await lire()) ?? '{}');
   assert.deepEqual([apres.utilises ?? 0, apres.speciales ?? {}], [0, {}]); // ni normal ni spécial débité
@@ -999,7 +999,7 @@ test('animations : la caisse pulse au tutoriel et à l’indice, sauf animations
     await page.locator('.piece.montree').waitFor();
     assert.equal(await nom(page, '.piece.montree'), attendu);
     await page.getByRole('button', { name: 'Passer le tuto' }).click();
-    await page.getByRole('button', { name: /indice/ }).click();
+    await page.getByRole('button', { name: /^Indice, / }).click();
     await page.locator('#question-oui').click();
     await page.locator('.fantome').waitFor();
     assert.equal(await nom(page, '.piece.indice'), attendu);
@@ -2564,13 +2564,13 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     assert.equal(await lire(), 'Utiliser un indice\u00a0? Pas de tampon Express pour cet essai. 3 restants');
     assert.equal(await page.locator('#question-non').textContent(), 'Annuler');
     await page.locator('#question-non').click();
-    assert.equal(await bouton.textContent(), '3 indices');
+    assert.equal(await bouton.getAttribute('aria-label'), 'Indice, 3 normaux');
     assert.equal(await page.locator('.fantome').count(), 0);
     assert.match(await page.locator('#bordereau [aria-current="true"]').textContent(), /Express/);
     await bouton.click();
     await page.locator('#question-oui').click();
     await page.locator('.fantome').waitFor();
-    assert.equal(await bouton.textContent(), '2 indices');
+    assert.equal(await bouton.getAttribute('aria-label'), 'Indice, 2 normaux');
     // Suivant : l'Express est déjà perdu.
     const pieces = lireNiveau(niveaux[0].g);
     await glisser(page, pieces, resoudre(pieces)[0]);
@@ -2596,7 +2596,7 @@ test('indices : un message par cas, et rien n’est dépensé si on annule', asy
     await bouton.click();
     assert.equal(await lire(), 'Colis bloqué La caisse fragile a déjà bougé, le colis ne peut plus sortir.');
     await page.locator('#question-oui').click();
-    assert.equal(await bouton.textContent(), '2 indices');
+    assert.equal(await bouton.getAttribute('aria-label'), 'Indice, 2 normaux');
     await fermer();
   }
 });
@@ -3975,7 +3975,7 @@ test('réglage « Double appui » : coupé, la caisse ne bouge plus', async () =
   await fermer();
 });
 
-test('réglage « Confirmer l’indice » : coupé, l’indice se montre sans question', async () => {
+test('réglage « Pop-up d’indice » : coupé, l’indice se montre sans question', async () => {
   const { page, fermer } = await ouvrir('#jeu/2');
   await reglage(page, { confirmerIndice: false, meilleurs: { 1: 99 } });
   await page.locator('.piece').first().waitFor();
@@ -4168,7 +4168,7 @@ test('gaucher : le bouton principal des cartes et des fiches passe à gauche, sa
   await page.locator('#plateau .piece').first().waitFor();
   await page.locator('#indice').click();
   await page.locator('#question[open]').waitFor();
-  assert.ok(await x('#question-oui') < await x('#question-non'), 'fiche');
+  assert.ok(await x('#question-cartes [value="special"]') < await x('#question-cartes [value="normal"]'), 'cartes');
   await fermer();
 
   const grand = await ouvrirGaucher('', 27, { viewport: { width: 280, height: 700 } });
@@ -5475,11 +5475,11 @@ test('boutons de la partie : habillage complet, jamais grisés, haut pâle quand
       return vu.map((b) => [b.nom, b.haut]);
     };
     const refaire = height < 640 ? 'Refaire' : 'Recommencer';
-    assert.deepEqual(await hauts('#actions button', 'début'), [['Annuler', false], ['0 indice', false], [refaire, false], ['Quitter', true]]);
+    assert.deepEqual(await hauts('#actions button', 'début'), [['Annuler', false], ['Indice0', false], [refaire, false], ['Quitter', true]]);
     const pieces = lireNiveau(niveaux[0].g);
     await glisser(page, pieces, coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c))));
     await page.locator('#annuler:enabled').waitFor();
-    assert.deepEqual(await hauts('#actions button', 'en cours'), [['Annuler', true], ['0 indice', false], [refaire, true], ['Quitter', true]]);
+    assert.deepEqual(await hauts('#actions button', 'en cours'), [['Annuler', true], ['Indice0', false], [refaire, true], ['Quitter', true]]);
     await page.locator('#annuler').click();
     await resoudreNiveau(page, 1);
     await page.locator('#suivant').waitFor();
@@ -6219,11 +6219,14 @@ async function ouvrirSpecial(hash, plus = {}, options = {}) {
   await ouvert.page.locator('.piece').first().waitFor();
   return ouvert;
 }
-const demanderIndice = async (page) => {
+const carte = (page, id) => page.locator(`#question-cartes button[value="${id}"]`);
+const stocks = (page) => page.locator('#indice .n span').allTextContents();
+// « choix » : la carte à toucher ; sans lui, la fiche simple (spéciaux inconnus ou pop-up coupé).
+const demanderIndice = async (page, choix = '') => {
   await page.locator('#indice').click();
   await page.locator('#question[open]').waitFor({ timeout: 5000 });
   const texte = await page.locator('#question .fiche').innerText();
-  await page.locator('#question-oui').click();
+  await (choix ? carte(page, choix) : page.locator('#question-oui')).click();
   // La réponse n'est lue qu'à l'image qui suit la fermeture : l'indice affiché prouve qu'elle l'a été.
   await page.locator('.fantome').waitFor({ timeout: 5000 });
   return texte;
@@ -6232,10 +6235,10 @@ const demanderIndice = async (page) => {
 test('indice spécial : l’Express reste possible, sans indice gagné ; refait seul, il compte pour le chapitre', async () => {
   // Quatre Express seuls déjà dans la tournée : celui-ci serait le cinquième.
   const { page, fermer } = await ouvrirSpecial('#jeu/1', { meilleurs: Object.fromEntries([2, 3, 4, 5].map((n) => [n, niveaux[n - 1].m])) });
-  assert.match(await page.locator('#indice').innerText(), /20 spéciaux/);
-  assert.match(await demanderIndice(page), /Indice spécial\s+20 restants[\s\S]*Express reste possible, sans indice gagné\. Il t’en reste 5 pour ce niveau/i);
+  assert.deepEqual(await stocks(page), ['3', '20']);
+  assert.match(await demanderIndice(page, 'special'), /Quel indice\s\?[\s\S]*Normal\s+3 restants\s+Pas de tampon Express[\s\S]*Spécial\s+20 restants\s+L’Express reste possible \(5 pour ce niveau\)/i);
   await page.locator('.fantome').waitFor();
-  assert.match(await page.locator('#indice').innerText(), /19 spéciaux/);
+  assert.deepEqual(await stocks(page), ['3', '19']);
   await page.reload(); // la partie reprise se souvient de l'aide
   await page.locator('.piece').first().waitFor();
   await resoudreNiveau(page, 1);
@@ -6260,34 +6263,37 @@ test('indice spécial : cinq par niveau, même en recommençant, puis un normal,
   assert.equal(await page.locator('#question').isVisible(), false);
   const position = lireNiveau(niveaux[1].g);
   await glisser(page, position, resoudre(position)[0]);
-  assert.match(await page.locator('#indice').innerText(), /3 indices/);
+  assert.deepEqual(await stocks(page), ['3', '15']);
   // Un normal ferait perdre l'Express que le spécial laissait : la question revient, même coupée.
   assert.match(await demanderIndice(page), /indice normal[\s\S]*Tes 5 spéciaux de ce niveau sont utilisés\. Pas de tampon Express/i);
   await page.locator('.fantome').waitFor();
   assert.deepEqual([(await sauvee(page)).utilises, (await sauvee(page)).speciales], [1, { 'jeu/2': 5 }]);
   await page.locator('#recommencer').click();
-  assert.match(await page.locator('#indice').innerText(), /2 indices/, 'recommencer ne rend pas les spéciaux');
+  assert.deepEqual(await stocks(page), ['2', '15'], 'recommencer ne rend pas les spéciaux');
   await page.goto(`${url}#jeu/1`);
-  await page.locator('#indice', { hasText: '15 spéciaux' }).waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Indice, 2 normaux, 15 spéciaux' }).waitFor({ timeout: 5000 });
   await fermer();
 });
 
-test('indice spécial : Express hors de portée, un normal sert à sa place, un spécial seulement sans normal', async () => {
+test('indice spécial : Express hors de portée, sa carte se grise ; sans normal, il sert quand même', async () => {
   const depart = lireNiveau(niveaux[0].g);
   const inutile = coupsPossibles(depart).find((c) => resoudre(jouer(depart, c)).length >= niveaux[0].m);
-  for (const [utilises, titre] of [[0, /indice normal/], [3, /indice spécial/]]) {
+  for (const [utilises, choix, grisee, raison] of [[0, 'normal', 'special', 'Express déjà perdu\u00a0: il ne servirait à rien'], [3, 'special', 'normal', '5 Express dans un même chapitre en donnent un']]) {
     const { page, fermer } = await ouvrirSpecial('#jeu/1', { utilises });
     await glisser(page, depart, inutile);
     await page.locator('#coups', { hasText: '1' }).waitFor();
-    const texte = await demanderIndice(page);
-    assert.match(texte, titre);
-    assert.match(texte, /Express déjà perdu pour cet essai/);
-    assert.doesNotMatch(texte, /reste possible/);
+    await page.locator('#indice').click();
+    assert.equal(await carte(page, grisee).isDisabled(), true, grisee);
+    assert.equal(await carte(page, grisee).locator('small').textContent(), raison);
+    assert.equal(await carte(page, choix).isDisabled(), false, choix);
+    assert.equal(await carte(page, choix).locator('small').textContent(), 'Express déjà perdu pour cet essai');
+    await carte(page, choix).click();
+    await page.locator('.fantome').waitFor({ timeout: 5000 });
     const p = await sauvee(page);
     assert.deepEqual([p.utilises, p.speciales], utilises ? [3, { 'jeu/1': 1 }] : [1, {}]);
     await fermer();
   }
-  // Minimum atteint sans sortir le colis : le bouton le montre sans attendre le toucher.
+  // Minimum atteint sans sortir le colis : la carte du spécial le sait avant tout calcul.
   const { page, fermer } = await ouvrirSpecial('#jeu/1');
   let pieces = depart;
   for (let k = 0; k < niveaux[0].m; k++) {
@@ -6295,8 +6301,98 @@ test('indice spécial : Express hors de portée, un normal sert à sa place, un 
     await glisser(page, pieces, c);
     pieces = jouer(pieces, c);
   }
-  await page.locator('#indice', { hasText: '3 indices' }).waitFor({ timeout: 5000 });
+  await page.locator('#coups', { hasText: String(niveaux[0].m) }).waitFor({ timeout: 5000 });
+  await page.locator('#indice').click();
+  assert.equal(await carte(page, 'special').isDisabled(), true);
   await fermer();
+});
+
+test('indice : deux cartes, le joueur choisit ; annuler ne coûte rien', async () => {
+  const { page, fermer } = await ouvrirSpecial('#jeu/1');
+  assert.equal(await page.locator('#indice .h').textContent(), 'Indice');
+  assert.deepEqual(await stocks(page), ['3', '20']);
+  assert.equal(await page.locator('#indice .n .icone').count(), 2);
+  await page.locator('#indice').click();
+  assert.deepEqual([await carte(page, 'normal').isDisabled(), await carte(page, 'special').isDisabled()], [false, false]);
+  assert.equal(await carte(page, 'special').getAttribute('class'), 'conseille');
+  assert.equal(await page.locator('#question-oui').isVisible(), false);
+  await page.locator('#question-non').click();
+  await page.locator('#indice').click();
+  await page.mouse.click(5, 5); // toucher à côté : pareil
+  await page.locator('#question').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('.fantome').count(), 0);
+  assert.deepEqual(await stocks(page), ['3', '20']);
+  // Un normal alors qu'il reste des spéciaux : impossible avant, c'est la demande.
+  await demanderIndice(page, 'normal');
+  const p = await sauvee(page);
+  assert.deepEqual([p.utilises, p.speciales ?? {}], [1, {}]);
+  assert.deepEqual(await stocks(page), ['2', '20']);
+  await fermer();
+});
+
+test('indice : la carte impossible dit pourquoi, au colis du jour et après cinq spéciaux', async () => {
+  const aujourdhui = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  for (const [hash, plus, raison] of [
+    [`#jour/${aujourdhui}`, { jour: {}, compteurs: { livraisons: 5 }, vus: ['tuto', 'jour', 'tuto-indices', 'tuto-speciaux'] }, 'Jamais au colis du jour'],
+    ['#jeu/2', { meilleurs: { 1: 99 }, speciales: { 'jeu/2': 5 } }, 'Tes 5 de ce niveau sont utilisés'],
+  ]) {
+    const { page, fermer } = await ouvrirSpecial(hash, plus);
+    await page.locator('#indice').click();
+    assert.equal(await carte(page, 'special').isDisabled(), true, raison);
+    assert.equal(await carte(page, 'special').locator('small').textContent(), raison);
+    assert.equal(await carte(page, 'normal').isDisabled(), false, raison);
+    await fermer();
+  }
+});
+
+test('indice : des spéciaux avant le colis du jour, la carte « Normal » dit quand ils arrivent', async () => {
+  // Le « Nouveau départ » donne des spéciaux à qui n'a encore rien livré : les normaux sont fermés.
+  const { page, fermer } = await ouvrirPaliers(0, {}, { speciaux: 20, meilleurs: {}, vus: ['tuto', 'tuto-speciaux'] }, '#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  await page.locator('#indice').click();
+  assert.equal(await carte(page, 'normal').isDisabled(), true);
+  assert.equal(await carte(page, 'normal').locator('small').textContent(), 'Ils arrivent avec le colis du jour');
+  await fermer();
+});
+
+test('indice : spéciaux inconnus, l’ampoule seule et la fiche simple', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await page.locator('#indice .n .icone').count(), 1);
+  assert.equal(await page.locator('#indice').getAttribute('aria-label'), 'Indice, 3 normaux');
+  await page.locator('#indice').click();
+  assert.equal(await page.locator('#question-titre').textContent(), 'Utiliser un indice\u00a0?');
+  assert.equal(await page.locator('#question-cartes').isVisible(), false);
+  await fermer();
+});
+
+test('réglage « Pop-up d’indice » : le couper prévient, et « Garder le pop-up » le garde', async () => {
+  for (const [plus, dit] of [[{ speciaux: 20 }, /un spécial d’abord/], [{ speciaux: 0 }, /dès que tu touches le bouton\./]]) {
+    const { page, fermer } = await ouvrirSpecial('#jeu/1', plus);
+    await page.locator('#ouvrir-reglages').click();
+    await deplier(page, 'Jeu');
+    const reglage = page.locator('[data-effet="confirmerIndice"]');
+    assert.match(await reglage.innerText(), /Pop-up d’indice\s+Demande quel indice utiliser/);
+    await reglage.click();
+    assert.match(await page.locator('#question[open]').innerText(), /Plus de pop-up d’indice\s\?/);
+    assert.match(await page.locator('#question-texte').textContent(), dit);
+    if (!plus.speciaux) assert.doesNotMatch(await page.locator('#question[open]').innerText(), /spécia/i);
+    assert.equal(await page.locator('#question-non').textContent(), 'Garder le pop-up');
+    await page.locator('#question-non').click();
+    assert.equal(await reglage.getAttribute('aria-pressed'), 'true');
+    await reglage.click();
+    await page.mouse.click(5, 5); // toucher à côté le garde aussi
+    await page.locator('#question').waitFor({ state: 'hidden' });
+    assert.equal(await reglage.getAttribute('aria-pressed'), 'true');
+    await reglage.click();
+    await page.locator('#question-oui').click();
+    await page.locator('[data-effet="confirmerIndice"][aria-pressed="false"]').waitFor({ timeout: 5000 });
+    assert.equal((await sauvee(page)).confirmerIndice, false);
+    await reglage.click(); // le rallumer ne demande rien
+    assert.equal(await page.locator('#question[open]').count(), 0);
+    assert.equal(await reglage.getAttribute('aria-pressed'), 'true');
+    await fermer();
+  }
 });
 
 test('indice spécial : boutons et fiches tiennent, du petit téléphone au PC', async () => {
@@ -6308,6 +6404,7 @@ test('indice spécial : boutons et fiches tiennent, du petit téléphone au PC',
     await page.locator('#indice').click();
     // Mesurée une fois en place : elle monte du bas de l'écran.
     await page.waitForTimeout(500);
+    assert.ok(await page.locator('#question').evaluate((d) => [d, ...d.querySelectorAll('#question-cartes, #question-cartes button, #question-cartes small')].every((e) => e.scrollWidth <= e.clientWidth || getComputedStyle(e).display === 'inline')), `${ou} : cartes coupées`);
     const cadre = await page.locator('#question[open]').boundingBox();
     assert.ok(cadre.x >= 0 && cadre.y >= 0 && cadre.x + cadre.width <= width && cadre.y + cadre.height <= height, `${ou} : fiche ${JSON.stringify(cadre)}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} : défile`);
@@ -7478,7 +7575,7 @@ test('atelier de test : chaque onglet tient sans défiler, boutons d’au moins 
 
 test('atelier de test : les fiches d’indice sont celles d’un joueur, malgré le mode test', async () => {
   const { page, fermer } = await enModeTest();
-  for (const [bouton, sujet, titre] of [['Indice', 'Indice', 'Utiliser un indice\u00a0?'], ['Indice spécial', 'Indice spécial', 'Utiliser un indice spécial\u00a0?'], ['Plus d’indice', 'Indice', 'Plus d’indice']]) {
+  for (const [bouton, sujet, titre] of [['Indice', 'Indice', 'Utiliser un indice\u00a0?'], ['Choix d’indice', 'Indice', 'Quel indice\u00a0?'], ['Choix, 5 utilisés', 'Indice', 'Quel indice\u00a0?'], ['Choix sans normal', 'Indice', 'Quel indice\u00a0?'], ['Plus d’indice', 'Indice', 'Plus d’indice']]) {
     await auAtelier(page, 'Fiches');
     await choisir(page, bouton);
     await page.locator('#question[open]').waitFor({ timeout: 8000 });
@@ -7486,6 +7583,13 @@ test('atelier de test : les fiches d’indice sont celles d’un joueur, malgré
     assert.match(await page.locator('#question').innerText(), new RegExp(sujet, 'i'), bouton);
     await page.keyboard.press('Escape');
   }
+  await auAtelier(page, 'Écrans'); // « Fiches » est plein en 320×568
+  await choisir(page, 'Sans pop-up d’indice');
+  await page.locator('#question[open]', { hasText: 'Plus de pop-up d’indice' }).waitFor({ timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await auAtelier(page, 'Écrans');
+  await choisir(page, 'Choix, colis du jour');
+  await page.locator('#question[open]', { hasText: 'Jamais au colis du jour' }).waitFor({ timeout: 8000 });
   await fermer();
 });
 
@@ -8016,7 +8120,7 @@ test('mode test : les indices spéciaux sont illimités comme les normaux', asyn
   const { page, fermer } = await enModeTest();
   assert.equal(await page.locator('#speciaux-reprise').textContent(), '∞');
   await page.evaluate(() => { location.hash = 'jeu/3'; });
-  await page.locator('#indice', { hasText: '∞ spéciaux' }).waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Indice, ∞ normaux, ∞ spéciaux' }).waitFor({ timeout: 5000 });
   await fermer();
 });
 

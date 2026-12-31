@@ -22,7 +22,7 @@ import { DUREES, lever, baisser, immobiliser } from './rideau.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, teintesExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree, parColis, noterSerie, PENALITE } from './chrono.js';
-import { INDICES_DE_DEPART, NORMAUX_DU_JOUR, normauxOuverts, indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE, indicesAcquis, expressParChapitre, chapitreDe as cleChapitre } from './indice.js';
+import { INDICES_DE_DEPART, NORMAUX_DU_JOUR, normauxOuverts, indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE, EXPRESS_PAR_INDICE, indicesAcquis, expressParChapitre, chapitreDe as cleChapitre } from './indice.js';
 import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
@@ -1993,21 +1993,44 @@ const minimumDe = (champ, n) => Object.values(MODES).find((m) => m.champ === cha
 const resteNormaux = () => (illimite() ? Infinity : normaux(progression, minimumDe));
 
 // Un spécial ne sert qu'à garder l'Express : une fois celui-ci perdu, un normal prend sa place, s'il en reste.
-const specialSert = (ici, possible) => ici > 0 && (possible || resteNormaux() === 0);
+const specialSert = (ici, possible, normaux = resteNormaux()) => ici > 0 && (possible || normaux === 0);
 
+const specialConnu = () => illimite() || speciauxOuverts(progression);
+const ecritStock = (n) => (n === Infinity ? '∞' : n);
+// Le bouton montre les deux stocks (demande d'Antoni) : l'ampoule seule tant que les spéciaux sont inconnus, pour ne rien dévoiler.
 function libelleIndice() {
-  // Les spéciaux d'abord ; quand le niveau a pris les siens, le bouton repasse aux normaux.
-  // Le calcul exact (des dixièmes de seconde) attend le toucher ; ici, le minimum atteint suffit à dire l'Express perdu.
-  const speciaux = specialSert(speciauxDuColis(), !aide && joues() < actuel().m);
-  const n = speciaux ? resteSpeciaux() : resteNormaux();
-  const ferme = !speciaux && indicesFermes();
-  couper($('indice'), icone(ferme ? 'lock' : speciaux ? 'diamond' : 'lightbulb'), ferme ? 'Indice' : `${illimite() ? '∞' : n} ${speciaux ? (n > 1 ? 'spéciaux' : 'spécial') : `indice${n > 1 ? 's' : ''}`}`);
-  if (ferme) $('indice').setAttribute('aria-label', 'Indice, fermé');
-  else $('indice').removeAttribute('aria-label');
-  $('indice').classList.toggle('vide', ferme || n === 0); // reste touchable : la fiche dit comment en gagner
+  const ferme = indicesFermes();
+  const [normal, special] = [resteNormaux(), specialConnu() ? resteSpeciaux() : null];
+  const stockDe = (image, n) => `<span>${icone(image)}${ecritStock(n)}</span>`;
+  if (ferme) couper($('indice'), icone('lock'), 'Indice');
+  else couper($('indice'), '<b>Indice</b>', stockDe('lightbulb', normal) + (special === null ? '' : stockDe('diamond', special)));
+  $('indice').setAttribute('aria-label', ferme ? 'Indice, fermé'
+    : `Indice, ${ecritStock(normal)} ${normal > 1 ? 'normaux' : 'normal'}${special === null ? '' : `, ${ecritStock(special)} ${special > 1 ? 'spéciaux' : 'spécial'}`}`);
+  $('indice').classList.toggle('vide', ferme || (normal === 0 && !special)); // reste touchable : la fiche dit comment en gagner
 }
 // Fermé avant le colis du jour, sauf s'il reste des spéciaux d'un « Nouveau départ » à dépenser sur ce colis.
 const indicesFermes = () => !illimite() && !normauxOuverts(progression) && speciauxDuColis() === 0;
+
+// La fiche à deux cartes (demande d'Antoni) : chacune dit son stock et son effet ; celle qui ne peut pas servir dit pourquoi.
+// « ici » : les spéciaux encore permis sur ce niveau ; « possible » : l'Express reste atteignable ; « jour » : le colis du jour.
+// « ouverts » : avant le colis du jour, un « Nouveau départ » donne des spéciaux alors que les normaux n’existent pas encore.
+function ficheChoix({ normaux, speciaux, ici, possible, jour, ouverts = true }) {
+  const special = specialSert(ici, possible, normaux);
+  const restants = (n) => `${ecritStock(n)} restant${n > 1 ? 's' : ''}`;
+  const raison = jour ? 'Jamais au colis du jour'
+    : speciaux === 0 ? `Chaque chapitre fini en donne ${SPECIAUX_PAR_CHAPITRE}`
+      : ici === 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} de ce niveau sont utilisés`
+        : !special ? 'Express déjà perdu\u00a0: il ne servirait à rien' : '';
+  return {
+    image: 'lightbulb', sujet: 'Indice', titre: 'Quel indice\u00a0?', texte: '', non: 'Annuler', oui: '',
+    cartes: [
+      { id: 'normal', image: 'lightbulb', nom: 'Normal', reste: restants(normaux), possible: normaux > 0, conseille: !special && normaux > 0,
+        effet: !ouverts ? 'Ils arrivent avec le colis du jour' : normaux === 0 ? `${EXPRESS_PAR_INDICE} Express dans un même chapitre en donnent un` : possible ? 'Pas de tampon Express pour cet essai' : 'Express déjà perdu pour cet essai' },
+      { id: 'special', image: 'diamond', nom: 'Spécial', reste: restants(speciaux), possible: special, conseille: special,
+        effet: raison || (!possible ? 'Express déjà perdu pour cet essai' : speciaux === Infinity ? 'L’Express reste possible' : `L’Express reste possible (${ici} pour ce niveau)`) },
+    ],
+  };
+}
 
 function effacerIndice() {
   conseil = null;
@@ -2031,7 +2054,15 @@ async function montrerIndice() {
   }
   const ici = speciauxDuColis();
   const possible = !aide && joues() + i.reste <= actuel().m;
-  const avecSpecial = revu ? payeSpecial : specialSert(ici, possible);
+  let avecSpecial = revu ? payeSpecial : specialSert(ici, possible);
+  // Le joueur choisit sa carte ; réglage coupé, ou spéciaux inconnus, le jeu choisit comme avant.
+  const choisir = !revu && progression.confirmerIndice && specialConnu() && (resteNormaux() > 0 || ici > 0);
+  if (choisir) {
+    await demander(ficheChoix({ normaux: resteNormaux(), speciaux: resteSpeciaux(), ici, possible, jour: mode === 'jour', ouverts: illimite() || normauxOuverts(progression) }));
+    const carte = $('question').returnValue;
+    if (carte !== 'normal' && carte !== 'special') return;
+    avecSpecial = carte === 'special';
+  }
   const n = avecSpecial ? resteSpeciaux() : resteNormaux();
   const fiche = { image: avecSpecial ? 'diamond' : 'lightbulb', sujet: avecSpecial ? 'Indice spécial' : 'Indice', note: illimite() ? '' : `${n} restant${n > 1 ? 's' : ''}` };
   const limite = !illimite() && mode !== 'jour' && !avecSpecial && ici === 0 && speciauxRestants(progression) > 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} spéciaux de ce niveau sont utilisés. ` : '';
@@ -2042,7 +2073,7 @@ async function montrerIndice() {
   // Un normal ferait perdre l'Express que les spéciaux ont laissé : la question revient même coupée dans les réglages.
   const bascule = !avecSpecial && special && possible;
   // Déjà payé, sans rien de plus à perdre : le revoir ne coûte rien, donc pas de question.
-  if (bascule || (progression.confirmerIndice && (!revu || !(aide || (avecSpecial && special))))) {
+  if (!choisir && (bascule || (progression.confirmerIndice && (!revu || !(aide || (avecSpecial && special)))))) {
     const accord = await demander({
       ...fiche,
       titre: revu ? 'Revoir cet indice\u00a0?' : avecSpecial ? 'Utiliser un indice spécial\u00a0?' : aide ? 'Encore un indice\u00a0?' : limite || bascule || ici > 0 ? 'Utiliser un indice normal\u00a0?' : 'Utiliser un indice\u00a0?',
@@ -2356,7 +2387,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ medaille = null, vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
+function demander({ medaille = null, vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, cartes = [], etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -2370,6 +2401,9 @@ function demander({ medaille = null, vers = '', info = false, erreur = false, im
   $('question-milieu').textContent = milieu;
   $('question-milieu').hidden = !milieu;
   $('question-oui').textContent = oui;
+  $('question-oui').hidden = !oui; // à cartes, la réponse est la carte touchée
+  $('question-cartes').hidden = !cartes.length;
+  $('question-cartes').innerHTML = cartes.map((c) => `<button type="button" value="${c.id}"${c.conseille ? ' class="conseille"' : ''}${c.possible ? '' : ' disabled'}>${icone(c.image)}<b>${c.nom}</b><span>${c.reste}</span><small>${c.effet}</small></button>`).join('');
   $('question-oui').className = danger ? 'efface' : 'principal';
   $('question-app').hidden = !app;
   $('question-etapes').hidden = !etapes;
@@ -2965,6 +2999,9 @@ function ficheSortie() {
 // « Les séries », après un colis raté au « Sans faute », termine le parcours : la fiche courte prévient.
 const quitterVers = async (partir) => { if (!aQuitter() || await demander(ficheAbandon())) partir(); };
 
+// Les spéciaux ne sont pas nommés tant qu'ils sont inconnus.
+const ficheSansPopup = (connu) => ({ image: 'lightbulb', sujet: 'Indices', titre: 'Plus de pop-up d’indice\u00a0?',
+  texte: `L’indice partira dès que tu touches le bouton${connu ? '\u00a0: un spécial d’abord, un normal si l’Express est déjà perdu' : ''}.`, non: 'Garder le pop-up', oui: 'D’accord' });
 const FICHE_PARTIE = { image: 'package_2', sujet: 'Partie en cours', titre: 'Quitter ce niveau\u00a0?', texte: 'Ta partie est gardée.' };
 // La liste d'où vient le plateau. Elle prend sa place dans l'historique : le geste retour n'y ramène pas une partie quittée.
 function versListe() {
@@ -3337,6 +3374,7 @@ function brancherCommandes() {
   $('question-oui').addEventListener('click', () => $('question').close('oui'));
   $('question-non').addEventListener('click', () => $('question').close('non')); // distinct d'un toucher à côté
   $('question-milieu').addEventListener('click', () => $('question').close('milieu'));
+  $('question-cartes').addEventListener('click', (e) => { const carte = e.target.closest('button'); if (carte) $('question').close(carte.value); });
   $('finir-test').hidden = !modeTest;
   $('finir-test').addEventListener('click', choisirFin);
   $('question-info').addEventListener('click', () => $('question').close('info'));
@@ -3395,7 +3433,9 @@ function brancherCommandes() {
     });
   }
   for (const b of document.querySelectorAll('[data-effet]')) {
-    b.addEventListener('click', () => {
+    b.addEventListener('click', async () => {
+      // Sans le pop-up, l'indice part au toucher : on le dit avant, et toucher à côté le garde.
+      if (b.dataset.effet === 'confirmerIndice' && progression.confirmerIndice && !await demander(ficheSansPopup(specialConnu()))) return;
       progression = { ...progression, [b.dataset.effet]: !progression[b.dataset.effet] };
       afficherEffets();
       sauver();
@@ -4282,7 +4322,9 @@ const ATELIER = [
   ]],
   ['warning', 'Fiches', () => [
     ['Indice', () => avecIndice({ utilises: 0, confirmerIndice: true, speciaux: 0 })],
-    ['Indice spécial', () => avecIndice({ speciaux: 5, confirmerIndice: true })],
+    ['Choix d’indice', () => demander(ficheChoix({ normaux: 10, speciaux: 5, ici: 5, possible: true })), true],
+    ['Choix, 5 utilisés', () => demander(ficheChoix({ normaux: 10, speciaux: 5, ici: 0, possible: true })), true],
+    ['Choix sans normal', () => demander(ficheChoix({ normaux: 0, speciaux: 5, ici: 5, possible: true })), true],
     ['Plus d’indice', () => avecIndice({ utilises: 999, speciaux: 0 })],
     ['Recommen\u00adcer', async () => { await jouerSeulUnCoup(); $('recommencer').click(); }],
     ['Tout effacer', () => demander(ficheEffacer())],
@@ -4321,6 +4363,8 @@ const ATELIER = [
     ['Statistiques', () => { location.hash = 'stats'; }],
     ['Collection', () => { location.hash = 'collection'; }],
     ['Médailles', () => { location.hash = 'medailles'; }],
+    ['Sans pop-up d’indice', () => demander(ficheSansPopup(true))],
+    ['Choix, colis du jour', () => demander(ficheChoix({ normaux: 10, speciaux: 5, ici: 0, possible: true, jour: true }))],
     ['Maintenance', () => voirFermeture('maintenance')],
     ['Téléphone couché', () => voirFermeture('paysage')],
   ]],

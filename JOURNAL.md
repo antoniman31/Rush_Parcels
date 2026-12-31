@@ -1007,3 +1007,7 @@ Tâche Notion d’Antoni. Le mode gaucher n’inversait que le haut et les geste
 ### Flèche retour et fiche de sortie — 31/12/2026
 
 Tâche Notion d’Antoni. La flèche n’existait qu’en partie, et quitter un plateau n’avait pas le même effet selon le bouton : le geste retour allait à l’accueil, la flèche à la liste, et sans coup joué rien n’était demandé. La flèche est maintenant sur tous les écrans sauf l’accueil. La flèche, « Quitter » et le geste retour ouvrent la même fiche « Accueil / liste / Reprendre ». La maison ne s’affiche que si elle mène ailleurs que la flèche. Les règles « Geste retour », « Sortir d’une partie » et « Maison » de `CLAUDE.md` sont remplacées. La roue des réglages disparaît pendant une série du camion ou un parcours Sans faute, et « Reprendre » dans la fiche du camion lève aussi la pause.
+
+### Bouton indice à deux cartes — 31/12/2026
+
+Tâche Notion d’Antoni. Le bouton dépensait les indices spéciaux d’abord, sans laisser le choix. Il montre maintenant les deux stocks sous le mot « Indice » et ouvre « Quel indice ? » : deux cartes, chacune avec son effet, celle qui ne peut pas servir disant pourquoi. Tant que les spéciaux sont inconnus, rien ne change. Le réglage « Confirmer l’indice » devient « Pop-up d’indice » ; le couper prévient et propose de le garder. L’atelier montre les états de la fiche ; deux de ses boutons sont dans « Écrans », l’onglet « Fiches » étant plein sur PC comme sur petit téléphone.
