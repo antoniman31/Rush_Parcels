@@ -4670,7 +4670,7 @@ test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui di
     const ou = `${width}×${height}`;
     await page.locator('#apercu svg').first().waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
-    for (const [id, seuil] of [['palettes', 8], ['fragiles', 13], ['doubles', 18]]) {
+    for (const [id, seuil] of [['palettes', 4], ['fragiles', 8], ['doubles', 12]]) {
       assert.match((await page.locator(`#mode-${id}`).innerText()).replace(/\s+/g, ' '), new RegExp(`^${seuil} .*encore ${seuil - 1} colis`), `${ou} ${id}`);
     }
     assert.match(await page.locator('#mode-jour').innerText(), /encore 1 colis/);
@@ -4683,13 +4683,13 @@ test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui di
     await page.locator('#mode-fragiles').click();
     const fiche = page.locator('#question[open]');
     await fiche.waitFor({ timeout: 5000 });
-    assert.match(await fiche.innerText(), /1 \/ 13[\s\S]*Caisse fragile[\s\S]*Livre des colis pour le débloquer/i);
+    assert.match(await fiche.innerText(), /1 \/ 8[\s\S]*Caisse fragile[\s\S]*Livre des colis pour le débloquer/i);
     await tient('fiche');
     await page.locator('#question-non').click();
     assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'le mode reste fermé');
     await page.locator('[data-vue=defis]').click();
-    assert.match(await page.locator('#mode-chrono').innerText(), /encore 22 colis/);
-    assert.match(await page.locator('#mode-sans').innerText(), /encore 27 colis/);
+    assert.match(await page.locator('#mode-chrono').innerText(), /encore 15 colis/);
+    assert.match(await page.locator('#mode-sans').innerText(), /encore 18 colis/);
     await tient('défis');
     await page.locator('#mode-chrono').click();
     await page.locator('#question-oui').click(); // « Livrer le niveau 2 »
@@ -4707,13 +4707,13 @@ test('paliers : une adresse directe ou un raccourci n’ouvre pas un mode fermé
     assert.equal(await page.locator('#ecran-accueil').isVisible(), true, hash);
     await fermer();
   }
-  // Le camion (23) ouvre après tous les modes (seuils du 31/12/2026) : ses quatre onglets sont forcément ouverts.
-  const camion = await ouvrirPaliers(23, {}, annonces('jour', 'palettes', 'fragiles', 'doubles', 'chrono'), '#chrono');
+  // Le camion (16) ouvre après tous les modes (seuils du 31/12/2026) : ses quatre onglets sont forcément ouverts.
+  const camion = await ouvrirPaliers(16, {}, annonces('jour', 'palettes', 'fragiles', 'doubles', 'chrono'), '#chrono');
   await camion.page.locator('#onglets button').first().waitFor({ timeout: 5000 });
   assert.deepEqual(await camion.page.locator('#onglets button').evaluateAll((l) => l.map((b) => b.disabled)), [false, false, false, false]);
   await camion.fermer();
-  // Au dixième colis, « Au hasard » ne tire que dans les modes ouverts.
-  const { page, fermer } = await ouvrirPaliers(10, {}, annonces('jour', 'palettes'));
+  // Au septième colis, « Au hasard » ne tire que dans les modes ouverts.
+  const { page, fermer } = await ouvrirPaliers(7, {}, annonces('jour', 'palettes'));
   await page.locator('#apercu svg').first().waitFor();
   for (let i = 0; i < 12; i++) {
     await page.locator('#hasard').click();
@@ -4725,15 +4725,15 @@ test('paliers : une adresse directe ou un raccourci n’ouvre pas un mode fermé
   await fermer();
 });
 
-test('paliers : au huitième colis, l’annonce montre le mode, « Essayer » le lance, 2 indices au premier colis, une seule fois', async () => {
+test('paliers : au quatrième colis, l’annonce montre le mode, « Essayer » le lance, 2 indices au premier colis, une seule fois', async () => {
   for (const [width, height] of [[320, 568], [412, 891]]) {
-    const { page, fermer } = await ouvrirPaliers(7, { viewport: { width, height }, reducedMotion: 'reduce' }, annonces('jour'), '#jeu/1');
+    const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height }, reducedMotion: 'reduce' }, annonces('jour'), '#jeu/1');
     const ou = `${width}×${height}`;
     await page.locator('#plateau .piece').first().waitFor();
     await resoudreNiveau(page, 1);
     const fiche = page.locator('#question.annonce[open]');
     await fiche.waitFor({ timeout: 6000 });
-    assert.match(await fiche.innerText(), /Nouveau mode\s+8 colis[\s\S]*Palettes[\s\S]*2 indices offerts/i);
+    assert.match(await fiche.innerText(), /Nouveau mode\s+4 colis[\s\S]*Palettes[\s\S]*2 indices offerts/i);
     assert.equal(await page.locator('#question-apercu > span').count(), lireNiveau(palettes[0].g).length, 'le premier plateau du mode');
     const larges = await fiche.evaluate((d) => [d.querySelector('.fiche').clientWidth, d.querySelector('.entete').offsetWidth, d.querySelector('#question-cadeau .icone')?.getBoundingClientRect().width ?? 0]);
     assert.ok(Math.abs(larges[0] - larges[1]) <= 1 && larges[2] >= 16, `${ou} : étiquette et ampoule ${larges}`);
@@ -4767,7 +4767,7 @@ test('paliers : les colis d’avant comptent et n’annoncent que les modes jama
     assert.equal(await page.locator('#question[open]').count(), 0, 'aucune annonce');
   };
   await fermes(6); // trois modes, deux défis et la collection : à trois colis, celui du jour est ouvert
-  assert.match(await page.locator('#mode-palettes').innerText(), /encore 5 colis/, 'le compte de l’accueil fait foi');
+  assert.match(await page.locator('#mode-palettes').innerText(), /encore 1 colis/, 'le compte de l’accueil fait foi');
   assert.equal(await page.locator('#cpt-livres').textContent(), '3', 'les colis livrés restent');
   assert.equal(await page.getByText('Ouvrir tous les modes').count(), 0, 'pas de réglage en double du mode test');
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
@@ -4841,7 +4841,7 @@ test('fiches : le même bandeau de couleur partout, rien de coupé, du petit au 
     await page.locator('#apercu svg').first().waitFor();
     await police();
     await page.locator('#mode-doubles').click();
-    await voir('mode fermé', /^3 \/ 18$/);
+    await voir('mode fermé', /^3 \/ 12$/);
     await page.goto(`${url}?neuf#medailles`);
     await page.locator('#liste-medailles button').nth(1).click();
     await voir('médaille', /^(\d+ \/ \d+)?$/);
@@ -6390,15 +6390,15 @@ test('médailles : ce qui n’est pas ouvert est grisé avec un cadenas, et le t
   const [cotes, pages] = [page.locator('#depots-medailles button'), page.locator('#pages-medailles button')];
   const clos = (l) => l.evaluateAll((x) => x.map((b) => b.classList.contains('clos')));
   const dit = async (texte) => { assert.match(await page.locator('#question').innerText(), texte); await page.locator('#question-non').click(); await page.waitForFunction(() => !document.querySelector('#question').open); };
-  await aller(12);
+  await aller(7);
   assert.deepEqual([await clos(cotes), await clos(pages)], [[false, true, false, false], [false, false, true, true]]);
   await pages.nth(2).click();
-  await dit(/12 \/ 13[^]*Caisse fragile/i);
+  await dit(/7 \/ 8[^]*Caisse fragile/i);
   await cotes.nth(1).click();
-  await dit(/Dépôt 2 fermé[^]*12 \/ 60/i);
+  await dit(/Dépôt 2 fermé[^]*7 \/ 60/i);
   assert.equal(await cotes.nth(0).getAttribute('aria-pressed'), 'true');
   await cotes.nth(2).click();
-  assert.deepEqual(await clos(pages), [false, true, true]); // à 12 : colis du jour ouvert, camion et Sans faute fermés
+  assert.deepEqual(await clos(pages), [false, true, true]); // à 7 : colis du jour ouvert, camion et Sans faute fermés
   // Le Dépôt 2 ouvert, aucune de ses pages n'est fermée : il s'ouvre d'un coup.
   await aller(60);
   assert.deepEqual(await clos(cotes), [false, false, false, false]);
@@ -6468,7 +6468,7 @@ test('cartes fermées : la règle en images, la jauge au pied, rien de vide ni d
     });
     await page.locator('#onglets-accueil [data-vue=defis]').click();
     await page.locator('#mode-sans .regles').waitFor({ timeout: 5000 });
-    for (const [id, seuil] of [['mode-chrono', 23], ['mode-sans', 28]]) {
+    for (const [id, seuil] of [['mode-chrono', 16], ['mode-sans', 19]]) {
       assert.equal(await page.locator(`#${id} .regles > span:visible`).count(), 3, `${ou} ${id}`);
       assert.match((await page.locator(`#${id} .but`).innerText()).replace(/\s+/g, ' '), new RegExp(`^encore ${seuil - 1} colis$`));
       assert.ok(await entier(id), `${ou} ${id} coupé`);
@@ -7247,6 +7247,9 @@ test('atelier de test : « Fin de chapitre » se joue en un colis, puis la parti
   await page.locator('#suivant').click();
   await page.locator('#rideau:not([hidden])').waitFor();
   await page.locator('#rideau').click();
+  // Camion et Sans faute sont ouverts avant le 20e colis : finir le chapitre les agrandit, et le second rideau le dit.
+  await page.locator('#rideau.attend', { hasText: 'séries' }).click();
+  await page.locator('#rideau').waitFor({ state: 'hidden' });
   await page.locator('#retour-atelier').click();
   await page.locator('#ecran-accueil, #ecran-jeu').first().waitFor({ state: 'attached' });
   await page.waitForFunction(() => localStorage.getItem('rush-parcels-atelier') === null);

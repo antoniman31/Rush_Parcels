@@ -991,3 +991,7 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 53cb54
 ### Outils de test : finir un niveau, indices illimités — 31/12/2026
 
 Tâche Notion d’Antoni. En mode test (page d’essai et site), chaque plateau a « Test : finir le niveau », sur sa ligne en bas : Express, Standard, Différé ou Non livré, Express ou Raté au Sans faute, sans fiche au camion qui n’a pas de tampon (une fiche y arrêterait aussi le chrono). Les coups ajoutés sont de vrais coups, pour que la partie enregistrée reste relisible. Les indices spéciaux sont illimités comme les normaux, sauf au colis du jour qui n’en a jamais ; ils passent d’abord, comme chez un joueur : un indice normal ne sort qu’une fois l’Express perdu. « Voir le rideau » quitte Réglages › À propos : l’atelier le rejoue déjà. Sur 384 × 824, le plateau ne rétrécit pas ; sur 320 × 568, ses cases passent de 51 à 45 px, en mode test seulement (mesuré).
+
+### Paliers avant le premier chapitre — 31/12/2026
+
+Tâche Notion d’Antoni, après la frise de tous les déblocages. Palettes et « Au hasard » à 4 colis livrés (8 avant), Fragile à 8 (13), Double à 12 (18), camion à 16 (23), Sans faute à 19 (28) ; le colis du jour reste à 2. Avant, un joueur qui finissait le chapitre 1 avant le camion le trouvait avec 8 séries d’un coup, et le premier palier ne se voyait pas. Au passage, trois lignes de `CLAUDE.md` annonçaient encore 10, 20 et 25 colis.
