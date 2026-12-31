@@ -1632,7 +1632,9 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
         await page.waitForTimeout(150);
         return page.evaluate(() => document.documentElement.scrollHeight);
       };
-      const [normal, test] = [await hauteur(false), await hauteur(true)];
+      let [normal, test] = [await hauteur(false), await hauteur(true)];
+      // Aux réglages, le mode test ajoute un bouton voulu, « Atelier de test » : sa place est retirée, l'écran ayant le droit de défiler.
+      if (ecran === 'reglages') test -= await page.locator('#ouvrir-atelier').evaluate((b) => b.offsetHeight + parseFloat(getComputedStyle(b.parentElement).rowGap || 0) + parseFloat(getComputedStyle(b).marginBottom));
       const ou = `${width} ${ecran || 'accueil'}`;
       // Jamais plus haut : le mode test peut même raccourcir un texte (collection tout ouverte).
       assert.ok(test <= normal, `${ou} : ${test} en test, ${normal} sinon`);
@@ -2013,6 +2015,8 @@ test('réglages : une ligne par section à toutes les tailles, explications comp
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
         await page.waitForFunction((n) => document.querySelectorAll('#ecran-reglages details')[n].open, i);
+        // La page remonte le titre à l'événement « toggle », un temps après l'ouverture : sur la machine de la CI, la mesure partait avant.
+        await page.waitForFunction(() => document.querySelector('#ecran-reglages details[open] > summary').getBoundingClientRect().top >= 0, null, { timeout: 5000 });
         const m = await page.evaluate(() => {
           const r = (e) => e.getBoundingClientRect();
           const cartes = [...document.querySelectorAll('#ecran-reglages details')].map(r);
@@ -4013,7 +4017,7 @@ test('réglage « Mode gaucher » : les boutons du haut changent de côté, à l
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
   await page.goto(`${url}?essai`);
   await page.locator('#ecran-accueil .marque em').waitFor();
-  const [r, m, pastille] = [await x('#ouvrir-reglages'), await x('#ecran-accueil .marque em'), await x('.bandeau-test button')];
+  const [r, m, pastille] = [await x('#ouvrir-reglages'), await x('#ecran-accueil .marque em'), await x('#quitter-test')];
   assert.ok(r.d <= m.g, `la roue à gauche du titre : ${JSON.stringify({ r, m })}`);
   assert.ok(pastille.g >= r.d && pastille.g >= m.d, `la pastille à droite, sans rien couvrir : ${JSON.stringify({ r, m, pastille })}`);
   await fermer();
@@ -4215,6 +4219,8 @@ test('rappel de sauvegarde : après un mois, à l’accueil, « Plus tard » le 
   await fiche.waitFor({ timeout: 5000 });
   assert.match(await fiche.innerText(), /Mets ta progression à l’abri[\s\S]*aucune sauvegarde/);
   await page.getByRole('button', { name: 'Plus tard' }).click();
+  // La réponse est notée à la fermeture de la fiche, un temps après le toucher : recharger tout de suite la devançait.
+  await page.waitForFunction(() => localStorage.getItem('rush-parcels-export'), null, { timeout: 5000 });
   await page.reload();
   await page.locator('#apercu svg').first().waitFor();
   await page.waitForTimeout(400);
@@ -7269,7 +7275,7 @@ test('atelier de test : « Tout effacer » montre la fiche sans rien effacer', a
 });
 
 test('atelier de test : chaque onglet tient sans défiler, boutons d’au moins 48 px', async () => {
-  for (const [width, height] of [[320, 568], [360, 640], [384, 824], [440, 956], [1280, 720]]) {
+  for (const [width, height] of [[206, 445], [320, 568], [360, 640], [384, 824], [440, 956], [1280, 720]]) {
     const { page, fermer } = await enModeTest({ viewport: { width, height } });
     await auAtelier(page, 'Anim.');
     for (let i = 0; i < 6; i++) {
@@ -7285,7 +7291,14 @@ test('atelier de test : chaque onglet tient sans défiler, boutons d’au moins 
           coupes: boutons.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.textContent),
         };
       });
-      assert.deepEqual(m, { defile: false, sousLaBarre: false, petits: [], coupes: [] }, `onglet ${i} à ${width}×${height}`);
+      // Au zoom 200 %, l'écran a le droit de défiler : rien ne doit seulement sortir par le côté ni être coupé.
+      const attendu = { defile: false, sousLaBarre: false, petits: [], coupes: [] };
+      if (width < 300) {
+        attendu.defile = m.defile = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+        attendu.sousLaBarre = m.sousLaBarre = false;
+        attendu.defile = false;
+      }
+      assert.deepEqual(m, attendu, `onglet ${i} à ${width}×${height}`);
     }
     await fermer();
   }

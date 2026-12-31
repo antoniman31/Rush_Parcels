@@ -726,7 +726,7 @@ function montrerVolet(n, moitie = 1) {
   [...$('volets').children].forEach((b, i) => {
     b.setAttribute('aria-pressed', String(i === n));
     if (coupe && i === n) { b.dataset.moitie = `${volet.moitie}/2`; b.setAttribute('aria-label', `${b.textContent}, page ${volet.moitie} sur 2`); }
-    else { delete b.dataset.moitie; b.removeAttribute('aria-label'); }
+    else { delete b.dataset.moitie; b.setAttribute('aria-label', b.textContent); } // sous 360 px le nom des onglets fermés est caché
   });
 }
 // D'une moitié à l'autre, puis au volet voisin, par le bout qui le touche.
@@ -4113,6 +4113,7 @@ function brancherAtelier() {
     const b = document.createElement('button');
     b.type = 'button';
     couper(b, icone(dessin), nom);
+    b.setAttribute('aria-label', nom); // sous 360 px le nom des onglets fermés est caché
     b.addEventListener('click', () => { ongletAtelier = i; sessionStorage.setItem(CLE_ONGLET, String(i)); afficherAtelier(); });
     return b;
   }));
