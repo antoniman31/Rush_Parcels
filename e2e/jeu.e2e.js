@@ -3042,6 +3042,8 @@ test('jour raté : payer garde la série, laisser tomber la remet à zéro, ferm
   await fermer();
   ({ page, fermer, lire } = await ouvrirCalendrier());
   await page.getByRole('button', { name: 'Laisser tomber' }).click();
+  // La réponse s'écrit à la fermeture de la fiche : recharger avant la perdrait.
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).refus);
   assert.equal(await page.locator('#serie').textContent(), '0 jour');
   await page.reload();
   await page.locator('#calendrier button').first().waitFor();
