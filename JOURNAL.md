@@ -979,3 +979,11 @@ Repoussé le 29/12/2026, abandonné par Antoni : la ligne quitte le reste à fai
 ### Essais des tâches dans Notion — 31/12/2026
 
 Les essais des lots du jour (intercalaires, sortie et boutons, Sans faute, paliers) sont en cases à cocher dans leur tâche Notion : ils quittent le reste à faire pour ne pas être en double.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit aa58eae), par la propagation automatique.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 53cb549), par la propagation automatique.
