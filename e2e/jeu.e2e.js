@@ -7318,3 +7318,19 @@ test('atelier de test : les fiches d’indice sont celles d’un joueur, malgré
   }
   await fermer();
 });
+
+// Les onglets vont d'un bord à l'autre de la fiche : un coin arrondi dessous fait une encoche (signalé par Antoni).
+test('dossiers : la fiche sous les onglets a ses deux coins du haut droits', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 412, height: 891 }, reducedMotion: 'reduce' });
+  await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
+  for (const ecran of ['sans', 'chrono', 'medailles']) {
+    await page.goto(`${url}?coins#${ecran}`);
+    await page.locator(`#dossier-${ecran} .depots button`).first().waitFor();
+    const coins = await page.locator(`#dossier-${ecran} .fiche`).evaluate((f) => {
+      const s = getComputedStyle(f);
+      return [s.borderTopLeftRadius, s.borderTopRightRadius, parseFloat(s.borderBottomLeftRadius) > 0];
+    });
+    assert.deepEqual(coins, ['0px', '0px', true], ecran);
+  }
+  await fermer();
+});
