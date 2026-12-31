@@ -4648,13 +4648,13 @@ test('paliers : les colis d’avant comptent et n’annoncent que les modes jama
   await fermer();
 });
 
-// Une seule étiquette pour toutes les fenêtres : bandeau clair, pointillés, icône ; rien de coupé, boutons assez grands.
+// Un seul bandeau pour toutes les fenêtres : couleur du thème (rouge pour une erreur), sans pointillés, icône ; rien de coupé, boutons assez grands.
 async function verifierEtiquette(page, fiche, ou) {
   // La fiche glisse à l'ouverture : mesurée en route, elle paraîtrait hors de l'écran et plus petite.
   await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect.getComputedTiming().iterations === Infinity));
   const vu = await page.locator(fiche).evaluate((f) => {
     const e = f.querySelector('.entete'); const s = getComputedStyle(e);
-    const bande = document.createElement('i'); bande.style.color = 'var(--bande)'; f.append(bande);
+    const bande = document.createElement('i'); bande.style.color = f.closest('.erreur') ? 'var(--danger)' : 'var(--accent)'; f.append(bande);
     const attendu = getComputedStyle(bande).color; bande.remove();
     const cadre = f.getBoundingClientRect();
     return {
@@ -4664,10 +4664,10 @@ async function verifierEtiquette(page, fiche, ou) {
       petits: [...f.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 48).map((b) => b.id),
     };
   });
-  assert.deepEqual(vu, { bandeau: true, pointilles: 'dashed', icone: true, coupe: [], dehors: false, petits: [] }, ou);
+  assert.deepEqual(vu, { bandeau: true, pointilles: 'none', icone: true, coupe: [], dehors: false, petits: [] }, ou);
 }
 
-test('fiches : la même étiquette claire partout, rien de coupé, du petit au grand téléphone', async () => {
+test('fiches : le même bandeau de couleur partout, rien de coupé, du petit au grand téléphone', async () => {
   for (const [width, height, colorScheme] of [[320, 568, 'dark'], [360, 640, 'light'], [412, 891, 'dark']]) {
     const { page, fermer } = await ouvrirPaliers(3, { viewport: { width, height }, colorScheme }, { meilleurs: { 1: 2, 2: 9 }, ...annonces('jour', 'rush') });
     // La police de la CI est plus large que celle du téléphone : ce qui tient ici tient partout.

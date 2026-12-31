@@ -1024,7 +1024,7 @@ button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-s
 /* En partie, le bandeau du tutoriel reste bas : chaque pixel est pris au plateau. */
 #ecran-jeu #guide > .entete { min-height: 2.75rem; padding: var(--e1) var(--e3) 11px; }
 #ecran-jeu #guide > .entete .icone { width: 1.875rem; height: 1.875rem; padding: 5px; }
-@media (max-height: 700px) {
+@media (max-height: 760px) {
   #ecran-jeu #guide > .entete { min-height: 0; padding: 1px var(--e2) 5px; }
   #ecran-jeu #guide > .entete::after { height: 5px; background: radial-gradient(circle at 5px 6px, var(--carte) 4px, transparent 4.5px) 0 0 / 10px 5px repeat-x; }
   #ecran-jeu #guide > .entete .icone { width: 1.25rem; height: 1.25rem; padding: 2px; }
