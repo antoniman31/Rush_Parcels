@@ -8,10 +8,10 @@ import { CATEGORIES } from './habillages.js';
 export const PALIERS = [
   { id: 'jour', seuil: 2, mission: true, nom: 'Colis du jour', icone: 'calendar_month', texte: 'Un plateau par jour, de plus en plus dur jusqu’au samedi. Reviens chaque jour pour allonger ta série.' },
   { id: 'palettes', seuil: 8, nom: 'Palettes', icone: 'pallet', texte: 'Des palettes fixes bloquent le passage\u00a0: contourne\u2011les.', aussi: '«\u00a0Au hasard\u00a0» s’ouvre aussi\u00a0: il tire un niveau dans un de tes modes.' },
-  { id: 'chrono', seuil: 13, mission: true, nom: 'Le camion part', icone: 'timer', texte: 'Cinq colis d’affilée, contre la montre. Ni tampon ni indice.', regles: [['package_2', 'Cinq colis d’affilée'], ['timer', 'Contre la montre'], ['lightbulb', 'Ni tampon ni indice']] },
-  { id: 'fragiles', seuil: 18, nom: 'Caisse fragile', icone: 'wine_bar', texte: 'Une caisse ne bouge qu’une fois. Choisis bien le moment.' },
-  { id: 'doubles', seuil: 23, nom: 'Double livraison', icone: 'move_group', texte: 'Deux colis express, deux quais\u00a0: le premier sorti part.' },
-  { id: 'sans', seuil: 28, mission: true, nom: 'Sans faute', icone: 'local_fire_department', texte: 'Cent colis d’affilée, tous en Express, avec trois vies.', regles: [['package_2', 'Cent colis d’affilée'], ['bolt', 'Tous en Express'], ['local_fire_department', 'Trois vies']] },
+  { id: 'fragiles', seuil: 13, nom: 'Caisse fragile', icone: 'wine_bar', texte: 'Une caisse ne bouge qu’une fois. Choisis bien le moment.' },
+  { id: 'doubles', seuil: 18, nom: 'Double livraison', icone: 'move_group', texte: 'Deux colis express, deux quais\u00a0: le premier sorti part.' },
+  { id: 'chrono', seuil: 23, mission: true, nom: 'Le camion part', icone: 'timer', texte: 'Cinq colis d’affilée, contre la montre. Ni tampon ni indice.', regles: [['package_2', 'Cinq colis d’affilée'], ['timer', 'Contre la montre'], ['lightbulb', 'Ni tampon ni indice']] },
+  { id: 'sans', seuil: 28, mission: true, nom: 'Sans faute', icone: 'local_fire_department', texte: 'Jusqu’à cent colis d’affilée, tous en Express, avec trois vies.', regles: [['package_2', 'Jusqu’à cent colis d’affilée'], ['bolt', 'Tous en Express'], ['local_fire_department', 'Trois vies']] },
 ];
 export const INDICES_OFFERTS = 2;
 export const marque = (id) => `ouvert-${id}`; // note « déjà annoncé » dans « vus »

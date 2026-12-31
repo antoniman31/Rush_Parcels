@@ -1,6 +1,7 @@
 // Le camion et le Sans faute, dépôt par dépôt : les cent niveaux du premier, ceux du second, ou cinquante de chaque. Sans DOM.
 import { ONGLETS, series } from './chrono.js';
 import { PAR_DEPOT, bornes } from './depots.js';
+import { PAR_TOURNEE } from './tournees.js';
 
 export const MIXTE = 3;
 export const LOTS = [1, 2, MIXTE];
@@ -41,3 +42,17 @@ export function defi(tous, lot) {
     ordre: Array.from({ length: PAR_DEPOT }, (_, i) => i + 1).sort((a, b) => niveaux[a - 1].m - niveaux[b - 1].m || a - b),
   };
 }
+
+// Le camion et le Sans faute s'ouvrent par paliers (demande d'Antoni) : leurs vingt séries reprennent les niveaux du mode,
+// autant ne pas y faire courir des colis bien plus durs que ceux déjà livrés.
+export const SERIES_PALIER = 4;
+const CHAMPS = { tournees: 'meilleurs', palettes: 'palettes', fragiles: 'fragiles', doubles: 'doubles' };
+export function chapitresFinis(p, mode, depot) {
+  const { debut } = bornes(depot);
+  const fini = (k) => Array.from({ length: PAR_TOURNEE }, (_, i) => p[CHAMPS[mode]][debut + k * PAR_TOURNEE + i]).every((coups) => coups !== undefined);
+  let n = 0;
+  while (n < PAR_DEPOT / PAR_TOURNEE && fini(n)) n += 1;
+  return n;
+}
+// « 1 + 2 » suit le dépôt le moins avancé.
+export const seriesOuvertes = (p, mode, lot) => Math.min(PAR_DEPOT / 5, SERIES_PALIER * (1 + Math.min(...(lot === MIXTE ? [1, 2] : [lot]).map((d) => chapitresFinis(p, mode, d)))));

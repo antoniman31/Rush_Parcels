@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ONGLETS, series } from '../js/chrono.js';
-import { LOTS, MIXTE, CLES_DEFIS, defi, nomLot, cleDefi, lireCle, cleSerieValable } from '../js/defis.js';
+import { LOTS, MIXTE, CLES_DEFIS, defi, nomLot, cleDefi, lireCle, cleSerieValable, chapitresFinis, seriesOuvertes } from '../js/defis.js';
 import { lireParcours } from '../js/sansfaute.js';
 import { vide, lire, ecrire, fusionner, noterEssai } from '../js/progression.js';
 
@@ -52,4 +52,20 @@ test('records à part, par dépôt : clés d’avant gardées, sauvegardés, ré
   for (const t of ['"sans":{"tournees@3":4}', '"series":{"tournees@2-21":4}', '"essais":{"x@2":[]}', '"lotChrono":4', '"lotSans":"2"']) assert.throws(() => lire(`{"v":1,"meilleurs":{},${t}}`), /illisible/, t);
   assert.deepEqual(lireParcours('{"tournees@2":{"n":3,"vies":2}}'), { 'tournees@2': { n: 3, vies: 2 } });
   assert.deepEqual(lireParcours('{"tournees@4":{"n":3,"vies":2}}'), {});
+});
+
+// Décidé par Antoni : au camion et au Sans faute, quatre séries au départ, quatre de plus par chapitre fini du mode et du dépôt.
+test('paliers des missions : quatre séries, puis quatre par chapitre fini, jusqu’aux vingt', () => {
+  const livres = (de, a) => Object.fromEntries(Array.from({ length: a - de + 1 }, (_, i) => [de + i, 9]));
+  const p = (champs) => ({ ...vide(), ...champs });
+  assert.equal(seriesOuvertes(p({}), 'tournees', 1), 4);
+  assert.equal(seriesOuvertes(p({ meilleurs: livres(1, 19) }), 'tournees', 1), 4, 'un chapitre presque fini ne compte pas');
+  assert.equal(seriesOuvertes(p({ meilleurs: livres(1, 20) }), 'tournees', 1), 8);
+  assert.equal(seriesOuvertes(p({ meilleurs: livres(1, 59) }), 'tournees', 1), 12);
+  assert.equal(seriesOuvertes(p({ meilleurs: livres(1, 80) }), 'tournees', 1), 20);
+  assert.equal(seriesOuvertes(p({ meilleurs: livres(1, 100) }), 'tournees', 1), 20, 'pas plus de vingt séries');
+  assert.equal(seriesOuvertes(p({ meilleurs: livres(1, 40) }), 'palettes', 1), 4, 'chaque mode compte les siens');
+  assert.equal(chapitresFinis(p({ palettes: livres(101, 140) }), 'palettes', 2), 2);
+  assert.equal(seriesOuvertes(p({ palettes: livres(101, 140) }), 'palettes', 1), 4, 'chaque dépôt compte les siens');
+  assert.equal(seriesOuvertes(p({ fragiles: { ...livres(1, 60), ...livres(101, 120) } }), 'fragiles', MIXTE), 8, '« 1 + 2 » suit le moins avancé');
 });
