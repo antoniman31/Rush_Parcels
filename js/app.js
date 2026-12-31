@@ -3170,6 +3170,8 @@ function brancherCommandes() {
   // Une section des réglages reste toujours ouverte : toucher la sienne ne la referme pas.
   for (const titre of document.querySelectorAll('#ecran-reglages summary')) {
     titre.addEventListener('click', (e) => { if (titre.parentElement.open) e.preventDefault(); });
+    // La section qui se referme au-dessus fait remonter la page : le titre qu'on vient de toucher doit rester visible.
+    titre.parentElement.addEventListener('toggle', () => { if (titre.parentElement.open && titre.getBoundingClientRect().top < 0) titre.scrollIntoView({ block: 'start' }); });
   }
   for (const id of ['exporter', 'question-sauver']) $(id).addEventListener('click', exporter);
   $('importer').addEventListener('click', () => $('fichier').click());
