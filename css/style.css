@@ -998,6 +998,10 @@ body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; 
 button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-style: dashed; }
 .depots button.clos { border-bottom-style: solid; }
 .depots .icone { width: 1.125rem; height: 1.125rem; }
+/* À l’accueil : du trait pointillé de la souche au bord droit de la fiche (demande d’Antoni). */
+.depart-bloc { --souche: 4.125rem; }
+.depart-bloc > .depots { padding: 0 0 0 calc(var(--souche) - 1px); }
+.depart-bloc > .depots:not([hidden]) + .depart { border-top-right-radius: 0; }
 .dossier { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; }
 /* Trois ou quatre onglets : sur toute la largeur, et un texte qui suit celle de l’écran. */
 .dossier > .depots { grid-auto-columns: auto; justify-content: stretch; padding-inline: 0; }
@@ -1007,7 +1011,7 @@ button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-s
 /* Toute la fiche lance le niveau : le bouton « Livrer » étend sa zone, les deux autres boutons passent devant. */
 #jouer::after { content: ''; position: absolute; inset: 0; }
 #hasard, #reserve-speciaux:enabled { position: relative; z-index: 1; }
-.depart > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
+.depart > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: var(--souche, 4.125rem); border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
 .depart > .etiquette .icone { display: block; width: 2rem; height: 2rem; }
 .etiquette small { font-size: var(--t-petit); font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
 /* Le code-barres est debout, le long de l’étiquette. */
@@ -1058,7 +1062,8 @@ button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-s
 }
 /* Téléphone étroit : le niveau et les noms de modes tiennent sur une ligne. */
 @media (max-width: 380px) {
-  .depart > .etiquette { width: 3.5rem; font-size: 1.5rem; }
+  .depart-bloc { --souche: 3.5rem; }
+  .depart > .etiquette { width: var(--souche, 3.5rem); font-size: 1.5rem; }
   #bilan-tournee { font-size: var(--t-mini); letter-spacing: -0.02em; }
   #bilan-tournee i { display: none; } /* pas la place des quatre cases : l'ordre suit celui des tampons */
   .depart .entete { font-size: var(--t-mini); letter-spacing: -0.06em; }
@@ -1828,6 +1833,9 @@ div.carte .avancee i { height: 0.625rem; }
   /* Étiquette en bande au-dessus de la fiche, au lieu d'une colonne. */
   .depart, .carte.large, #carte-jour, #carte-jour > #mode-jour, #carte-mois, #mode-mois, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
   .depart-bloc { display: block !important; }
+  /* L’étiquette passe en bande : plus de trait pointillé d’où partir. */
+  .depart-bloc > .depots { padding: 0; }
+  .depart-bloc > .depots + .depart { border-top-left-radius: 0; }
   .depots button { flex-direction: column; gap: 0; font-size: min(1rem, 6vw); }
   .depart > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #mode-mois > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon {
     width: auto !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e2) !important; padding: var(--e1) var(--e2) !important; border-right: 0 !important; border-bottom: 2px dashed var(--bande-accent) !important; }
