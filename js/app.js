@@ -987,9 +987,10 @@ function montrerIntercalaires(id, noms, choisi, ferme, choisir, neuf = () => fal
   $(id).replaceChildren(...noms.map((nom, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.innerHTML = `${nom}${ferme(i) ? icone('lock') : neuf(i) ? icone('lock_open_right') : ''}`;
-    if (!ferme(i) && neuf(i)) b.setAttribute('aria-label', `${nom}, nouveau`);
-    if (ferme(i)) b.setAttribute('aria-label', `${nom}, fermé`);
+    b.innerHTML = `<span class="intitule">${nom}</span>${ferme(i) ? icone('lock') : neuf(i) ? icone('lock_open_right') : ''}`;
+    // Le texte agrandi montre « D1 », « D1 + D2 » (style) : le lecteur d’écran garde le nom entier.
+    if (nom.startsWith('Dépôt ')) b.dataset.court = nom.replace('Dépôt ', 'D').replace('+ ', '+ D');
+    b.setAttribute('aria-label', `${nom}${ferme(i) ? ', fermé' : neuf(i) ? ', nouveau' : ''}`);
     b.classList.toggle('clos', ferme(i));
     b.setAttribute('aria-pressed', String(i === choisi));
     b.addEventListener('click', async () => { if (await choisir(i)) $(id).children[i].focus(); });
