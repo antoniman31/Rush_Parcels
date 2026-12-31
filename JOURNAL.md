@@ -903,3 +903,7 @@ Le haut des fiches, blanc et en petites majuscules, faisait triste. Il prend la 
 ### Des médailles qui se fêtent — 31/12/2026
 
 La fiche d’une médaille gagnée était triste. Elle a sa rosette, tombe comme un coup de tampon, et montre la suivante à viser. Elle se coupe dans les réglages, et le jeu le dit une fois.
+
+### Statistiques « Jour » et « Détails » — 31/12/2026
+
+Deux pages de plus. « Jour » : primes reçues, mois complets, série, jours sauvés, essais du colis du jour. « Détails » : semaine contre semaine, bête noire à rejouer, jour préféré, distance des caisses, camion et rush. « Par mode » s’appelle « Modes » : à six onglets le nom ne tenait plus. Cases, essais par niveau, colis ratés et rushs ne se comptaient pas avant : ils partent de zéro.

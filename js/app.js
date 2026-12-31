@@ -9,8 +9,8 @@ import { effet } from './effets.js';
 import { CATEGORIES, actif, ouvert, nouveautes, suivant, assortir } from './habillages.js';
 import { lignesVictoire, lignesDefaite, lignesArrivee } from './accuse.js';
 import { noter, reprendre } from './partie.js';
-import { statistiques } from './stats.js';
-import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine, semaines } from './compteurs.js';
+import { statistiques, bilanJour, bilanDetails } from './stats.js';
+import { noterCoup, noterLivraison, noterExpress, noterGlissement, noterDebut, ajouter, tempsDepuis, semaine, semaines } from './compteurs.js';
 import { medailles, lireAnnoncees, suivante, COTES } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
@@ -711,7 +711,7 @@ function montrerVolet(n, moitie = 1) {
   [...$('volets').children].forEach((b, i) => {
     b.setAttribute('aria-pressed', String(i === n));
     if (coupe && i === n) { b.dataset.moitie = `${volet.moitie}/2`; b.setAttribute('aria-label', `${b.textContent}, page ${volet.moitie} sur 2`); }
-    else { delete b.dataset.moitie; b.removeAttribute('aria-label'); }
+    else { delete b.dataset.moitie; b.setAttribute('aria-label', b.textContent); } // sous 360 px le nom des onglets fermés est caché
   });
 }
 // D'une moitié à l'autre, puis au volet voisin, par le bout qui le touche.
@@ -727,6 +727,48 @@ function ligneDepot(x, i) {
   ligne.className = 'mode-stat';
   ligne.innerHTML = `${icone('warehouse')}<b>Dépôt ${d}</b> <span>${x.livres}/${x.total} · ${x.express} Express</span><i class="jauge" aria-hidden="true" style="--part:${x.livres / x.total}"></i>`;
   return ligne;
+}
+
+const decimales = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const texteStats = (valeurs) => { for (const [id, v] of valeurs) $(`stat-${id}`).textContent = v; };
+
+function montrerStatsJour(aujourdhui) {
+  const j = bilanJour(progression, colis, aujourdhui);
+  texteStats([
+    ['primes', j.primes], ['depuis', j.depuis ? `Depuis le ${Number(j.depuis.slice(8))}/${j.depuis.slice(5, 7)}` : 'Aucun colis du jour livré'],
+    ['mois-complets', j.mois], ['gagnes', j.normaux], ['gagnes-speciaux', j.speciaux],
+    ['jour-serie', `${j.serie} j`], ['jour-record', `${j.record} j`], ['sauves', j.sauves],
+    ['premier', j.premier === null ? 'aucun' : `${j.premier}\u00a0%`], ['moyenne', j.moyenne === null ? 'aucun' : decimales(j.moyenne)], ['perdus', j.perdus],
+  ]);
+  $('mot-primes').textContent = j.primes > 1 ? 'primes' : 'prime';
+}
+
+// Les quatre modes à niveaux : « jeu/34 » dit le mode et le niveau.
+const enExpress = (cle) => {
+  const [prefixe, n] = cle.split('/');
+  const min = MODES[prefixe].niveau(Number(n))?.m;
+  return min === undefined || progression[MODES[prefixe].champ][n] <= min;
+};
+
+function montrerStatsDetails(aujourdhui, s) {
+  const d = bilanDetails(progression, aujourdhui, enExpress);
+  const ecart = d.cette - d.passee;
+  const c = progression.compteurs;
+  texteStats([
+    ['ecart', `${ecart > 0 ? '+' : ''}${ecart}`], ['semaines', `${d.cette} colis, contre ${d.passee} la semaine d’avant`],
+    ['prefere', d.prefere || 'aucun'], ['distance', `${d.cases.toLocaleString('fr-FR')}\u00a0m`], ['par-coup', d.parCoup === null ? 'aucun' : decimales(d.parCoup)],
+    ['rates', c.camionRates], ['penalite', duree(c.camionRates * PENALITE)], ['sans-rate', Object.keys(progression.series).length],
+    ['rushs', c.rushs], ['rush-express', c.rushExpress], ['attente', s.modes.slice(0, 4).reduce((n, m) => n + m.livres - m.express, 0)],
+  ]);
+  const b = $('stat-rejouer');
+  b.hidden = !d.bete;
+  $('stat-fois').textContent = d.bete ? `${d.bete.fois} essais` : '';
+  if (!d.bete) { $('stat-bete').textContent = 'Aucune\u00a0: pas de colis qui te résiste.'; return; }
+  const [prefixe, n] = [d.bete.cle.split('/')[0], Number(d.bete.cle.split('/')[1])];
+  const depot = n > PAR_DEPOT ? ` (Dépôt ${depotDe(n)})` : '';
+  $('stat-bete').textContent = `${GROUPES[prefixe]} ${(Math.floor((n - 1) / PAR_TOURNEE) % TOURNEES_DEPOT) + 1}, niveau ${numeroAffiche(n)}${depot}\u00a0: toujours sans Express.`;
+  b.textContent = `Rejouer le niveau ${numeroAffiche(n)}`;
+  b.onclick = () => { location.hash = `${prefixe}/${n}`; };
 }
 
 // Une colonne est un jour, comme dans les calendriers du jeu.
@@ -785,6 +827,8 @@ function afficherStats() {
   ecrire('meilleure', s.meilleureSerie ? duree(s.meilleureSerie) : 'aucune');
   ecrire('journee', s.grosseJournee ? `${s.grosseJournee} colis` : 'aucune');
   $('stat-depots').replaceChildren(...s.depots.map(ligneDepot));
+  montrerStatsJour(aujourdhui);
+  montrerStatsDetails(aujourdhui, s);
   const mesM = sansCadeau(mesMedailles());
   const articles = CATEGORIES.flatMap((c) => c.choix);
   ecrire('medailles', `${mesM.filter((m) => m.gagnee).length} / ${mesM.length}`);
@@ -1945,6 +1989,8 @@ function tenter(piece, delta) {
   historique.push(avant);
   effacerIndice();
   compterCoup();
+  compter((c) => noterGlissement(c, delta));
+  if (historique.length === 1 && GROUPES[mode]) compter((c) => noterDebut(c, `${mode}/${numero}`));
   // L'essai se décompte à son premier coup : le quitter ou le recommencer ne le rend pas.
   if (mode === 'jour' && !essaiCompte && !modeTest) { progression = entamer(progression, numero); essaiCompte = true; }
   if (mode === 'course') {
@@ -2472,6 +2518,7 @@ function guetterRate() {
     $('decompte').hidden = true;
     pieces = position;
     course.rates.push(rang + 1);
+    compter((c) => ajouter(c, 'camionRates'));
     course.ecoule = Math.round(ecoule) + PENALITE;
     course.temps.push(course.ecoule - course.temps.reduce((n, x) => n + x, 0));
     course.debut = null;
@@ -2691,6 +2738,8 @@ async function direBilanRush() {
   const taille = t.fin - t.debut + 1;
   const reste = sansExpress(prefixe, t).length;
   const express = Object.entries(progression[MODES[prefixe].champ]).filter(([n, c]) => n >= t.debut && n <= t.fin && c <= MODES[prefixe].niveau(Number(n)).m).length;
+  compter((c) => ajouter(ajouter(c, 'rushs'), 'rushExpress', gagnes));
+  sauver();
   const refaire = await demander({
     image: 'stars', sujet: 'Rush terminé', jauge: express / taille,
     titre: `${gagnes || 'Aucun'} Express gagné${gagnes > 1 ? 's' : ''} sur ${colis.length}`,

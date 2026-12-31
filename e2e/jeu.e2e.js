@@ -548,7 +548,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .accuse', { hasText: 'Colis expédié' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 2], ['stats', 17], ['reglages', 8]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 26], ['reglages', 8]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche:visible`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -869,7 +869,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
   assert.equal(await page.locator('#stat-chrono').textContent(), '0 / 80');
   // Aucun tiret seul, sur aucune page, et « Livrer le niveau 1 » y mène.
   assert.doesNotMatch(await page.locator('#ecran-stats').textContent(), /[–—]/);
-  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 21); // 3, 6 et 4 cases, plus les 8 des secondes moitiés ; quatre chiffres sont passés dans les fiches de tête
+  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 39); // 3, 6 et 4 cases, les 8 des secondes moitiés et les 18 des pages « Jour » et « Détails » ; quatre chiffres sont passés dans les fiches de tête
   assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
   await page.locator('#livrer-premier').click();
   await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
@@ -1899,8 +1899,8 @@ test('statistiques : quatre onglets en bas, chacun sur une page', async () => {
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     const onglets = page.locator('.barre #volets button');
     await onglets.first().waitFor({ timeout: 5000 });
-    assert.deepEqual(await onglets.allTextContents(), ['Résumé', 'Par mode', 'Activité', 'Records']);
-    for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes', '#stat-defis']], [2, ['#semaine-stats', '#stat-temps']], [3, ['#stat-serie', '#stat-indices', '#stat-journee']]]) {
+    assert.deepEqual(await onglets.allTextContents(), ['Résumé', 'Modes', 'Activité', 'Records', 'Jour', 'Détails']);
+    for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes', '#stat-defis']], [2, ['#semaine-stats', '#stat-temps']], [3, ['#stat-serie', '#stat-indices', '#stat-journee']], [4, ['#stat-primes']], [5, ['#stat-ecart', '#stat-bete']]]) {
       if (i) await onglets.nth(i).click(); // le premier est déjà ouvert
       const ou = `${width}×${height} onglet ${i + 1}`;
       for (const id of visibles) assert.ok(await page.locator(id).isVisible(), `${ou} ${id}`);
@@ -1911,7 +1911,7 @@ test('statistiques : quatre onglets en bas, chacun sur une page', async () => {
         assert.ok(bas <= barre, `${ou} ${moitie} : fiche jusqu’à ${bas}, barre à ${barre}`);
       };
       // Le Dépôt 2 fermé, les fiches « par dépôt » restent cachées : elles rediraient le haut de la page.
-      const [avant, ajouts] = [[3, 2, 2, 2][i], [1, 0, 2, 0][i]];
+      const [avant, ajouts] = [[3, 2, 2, 2, 3, 3][i], [1, 0, 2, 0, 1, 2][i]];
       await tient('1');
       // Trop long pour l'écran : la page se coupe en deux, et retoucher l'onglet montre l'autre moitié.
       if (await onglets.nth(i).getAttribute('data-moitie')) {
@@ -2270,7 +2270,7 @@ test('réglages : huit menus à icône, et chaque réglage dans le sien', async 
 
 test('onglets : chacun a son icône au-dessus du nom, sans coupure ni défilement', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
-  for (const [hash, barre, n] of [['', '#onglets-accueil', 3], ['collection', '#rayons', 3], ['stats', '#volets', 4], ['chrono', '#onglets', 4]]) {
+  for (const [hash, barre, n] of [['', '#onglets-accueil', 3], ['collection', '#rayons', 3], ['stats', '#volets', 6], ['chrono', '#onglets', 4]]) {
     await page.goto(`${url}#${hash}`);
     const onglets = page.locator(`${barre} button`);
     await onglets.first().waitFor({ timeout: 5000 });
@@ -4146,6 +4146,45 @@ test('médailles : plusieurs d’un coup, trois côte à côte et « Belle séri
   await fermer();
 });
 
+test('statistiques « Jour » et « Détails » : primes, bête noire à rejouer, camion et rush, sans défiler', async () => {
+  const meilleurs = { 1: niveaux[0].m, 2: niveaux[1].m + 3, 3: niveaux[2].m };
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const ou = `${width}×${height}`;
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    await reglage(page, { meilleurs, jour: { '2026-12-01': 3 }, tentatives: { '2026-12-01': { n: 1, r: 1 } }, ouvertes: ['paire:2026-12-02'],
+      compteurs: { cases: 9, glisses: 5, rushs: 2, rushExpress: 3, camionRates: 4, essais: { 'jeu/2': 7 } } });
+    await page.goto(`${url}#stats`);
+    await page.locator('#volets button').first().waitFor();
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    assert.equal(await page.locator('#volets button').count(), 6);
+    const vu = async () => (await page.locator('#ecran-stats').innerText()).replace(/\u00a0/g, ' ');
+    const tient = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
+    await page.getByRole('button', { name: 'Jour', exact: true }).click();
+    let texte = await vu();
+    await tient();
+    const jour = page.locator('#volets button').nth(4);
+    if (await jour.getAttribute('data-moitie')) { await jour.click(); texte += await vu(); await tient(); }
+    assert.match(texte, /1\s+prime[\s\S]*Depuis le 1\/12[\s\S]*Indices reçus\s+1[\s\S]*Réussis au 1er\s+100 %/i, ou);
+    const details = page.locator('#volets button').nth(5);
+    await details.click();
+    texte = await vu();
+    await tient();
+    if (await details.getAttribute('data-moitie')) { await details.click(); texte += await vu(); await tient(); }
+    for (const mot of [/Ta bête noire\s+7 essais/i, /Tournée 1, niveau 2 : toujours sans Express/i, /Distance des caisses\s+9 m/i, /Cases par coup\s+1,8/i, /Colis ratés\s+4[\s\S]*Temps de pénalité\s+2:00/i, /Rushs finis\s+2[\s\S]*Express récupérés\s+3[\s\S]*En attente\s+1/i]) assert.match(texte, mot, ou);
+    if (await details.getAttribute('data-moitie') === '2/2') await details.click();
+    await page.getByRole('button', { name: 'Rejouer le niveau 2' }).click();
+    await page.waitForURL(/#jeu\/2$/);
+    // Un coup joué se compte : une case, un début de niveau.
+    await page.locator('.piece').first().waitFor();
+    const pieces = lireNiveau(niveaux[1].g);
+    await glisser(page, pieces, resoudre(pieces)[0]);
+    const c = (await sauvee(page)).compteurs;
+    assert.deepEqual([c.glisses, c.essais['jeu/2']], [6, 8], ou);
+    await fermer();
+  }
+});
+
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await reglage(page, { enchainer: true });
@@ -5184,7 +5223,7 @@ test('barres d’onglets : un bon coupé partout, seul l’onglet ouvert est ple
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     await reglage(page, { meilleurs: { 81: niveaux[80].m } }); // le cinquième chapitre ouvert, comme le premier
     await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
-    for (const [hash, liste, combien] of [['', '#onglets-accueil button', 3], ['tournees', '#chapitres button', 5], ['collection', '#rayons button', 3], ['stats', '#volets button', 4], ['chrono', '#onglets button', 4], ['medailles', '#pages-medailles button', 4]]) {
+    for (const [hash, liste, combien] of [['', '#onglets-accueil button', 3], ['tournees', '#chapitres button', 5], ['collection', '#rayons button', 3], ['stats', '#volets button', 6], ['chrono', '#onglets button', 4], ['medailles', '#pages-medailles button', 4]]) {
       await page.evaluate((h) => { location.hash = h; }, hash);
       await page.locator(liste).first().waitFor();
       for (const i of [0, combien - 1]) {
@@ -5383,7 +5422,7 @@ test('espacements : le même écart entre les cartes, sous le titre et au-dessus
   const passe = { v: 1, classement: 2, meilleurs: Object.fromEntries(Array.from({ length: 37 }, (_, i) => [i + 1, niveaux[i].m])), vus: CONSIGNES };
   const clic = (s, n = 0) => (page) => page.locator(s).nth(n).click();
   const ecrans = [['', clic('[data-vue="defis"]')], ['', clic('[data-vue="suivi"]')], ['tournees'], ['palettes'], ['chrono'], ['sans'], ['calendrier'], ['collection'],
-    ...[0, 1, 2, 3].map((n) => ['stats', clic('#volets button', n)]), ['medailles'], ['reglages'], ['jeu/2']];
+    ...[0, 1, 2, 3, 4, 5].map((n) => ['stats', clic('#volets button', n)]), ['medailles'], ['reglages'], ['jeu/2']];
   const faux = [];
   await Promise.all([[320, 568], [360, 740], [412, 891], [1280, 800]].map(async ([width, height]) => {
     const attendu = height <= 640 ? 4 : 8;
@@ -6312,7 +6351,7 @@ test('statistiques : au doigt, on passe d’une moitié à l’autre puis à l�
   const ou = () => page.evaluate(() => { const b = document.querySelector('#volets [aria-pressed=true]'); return `${b.textContent} ${b.dataset.moitie}`; });
   const vus = [await ou()];
   for (const s of [1, 1, -1, -1, -1]) { await glisser(s); vus.push(await ou()); }
-  assert.deepEqual(vus, ['Résumé 1/2', 'Résumé 2/2', 'Par mode 1/2', 'Résumé 2/2', 'Résumé 1/2', 'Résumé 1/2']);
+  assert.deepEqual(vus, ['Résumé 1/2', 'Résumé 2/2', 'Modes 1/2', 'Résumé 2/2', 'Résumé 1/2', 'Résumé 1/2']);
   await fermer();
 });
 
