@@ -1082,6 +1082,8 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 #depots .court { display: none; }
 #depots .clos .n { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
 #depots .clos .n .icone { flex: none; width: 0.9rem; height: 0.9rem; }
+/* Le cadenas d’un chapitre fermé tient sous les pointillés, sans grandir le bouton. */
+#chapitres .clos .n .icone { width: 0.875rem; height: 0.875rem; }
 @media (max-height: 640px) {
   .barre:has(> #depots:not([hidden])) { flex-direction: row; }
   .barre:has(> #depots:not([hidden])) > #chapitres { flex: 1; width: auto; }

@@ -1140,6 +1140,22 @@ function boutonNiveau(n, actuel, prefixe) {
   return li;
 }
 
+const PLURIELS = { jeu: 'Tournées', pal: 'Palettes', fra: 'Caisses fragiles', dou: 'Doubles livraisons' };
+
+// Chapitre fermé : quoi finir, combien il reste, et le prochain niveau à livrer.
+async function direChapitreFerme(prefixe, t, avant) {
+  const taille = (g) => g.fin - g.debut + 1;
+  const total = avant.reduce((s, g) => s + taille(g), 0);
+  const reste = total - avant.reduce((s, g) => s + g.livres, 0);
+  const rangs = avant.filter((g) => g.livres < taille(g)).map((g) => g.rang);
+  const quoi = rangs.length > 1 ? `les ${PLURIELS[prefixe]} ${rangs.slice(0, -1).join(', ')} et ${rangs.at(-1)}` : `la ${GROUPES[prefixe]} ${rangs[0]}`;
+  const niveau = suivantDe(prefixe, t.depot);
+  if (await demander({
+    image: 'lock', sujet: `${GROUPES[prefixe]} ${t.rang}`, note: 'fermée', titre: `Finis d’abord ${quoi}`, texte: `Encore ${reste} colis, avec n’importe quel tampon.`,
+    jauge: (total - reste) / total, non: 'Fermer', oui: `Livrer le ${numeroAffiche(niveau)}`,
+  })) location.hash = `${prefixe}/${niveau}`;
+}
+
 // Chapitre affiché par la liste ouverte ; 0 : celui en cours.
 let chapitre = 0;
 
@@ -1186,20 +1202,27 @@ function afficherGroupes(liste, prefixe) {
   const vu = chapitre || Math.ceil(actuel / PAR_TOURNEE);
   const taille = (t) => t.fin - t.debut + 1;
   const parfait = (t) => t.express === taille(t);
-  // Une page par chapitre du dépôt ; on en change par la barre du bas ou d'un glissement.
-  const voir = (numeroVoulu) => {
-    chapitre = Math.min(Math.max(numeroVoulu, groupes[0].numero), groupes.at(-1).numero);
+  // Fermé : aucun de ses niveaux n'est ouvert. Un niveau livré le reste, même après un trou.
+  const ferme = (t) => !Array.from({ length: taille(t) }, (_, i) => t.debut + i).some((n) => ouvertA(n, champ));
+  // Une page par chapitre du dépôt ; on en change par la barre du bas ou d'un glissement, qui passe les fermés.
+  const voir = (numeroVoulu, sens = 0) => {
+    let cible = groupes.find((g) => g.numero === numeroVoulu);
+    while (cible && ferme(cible)) cible = sens ? groupes.find((g) => g.numero === cible.numero + sens) : null;
+    if (!cible) return;
+    chapitre = cible.numero;
     afficherGroupes(liste, prefixe);
     $('chapitres').querySelector('[aria-pressed="true"]').focus();
   };
   $('chapitres').replaceChildren(...groupes.map((t) => {
     const b = document.createElement('button');
     b.type = 'button';
-    couper(b, t.rang, `<i class="rempli" style="--part:${t.livres / taille(t)}" aria-hidden="true"></i>`);
-    b.setAttribute('aria-label', `${GROUPES[prefixe]} ${t.rang}${parfait(t) ? ', parfaite' : `, ${t.livres} sur ${taille(t)}`}`);
+    const clos = ferme(t);
+    couper(b, t.rang, clos ? icone('lock') : `<i class="rempli" style="--part:${t.livres / taille(t)}" aria-hidden="true"></i>`);
+    b.setAttribute('aria-label', `${GROUPES[prefixe]} ${t.rang}${clos ? ', fermée' : parfait(t) ? ', parfaite' : `, ${t.livres} sur ${taille(t)}`}`);
+    b.classList.toggle('clos', clos);
     b.setAttribute('aria-pressed', String(t.numero === vu));
     b.classList.toggle('parfait', parfait(t));
-    b.addEventListener('click', () => voir(t.numero));
+    b.addEventListener('click', () => (clos ? direChapitreFerme(prefixe, t, groupes.filter((g) => g.numero < t.numero)) : voir(t.numero)));
     return b;
   }));
   const t = groupes.find((g) => g.numero === vu);
@@ -1245,7 +1268,7 @@ function afficherGroupes(liste, prefixe) {
     f.addEventListener('pointerup', (e) => {
       const [dx, dy] = depart ? [e.clientX - depart[0], e.clientY - depart[1]] : [0, 0];
       depart = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu - Math.sign(dx));
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu - Math.sign(dx), -Math.sign(dx));
     });
   }
   $(liste).replaceChildren(tete, fiche);

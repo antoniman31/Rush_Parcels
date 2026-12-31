@@ -241,6 +241,7 @@ test('suivre les indices : ombre et consigne visibles, pas de tampon Express', a
 
 test('accueil : le carton reprend la partie', async () => {
   const { page, fermer } = await ouvrir();
+  await reglage(page, { meilleurs: { 81: niveaux[80].m } }); // un colis livré au cinquième chapitre : il est ouvert
   await page.getByRole('button', { name: /Tournées/ }).click();
   // Une page par chapitre : le cinquième s’atteint par la barre du bas.
   await page.locator('#chapitres button').nth(4).click();
@@ -529,7 +530,7 @@ test('écrans en bordereau : accueil, tournées et colis du jour', async () => {
   await page.locator('#fiche-depart .entete', { hasText: 'Bordereau n° 0001' }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
   await page.locator('#chapitres button').nth(1).click({ timeout: 5000 });
-  assert.equal(await page.locator('#liste .niveaux button:disabled').count(), 20); // chapitre encore fermé : ses cases portent un cadenas
+  assert.match(await page.locator('#question[open]').innerText(), /Finis d’abord la Tournée 1/); // chapitre encore fermé
   await page.goto(`${url}#calendrier`);
   await page.locator('#seuils-jour li').first().waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#seuils-jour li').count(), 3);
@@ -1783,10 +1784,11 @@ test('jeu : ni défilement ni plateau caché, du tutoriel à la victoire, sur to
 });
 
 test('listes : un chapitre par page, les cinq chapitres en bas, sans défilement', async () => {
-  const meilleurs = Object.fromEntries(Array.from({ length: 27 }, (_, i) => [i + 1, 30]));
+  // Un colis livré dans chaque chapitre suivant : les cinq sont ouverts.
+  const meilleurs = Object.fromEntries([...Array.from({ length: 27 }, (_, i) => i + 1), 41, 61, 81].map((n) => [n, 30]));
   for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
-    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: m, vus: ['tuto'] })), meilleurs);
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: m, palettes: m, fragiles: m, doubles: m, vus: ['tuto'] })), meilleurs);
     for (const [ecran, liste] of [['tournees', 'liste'], ['palettes', 'liste-palettes'], ['fragiles', 'liste-fragiles'], ['doubles', 'liste-doubles']]) {
       await page.goto(`${url}#${ecran}`);
       await page.reload();
@@ -4031,6 +4033,46 @@ test('indices : la jauge après un Express, puis « +1 indice » au cinquième d
   }
 });
 
+test('chapitres fermés : cadenas, la fiche dit quoi finir et combien, et le glissement s’arrête au dernier ouvert', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  const meilleurs = Object.fromEntries(niveaux.slice(0, 16).map((x, i) => [i + 1, x.m]));
+  await reglage(page, { meilleurs });
+  await page.goto(`${url}#tournees`);
+  const deux = page.locator('#chapitres button').nth(1);
+  await deux.waitFor();
+  assert.equal(await deux.getAttribute('aria-label'), 'Tournée 2, fermée');
+  assert.equal(await deux.locator('.icone').count(), 1, 'un cadenas sur le bouton');
+  assert.ok((await deux.boundingBox()).height >= 48);
+  await page.locator('#chapitres button').nth(2).click();
+  const fiche = page.locator('#question[open]');
+  await fiche.waitFor();
+  assert.match(await fiche.innerText(), /Tournée 3\s+fermée[\s\S]*Finis d’abord les Tournées 1 et 2[\s\S]*Encore 24 colis, avec n’importe quel tampon\./i);
+  await page.locator('#question-non').click();
+  await deux.click();
+  assert.match(await fiche.innerText(), /Finis d’abord la Tournée 1\s+Encore 4 colis/);
+  await page.locator('#question-oui', { hasText: 'Livrer le 17' }).click();
+  await page.waitForURL(/#jeu\/17$/);
+  await page.goto(`${url}#tournees`);
+  const grille = await page.locator('.groupe-niveaux').boundingBox();
+  await page.mouse.move(grille.x + grille.width - 20, grille.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(grille.x + 20, grille.y + 40, { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await page.locator('#chapitres button[aria-pressed="true"]').getAttribute('aria-label'), 'Tournée 1, 16 sur 20');
+  // Un niveau livré reste ouvert : son chapitre aussi, même après un trou.
+  await reglage(page, { meilleurs: { ...meilleurs, 41: niveaux[40].m } });
+  await page.locator('#chapitres button').nth(2).click();
+  assert.equal(await page.locator('#question').isVisible(), false);
+  assert.match(await page.locator('.tete-liste h2').textContent(), /Tournée 3/);
+  for (const [adresse, nom] of [['palettes', 'Palette'], ['fragiles', 'Caisse fragile'], ['doubles', 'Double livraison']]) {
+    await page.goto(`${url}#${adresse}`);
+    await page.locator('#chapitres button[aria-label="' + nom + ' 2, fermée"]').click();
+    assert.match(await fiche.innerText(), new RegExp(`Finis d’abord la ${nom} 1`));
+    await page.locator('#question-non').click();
+  }
+  await fermer();
+});
+
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await reglage(page, { enchainer: true });
@@ -5067,6 +5109,7 @@ async function verifierBarre(page, liste, ou) {
 test('barres d’onglets : un bon coupé partout, seul l’onglet ouvert est plein', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await reglage(page, { meilleurs: { 81: niveaux[80].m } }); // le cinquième chapitre ouvert, comme le premier
     await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
     for (const [hash, liste, combien] of [['', '#onglets-accueil button', 3], ['tournees', '#chapitres button', 5], ['collection', '#rayons button', 3], ['stats', '#volets button', 4], ['chrono', '#onglets button', 4], ['medailles', '#pages-medailles button', 4]]) {
       await page.evaluate((h) => { location.hash = h; }, hash);

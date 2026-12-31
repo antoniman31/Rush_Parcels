@@ -891,3 +891,7 @@ Antoni ne pouvait fermer la fiche qu’en touchant à côté : elle a maintenant
 ### Un indice tous les cinq Express d’un chapitre — 31/12/2026
 
 Un indice par Express en donnait beaucoup trop : on en gagne désormais un tous les cinq Express d’un même chapitre, avec une jauge sur l’écran de victoire. Antoni sait que le stock affiché baisse.
+
+### Les chapitres fermés se voient — 31/12/2026
+
+On pouvait ouvrir un chapitre dont tous les colis portaient un cadenas. Son bouton est désormais fermé, et le toucher dit quoi finir d’abord.
