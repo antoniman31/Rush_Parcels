@@ -935,3 +935,7 @@ Repéré, pas corrigé : à 320 × 568 sous la consigne du tutoriel, les cases f
 ### Barres de fin — 31/12/2026
 
 Demande d’Antoni, sur maquettes : les fins de partie suivent la même règle que les boutons en partie (trois au plus par ligne, à partir de quatre deux par ligne), avec la surprise du colis du jour seule sur sa ligne, plus haute, pour que le colis qui saute reste dedans. Au camion, « Série précédente » et « Série suivante » en haut, « Recommencer » ou « Réessayer » et « Les séries » en bas, à la place de « Repartir » ; ce qui n’est pas disponible pâlit. Au Sans faute, « Réessayer » ou « Recommencer » et « Les séries », sans précédente ni suivante, et l’écran « Série passée » disparaît.
+
+### Sans faute en vingt cases — 31/12/2026
+
+Antoni trouvait cet écran trop différent des autres, alors que le camion leur ressemblait : sur maquette, il prend la forme du camion. Les cent petites cases deviennent vingt cases de cinq colis, celles des chapitres ; les vies passent sur la fiche du départ ; les records des autres modes et le bouton « Continuer », devenu inutile depuis que quitter termine le parcours, disparaissent. Les cinq derniers essais, absents de la maquette, sont gardés en petit sur la fiche du départ.

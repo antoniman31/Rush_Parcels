@@ -1282,27 +1282,27 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 
 /* « Sans faute » : cent cases, vingt par rangée ; pleines jusqu'au record, cernée sur le colis en cours. */
 /* La page prend l'écran ; au-delà, elle défile (texte agrandi). */
-body:has(#ecran-sans:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
-body:has(#ecran-sans:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
-#ecran-sans:not([hidden]) { flex: 1; }
-#ecran-sans > .fiche p { margin-block: var(--e1); }
-#sans-cases { display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px 3px; margin: var(--e2) 0; }
-/* Les cases prennent la hauteur qui reste : de 8 px au moins à 36 px au plus. Une base de 0 px, sinon leur plus grande taille compterait d'office. */
-#ecran-sans > #fiche-parcours { flex: 1 0 auto; display: flex; flex-direction: column; }
-#sans-cases { flex: 1 0 0px; min-height: 3.5rem; grid-template-rows: repeat(5, minmax(0, 2.25rem)); align-content: center; }
-#sans-cases i { border: 1px dashed var(--bord); border-radius: 3px; }
-#sans-cases .fait { border-style: solid; border-color: var(--accent-trait); background: var(--accent); }
-#sans-cases .record { border-style: solid; border-color: var(--accent-trait); background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
-#sans-cases .ici { border: 2px solid var(--accent-trait); }
-#ecran-sans .resultat { margin-top: 0; font-size: 1.0625rem; }
-#sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: var(--t-corps); }
+/* Les cinq derniers essais tiennent sur la fiche du départ, sous la règle. */
+/* Les essais passent sous l'étiquette des vies, sur toute la largeur : à côté d'elle, les dates ne tenaient pas à 320 px. */
+#regle-sans { flex-wrap: wrap; }
+#sans-essais { flex: 0 0 100%; min-width: 0; padding: var(--e1) var(--e2); border-top: 2px dashed var(--bord); }
+#sans-essais h2 { margin: 0 0 2px; font-size: var(--t-petit); }
 #sans-essais ol { display: flex; justify-content: center; gap: var(--e1); margin: 0; padding: 0; list-style: none; }
-#sans-essais li { position: relative; flex: 0 0 calc((100% - 4 * var(--e1)) / 5); min-width: 0; padding: 2px 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.25; }
+#sans-essais li { position: relative; flex: 0 0 calc((100% - 4 * var(--e1)) / 5); min-width: 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.2; }
+#sans-essais li { padding: 2px 0; }
 #sans-essais .record { border: 2px solid var(--accent-trait); padding: 1px 0; }
-#sans-essais b { display: block; font-size: 1.125rem; }
+#sans-essais b { display: block; font-size: var(--t-corps); }
 #sans-essais span { font-size: var(--t-petit); white-space: nowrap; }
 #sans-essais .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 380px) { #sans-essais span { font-size: var(--t-mini); letter-spacing: -0.02em; } }
+#regle-sans .resultat { margin: 0; font-size: var(--t-corps); }
+/* Les cases du Sans faute sont celles des chapitres, étirées comme celles du camion ; elles ne se touchent pas. */
+.series.niveaux li { display: flex; }
+.series.niveaux li::before { content: none; }
+.case { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); background: var(--carte); line-height: 1; }
+.case:not(.express, .differe) { border-color: var(--bord); }
+.case:not(.express, .differe) .haut { background: none; border-bottom-color: var(--bord); }
+#sans-series .milieu b { font-size: var(--t-corps); white-space: nowrap; }
+@media (max-width: 380px) { #sans-essais ol { gap: 2px; } #sans-essais li { flex-basis: calc((100% - 8px) / 5); } #sans-essais span { font-size: var(--t-mini); letter-spacing: -0.04em; } }
 
 /* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */
 body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
@@ -1395,24 +1395,34 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
 }
 
 /* Camion : une page ; les modes sont dans la barre du bas. */
-body:has(#ecran-chrono:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
-body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
-#ecran-chrono:not([hidden]) { flex: 1; min-height: 0; }
-#ecran-chrono > .fiche { flex: none; }
+body:has(:is(#ecran-chrono, #ecran-sans):not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
+body:has(:is(#ecran-chrono, #ecran-sans):not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+:is(#ecran-chrono, #ecran-sans):not([hidden]) { flex: 1; min-height: 0; }
+:is(#ecran-chrono, #ecran-sans) > .fiche { flex: none; }
 @media (max-height: 640px) {
   /* Les onglets du dépôt prennent la place d’une ligne : le titre du mode, déjà dans la barre du bas. */
   #fiche-chrono .corps > b { display: none; }
 }
-#ecran-chrono > .fiche:not(.carte) { padding: var(--e2); }
-#ecran-chrono p { margin-block: var(--e1); }
-#ecran-chrono .series { gap: var(--e1); }
-#ecran-chrono .series button { min-height: var(--tactile); height: clamp(var(--tactile), 7dvh, 4rem); padding: 0; }
+:is(#ecran-chrono, #ecran-sans) > .fiche:not(.carte) { padding: var(--e2); }
+:is(#ecran-chrono, #ecran-sans) p { margin-block: var(--e1); }
+:is(#ecran-chrono, #ecran-sans) .series { gap: var(--e1); }
+:is(#ecran-chrono, #ecran-sans) .series button { min-height: var(--tactile); height: clamp(var(--tactile), 7dvh, 4rem); padding: 0; }
 /* Les vingt séries se partagent la hauteur : pas de vide au-dessus de la barre. */
-#ecran-chrono > #fiche-series { flex: 1; min-height: 0; display: flex; }
-#fiche-series > .series { flex: 1; grid-auto-rows: minmax(var(--tactile), 1fr); margin: 0; }
-#fiche-series .series button { height: auto; }
+:is(#ecran-chrono, #ecran-sans) > :is(#fiche-series, #fiche-parcours) { flex: 1; min-height: 0; display: flex; }
+:is(#fiche-series, #fiche-parcours) > .series { flex: 1; grid-auto-rows: minmax(var(--tactile), 1fr); margin: 0; }
+:is(#fiche-series, #fiche-parcours) .series button { height: auto; }
+/* Écran court avec des essais à montrer : la grille passe avant la règle, et le record se lit déjà sur sa case. */
+@media (max-height: 660px) {
+  #regle-sans:has(#sans-essais:not([hidden])) :is(.mesures, p:not(.resultat)) { display: none; }
+  #sans-essais h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #regle-sans:has(#sans-essais:not([hidden])) > .corps { padding-block: 2px; }
+  #regle-sans > #sans-essais { padding: 2px var(--e1); }
+  #regle-sans #sans-essais li { padding-block: 1px; }
+  #regle-sans #sans-essais .record { padding-block: 0; }
+  #ecran-sans:has(#sans-essais:not([hidden])) .series { row-gap: 2px; }
+}
 @media (max-height: 760px) {
-  #ecran-chrono .series { grid-template-columns: repeat(5, 1fr); }
+  :is(#ecran-chrono, #ecran-sans) .series { grid-template-columns: repeat(5, 1fr); }
   #regle-chrono { display: none; }
 }
 /* Le premier passage : le guide prend la place des onglets et de la fiche ; les séries restent, on voit de quoi il parle. */
@@ -1711,7 +1721,6 @@ div.carte .avancee i { height: 0.625rem; }
 .mesures div { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
 .mesures div[hidden] { display: none; }
 .mesures dd { margin: 0; font-weight: 700; white-space: nowrap; }
-#sans-vies { width: 5.25rem; gap: 4px; }
 /* Trois chiffres côte à côte. */
 .chiffres { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); margin: 0; text-align: center; }
 .chiffres div { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e1) 2px; line-height: 1.2; }
@@ -1727,19 +1736,13 @@ div.carte .avancee i { height: 0.625rem; }
 @media (max-height: 760px) { .cinq { margin-top: 0; } .cinq i { width: 0.4375rem; height: 0.375rem; } } /* cinq cases par ligne : plus étroites */
 #series button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent-trait), inset 0 0 0 5px var(--carte); }
 #series button[aria-pressed='true']:not(.fait) { background: var(--carte); color: var(--texte); }
-#sans-essais .jauge { height: 0.375rem; margin: 1px 6px 3px; }
-@media (max-height: 780px) {
-  #sans-autres, #sans-essais .jauge { display: none; }
-}
 @media (max-height: 700px) {
   div.carte > .corps { padding: var(--e1) var(--e2); gap: 2px; }
   div.carte > .etiquette { width: 3.75rem; }
   .mesures, #regle-sans p { font-size: var(--t-petit); }
-  #ecran-sans > .fiche:not(.carte) { padding: var(--e1) var(--e2); }
-  #sans-cases { gap: 2px; margin: var(--e1) 0; }
-  #ecran-chrono > #fiche-series { padding: var(--e1); }
+  :is(#ecran-chrono, #ecran-sans) > :is(#fiche-series, #fiche-parcours) { padding: var(--e1); }
   /* Le résultat prend la place de la règle : qui vient de jouer la connaît. */
-  #ecran-sans:has(#resultat-sans:not([hidden])) #regle-sans p { display: none; }
+  #ecran-sans:has(#resultat-sans:not([hidden])) #regle-sans p:not(.resultat) { display: none; }
   div.carte > .etiquette small { font-size: var(--t-mini); letter-spacing: -0.03em; }
 }
 @media (max-height: 800px) {
@@ -1861,6 +1864,7 @@ div.carte .avancee i { height: 0.625rem; }
   body:not(:has(#ecran-jeu:not([hidden]))) { height: auto !important; min-height: 100dvh; }
   body:not(:has(#ecran-jeu:not([hidden]))) :is(main, main > section, .liste-niveaux > div, #vue-jouer, #vue-defis, #vue-suivi, .depart-bloc) { height: auto !important; max-height: none !important; min-height: 0 !important; flex: none !important; }
   /* Étiquette en bande au-dessus de la fiche, au lieu d'une colonne. */
+  #sans-essais { flex-basis: auto !important; }
   .depart, .carte.large, #carte-jour, #carte-jour > #mode-jour, #carte-mois, #mode-mois, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
   .depart-bloc { display: block !important; }
   /* L’étiquette passe en bande : plus de trait pointillé d’où partir. */
@@ -1964,6 +1968,9 @@ div.carte .avancee i { height: 0.625rem; }
   /* Fiche du bas : elle défile, ses boutons l'un sous l'autre. */
   #question .fiche { max-height: calc(100dvh - 2 * var(--e2)); overflow-y: auto; }
   #question .reponses { flex-wrap: wrap; }
+  /* Les vingt cases du Sans faute : deux par ligne, assez larges pour « 96–100 ». */
+  #sans-series { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: auto !important; }
+  #sans-series li, #sans-series .case { min-height: 5.5rem; width: 100%; }
   #question-niveaux { grid-auto-rows: 5.5rem !important; margin-top: var(--e2) !important; }
   #essai .corps > * { flex-direction: column !important; grid-template-columns: minmax(0, 1fr) !important; align-items: center; }
   #liste-collection { display: block !important; }

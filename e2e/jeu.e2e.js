@@ -3582,8 +3582,9 @@ test('sans faute : un parcours par mode, le dernier colis boucle le parcours', a
   await page.reload();
   await page.locator('#sans-chiffre', { hasText: '5' }).waitFor({ timeout: 5000 }); // l'écran se remplit après le chargement des niveaux
   await page.locator('#onglets button').nth(1).click();
-  assert.match(await page.locator('#ecran-sans').innerText(), /99\s+record[\s\S]*Pour battre ton record\s+1 colis/i);
-  await page.locator('#depart-sans', { hasText: 'Continuer' }).click();
+  // Plus de parcours en attente sur cet écran (le quitter le termine) : battre 99 demande 100 colis.
+  assert.match(await page.locator('#ecran-sans').innerText(), /99\s+record[\s\S]*Pour battre ton record\s+100 colis/i);
+  await page.locator('#depart-sans').click(); // le parcours posé à la main reprend à son colis
   await livrerRang(page, palettes, 100);
   await page.locator('#resultat-sans', { hasText: 'Parcours bouclé' }).waitFor();
   assert.match(await page.locator('#ecran-sans').innerText(), /100\s+record/i);
@@ -4605,13 +4606,10 @@ test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien d
     await tient('chrono', '#depart');
 
     await page.goto(`${url}#sans`);
-    await page.locator('#sans-cases i').first().waitFor();
+    await page.locator('#sans-series li').first().waitFor();
     assert.match(await texte('#etiquette-sans'), /23\s?record/);
-    assert.equal(await texte('#sans-colis'), 'colis 9');
-    assert.equal(await page.locator('#sans-vies i.livre').count(), 2);
-    assert.equal(await texte('#sans-reste'), '16 colis');
-    assert.deepEqual([await page.locator('#sans-cases .fait').count(), await page.locator('#sans-cases .record').count(), await page.locator('#sans-cases .ici').count()], [8, 14, 1]);
-    if (height > 760) assert.equal(await texte('#sans-autres dl'), 'Palettes8 Fragile0 Double0');
+    assert.equal(await texte('#sans-reste'), '24 colis');
+    assert.deepEqual([await page.locator('#sans-series .express').count(), await page.locator('#sans-series .differe').count()], [4, 1]);
     await tient('sans', '#depart-sans');
     await fermer();
   }
@@ -7684,4 +7682,31 @@ test('intercalaires : à 200 %, D1, D2 et D1 + D2 côte à côte, l’ouvert sou
     assert.deepEqual(m.lus, noms.map((n) => n.replace('D1 + D2', 'Dépôt 1 + 2').replace(/^D(\d)$/, 'Dépôt $1')), ecran);
   }
   await fermer();
+});
+
+// Demande d'Antoni : le Sans faute se lit comme le camion, en vingt cases de cinq colis, les vies sur la fiche du bas.
+test('sans faute : vingt cases de cinq colis, le record marqué, les vies sur la fiche du départ', async () => {
+  for (const [width, height] of [[412, 891], [360, 740], [360, 640], [320, 568], [1280, 720]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const ou = `${width}×${height}`;
+    await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, sans: { tournees: 12, palettes: 8 }, essais: { tournees: [{ n: 12, t: Date.parse('2026-09-28T10:00:00Z') }] }, vus: c })), CONSIGNES);
+    await page.goto(`${url}#sans`);
+    await page.reload();
+    await page.locator('#sans-series li').first().waitFor({ timeout: 5000 });
+    const cases = await page.locator('#sans-series li > *').evaluateAll((l) => l.map((c) => [c.querySelector('b')?.textContent, c.querySelector('.haut')?.innerText.trim().toLowerCase() ?? '', c.classList.contains('express'), c.classList.contains('differe')]));
+    assert.equal(cases.length, 20, ou);
+    assert.deepEqual([cases[0][0], cases[19][0]], ['1–5', '96–100'], ou);
+    assert.deepEqual(cases.map((c) => [c[2], c[3]]).slice(0, 4), [[true, false], [true, false], [false, true], [false, false]], `${ou} : 10 colis pleins, le record en pâle`);
+    assert.match(cases[2][1], /^rec/, ou);
+    assert.equal(await page.locator('#sans-autres').count(), 0, `${ou} : plus de records des autres modes`);
+    assert.match(await page.locator('#regle-sans .etiquette').innerText(), /vies\s+3\s+\/ 3/i, ou);
+    assert.equal(await page.locator('#depart-sans').innerText(), 'Départ', ou);
+    const coupes = await page.locator('#ecran-sans :is(b, small, .haut span, dt, dd, li)').evaluateAll((l) => l.filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    assert.deepEqual(coupes, [], `${ou} : coupé`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
+    const [b, barre, fiche, grille] = await Promise.all(['#depart-sans', '#barre', '#fiche-parcours', '#sans-series'].map((s) => page.locator(s).boundingBox()));
+    assert.ok(b.height >= 48 && b.y + b.height <= barre.y, `${ou} : départ caché`);
+    assert.ok(grille.y >= fiche.y && grille.y + grille.height <= fiche.y + fiche.height + 0.5, `${ou} : les cases débordent de leur fiche`);
+    await fermer();
+  }
 });

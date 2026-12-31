@@ -55,7 +55,7 @@
 - [ ] Barres d’avancée (accueil, en partie, colis du jour) : les trois tampons se distinguent.
 - [ ] Solution rejouée : « Niveau suivant » sous les commandes, plateau assez grand.
 - [ ] Caisse fragile mal jouée : la fiche s’ouvre, « Revenir en arrière » et « Recommencer » ; aucun à-coup pendant le calcul.
-- [ ] Sans faute : enchaînement des colis, trois vies, reprise après fermeture, record par mode.
+- [ ] Sans faute : enchaînement des colis, trois vies, record par mode ; l’écran en vingt cases, sans défiler.
 - [ ] Statistiques : après quelques colis, la page Activité compte juste ; une pause ne gonfle pas le temps de jeu.
 - [ ] Caisses réf : les mots se lisent sur le plateau, sans que la caisse détonne à côté des autres.
 - [ ] Tutoriels : « Passer » et « Compris » se touchent bien, en clair et en sombre ; celui de la Caisse fragile nomme la bonne caisse.
