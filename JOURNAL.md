@@ -951,3 +951,23 @@ Les pages de chapitres étaient les seules à choisir le dépôt dans la barre d
 ### « Quoi de neuf » et atelier à jour — 31/12/2026
 
 La grande mise à jour annonçait tout sauf les ajouts du jour : « Quitter » et « Pause » y prennent la ligne du mode gaucher, qui rejoint le titre de celle des réglages (sur un petit écran seuls les titres se lisent), et la ligne des paliers dit que les missions grandissent par chapitre. L’atelier de test montre les nouvelles fiches (séries fermées, abandon du Sans faute) et le rideau du palier.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 8e29dc6), par la propagation automatique.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 6b69281), par la propagation automatique.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit f2010d7), par la propagation automatique.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 38eb022), par la propagation automatique.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit a8da7ca), par la propagation automatique.
