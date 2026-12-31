@@ -971,3 +971,7 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 38eb02
 ### Règles communes mises à jour — 31/12/2026
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit a8da7ca), par la propagation automatique.
+
+### Accueil large sur PC abandonné — 31/12/2026
+
+Repoussé le 29/12/2026, abandonné par Antoni : la ligne quitte le reste à faire.

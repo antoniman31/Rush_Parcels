@@ -1,6 +1,5 @@
 # Reste à faire
 
-- [ ] Accueil large sur PC, par exemple Quai à gauche et Missions à droite (repoussé par Antoni le 29/12/2026).
 - [ ] Très petit écran (320 × 568) : sous la consigne du tutoriel, les cases font 37 px, sous les 48 de la règle.
 - [ ] iPhone : le geste retour depuis Missions ou Bureau ne ramène pas à Quai, Safari ne prévient pas l’appli.
 
