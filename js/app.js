@@ -27,7 +27,7 @@ import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
 import { repartir, tropAncienne, dejaServi, SPECIAUX_DEPART, MEDAILLE_DEPART } from './depart.js';
-import { MIXTE, LOTS, defi, nomLot, cleDefi, lireCle } from './defis.js';
+import { MIXTE, LOTS, defi, nomLot, cleDefi, lireCle, seriesOuvertes, SERIES_PALIER } from './defis.js';
 import { tampon, bordereau, limite } from './notes.js';
 import { piste, pisteRecord, pisteSans, pisteCourse, pisteSolution } from './piste.js';
 import { icone } from './icones.js';
@@ -123,6 +123,9 @@ let serieChoisie = null;
 const tousDe = (o) => ({ tournees: niveaux, palettes, fragiles, doubles })[o];
 const lotDe = (o) => premierDepot(tousDe(o));
 // Le camion et le Sans faute gardent chacun leur dépôt, à part de celui de l'accueil.
+const PREFIXE_DE = { tournees: 'jeu', palettes: 'pal', fragiles: 'fra', doubles: 'dou' };
+// Nombre de séries de cinq ouvertes au camion ou au Sans faute, pour le mode et le dépôt affichés ; le mode test ouvre tout.
+const ouvertes = (quel) => (modeTest ? PAR_DEPOT / 5 : seriesOuvertes(progression, onglet, lotVoulu(quel)));
 const lotVoulu = (quel) => (depotAccessible(2) ? progression[quel === 'sans' ? 'lotSans' : 'lotChrono'] : 1);
 const defis = new Map(); // trier quatre cents niveaux à chaque coup serait du gâchis
 function defiDe(quel) {
@@ -1207,6 +1210,30 @@ function boutonNiveau(n, actuel, prefixe) {
 const PLURIELS = { jeu: 'Tournées', pal: 'Palettes', fra: 'Caisses fragiles', dou: 'Doubles livraisons' };
 
 // Chapitre fermé : quoi finir, combien il reste, et le prochain niveau à livrer.
+async function direSeriesFermees(quel, serie) {
+  const prefixe = PREFIXE_DE[onglet];
+  const bloc = Math.floor((serie - 1) / SERIES_PALIER); // le nombre de chapitres à avoir finis
+  const lot = lotVoulu(quel);
+  const depots = lot === MIXTE ? [1, 2] : [lot];
+  const avant = tournees(tousDe(onglet), progression, MODES[prefixe].champ).filter((g) => depots.includes(g.depot) && g.rang <= bloc);
+  const manquants = avant.filter((g) => g.livres < PAR_TOURNEE);
+  if (!manquants.length) return;
+  const reste = manquants.reduce((s, g) => s + PAR_TOURNEE - g.livres, 0);
+  const d = manquants[0].depot;
+  const rangs = manquants.filter((g) => g.depot === d).map((g) => g.rang);
+  const quoi = rangs.length > 1 ? `les ${PLURIELS[prefixe]} ${rangs.slice(0, -1).join(', ')} et ${rangs.at(-1)}` : `la ${GROUPES[prefixe]} ${rangs[0]}`;
+  const niveau = suivantDe(prefixe, d);
+  const [de, a] = quel === 'chrono' ? [bloc * SERIES_PALIER + 1, (bloc + 1) * SERIES_PALIER] : [bloc * SERIES_PALIER * 5 + 1, (bloc + 1) * SERIES_PALIER * 5];
+  if (await demander({
+    image: 'lock', sujet: quel === 'chrono' ? 'Le camion' : 'Sans faute', note: quel === 'chrono' ? 'fermées' : 'fermés', titre: `${quel === 'chrono' ? 'Séries' : 'Colis'} ${de} à ${a}`,
+    texte: `Finis d’abord ${quoi}${d > 1 ? ` du Dépôt ${d}` : ''}. Encore ${reste} colis, avec n’importe quel tampon.`,
+    jauge: 1 - reste / (bloc * PAR_TOURNEE * depots.length), non: 'Fermer', oui: `Livrer le ${numeroAffiche(niveau)}`,
+  })) {
+    if (depotDe(niveau) !== depotChoisi()) await choisirDepot(depotDe(niveau));
+    location.hash = `${prefixe}/${niveau}`;
+  }
+}
+
 async function direChapitreFerme(prefixe, t, avant) {
   const taille = (g) => g.fin - g.debut + 1;
   const total = avant.reduce((s, g) => s + taille(g), 0);
@@ -1782,7 +1809,9 @@ function montrerArrivee() {
   $('suivant').classList.remove('attend');
   couper($('serie-avant'), icone('chevron_left'), 'Série précédente');
   couper($('rejouer'), icone('refresh'), rates.length ? 'Réessayer' : 'Recommencer');
-  couper($('suivant'), icone('chevron_right'), 'Série suivante');
+  const fermee = !$('suivant').disabled && course.serie + 1 > ouvertes('chrono');
+  $('suivant').classList.toggle('ferme', fermee);
+  couper($('suivant'), icone(fermee ? 'lock' : 'chevron_right'), 'Série suivante');
   couper($('vers-chapitre'), icone(ICONES_ONGLETS[onglet]), 'Les séries');
   ranger(['serie-avant', 'suivant'], ['rejouer', 'vers-chapitre']);
   direResultat('victoire', titre, `Temps ${duree(temps)}, tampon ${cachet.nom}`, ...lireLignes(lignes));
@@ -1918,6 +1947,7 @@ function dessiner() {
     const suite = !enRush && mode !== 'jour' ? suiteFin() : null;
     // « Niveau suivant » garde sa place quand il n'y a rien après : pâle, pas retiré.
     $('serie-avant').hidden = true;
+    $('suivant').classList.remove('ferme');
     $('vers-chapitre').hidden = false;
     $('suivant').hidden = !enRush && mode === 'jour';
     $('suivant').disabled = !enRush && !suite;
@@ -2119,15 +2149,27 @@ function suiteFin() {
 // Textes du rideau : le chapitre fini, puis le suivant s'il existe.
 const FICHE_DEPOT = { avant: ['Entrepôt agrandi', '', 'Dépôt 2 ouvert', `${Object.keys(GROUPES).length * PAR_DEPOT} niveaux de plus`], icone: 'warehouse' };
 const depotAAnnoncer = () => !modeTest && depotOuvert(progression, 2) && !progression.vus.includes(marque(DEPOT_2.id));
+// Le chapitre fini agrandit le camion et le Sans faute : de combien, si le camion est déjà ouvert.
+function palierOuvert(m, g) {
+  const mission = Object.keys(PREFIXE_DE).find((id) => PREFIXE_DE[id] === m);
+  if (!mission || !modeOuvert('chrono') || g.rang >= PAR_DEPOT / PAR_TOURNEE || seriesOuvertes(progression, mission, g.depot) !== (g.rang + 1) * SERIES_PALIER) return null;
+  return {
+    titre: `Séries ${g.rang * SERIES_PALIER + 1} à ${(g.rang + 1) * SERIES_PALIER}`,
+    texte: modeOuvert('sans') ? 'Au camion, quatre séries de plus. Au Sans faute, vingt colis de plus.' : 'Au camion, quatre séries de plus.',
+  };
+}
 function bilanRideau(m, g) {
   const nom = GROUPES[m];
   const bout = dernierDuDepot(g.fin);
   const { champ, niveau } = MODES[m];
+  const palier = palierOuvert(m, g);
   return {
     explique: premierRideau(),
     flou: !progression.rideau,
     // Le soixantième niveau finit un chapitre et ouvre le Dépôt 2 : un seul rideau pour les deux (décidé par Antoni).
-    ensuite: depotAAnnoncer() ? { ...FICHE_DEPOT, vu: () => { noterAnnonce(); marquerVu(marque(DEPOT_2.id)); } } : null,
+    // Le Dépôt 2 et un palier peuvent tomber sur le même chapitre : une seule fiche, le dépôt en tête.
+    ensuite: depotAAnnoncer() ? { ...FICHE_DEPOT, avant: [...FICHE_DEPOT.avant, palier ? 'Et quatre séries de plus aux missions' : ''], vu: () => { noterAnnonce(); marquerVu(marque(DEPOT_2.id)); } }
+      : palier ? { avant: ['Missions agrandies', '', palier.titre, palier.texte], icone: 'timer', vu: () => {} } : null,
     icone: ICONES_MODES[m],
     cases: Array.from({ length: g.fin - g.debut + 1 }, (_, i) => tampon(progression[champ][g.debut + i], niveau(g.debut + i).m).id),
     avant: ['Chapitre livré', '', `${nom} ${g.rang}`, insecables([`${g.express} Express`, `${g.standard} Standard`, `${g.differe} Différé`]), `+${SPECIAUX_PAR_CHAPITRE} indices spéciaux`],
@@ -2676,7 +2718,10 @@ function afficherChrono() {
   const { niveaux: lot, series: liste } = defiDe('chrono');
   const cle = cleCamion();
   // La première série pas encore courue est proposée d'office ; quand toutes le sont, la première à refaire sans raté.
-  serieChoisie ??= liste.findIndex((_, i) => !tempsDe(cle, i + 1) && !rateeDe(cle, i + 1)) + 1 || liste.findIndex((_, i) => !tempsDe(cle, i + 1)) + 1 || 1;
+  const ouvert = ouvertes('chrono');
+  if (serieChoisie > ouvert) serieChoisie = null;
+  const libres = liste.slice(0, ouvert);
+  serieChoisie ??= libres.findIndex((_, i) => !tempsDe(cle, i + 1) && !rateeDe(cle, i + 1)) + 1 || libres.findIndex((_, i) => !tempsDe(cle, i + 1)) + 1 || 1;
   const bouton = (classe, choisi, clic) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -2689,12 +2734,23 @@ function afficherChrono() {
   montrerLots('chrono', afficherChrono);
   $('series').replaceChildren(...liste.map((_, i) => {
     const n = i + 1;
+    if (n > ouvert) {
+      const ferme = document.createElement('button');
+      ferme.type = 'button';
+      ferme.className = 'verrou';
+      ferme.innerHTML = `<small></small><b>${icone('lock')}</b>`;
+      ferme.setAttribute('aria-label', `Série ${n}, fermée`);
+      ferme.addEventListener('click', () => direSeriesFermees('chrono', n));
+      return ferme;
+    }
     const ratee = rateeDe(cle, n);
     const b = bouton(tempsDe(cle, n) ? 'fait' : ratee ? 'ratee' : '', n === serieChoisie, () => { serieChoisie = n; });
     const gros = document.createElement('b');
     gros.textContent = n;
     b.append(gros);
-    if (tempsDe(cle, n) || ratee) { const petit = document.createElement('small'); petit.textContent = duree(tempsDe(cle, n) ?? ratee.t); b.append(petit); }
+    const petit = document.createElement('small'); // le bandeau de la case, vide tant que la série n'est pas courue
+    if (tempsDe(cle, n) || ratee) petit.textContent = duree(tempsDe(cle, n) ?? ratee.t);
+    b.append(petit);
     if (ratee) b.insertAdjacentHTML('beforeend', `<span class="cinq" aria-hidden="true">${[1, 2, 3, 4, 5].map((k) => (ratee.r.includes(k) ? `<i class="manque">${CROIX}</i>` : '<i></i>')).join('')}</span>`);
     b.setAttribute('aria-label', `Série ${n}, ${tempsDe(cle, n) ? `temps ${record(cle, n)}` : ratee ? `${ratee.r.length} colis raté${ratee.r.length > 1 ? 's' : ''}, temps ${duree(ratee.t)} non retenu` : 'pas encore courue'}`);
     return b;
@@ -3215,7 +3271,10 @@ function brancherCommandes() {
   for (const [id, ecart] of [['mois-avant', -1], ['mois-apres', 1]]) $(id).addEventListener('click', () => { moisVu = moisVoisin(moisVu || dateParis(new Date()), ecart); if (moisVu.slice(0, 7) === dateParis(new Date()).slice(0, 7)) moisVu = ''; $('cachet-mois').classList.remove('tombe'); afficherCalendrier(); });
   $('continuer').addEventListener('click', continuerCourse);
   $('suivant').addEventListener('click', () => {
-    if (mode === 'course') { serieChoisie = course.serie + 1; partir(); return; }
+    if (mode === 'course') {
+      if (course.serie + 1 > ouvertes('chrono')) { direSeriesFermees('chrono', course.serie + 1); return; }
+      serieChoisie = course.serie + 1; partir(); return;
+    }
     if (enRush) { avancerRush(); return; }
     // Un tirage remplace le précédent dans l'historique : le geste retour mène à l'accueil d'un coup.
     const { quoi, n } = suiteFin();
@@ -3368,14 +3427,16 @@ function jouerSans() {
       sauver();
     }
     if (livre && offrir(progression, 'sans') !== progression) { progression = offrir(progression, 'sans'); sauver(); }
-    const boucle = p.n >= defiDe('sans').ordre.length;
+    const total = defiDe('sans').ordre.length;
+    const limite = Math.min(total, 5 * ouvertes('sans'));
+    const boucle = p.n >= limite; // le bout du parcours, ou du palier ouvert : il se termine là (décidé par Antoni)
     if (boucle || !p.vies) {
       progression = prog.noterEssai(progression, cleSans(), p.n, Date.now());
       sauver();
     }
     garderParcours(boucle ? null : p);
     if (livre) suiteSans = setTimeout(() => {
-      if (boucle) { bilanSans = `Parcours bouclé\u00a0: ${p.n} colis`; location.hash = 'sans'; } else commencerSans();
+      if (boucle) { bilanSans = `${limite < total ? 'Palier atteint' : 'Parcours bouclé'}\u00a0: ${p.n} colis`; location.hash = 'sans'; } else commencerSans();
     }, 450);
   }
   effet(livre ? 'victoire' : 'glisse', progression);
@@ -3390,15 +3451,23 @@ function afficherSans() {
   const total = defiDe('sans').ordre.length;
   $('sans-mode').textContent = nomMode();
   $('sans-chiffre').textContent = record;
+  const limite = 5 * ouvertes('sans');
   $('sans-series').replaceChildren(...Array.from({ length: total / 5 }, (_, i) => {
     const [premier, dernier] = [5 * i + 1, 5 * i + 5];
+    if (premier > limite) {
+      const li = document.createElement('li');
+      li.innerHTML = `<button type="button" class="case verrou" aria-label="Colis ${premier} à ${dernier}, fermés"><span class="haut"></span><span class="milieu">${icone('lock')}</span></button>`;
+      li.firstChild.addEventListener('click', () => direSeriesFermees('sans', i + 1));
+      return li;
+    }
     // Pleine : série entièrement passée un jour ; pâle : celle où le record s’est arrêté.
     const [etat, long, court] = record >= dernier ? ['express', 'Passé', 'Passé'] : record >= premier ? ['differe', `Record ${record}`, `Rec ${record}`] : ['', '', ''];
     const li = document.createElement('li');
     li.innerHTML = `<div class="case ${etat}"><span class="haut"><span class="long">${long}</span><span class="court">${court}</span></span><span class="milieu"><b>${premier}–${dernier}</b></span></div>`;
     return li;
   }));
-  $('ligne-reste').hidden = !record; // sans record, il n'y a rien à battre
+  // Sans record, il n'y a rien à battre ; au bout du palier non plus, tant qu'il n'est pas agrandi.
+  $('ligne-reste').hidden = !record || (record >= limite && limite < total);
   $('sans-reste').textContent = record === total ? 'bouclé' : `${record + 1} colis`;
   const essais = progression.essais[cleSans()] ?? [];
   $('sans-essais').hidden = !essais.length;

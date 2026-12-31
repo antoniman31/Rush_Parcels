@@ -939,3 +939,7 @@ Demande d’Antoni, sur maquettes : les fins de partie suivent la même règle q
 ### Sans faute en vingt cases — 31/12/2026
 
 Antoni trouvait cet écran trop différent des autres, alors que le camion leur ressemblait : sur maquette, il prend la forme du camion. Les cent petites cases deviennent vingt cases de cinq colis, celles des chapitres ; les vies passent sur la fiche du départ ; les records des autres modes et le bouton « Continuer », devenu inutile depuis que quitter termine le parcours, disparaissent. Les cinq derniers essais, absents de la maquette, sont gardés en petit sur la fiche du départ.
+
+### Paliers du camion et du Sans faute, nouveaux seuils — 31/12/2026
+
+Antoni trouvait que le camion s’ouvrait trop tôt et donnait tout d’un coup. Sur frise puis sur maquette : les deux missions gardent leur seuil d’ouverture mais grandissent avec les chapitres finis du mode, quatre séries (vingt colis) à la fois. Les seuils changent : Fragile 13, Double 18, Camion 23, Sans faute 28. La règle « tout ouvert avec le mode » est remplacée.

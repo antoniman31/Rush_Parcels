@@ -40,6 +40,8 @@ function sansPaliers(chemin, corps, req) {
   }
   // Les deux indices spéciaux du colis du jour viennent avec son ouverture : sans paliers, ils fausseraient tous les comptes.
   if (chemin === '/js/indice.js' && req.headers.cookie?.includes('paliers=non')) { const texte = String(corps); assert.equal(texte.split('offertsDuJour = (p) =>').length, 2); return texte.replace('offertsDuJour = (p) =>', 'offertsDuJour = (p) => 0 && '); }
+  // Sans paliers, le camion et le Sans faute sont ouverts en entier, comme les modes.
+  if (chemin === '/js/defis.js' && req.headers.cookie?.includes('paliers=non')) { const texte = String(corps); assert.equal(texte.split('seriesOuvertes = (p, mode, lot) =>').length, 2); return texte.replace('seriesOuvertes = (p, mode, lot) =>', 'seriesOuvertes = (p, mode, lot) => 20 ||'); }
   if (chemin !== '/js/paliers.js' || !req.headers.cookie?.includes('paliers=non')) return corps;
   return [['atteint = (p, id) =>', 'atteint = () => true ||'], ['aAnnoncer = (p, manques = 0) =>', 'aAnnoncer = () => undefined &&'], ['offrir = (p, id) =>', 'offrir = (p, id) => p ||'], ['rushOuvert = (p, manques = 0) =>', 'rushOuvert = () => true ||'], ['collectionOuverte = (express) =>', 'collectionOuverte = () => true ||'], ['nouveau = (p, id) =>', 'nouveau = () => false &&']].reduce((texte, [avant, apres]) => {
     assert.equal(texte.split(avant).length, 2, avant);
@@ -4681,7 +4683,7 @@ test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui di
     const ou = `${width}×${height}`;
     await page.locator('#apercu svg').first().waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
-    for (const [id, seuil] of [['palettes', 8], ['fragiles', 18], ['doubles', 23]]) {
+    for (const [id, seuil] of [['palettes', 8], ['fragiles', 13], ['doubles', 18]]) {
       assert.match((await page.locator(`#mode-${id}`).innerText()).replace(/\s+/g, ' '), new RegExp(`^${seuil} .*encore ${seuil - 1} colis`), `${ou} ${id}`);
     }
     assert.match(await page.locator('#mode-jour').innerText(), /encore 1 colis/);
@@ -4694,12 +4696,12 @@ test('paliers : modes fermés avec leur avancée, sans défiler, et fiche qui di
     await page.locator('#mode-fragiles').click();
     const fiche = page.locator('#question[open]');
     await fiche.waitFor({ timeout: 5000 });
-    assert.match(await fiche.innerText(), /1 \/ 18[\s\S]*Caisse fragile[\s\S]*Livre des colis pour le débloquer/i);
+    assert.match(await fiche.innerText(), /1 \/ 13[\s\S]*Caisse fragile[\s\S]*Livre des colis pour le débloquer/i);
     await tient('fiche');
     await page.locator('#question-non').click();
     assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'le mode reste fermé');
     await page.locator('[data-vue=defis]').click();
-    assert.match(await page.locator('#mode-chrono').innerText(), /encore 12 colis/);
+    assert.match(await page.locator('#mode-chrono').innerText(), /encore 22 colis/);
     assert.match(await page.locator('#mode-sans').innerText(), /encore 27 colis/);
     await tient('défis');
     await page.locator('#mode-chrono').click();
@@ -4718,11 +4720,14 @@ test('paliers : une adresse directe ou un raccourci n’ouvre pas un mode fermé
     assert.equal(await page.locator('#ecran-accueil').isVisible(), true, hash);
     await fermer();
   }
-  // Au treizième colis, camion ouvert mais pas la caisse fragile : son onglet est grisé.
-  const { page, fermer } = await ouvrirPaliers(13, {}, annonces('jour', 'palettes', 'chrono'), '#chrono');
-  await page.locator('#onglets button').first().waitFor({ timeout: 5000 });
-  assert.deepEqual(await page.locator('#onglets button').evaluateAll((l) => l.map((b) => b.disabled)), [false, false, true, true]);
-  await page.goto(`${url}`);
+  // Le camion (23) ouvre après tous les modes (seuils du 31/12/2026) : ses quatre onglets sont forcément ouverts.
+  const camion = await ouvrirPaliers(23, {}, annonces('jour', 'palettes', 'fragiles', 'doubles', 'chrono'), '#chrono');
+  await camion.page.locator('#onglets button').first().waitFor({ timeout: 5000 });
+  assert.deepEqual(await camion.page.locator('#onglets button').evaluateAll((l) => l.map((b) => b.disabled)), [false, false, false, false]);
+  await camion.fermer();
+  // Au dixième colis, « Au hasard » ne tire que dans les modes ouverts.
+  const { page, fermer } = await ouvrirPaliers(10, {}, annonces('jour', 'palettes'));
+  await page.locator('#apercu svg').first().waitFor();
   for (let i = 0; i < 12; i++) {
     await page.locator('#hasard').click();
     await page.locator('#plateau .piece').first().waitFor();
@@ -4849,7 +4854,7 @@ test('fiches : le même bandeau de couleur partout, rien de coupé, du petit au 
     await page.locator('#apercu svg').first().waitFor();
     await police();
     await page.locator('#mode-doubles').click();
-    await voir('mode fermé', /^3 \/ 23$/);
+    await voir('mode fermé', /^3 \/ 18$/);
     await page.goto(`${url}?neuf#medailles`);
     await page.locator('#liste-medailles button').nth(1).click();
     await voir('médaille', /^(\d+ \/ \d+)?$/);
@@ -6267,7 +6272,8 @@ test('soixantième Tournée : un seul rideau, le bilan du chapitre puis le Dép�
     await page.locator('#rideau:not(.vide)', { hasText: 'Chapitre livré' }).waitFor({ timeout: 3000 });
     assert.match(await rideau.innerText(), /Tournée 3/i, cas);
     if (cas === 'touché') { await rideau.click(); await depot.waitFor({ timeout: 300 }); } else await depot.waitFor({ timeout: 4000 });
-    assert.match(await rideau.innerText(), /Entrepôt agrandi\s+Dépôt 2 ouvert\s+400 niveaux de plus\s+Compris/i, cas);
+    // La troisième Tournée finie agrandit aussi les missions : une ligne de plus sur la même fiche, sauf à l’accueil.
+    assert.match(await rideau.innerText(), cas === 'accueil' ? /Entrepôt agrandi\s+Dépôt 2 ouvert\s+400 niveaux de plus\s+Compris/i : /Entrepôt agrandi\s+Dépôt 2 ouvert\s+400 niveaux de plus\s+Et quatre séries de plus aux missions\s+Compris/i, cas);
     assert.equal(await page.locator('#rideau-cases').isVisible(), false, cas);
     assert.equal(await rideau.evaluate((e) => e.classList.contains('flou')), cas === 'coupé');
     if (cas === 'seul') await page.waitForTimeout(3000); // plus long que ce qui restait des six secondes
@@ -6397,15 +6403,15 @@ test('médailles : ce qui n’est pas ouvert est grisé avec un cadenas, et le t
   const [cotes, pages] = [page.locator('#depots-medailles button'), page.locator('#pages-medailles button')];
   const clos = (l) => l.evaluateAll((x) => x.map((b) => b.classList.contains('clos')));
   const dit = async (texte) => { assert.match(await page.locator('#question').innerText(), texte); await page.locator('#question-non').click(); await page.waitForFunction(() => !document.querySelector('#question').open); };
-  await aller(14);
+  await aller(12);
   assert.deepEqual([await clos(cotes), await clos(pages)], [[false, true, false, false], [false, false, true, true]]);
   await pages.nth(2).click();
-  await dit(/14 \/ 18[^]*Caisse fragile/i);
+  await dit(/12 \/ 13[^]*Caisse fragile/i);
   await cotes.nth(1).click();
-  await dit(/Dépôt 2 fermé[^]*14 \/ 60/i);
+  await dit(/Dépôt 2 fermé[^]*12 \/ 60/i);
   assert.equal(await cotes.nth(0).getAttribute('aria-pressed'), 'true');
   await cotes.nth(2).click();
-  assert.deepEqual(await clos(pages), [false, false, true]);
+  assert.deepEqual(await clos(pages), [false, true, true]); // à 12 : colis du jour ouvert, camion et Sans faute fermés
   // Le Dépôt 2 ouvert, aucune de ses pages n'est fermée : il s'ouvre d'un coup.
   await aller(60);
   assert.deepEqual(await clos(cotes), [false, false, false, false]);
@@ -6475,7 +6481,7 @@ test('cartes fermées : la règle en images, la jauge au pied, rien de vide ni d
     });
     await page.locator('#onglets-accueil [data-vue=defis]').click();
     await page.locator('#mode-sans .regles').waitFor({ timeout: 5000 });
-    for (const [id, seuil] of [['mode-chrono', 13], ['mode-sans', 28]]) {
+    for (const [id, seuil] of [['mode-chrono', 23], ['mode-sans', 28]]) {
       assert.equal(await page.locator(`#${id} .regles > span:visible`).count(), 3, `${ou} ${id}`);
       assert.match((await page.locator(`#${id} .but`).innerText()).replace(/\s+/g, ' '), new RegExp(`^encore ${seuil - 1} colis$`));
       assert.ok(await entier(id), `${ou} ${id} coupé`);
@@ -6702,7 +6708,7 @@ test('écran couché : tout se lit, même en texte agrandi et avec un long temps
 
 test('camion, arrivée : colis géant, temps par colis, premier temps puis record battu ou non, à toutes les tailles', async () => {
   const cas = [
-    [{ width: 320, height: 568 }, { compteurs: { livraisons: 13 } }, 'Expédié', /Premier temps à battre la prochaine fois \+2 indices offerts pour ta première série$/],
+    [{ width: 320, height: 568 }, { compteurs: { livraisons: 23 } }, 'Expédié', /Premier temps à battre la prochaine fois \+2 indices offerts pour ta première série$/],
     [{ width: 412, height: 891 }, { series: { 'tournees-1': 3600000 }, cadeaux: ['chrono'] }, 'Record', /59 min \d\d s de mieux ancien temps\s: 60:00$/],
     [{ width: 360, height: 640 }, { series: { 'tournees-1': 1 }, cadeaux: ['chrono'] }, 'Expédié', /\d+ s de trop ton record\s: 0:00$/],
   ];
@@ -7709,4 +7715,86 @@ test('sans faute : vingt cases de cinq colis, le record marqué, les vies sur la
     assert.ok(grille.y >= fiche.y && grille.y + grille.height <= fiche.y + fiche.height + 0.5, `${ou} : les cases débordent de leur fiche`);
     await fermer();
   }
+});
+
+// --- Paliers du camion et du Sans faute (demande d'Antoni) ---
+const livresDe = (a) => Object.fromEntries(Array.from({ length: a }, (_, i) => [i + 1, 30]));
+const TOUT_ANNONCE = [...CONSIGNES, ...['jour', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'rush'].map((i) => `ouvert-${i}`), 'tuto-rush', 'tuto-refs'];
+
+test('paliers : au camion, quatre séries ouvertes ; un cadenas dit quoi finir, un chapitre fini en ouvre quatre', async () => {
+  const { page, fermer } = await ouvrirCamion({ compteurs: { livraisons: 40 }, meilleurs: livresDe(6), vus: TOUT_ANNONCE }, { paliers: true });
+  const verrous = page.locator('#series button.verrou');
+  assert.equal(await page.locator('#series button').count(), 20);
+  assert.equal(await verrous.count(), 16);
+  assert.equal(await verrous.first().getAttribute('aria-label'), 'Série 5, fermée');
+  await verrous.first().click();
+  assert.match(await page.locator('#question').innerText(), /Le camion[\s\S]*Séries 5 à 8[\s\S]*Finis d’abord la Tournée 1\. Encore 14 colis/i);
+  await page.locator('#question-oui', { hasText: 'Livrer le 7' }).click();
+  await page.locator('#plateau .piece').first().waitFor();
+  assert.equal(await page.evaluate(() => location.hash), '#jeu/7');
+  await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ ...JSON.parse(localStorage.getItem('rush-parcels')), meilleurs: m })), livresDe(20));
+  await page.goto(`${url}?deux#chrono`);
+  await page.locator('#series button').first().waitFor();
+  assert.equal(await verrous.count(), 12);
+  await fermer();
+});
+
+test('paliers : à la dernière série ouverte, « Série suivante » est fermée et dit pourquoi', async () => {
+  const { page, fermer } = await ouvrirCamion({ compteurs: { livraisons: 40 }, vus: TOUT_ANNONCE }, { paliers: true });
+  await page.locator('#series button').nth(3).click();
+  await page.locator('#depart').click();
+  await courir(page);
+  const suivante = page.locator('#suivant');
+  await suivante.waitFor();
+  assert.match(await suivante.getAttribute('class'), /ferme/);
+  assert.equal(await suivante.isDisabled(), false, 'la toucher explique');
+  await suivante.click();
+  assert.match(await page.locator('#question').innerText(), /Séries 5 à 8/);
+  await page.locator('#question-non').click();
+  await fermer();
+});
+
+test('paliers : au Sans faute, quatre cases ouvertes et seize cadenas de 48 px au moins, sans défiler', async () => {
+  for (const [width, height] of [[412, 891], [320, 568]]) {
+    const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await page.locator('#apercu svg').first().waitFor();
+    await page.evaluate((q) => localStorage.setItem('rush-parcels', q), JSON.stringify({ v: 1, classement: 2, meilleurs: {}, compteurs: { livraisons: 40 }, vus: TOUT_ANNONCE }));
+    await page.goto(`${url}?p#sans`);
+    const verrous = page.locator('#sans-series button.verrou');
+    await verrous.first().waitFor({ timeout: 5000 });
+    assert.equal(await verrous.count(), 16);
+    assert.ok(await verrous.evaluateAll((l) => l.every((b) => b.getBoundingClientRect().height >= 48 && b.getBoundingClientRect().width >= 48)), `${width}×${height} : cadenas trop petits`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} : défile`);
+    await verrous.first().click();
+    assert.match(await page.locator('#question').innerText(), /Sans faute[\s\S]*Colis 21 à 40[\s\S]*Finis d’abord la Tournée 1\. Encore 20 colis/i);
+    await page.locator('#question-non').click();
+    await fermer();
+  }
+});
+
+test('paliers : au Sans faute, le dernier colis ouvert termine le parcours', async () => {
+  const { page, fermer } = await ouvrir('', { paliers: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  await page.context().addCookies([{ name: 'parcours', value: 'garde', url }]);
+  await page.locator('#apercu svg').first().waitFor();
+  await page.evaluate((q) => { localStorage.setItem('rush-parcels', q); localStorage.setItem('rush-parcels-sans', '{"tournees":{"n":19,"vies":3}}'); }, JSON.stringify({ v: 1, classement: 2, meilleurs: {}, compteurs: { livraisons: 40 }, vus: TOUT_ANNONCE }));
+  await page.goto(`${url}?p#sans`);
+  await page.locator('#depart-sans', { hasText: 'Départ' }).click();
+  await livrerRang(page, niveaux.slice(0, 100), 20);
+  await page.locator('#resultat-sans', { hasText: 'Palier atteint\u00a0: 20 colis' }).waitFor({ timeout: 8000 });
+  await fermer();
+});
+
+test('paliers : le rideau du chapitre fini annonce les séries ouvertes', async () => {
+  const { page, fermer } = await ouvrir('', { paliers: true, reducedMotion: 'reduce' });
+  await page.locator('#apercu svg').first().waitFor();
+  await page.evaluate((q) => localStorage.setItem('rush-parcels', q), JSON.stringify({ v: 1, classement: 2, meilleurs: livresDe(19), compteurs: { livraisons: 40 }, vus: TOUT_ANNONCE }));
+  await page.goto(`${url}?p#jeu/20`);
+  await page.locator('#plateau .piece').first().waitFor();
+  await resoudreNiveau(page, 20);
+  await page.locator('#suivant').click();
+  await page.locator('#rideau').waitFor();
+  for (let k = 0; k < 6 && !(await page.locator('#rideau-titre').innerText()).includes('Séries 5 à 8'); k++) { await page.waitForTimeout(700); await page.locator('#rideau').click(); }
+  assert.equal((await page.locator('#rideau-titre').innerText()).trim(), 'Séries 5 à 8');
+  assert.match(await page.locator('#rideau-texte').innerText(), /camion[\s\S]*Sans faute/i);
+  await fermer();
 });
