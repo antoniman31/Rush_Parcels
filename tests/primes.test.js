@@ -118,14 +118,14 @@ test('surprise : une ligne par sorte de gain, quatre au plus, et quatre jetons a
   assert.ok(jetons(['mois:2027-01', 'paire:2027-01-14']).includes('lightbulb'));
 });
 
-test('réserve : deux spéciaux offerts avec le colis du jour, les primes ouvertes s’ajoutent, un jour payé en retire un', () => {
+test('réserve : les primes ouvertes donnent les spéciaux, un jour payé en retire un', () => {
   const p = { ...vide(), meilleurs: { 1: 9 } };
   assert.equal(speciauxOuverts(p), false);
   const q = { ...p, meilleurs: { 1: 9, 2: 9 } };
-  assert.equal(speciauxRestants(q), 2);
-  assert.equal(speciauxRestants(ouvrir(q, ['m7:2027-01'])), 4);
-  assert.equal(speciauxRestants(payer(q, ['2027-01-07'])), 1);
-  assert.equal(normaux(ouvrir(q, ['paire:2027-01-02', 'paire:2027-01-04']), () => 0), 5);
+  assert.equal(speciauxRestants(q), 0);
+  assert.equal(speciauxRestants(ouvrir(q, ['m7:2027-01'])), 2);
+  assert.equal(speciauxRestants(payer(ouvrir(q, ['m7:2027-01']), ['2027-01-07'])), 1);
+  assert.equal(normaux(ouvrir(q, ['paire:2027-01-02', 'paire:2027-01-04']), () => 0), 7);
 });
 
 test('sauvegarde : essais, jours payés et primes relus, validés et réunis à l’import', () => {

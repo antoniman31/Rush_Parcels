@@ -70,7 +70,9 @@ export function fabriquer(id, lots, aujourdhui, gouts = {}) {
     const palier = PALIERS.find((x) => `palier-${x.id}` === id);
     const n = palier.seuil - 1;
     const p = partie(lots, gouts, n);
-    return { p: { ...p, vus: p.vus.filter((c) => c !== marque(palier.id) && c !== visite(palier.id)) }, date: null, hash: `jeu/${n + 1}` };
+    // Le colis du jour donne les premiers indices : leur fiche doit pouvoir se rejouer avec lui.
+    const vues = [marque(palier.id), visite(palier.id), ...(palier.id === 'jour' ? ['tuto-indices'] : [])];
+    return { p: { ...p, vus: p.vus.filter((c) => !vues.includes(c)) }, date: null, hash: `jeu/${n + 1}` };
   }
   if (id === 'collection') return jeu(SEUIL_COLLECTION - 1);
   if (id === 'medaille') return jeu(veilleDeMedaille(lots, gouts, aujourdhui));

@@ -37,7 +37,7 @@ export function dorigine(p, habillage) {
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
-export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id)), ...VISITABLES.map(visite), REFS_CACHEES.vu, TUTO_RUSH, 'tuto-speciaux', 'anim-medailles', 'anim-surprise']; // les deux derniers : le bandeau « désactivable » déjà montré
+export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id)), ...VISITABLES.map(visite), REFS_CACHEES.vu, TUTO_RUSH, 'tuto-speciaux', 'tuto-indices', 'anim-medailles', 'anim-surprise']; // les deux derniers : le bandeau « désactivable » déjà montré
 
 // La numérotation des niveaux, notée dans la sauvegarde : 2 depuis la grande mise à jour. Une plus petite ne se reprend pas (depart.js).
 export const CLASSEMENT = 2;

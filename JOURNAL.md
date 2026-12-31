@@ -995,3 +995,7 @@ Tâche Notion d’Antoni. En mode test (page d’essai et site), chaque plateau 
 ### Paliers avant le premier chapitre — 31/12/2026
 
 Tâche Notion d’Antoni, après la frise de tous les déblocages. Palettes et « Au hasard » à 4 colis livrés (8 avant), Fragile à 8 (13), Double à 12 (18), camion à 16 (23), Sans faute à 19 (28) ; le colis du jour reste à 2. Avant, un joueur qui finissait le chapitre 1 avant le camion le trouvait avec 8 séries d’un coup, et le premier palier ne se voyait pas. Au passage, trois lignes de `CLAUDE.md` annonçaient encore 10, 20 et 25 colis.
+
+### Indices découverts l’un après l’autre — 31/12/2026
+
+Tâche Notion « Paliers », seconde partie. Les indices normaux étaient là dès le niveau 1, sans un mot, et les spéciaux arrivaient à 2 colis, avec le colis du jour. Désormais le bouton « Indice » est au cadenas jusqu’au colis du jour, qui en donne 5 (les 3 de départ et 2 à la place des spéciaux offerts) avec une fiche. Les spéciaux se découvrent à la première prime qui en donne ou au premier chapitre fini. Avant, pas de rattrapage d’un jour raté (refus d’Antoni de le payer d’un indice normal), et le compteur des primes ne montre pas de diamant à zéro. Les 20 spéciaux du « Nouveau départ » ne changent pas.
