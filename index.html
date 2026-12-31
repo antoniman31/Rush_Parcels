@@ -627,6 +627,9 @@
       <button type="button" id="annuler"></button>
       <button type="button" id="indice"></button>
       <button type="button" id="recommencer"></button>
+      <button type="button" id="mettre-pause" hidden></button>
+      <button type="button" id="regles" hidden></button>
+      <button type="button" class="sortir" id="sortir"></button>
     </div>
     <div class="actions" id="relecture" hidden>
       <button type="button" id="piece-precedente"></button>
@@ -634,19 +637,13 @@
       <button type="button" id="piece-suivante"></button>
       <button type="button" class="principal" id="relecture-suite"></button>
     </div>
-    <div class="actions" id="choix-rate" hidden><button type="button" class="principal" id="continuer"></button></div>
+    <div class="actions" id="choix-rate" hidden><button type="button" class="principal" id="continuer"></button><button type="button" class="sortir" id="sortir-rate"></button></div>
     <div class="actions" id="choix-defaite" hidden><button type="button" class="principal" id="reprendre"></button><button type="button" id="passer" hidden></button></div>
-      <div class="actions" id="choix-victoire" hidden>
-        <div class="rang dessus">
-          <button type="button" class="principal" id="voir-surprise" hidden></button>
-          <button type="button" id="rejouer"></button>
-          <button type="button" class="principal" id="suivant"></button>
-        </div>
-        <div class="rang">
-          <button type="button" id="vers-chapitre"></button>
-          <button type="button" id="revoir"></button>
-        </div>
-      </div>
+    <div class="actions" id="choix-victoire" hidden>
+      <div class="rang" id="rang-surprise"><button type="button" class="principal" id="voir-surprise" hidden></button></div>
+      <div class="rang" id="rang-haut"><button type="button" id="serie-avant" hidden></button><button type="button" id="rejouer"></button><button type="button" class="principal" id="suivant"></button></div>
+      <div class="rang" id="rang-bas"><button type="button" id="revoir"></button><button type="button" id="vers-chapitre"></button></div>
+    </div>
   </nav>
   <button type="button" id="discret" hidden><b id="discret-texte" role="status"></b><i>Voir ›</i></button>
   <dialog id="surprise" aria-labelledby="surprise-titre">

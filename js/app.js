@@ -1435,6 +1435,9 @@ function revoirSolution() {
   const suite = suiteVictoire();
   $('relecture-suite').innerHTML = suite.innerHTML;
   $('relecture-suite').classList.add('coupon');
+  // À quatre sur une ligne (écran court), « Niveau suivant » serait coupé.
+  const nom = $('relecture-suite').querySelector('.n');
+  if (nom?.textContent === 'Niveau suivant') nom.innerHTML = '<span class="long">Niveau suivant</span><span class="court">Prochain</span>';
   $('relecture-suite').setAttribute('aria-label', suite.getAttribute('aria-label') ?? suite.textContent);
   $('relecture-suite').hidden = mode === 'jour' || suite.hidden || suite.disabled;
   montrerRetour();
@@ -1772,18 +1775,41 @@ function montrerArrivee() {
   montrerLignes('res-lignes', lignes);
   teindreColis(rates.length > 0);
   $('voir-surprise').hidden = $('revoir').hidden = true;
-  $('suivant').hidden = course.serie === defiDe('chrono').series.length;
-  $('choix-victoire').classList.toggle('derniere', $('suivant').hidden);
+  for (const id of ['serie-avant', 'rejouer', 'suivant', 'vers-chapitre']) $(id).hidden = false;
+  // La première et la vingtième série : le bouton reste à sa place, pâle.
+  $('serie-avant').disabled = course.serie === 1;
+  $('suivant').disabled = course.serie === defiDe('chrono').series.length;
   $('suivant').classList.remove('attend');
-  couper($('rejouer'), icone('refresh'), 'Repartir');
+  couper($('serie-avant'), icone('chevron_left'), 'Série précédente');
+  couper($('rejouer'), icone('refresh'), rates.length ? 'Réessayer' : 'Recommencer');
   couper($('suivant'), icone('chevron_right'), 'Série suivante');
   couper($('vers-chapitre'), icone(ICONES_ONGLETS[onglet]), 'Les séries');
+  ranger(['serie-avant', 'suivant'], ['rejouer', 'vers-chapitre']);
   direResultat('victoire', titre, `Temps ${duree(temps)}, tampon ${cachet.nom}`, ...lireLignes(lignes));
+}
+
+// Les deux boutons d'une défaite : [geste, icône, nom].
+function defaite(vies) {
+  if (mode === 'sans') return [['sans', 'refresh', vies ? 'Réessayer' : 'Recommencer'], ['series', ICONES_ONGLETS[onglet], 'Les séries']];
+  if (enRush) return [['recommencer', 'refresh', 'Recommencer'], ['passer', 'chevron_right', rush.rang + 1 < rush.colis.length ? 'Passer' : 'Voir le bilan']];
+  if (mode === 'jour') {
+    const reste = essaisRestants(progression, numero);
+    const calendrier = ['calendrier', 'calendar_today', 'Calendrier'];
+    return reste ? [['recommencer', 'refresh', `Réessayer · ${enEssais(reste)}`], calendrier] : [['solution', 'visibility', 'Solution'], calendrier];
+  }
+  const rang = groupeDe(numero).rang;
+  return [['recommencer', 'refresh', 'Recommencer'], ['chapitre', ICONES_ONGLETS[MODES[mode].retour], `${GROUPES[mode]} ${rang}`]];
+}
+
+// Les boutons de fin : deux rangées au plus, une rangée vide disparaît. « Surprise » a la sienne (demandes d'Antoni).
+function ranger(haut, bas) {
+  $('rang-haut').append(...haut.map($));
+  $('rang-bas').append(...bas.map($));
+  for (const id of ['rang-surprise', 'rang-haut', 'rang-bas']) $(id).hidden = ![...$(id).children].some((b) => !b.hidden);
 }
 
 function dessiner() {
   const arrive = mode === 'course' && Boolean(course.fini);
-  if (arrive) { $('rejouer').hidden = false; $('voir-surprise').after($('rejouer')); $('choix-victoire').classList.remove('seule'); }
   const sorti = estResolu(pieces);
   const fini = sorti || arrive; // cinquième colis raté : la série finit sans que rien ne sorte
   const arret = enAttente() && course.arret;
@@ -1816,6 +1842,12 @@ function dessiner() {
   // La barre du bas propose soit les gestes de la partie, soit la suite après la fin.
   $('actions').hidden = mode !== 'course' ? fini || perdu() : arrive || arret;
   $('choix-rate').hidden = !arret;
+  // Au camion et au « Sans faute » la partie est perdue en sortant : le mot le dit (demande d'Antoni).
+  for (const b of document.querySelectorAll('.sortir')) couper(b, icone('logout'), mode === 'course' || mode === 'sans' ? 'Abandonner' : 'Quitter');
+  for (const id of ['annuler', 'recommencer']) $(id).hidden = mode === 'sans';
+  $('regles').hidden = mode !== 'sans';
+  $('mettre-pause').hidden = mode !== 'course';
+  if (mode === 'course') couper($('mettre-pause'), icone(course.enPause ? 'play_arrow' : 'pause'), course.enPause ? 'Reprendre' : 'Pause');
   $('choix-defaite').hidden = !perdu();
   $('choix-victoire').hidden = !fini || (mode === 'course' && !arrive) || mode === 'sans';
   $('ecran-jeu').classList.toggle('arrivee', arrive);
@@ -1826,19 +1858,19 @@ function dessiner() {
     for (const b of boutons) b.disabled = true;
     const { n, vies } = parcours[cleSans()] ?? neuf();
     $('def-titre').textContent = mode !== 'sans' ? 'Le camion est parti sans ton colis' : vies ? 'Pas d’Express' : 'Parcours fini';
-    couper($('reprendre'), icone('refresh'), mode !== 'sans' ? 'Recommencer' : vies ? 'Réessayer' : 'Repartir du premier');
-    $('passer').hidden = !enRush;
-    if (mode === 'jour') {
-      const reste = essaisRestants(progression, numero);
-      couper($('reprendre'), icone(reste ? 'refresh' : 'calendar_today'), reste ? `Réessayer · ${enEssais(reste)}` : 'Calendrier');
-      $('passer').hidden = reste > 0;
-      if (!reste) couper($('passer'), icone('visibility'), 'Solution');
+    // Toujours deux boutons : rejouer, et de quoi repartir ailleurs.
+    const [gauche, droite] = defaite(vies);
+    for (const [bouton, [geste, dessin, nom]] of [[$('reprendre'), gauche], [$('passer'), droite]]) {
+      couper(bouton, icone(dessin), nom);
+      bouton.dataset.geste = geste;
+      bouton.hidden = false;
     }
-    if (enRush) couper($('passer'), icone('chevron_right'), rush.rang + 1 < rush.colis.length ? 'Passer' : 'Voir le bilan');
-    $('def-coups').textContent = joues();
-    $('def-mot').textContent = joues() > 1 ? 'coups' : 'coup';
+    // Parcours fini : le chiffre qui compte est le nombre de colis passés, pas les coups du dernier.
+    const bilan = mode === 'sans' && !vies;
+    $('def-coups').textContent = bilan ? n : joues();
+    $('def-mot').textContent = bilan ? 'colis' : joues() > 1 ? 'coups' : 'coup';
     cacheter('def-tampon', NON_LIVRE);
-    const lignes = lignesDefaite({ minimum: actuel().m, masquer: progression.masquer, ...(mode === 'sans' && { vies, livres: n, record: progression.sans[cleSans()] ?? 0 }), ...(mode === 'jour' && { essais: essaisRestants(progression, numero), livre: progression.jour[numero] !== undefined }) });
+    const lignes = lignesDefaite({ minimum: actuel().m, masquer: progression.masquer, ...(mode === 'sans' && { vies, record: progression.sans[cleSans()] ?? 0 }), ...(mode === 'jour' && { essais: essaisRestants(progression, numero), livre: progression.jour[numero] !== undefined }) });
     montrerLignes('def-lignes', lignes);
     direResultat('defaite', $('def-titre').textContent, `${joues()} ${$('def-mot').textContent}`, ...lireLignes(lignes));
   }
@@ -1849,12 +1881,11 @@ function dessiner() {
   }
   $('fiche-score').hidden = mode === 'course'; // gardé sous la victoire : le plateau ne saute pas
   $('fiche-course').hidden = mode !== 'course';
-  $('indice').hidden = mode === 'course';
+  $('indice').hidden = mode === 'course' || mode === 'sans';
   $('ecran-jeu').classList.toggle('sans', mode === 'sans'); // sans barre : le sol descend jusqu'en bas
   montrerGuide();
   if (mode === 'sans') {
-    $('actions').hidden = true; // ni Annuler, ni indice, ni Recommencer
-    $('barre').hidden = !perdu();
+    $('actions').hidden = perdu(); // ni Annuler, ni indice, ni Recommencer : les règles et la sortie seulement
     $('victoire').hidden = true; // le colis suivant arrive seul
     if (fini) for (const b of boutons) b.disabled = true;
     return;
@@ -1885,11 +1916,16 @@ function dessiner() {
     teindreColis();
     $('res-titre').textContent = !enRush ? 'Colis expédié\u00a0!' : note.id === 'express' ? 'Express décroché\u00a0!' : 'Pas encore l’Express';
     const suite = !enRush && mode !== 'jour' ? suiteFin() : null;
-    $('suivant').hidden = !enRush && !suite;
+    // « Niveau suivant » garde sa place quand il n'y a rien après : pâle, pas retiré.
+    $('serie-avant').hidden = true;
+    $('vers-chapitre').hidden = false;
+    $('suivant').hidden = !enRush && mode === 'jour';
+    $('suivant').disabled = !enRush && !suite;
     // « 15/20 » se lirait comme le rang du niveau, écrit ainsi en haut de la partie.
     if (tournee) couper($('vers-chapitre'), `<span class="avec-nom">${icone(ICONES_ONGLETS[MODES[mode].retour])}<b>${GROUPES[mode]} ${tournee.rang}</b></span>`, `${depotDe(numero) > 1 ? `Dépôt ${depotDe(numero)} · ` : ''}${tournee.livres} ${motLivre(tournee.livres)}`);
     else couper($('vers-chapitre'), icone('calendar_today'), 'Calendrier');
-    if (suite) couper($('suivant'), icone({ niveau: 'skip_next', ameliorer: 'stars' }[suite.quoi] ?? 'casino'), { niveau: 'Niveau suivant', ameliorer: 'Améliorer' }[suite.quoi] ?? 'Au hasard');
+    if (!suite) couper($('suivant'), icone('skip_next'), 'Niveau suivant');
+    else couper($('suivant'), icone({ niveau: 'skip_next', ameliorer: 'stars' }[suite.quoi] ?? 'casino'), { niveau: 'Niveau suivant', ameliorer: 'Améliorer' }[suite.quoi] ?? 'Au hasard');
     couper($('rejouer'), icone('refresh'), enRush && note.id !== 'express' ? 'Réessayer' : 'Rejouer');
     if (enRush) {
       couper($('vers-chapitre'), icone('stop_circle'), 'Arrêter le rush');
@@ -1906,9 +1942,8 @@ function dessiner() {
     } else $('rejouer').hidden = false;
     $('voir-surprise').hidden = !surprise;
     $('voir-surprise').classList.toggle('calme', !progression.surprise || sansMouvement());
-    // La surprise prend la rangée du haut pour elle seule ; sans elle, le colis du jour n'a qu'une rangée.
-    if (mode === 'jour') $('vers-chapitre').after($('rejouer')); else $('voir-surprise').after($('rejouer'));
-    $('choix-victoire').classList.toggle('seule', mode === 'jour' && !surprise);
+    if (mode === 'jour') ranger([], [encore ? 'rejouer' : 'revoir', 'vers-chapitre']);
+    else ranger(['rejouer', 'suivant'], ['revoir', 'vers-chapitre']);
   }
 }
 
@@ -2489,10 +2524,18 @@ function suspendreCourse() {
 }
 
 function reprendreCourse() {
-  if (!enSerie() || course.arret || empeche()) return; // arrêté sur un raté : c'est « Continuer » qui relance
+  if (!enSerie() || course.arret || course.enPause || empeche()) return; // arrêté sur un raté : c'est « Continuer » qui relance ; en pause, « Reprendre »
   clearTimeout(course.suite);
   if (estResolu(pieces)) colisSuivant(); // couché juste après une sortie : le suivant n'était pas encore arrivé
   decompter();
+}
+
+// « Pause » au bouton (demande d'Antoni, sans limite) : comme un appel, mais seul « Reprendre » relance.
+function basculerPause() {
+  if (!enSerie() || course.arret) return;
+  course.enPause = !course.enPause;
+  if (course.enPause) suspendreCourse(); else reprendreCourse();
+  dessiner();
 }
 
 // Tant que le rideau est baissé, le geste retour du téléphone ne fait rien (demande d'Antoni). Sur Android, le guetteur l'avale ;
@@ -2773,16 +2816,21 @@ async function direBilanRush() {
 
 const enPartie = () => !$('ecran-jeu').hidden;
 // Rien à perdre avant le premier coup ni après la fin ; au camion, le temps court toujours.
-const aPerdre = () => enPartie() && !relecture && (mode === 'course' ? course?.fini === null : joues() > 0 && !estResolu(pieces) && !perdu());
+const sansEnCours = () => { const p = parcours[cleSans()]; return p ? p.vies > 0 : joues() > 0 && !estResolu(pieces); };
+const aPerdre = () => (enPartie() || (mode === 'sans' && !$('ecran-reglages').hidden)) && !relecture && (mode === 'course' ? course?.fini === null : mode === 'sans' ? sansEnCours() : joues() > 0 && !estResolu(pieces) && !perdu());
 
 const ABANDON = { image: 'timer', sujet: 'Le camion part', titre: 'Abandonner la série\u00a0?', texte: 'Le temps de cette série est perdu.', non: 'Continuer', oui: 'Abandonner' };
-// Au camion, partir du plateau annule la série, par quelque chemin que ce soit : la même fiche prévient (décidé par Antoni).
-const quitterVers = async (partir) => { if (mode !== 'course' || !aPerdre() || await demander(ABANDON)) partir(); };
+const abandonSans = () => ({ image: 'local_fire_department', sujet: 'Sans faute', titre: 'Abandonner le parcours\u00a0?', texte: `Il se termine à ${parcours[cleSans()]?.n ?? 0} colis. Les vies restantes sont perdues.`, non: 'Continuer', oui: 'Abandonner' });
+const REGLES_SANS = { image: 'local_fire_department', sujet: 'Sans faute', titre: 'Les règles', texte: '', oui: 'Reprendre', nouveautes: [['bolt', 'Tous en Express', 'Ni Annuler, ni indice, ni Recommencer'], ['local_fire_department', 'Trois vies', 'La troisième ramène au premier colis'], ['logout', 'D’une traite', 'Abandonner ou fermer l’appli termine le parcours']] };
+const ficheSortie = () => (mode === 'course' ? ABANDON : mode === 'sans' ? abandonSans() : FICHE_PARTIE);
+// Au camion et au « Sans faute », partir du plateau perd la partie, par quelque chemin que ce soit : la même fiche prévient (décidé par Antoni).
+const quitterVers = async (partir) => { if ((mode !== 'course' && mode !== 'sans') || !aPerdre() || await demander(ficheSortie())) partir(); };
+// « Quitter » ou « Abandonner » : la fiche à chaque appui, même sans coup joué, puis l'accueil, comme le geste retour (demande d'Antoni).
+async function sortir() { if (await demander(ficheSortie())) allerAccueil(); }
 
 const FICHE_PARTIE = { image: 'package_2', sujet: 'Partie en cours', titre: 'Revenir à l’accueil\u00a0?', texte: 'Ta partie est gardée\u00a0: tu la retrouveras où tu l’as laissée.', non: 'Continuer', oui: 'Accueil' };
 async function quitterPartie() {
-  if (aPerdre() && !await demander(mode === 'course' ? ABANDON
-    : FICHE_PARTIE)) {
+  if (aPerdre() && !await demander(ficheSortie())) {
     guetterRetour();
     return;
   }
@@ -2857,7 +2905,9 @@ function naviguer() {
   // Elle est remplacée, pas ajoutée : sinon le geste retour tournerait en rond entre la liste et la série annulée.
   if (ecran === 'course' && !enCourse) { history.replaceState(history.state, '', '#chrono'); naviguer(); return; }
   // Changer d'écran ne perd rien : c'est le moment de passer à la nouvelle version, sauf au camion ou en allant revoir un tutoriel.
-  if (majPrete && !encours && !bilanRush && !enCourse && !revoir) { location.reload(); return; }
+  // Les réglages s'ouvrent par-dessus une partie : tout autre écran quitte le « Sans faute » pour de bon.
+  if (!enSans && ecran !== 'reglages' && Object.keys(parcours).length) cloreSans();
+  if (majPrete && !encours && !bilanRush && !enCourse && !revoir && !Object.keys(parcours).length) { location.reload(); return; }
   if (!enCourse) {
     arreterCourse();
     if (course?.fini === null) course = null; // plateau quitté en pleine série : elle est annulée
@@ -3029,9 +3079,12 @@ function brancherCommandes() {
   });
   $('retour').innerHTML = icone('arrow_back');
   $('ouvrir-reglages').innerHTML = icone('settings');
-  for (const [id, dessin, nom] of [['annuler', 'undo', 'Annuler'], ['recommencer', 'refresh', 'Recommencer'], ['revoir', 'visibility', 'Solution'], ['rejouer', 'refresh', 'Rejouer'], ['continuer', 'play_arrow', 'Continuer'], ['piece-precedente', 'chevron_left', 'Précédent'], ['piece-suivante', 'chevron_right', 'Suivant']]) couper($(id), icone(dessin), nom);
+  for (const [id, dessin, nom] of [['annuler', 'undo', 'Annuler'], ['recommencer', 'refresh', '<span class="long">Recommencer</span><span class="court">Refaire</span>'], ['regles', 'school', 'Règles'], ['revoir', 'visibility', 'Solution'], ['rejouer', 'refresh', 'Rejouer'], ['continuer', 'play_arrow', 'Continuer'], ['piece-precedente', 'chevron_left', 'Précédent'], ['piece-suivante', 'chevron_right', 'Suivant']]) couper($(id), icone(dessin), nom);
   for (const b of document.querySelectorAll('#onglets-accueil button, #volets button')) { couper(b, icone(b.dataset.icone), b.textContent); delete b.dataset.icone; }
   $('indice').addEventListener('click', montrerIndice);
+  for (const b of document.querySelectorAll('.sortir')) b.addEventListener('click', sortir);
+  $('mettre-pause').addEventListener('click', basculerPause);
+  $('regles').addEventListener('click', () => demander(REGLES_SANS));
   for (const type of ['pointerdown', 'keydown', 'hashchange']) addEventListener(type, () => { if (enchainement) arreterEnchainement(); }, true);
   $('retour').addEventListener('click', () => {
     // Pendant la relecture, le retour ramène à l'accusé de livraison.
@@ -3092,7 +3145,8 @@ function brancherCommandes() {
   $('hasard').addEventListener('click', () => { if (hasardOuvert()) location.hash = auHasard(); else direHasardFerme(); });
   $('jouer').addEventListener('click', () => { if (auDepart) location.hash = auDepart; else $('hasard').click(); });
   $('livrer-premier').addEventListener('click', () => { location.hash = `jeu/${suivantDe('jeu')}`; });
-  $('ouvrir-reglages').addEventListener('click', () => quitterVers(() => { location.hash = 'reglages'; }));
+  // Les réglages s'ouvrent par-dessus le « Sans faute » sans le quitter : pas de fiche.
+  $('ouvrir-reglages').addEventListener('click', () => { const aller = () => { location.hash = 'reglages'; }; if (mode === 'sans') aller(); else quitterVers(aller); });
   $('annuler').addEventListener('click', () => { if (historique.length) { pieces = historique.pop(); compter((c) => ajouter(c, 'annulations')); sauver(); effacerIndice(); garderPartie(); dessiner(); } });
   $('guide-bouton').addEventListener('click', () => { marquerVu($('guide-bouton').dataset.cle); dessiner(); });
   $('voir-neuf').addEventListener('click', direNouveautes);
@@ -3142,9 +3196,18 @@ function brancherCommandes() {
     }
     if (!progression.confirmer || await demander({ image: 'refresh', sujet: 'Recommencer', note: `${joues()} coup${joues() > 1 ? 's' : ''}`, titre: serieNeuve() ? 'Recommencer la série\u00a0?' : 'Recommencer ce colis\u00a0?', texte: serieNeuve() ? 'Le chrono repart de zéro.' : 'Les coups joués sont effacés.', non: 'Continuer', oui: 'Recommencer' })) recommencer();
   });
-  $('reprendre').addEventListener('click', () => { if (mode === 'sans') commencerSans(); else if (mode === 'jour' && !essaisRestants(progression, numero)) location.hash = 'calendrier'; else recommencer(); }); // après une défaite, il n'y a plus rien à perdre
+  const gestes = {
+    recommencer: () => recommencer(), // après une défaite, il n'y a plus rien à perdre
+    sans: () => commencerSans(),
+    series: () => quitterVers(() => { location.hash = 'sans'; }),
+    chapitre: () => $('vers-chapitre').click(),
+    calendrier: () => { location.hash = 'calendrier'; },
+    solution: () => revoirSolution(),
+    passer: () => avancerRush(),
+  };
+  for (const id of ['reprendre', 'passer']) $(id).addEventListener('click', () => gestes[$(id).dataset.geste]());
+  $('serie-avant').addEventListener('click', () => { serieChoisie = course.serie - 1; partir(); });
   $('rejouer').addEventListener('click', () => { if (mode === 'course') partir(); else recommencer(); });
-  $('passer').addEventListener('click', () => { if (mode === 'jour') revoirSolution(); else avancerRush(); });
   couper($('voir-surprise'), icone('redeem'), 'Voir ma surprise');
   // Le petit colis qui saute : le seul bouton du jeu à le faire, on comprend qu'il y a quelque chose dedans.
   $('voir-surprise').insertAdjacentHTML('beforeend', '<svg class="sauteur" viewBox="0 0 240 190" aria-hidden="true"><g stroke="#5b3a16" stroke-width="9" stroke-linejoin="round"><path d="M20 58h200v126H20z" fill="#c08a4a"/><path d="M12 24h216v36H12z" fill="#d9ab6b"/><path d="M100 24h40v160h-40z" fill="#e6c48c"/></g></svg>');
@@ -3267,6 +3330,24 @@ function garderParcours(p) {
   } catch {
     signaler('Parcours en cours non enregistré', STOCKAGE);
   }
+}
+
+// Quitter le « Sans faute » le termine, vies restantes comprises (demande d'Antoni) : gardé des jours, il se reprenait à tête reposée.
+// Rend le nombre de colis du parcours ainsi arrêté, ou rien.
+function cloreSans() {
+  let clos = null;
+  for (const [cle, p] of Object.entries(parcours)) {
+    if (p.vies > 0) { progression = prog.noterEssai(progression, cle, p.n, Date.now()); clos = p.n; }
+  }
+  parcours = {};
+  try {
+    localStorage.removeItem(CLE_SANS);
+    for (const k of Object.keys(localStorage)) if (k.startsWith(`${CLE_SANS}-`)) localStorage.removeItem(k);
+  } catch {
+    signaler('Parcours en cours non enregistré', STOCKAGE);
+  }
+  if (clos !== null) sauver();
+  return clos;
 }
 
 // Le colis en cours, ou le premier quand les vies sont épuisées.
@@ -4170,6 +4251,10 @@ async function demarrer() {
   });
   try {
     parcours = lireParcours(localStorage.getItem(CLE_SANS));
+    // Un parcours encore là au lancement vient d'une appli fermée ou rechargée : il est terminé.
+    const clos = cloreSans();
+    if (clos !== null) bilanSans = `Parcours terminé\u00a0: ${clos} colis`;
+    if (location.hash.startsWith('#sans/')) history.replaceState(null, '', '#sans');
     const deja = lireAnnoncees(localStorage.getItem(CLE_MEDAILLES));
     // Premier lancement avec les médailles : celles déjà méritées sont acquises sans annonce.
     if (deja) annoncees = deja;

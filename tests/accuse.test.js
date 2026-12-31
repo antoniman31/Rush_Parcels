@@ -45,8 +45,7 @@ test('défaite : le minimum se tait s’il est masqué, le « Sans faute » dit 
   assert.deepEqual(lignesDefaite({ minimum: 2, masquer: true }), []);
   assert.deepEqual(dire(lignesDefaite({ minimum: 2, vies: 1 })), [['Il reste 1 vie', 'Le colis devait sortir en 2 coups']]);
   assert.deepEqual(dire(lignesDefaite({ minimum: 2, vies: 2, masquer: true })), [['Il reste 2 vies', '']]);
-  assert.deepEqual(dire(lignesDefaite({ minimum: 2, vies: 0, livres: 2, record: 7 })), [['2 colis livrés', 'Ton record\u00a0: 7 colis']]);
-  assert.deepEqual([0, 1].map((livres) => lignesDefaite({ minimum: 2, vies: 0, livres })[0].titre), ['Aucun colis livré', '1 colis livré']);
+  assert.deepEqual(dire(lignesDefaite({ minimum: 2, vies: 0, record: 7 })), [['Ton record\u00a0: 7 colis', undefined]]);
 });
 
 test('colis géant : il a les couleurs du colis express porté', () => {

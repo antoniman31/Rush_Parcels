@@ -923,3 +923,15 @@ Demande d’Antoni : tout tester depuis un menu, sans jouer. En mode test, les r
 ### Intercalaires de dépôt — 31/12/2026
 
 Signalé par Antoni sur captures : sous les onglets, les coins de la fiche faisaient des encoches, et à l’accueil le trait sous les onglets n’avait pas la couleur du haut de la fiche. Après plusieurs maquettes, il a choisi : sur les quatre écrans à onglets, ceux-ci partent un peu après le pointillé de la souche et s’arrêtent un peu avant le bord droit ; les fermés sortent de derrière la fiche, sans trait ni ombre ; l’ouvert se soude à son cadre (jonction droite), que la fiche de l’accueil prend aussi quand les onglets sont là. La fiche garde ses coins arrondis. À 200 %, « D1 », « D2 » et « D1 + D2 » côte à côte, au lieu d’onglets empilés ; le lecteur d’écran lit toujours le nom entier, et le cadenas ne s’y affiche pas (les pointillés disent « fermé »). Partis après la souche, les onglets du camion, du Sans faute et des médailles manquaient de place (noms coupés avec la police large de la suite d’essais) : le cadenas passe sous le nom, en lettres un peu plus petites. Corrigé au passage, défaut antérieur à ce lot : sur un écran court à 200 %, l’étiquette de ces trois fiches restait étroite au lieu d’une bande. L’essai de la ligne brune au pied des onglets est retiré avec la ligne elle-même.
+
+### Sortir d’une partie, boutons sur deux lignes — 31/12/2026
+
+Demande d’Antoni : on ne comprenait pas qu’on pouvait quitter un niveau sans le finir, et un parcours du Sans faute gardé des jours permettait de tricher. Chaque plateau a maintenant « Quitter » (partie gardée) ou « Abandonner » (camion, Sans faute), et le camion un bouton « Pause » sans limite. Le Sans faute se termine dès qu’on le quitte ou qu’on ferme l’appli.
+
+Quatre boutons : deux lignes de deux. Mesuré pendant le codage : sous 640 px de haut et sous la consigne du tutoriel, deux lignes faisaient passer les cases sous 48 px, d’où une ligne de quatre et le mot « Refaire ». À 360 × 780, la seconde ligne est prise sur le code-barres, sinon les cases tombaient à 45 px.
+
+Repéré, pas corrigé : à 320 × 568 sous la consigne du tutoriel, les cases font 37 px, comme avant ce lot.
+
+### Barres de fin — 31/12/2026
+
+Demande d’Antoni, sur maquettes : les fins de partie suivent la même règle que les boutons en partie (trois au plus par ligne, à partir de quatre deux par ligne), avec la surprise du colis du jour seule sur sa ligne, plus haute, pour que le colis qui saute reste dedans. Au camion, « Série précédente » et « Série suivante » en haut, « Recommencer » ou « Réessayer » et « Les séries » en bas, à la place de « Repartir » ; ce qui n’est pas disponible pâlit. Au Sans faute, « Réessayer » ou « Recommencer » et « Les séries », sans précédente ni suivante, et l’écran « Série passée » disparaît.
