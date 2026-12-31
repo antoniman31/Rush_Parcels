@@ -58,6 +58,8 @@ async function ouvrir(chemin = '', options = {}) {
   if (!options.medailles) await page.addInitScript((ids) => localStorage.getItem('rush-parcels-medailles-2') ?? localStorage.setItem('rush-parcels-medailles-2', ids), TOUTES);
   // De même pour les articles de la collection : 9999 Express déjà annoncés.
   if (!options.habits) await page.addInitScript(() => localStorage.getItem('rush-parcels-habits') ?? localStorage.setItem('rush-parcels-habits', '9999'));
+  // Rappel de sauvegarde repoussé : les essais aux dates anciennes verraient sinon sa fiche par-dessus.
+  if (!options.rappel) await page.addInitScript(() => localStorage.getItem('rush-parcels-export') ?? localStorage.setItem('rush-parcels-export', '{"vu":"9999-12-31"}'));
   if (!options.paliers) await contexte.addCookies([{ name: 'paliers', value: 'non', url }]);
   if (options.lancement) await contexte.addCookies([{ name: 'lancement', value: 'oui', url }]);
   const erreurs = [];
@@ -879,7 +881,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 8);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 15);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 18);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -4202,7 +4204,7 @@ test('réglages d’origine : les réglages reviennent au départ, l’habillage
 });
 
 test('rappel de sauvegarde : après un mois, à l’accueil, « Plus tard » le repousse, coupé il se tait', async () => {
-  const { page, fermer } = await ouvrir('', { viewport: { width: 360, height: 740 } });
+  const { page, fermer } = await ouvrir('', { rappel: true, viewport: { width: 360, height: 740 } });
   const fiche = page.locator('#question[open]');
   const vieux = { meilleurs: { 1: niveaux[0].m }, depuis: '2020-01-01' };
   await reglage(page, { ...vieux, rappel: false });
