@@ -1,7 +1,7 @@
 // Bilan de la progression, sans DOM.
 import { tampon } from './notes.js';
 import { colisDu } from './jour.js';
-import { rejouer } from './primes.js';
+import { rejouer, normauxGagnes, valeur, ESSAIS_PAR_JOUR } from './primes.js';
 import { CATEGORIES, ouvert } from './habillages.js';
 import { semaine } from './compteurs.js';
 import { tournees } from './tournees.js';
@@ -83,5 +83,45 @@ export function statistiques(p, { niveaux, palettes, colis, fragiles = [], doubl
     cetteSemaine: semaine(jours, aujourdhui).reduce((n, [, x]) => n + x, 0),
     prochain: prochain ?? null,
     modes,
+  };
+}
+
+// Le colis du jour en chiffres : ses primes, sa série, ses essais.
+export function bilanJour(p, colis, aujourdhui) {
+  const { serie, record } = rejouer(p, colis, aujourdhui);
+  const rangs = Object.values(p.tentatives).map((e) => e.r).filter(Boolean);
+  return {
+    primes: p.ouvertes.length,
+    depuis: Object.keys(p.jour).sort()[0] ?? '',
+    mois: p.ouvertes.filter((id) => id.startsWith('mois:')).length,
+    normaux: normauxGagnes(p),
+    speciaux: p.ouvertes.reduce((n, id) => n + (valeur(id).special ?? 0), 0),
+    serie, record,
+    sauves: p.payes.length,
+    premier: rangs.length ? Math.round((rangs.filter((r) => r === 1).length / rangs.length) * 100) : null,
+    moyenne: rangs.length ? rangs.reduce((a, b) => a + b, 0) / rangs.length : null,
+    perdus: Object.entries(p.tentatives).filter(([d, e]) => d < aujourdhui && e.n >= ESSAIS_PAR_JOUR && p.jour[d] === undefined).length,
+  };
+}
+
+const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+// Le rythme du joueur et ce qui lui résiste. « express » : dit si un niveau « mode/n » est tenu en Express.
+export function bilanDetails(p, aujourdhui, express) {
+  const { jours, essais, cases, glisses } = p.compteurs;
+  const total = (date) => semaine(jours, date).reduce((n, [, x]) => n + x, 0);
+  const avant = new Date(`${aujourdhui}T12:00:00Z`);
+  avant.setUTCDate(avant.getUTCDate() - 7);
+  const [cette, passee] = [total(aujourdhui), total(avant.toISOString().slice(0, 10))];
+  const parJour = JOURS.map(() => 0);
+  for (const [d, n] of Object.entries(jours)) parJour[new Date(`${d}T12:00:00Z`).getUTCDay()] += n;
+  const haut = Math.max(...parJour);
+  // La bête noire : le niveau sans Express le plus souvent recommencé, à partir de deux essais.
+  const [cle, fois] = Object.entries(essais).filter(([k, n]) => n >= 2 && !express(k)).sort((a, b) => b[1] - a[1])[0] ?? [];
+  return {
+    cette, passee,
+    prefere: haut ? JOURS[parJour.indexOf(haut)] : '',
+    cases,
+    parCoup: glisses ? cases / glisses : null,
+    bete: cle ? { cle, fois } : null,
   };
 }

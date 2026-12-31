@@ -364,6 +364,73 @@
           <div data-icone="trophy"><dt>Dépôt 2</dt><dd id="stat-parfaits-2"></dd></div>
         </dl>
       </div>
+      <div class="fiche carte large tete-fiche" data-volet="4">
+        <span class="etiquette" data-icone="calendar_today"><b id="stat-primes"></b><small><span id="mot-primes"></span><br>en tout</small></span>
+        <div class="corps">
+        <h2 class="entete">Colis du jour</h2>
+        <p id="stat-depuis"></p>
+        </div>
+      </div>
+      <div class="fiche" data-volet="4">
+        <h2 class="entete">Primes</h2>
+        <dl class="scores trois">
+          <div data-icone="calendar_month"><dt>Mois complets</dt><dd id="stat-mois-complets"></dd></div>
+          <div data-icone="lightbulb"><dt>Indices reçus</dt><dd id="stat-gagnes"></dd></div>
+          <div data-icone="diamond"><dt>Spéciaux reçus</dt><dd id="stat-gagnes-speciaux"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="4">
+        <h2 class="entete">Série</h2>
+        <dl class="scores trois">
+          <div data-icone="local_fire_department"><dt>En cours</dt><dd id="stat-jour-serie"></dd></div>
+          <div data-icone="trophy"><dt>Record</dt><dd id="stat-jour-record"></dd></div>
+          <div data-icone="verified"><dt>Jours sauvés</dt><dd id="stat-sauves"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="4" data-moitie="2">
+        <h2 class="entete">Essais</h2>
+        <dl class="scores trois">
+          <div data-icone="bolt"><dt>Réussis au 1er</dt><dd id="stat-premier"></dd></div>
+          <div data-icone="refresh"><dt>Essais en moyenne</dt><dd id="stat-moyenne"></dd></div>
+          <div data-icone="lock"><dt>Jours perdus</dt><dd id="stat-perdus"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche carte large tete-fiche" data-volet="5">
+        <span class="etiquette" data-icone="bar_chart"><b id="stat-ecart"></b><small>colis<br>d’écart</small></span>
+        <div class="corps">
+        <h2 class="entete">Semaine contre semaine</h2>
+        <p id="stat-semaines"></p>
+        </div>
+      </div>
+      <div class="fiche" data-volet="5">
+        <h2 class="entete">Ta bête noire<i id="stat-fois"></i></h2>
+        <p id="stat-bete"></p>
+        <button type="button" class="principal" id="stat-rejouer"></button>
+      </div>
+      <div class="fiche" data-volet="5">
+        <h2 class="entete">Habitudes</h2>
+        <dl class="scores trois">
+          <div data-icone="date_range"><dt>Jour préféré</dt><dd id="stat-prefere"></dd></div>
+          <div data-icone="route"><dt>Distance des caisses</dt><dd id="stat-distance"></dd></div>
+          <div data-icone="swap_horiz"><dt>Cases par coup</dt><dd id="stat-par-coup"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="5" data-moitie="2">
+        <h2 class="entete">Camion</h2>
+        <dl class="scores trois">
+          <div data-icone="timer"><dt>Colis ratés</dt><dd id="stat-rates"></dd></div>
+          <div data-icone="speed"><dt>Temps de pénalité</dt><dd id="stat-penalite"></dd></div>
+          <div data-icone="verified"><dt>Séries parfaites</dt><dd id="stat-sans-rate"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="5" data-moitie="2">
+        <h2 class="entete">Rush d’amélioration</h2>
+        <dl class="scores trois">
+          <div data-icone="stars"><dt>Rushs finis</dt><dd id="stat-rushs"></dd></div>
+          <div data-icone="bolt"><dt>Express récupérés</dt><dd id="stat-rush-express"></dd></div>
+          <div data-icone="package_2"><dt>En attente</dt><dd id="stat-attente"></dd></div>
+        </dl>
+      </div>
     </section>
 
     <section id="ecran-sans" hidden>
@@ -516,9 +583,11 @@
     <div class="chapitres" id="onglets" role="group" aria-label="Mode" hidden></div>
     <div class="chapitres" id="volets" role="group" aria-label="Statistiques" hidden>
       <button type="button" aria-pressed="true" data-icone="bar_chart">Résumé</button>
-      <button type="button" aria-pressed="false" data-icone="pallet">Par mode</button>
+      <button type="button" aria-pressed="false" data-icone="pallet">Modes</button>
       <button type="button" aria-pressed="false" data-icone="date_range">Activité</button>
       <button type="button" aria-pressed="false" data-icone="trophy">Records</button>
+      <button type="button" aria-pressed="false" data-icone="calendar_today">Jour</button>
+      <button type="button" aria-pressed="false" data-icone="psychology">Détails</button>
     </div>
     <div class="chapitres" id="pages-medailles" role="group" aria-label="Médailles" hidden></div>
     <div class="actions" id="actions">

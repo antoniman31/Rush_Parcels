@@ -56,7 +56,8 @@
 - [ ] Import et « Tout effacer » : une ligne dit que c’est fait.
 - [ ] Tout livré : l’accueil propose « Améliorer » ou « Au hasard », jamais « Livrer ».
 - [ ] Missions et Bureau, au début du jeu : les cartes fermées sont remplies, rien de coupé.
-- [ ] Statistiques : les quatre pages tiennent en entier, les blocs « par dépôt » n’arrivent qu’avec le Dépôt 2, et un glissement change de page.
+- [ ] Statistiques « Jour » et « Détails » : chiffres justes après quelques colis, « Rejouer le niveau » mène au bon, les six onglets lisibles.
+- [ ] Statistiques : les six pages tiennent en entier, les blocs « par dépôt » n’arrivent qu’avec le Dépôt 2, et un glissement change de page.
 - [ ] Statistiques, page Résumé : Express, Standard (rayures) et Différé se distinguent, en clair et en sombre.
 - [ ] Réglages en accordéon : une section ouverte défile au doigt jusqu’en bas, rien ne défile de côté, « Effacer » reste atteignable.
 - [ ] Réglages : volume, animations lentes et rapides, petites animations coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.

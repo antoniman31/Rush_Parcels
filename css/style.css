@@ -826,6 +826,12 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 
 .jauge { display: block; height: 0.625rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100% - min(2px, (1 - var(--part)) * 1000px)), var(--accent-trait) 0 calc(var(--part) * 100%), var(--sol) 0); } /* pleine, elle n'a plus de trait au bout */
 #stat-detail { display: block; font-size: 0.8125rem; font-weight: 400; }
+#stat-bete { margin: 0 0 var(--e2); }
+#stat-rejouer { width: 100%; min-height: var(--tactile); }
+#stat-rejouer[hidden] { display: none; }
+#stat-depuis, #stat-semaines { margin: 0; }
+/* Six volets : les noms se serrent pour rester entiers à 320 px. */
+#volets .coupon .n { font-size: clamp(0.6875rem, 2.8vw, 0.75rem); letter-spacing: -0.04em; }
 #ecran-stats .scores #stat-indices { font-size: 0.875rem; line-height: 1.15; }
 #stat-prochain { margin: var(--e3) 0 var(--e1); font-size: 0.875rem; }
 .jauge[hidden] { display: none; }
@@ -1712,6 +1718,8 @@ div.carte .avancee i { height: 0.625rem; }
 #ecran-stats .scores.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); }
 .chapitres [data-moitie] { position: relative; }
 .chapitres [data-moitie]::after { content: attr(data-moitie); position: absolute; top: 3px; right: 5px; color: var(--sur-accent); font-size: var(--t-mini); font-weight: 800; }
+/* Six boutons à 320 px : la pastille se colle au coin pour ne pas mordre sur l’icône. */
+#volets [data-moitie]::after { top: 1px; right: 2px; }
 #ecran-stats .scores.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e1); }
 .mode-stat.clos > .icone { background: var(--sol); color: var(--texte); }
 /* Un peu moins haut que dans Bureau : la page entière tient alors sur un grand téléphone. */

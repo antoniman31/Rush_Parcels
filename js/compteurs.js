@@ -2,8 +2,10 @@
 // { temps : ms, coups, livraisons, annulations, recommencees, suite : Express d'affilée en cours, affilee : leur record, jours : { date : livraisons du jour } }
 export const PAUSE = 60000; // au-delà d'une minute sans coup, le joueur est parti : ce temps-là n'est pas du jeu
 
-const NOMBRES = ['temps', 'coups', 'livraisons', 'annulations', 'recommencees', 'suite', 'affilee'];
-export const neufs = () => ({ ...Object.fromEntries(NOMBRES.map((n) => [n, 0])), jours: {} });
+// Depuis les statistiques « Détails » : cases parcourues, glissements mesurés, colis ratés au camion, rushs finis et leurs Express.
+const NOMBRES = ['temps', 'coups', 'livraisons', 'annulations', 'recommencees', 'suite', 'affilee', 'cases', 'glisses', 'camionRates', 'rushs', 'rushExpress'];
+const NIVEAU = /^(jeu|pal|fra|dou)\/[1-9]\d{0,3}$/;
+export const neufs = () => ({ ...Object.fromEntries(NOMBRES.map((n) => [n, 0])), jours: {}, essais: {} });
 
 export const ajouter = (c, nom, n = 1) => ({ ...c, [nom]: c[nom] + n });
 
@@ -14,6 +16,11 @@ export const tempsDepuis = (dernier, maintenant) => {
 
 export const noterCoup = (c, date, ms) => ({ ...c, coups: c.coups + 1, temps: c.temps + ms, jours: { ...c.jours, [date]: c.jours[date] ?? 0 } });
 export const noterLivraison = (c, date) => ({ ...c, livraisons: c.livraisons + 1, jours: { ...c.jours, [date]: (c.jours[date] ?? 0) + 1 } });
+
+// Un glissement : sa longueur en cases.
+export const noterGlissement = (c, cases) => ({ ...c, cases: c.cases + Math.abs(cases), glisses: c.glisses + 1 });
+// Un essai commence au premier coup d'un niveau : c'est ce qui désigne la bête noire.
+export const noterDebut = (c, cle) => ({ ...c, essais: { ...c.essais, [cle]: (c.essais[cle] ?? 0) + 1 } });
 
 export function noterExpress(c, ok) {
   const suite = ok ? c.suite + 1 : 0;
@@ -45,12 +52,16 @@ export function lireCompteurs(o) {
   const jours = o.jours ?? {};
   if (typeof jours !== 'object' || Array.isArray(jours)) return null;
   if (!NOMBRES.every((n) => entier(c[n])) || !Object.entries(jours).every(([d, n]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && entier(n))) return null;
-  return { ...c, jours: { ...jours } };
+  const essais = o.essais ?? {};
+  if (typeof essais !== 'object' || Array.isArray(essais) || !Object.entries(essais).every(([k, n]) => NIVEAU.test(k) && entier(n))) return null;
+  return { ...c, jours: { ...jours }, essais: { ...essais } };
 }
 
 // Le plus grand des deux, jamais la somme : réimporter sa propre sauvegarde doublerait tout.
 export function fusionnerCompteurs(a, b) {
   const jours = { ...a.jours };
   for (const [d, n] of Object.entries(b.jours)) jours[d] = Math.max(jours[d] ?? 0, n);
-  return { ...Object.fromEntries(NOMBRES.map((n) => [n, Math.max(a[n], b[n])])), suite: a.suite, jours };
+  const essais = { ...a.essais };
+  for (const [k, n] of Object.entries(b.essais)) essais[k] = Math.max(essais[k] ?? 0, n);
+  return { ...Object.fromEntries(NOMBRES.map((n) => [n, Math.max(a[n], b[n])])), suite: a.suite, jours, essais };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { neufs, noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine, semaines, lireCompteurs, fusionnerCompteurs, PAUSE } from '../js/compteurs.js';
+import { neufs, noterCoup, noterLivraison, noterExpress, noterGlissement, noterDebut, ajouter, tempsDepuis, semaine, semaines, lireCompteurs, fusionnerCompteurs, PAUSE } from '../js/compteurs.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 const J = '2026-12-28'; // un lundi
@@ -64,4 +64,13 @@ test('huit semaines entières, du lundi au dimanche, changement d’heure et d�
   assert.deepEqual([l[0], l[55][0]], [['2026-11-09', 2], '2027-01-03']);
   assert.equal(l.reduce((n, [, x]) => n + x, 0), 6);
   assert.equal(new Set(semaines({}, '2027-03-31', 8).map(([d]) => d)).size, 56);
+});
+
+test('détails : cases et débuts de niveau comptés, gardés à l’import au plus grand des deux', () => {
+  const a = noterDebut(noterGlissement(noterGlissement(neufs(), 2), -3), 'jeu/34');
+  assert.deepEqual([a.cases, a.glisses, a.essais], [5, 2, { 'jeu/34': 1 }]);
+  const b = noterDebut(noterDebut(neufs(), 'jeu/34'), 'jeu/34');
+  assert.deepEqual(fusionnerCompteurs(a, b).essais, { 'jeu/34': 2 });
+  assert.equal(lireCompteurs({ essais: { 'x/1': 1 } }), null);
+  assert.deepEqual(lireCompteurs({}).essais, {});
 });
