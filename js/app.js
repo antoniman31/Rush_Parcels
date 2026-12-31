@@ -567,10 +567,14 @@ async function ouvrirSurprise() {
   const ids = surpriseEnAttente();
   if (!ids.length) return;
   const { titre, lignes } = lignesSurprise(ids);
-  if (progression.surprise) await jouerSurprise(ids, titre, lignes);
+  const fiche = () => demander({ image: 'inventory_2', sujet: 'Prime', titre, texte: '', nouveautes: lignes.map((l) => [l.image, l.titre, l.detail]), oui: 'Super\u00a0!' });
+  if (progression.discretes) {
+    encaisser(ids);
+    if (await discret(`Prime\u00a0: ${lignes.map((l) => l.titre).join(', ')}`)) await fiche();
+  } else if (progression.surprise) await jouerSurprise(ids, titre, lignes);
   else {
     encaisser(ids);
-    await demander({ image: 'inventory_2', sujet: 'Prime', titre, texte: '', nouveautes: lignes.map((l) => [l.image, l.titre, l.detail]), oui: 'Super\u00a0!' });
+    await fiche();
   }
   if (!surpriseEnAttente().length && ids.some((id) => id.startsWith('mois:')) && !sansMouvement()) $('cachet-mois').classList.add('tombe');
   // Les premiers indices spéciaux viennent d'une prime : dire à quoi ils servent.
@@ -2283,7 +2287,7 @@ function illustrer(id) {
   if (lot) montrerApercu(1, cible, undefined, undefined, lot); else cible.innerHTML = icone(palier(id).icone);
 }
 
-const APPUI_LONG = 500;
+const APPUIS_LONGS = { court: 350, normal: 500, long: 800 };
 // La réf que porte une caisse du plateau, s'il y en a une : le même tirage que pour la dessiner.
 function refSous(i) {
   const p = pieces[i];
@@ -2304,6 +2308,9 @@ async function regarder(i) {
 
 async function direRef(ref, neuve) {
   const { nom, texte } = raconter(progression, ref);
+  if (neuve && progression.discretes) {
+    if (!await discret(`Réf trouvée\u00a0: ${nom}`)) return true;
+  }
   await demander({
     image: 'movie', sujet: neuve ? 'Réf trouvée' : 'Réf déjà trouvée', note: `${progression.refs.length} / ${REFS.length}`, titre: nom, texte,
     caisse: dessinCaisse(ref.famille, ref.long, ref.variante, false), jauge: progression.refs.length / REFS.length, non: 'Mes réfs', oui: 'Continuer',
@@ -2349,7 +2356,7 @@ function brancher(bouton, i) {
       bouton.classList.remove('glisse');
       bouton.style.transform = '';
       regarder(i);
-    }, APPUI_LONG);
+    }, APPUIS_LONGS[progression.appui]);
     const deltas = deltasPermis(i);
     geste = {
       id: e.pointerId,
@@ -2916,11 +2923,46 @@ function naviguer() {
   gererVeille();
 }
 
+// Sur l'appareil seulement : dernier export et dernier « Plus tard ».
+const CLE_EXPORT = `${CLE}-export`;
+const reperesExport = () => { try { return JSON.parse(localStorage.getItem(CLE_EXPORT)) ?? {}; } catch { return {}; } };
+const noterExport = (quoi) => { try { localStorage.setItem(CLE_EXPORT, JSON.stringify({ ...reperesExport(), [quoi]: dateParis(new Date()) })); } catch { /* au pire, un rappel de trop */ } };
+let rappelDit = false;
+async function rappeler() {
+  if (rappelDit || modeTest || !progression.rappel || $('ecran-accueil').hidden || !peutAnnoncer() || !colisNotes()) return;
+  const reperes = reperesExport();
+  if (!prog.rappelDu(dateParis(new Date()), reperes, progression.depuis)) return;
+  rappelDit = true;
+  const oui = await demander({
+    image: 'save', sujet: 'Ma progression', note: `${colisNotes()} colis`, titre: 'Mets ta progression à l’abri',
+    texte: `${reperes.exporte ? 'Ta dernière sauvegarde a plus d’un mois.' : 'Tu n’as encore aucune sauvegarde.'} Un téléphone perdu efface tout.`,
+    non: 'Plus tard', oui: 'Exporter',
+  });
+  if (oui) exporter(); else noterExport('vu');
+}
+
+// Annonce discrète : un bandeau en haut qui s'en va seul. Rend « vrai » si on l'a touché. Une à la fois.
+let fileDiscrete = Promise.resolve(false);
+function discret(texte) {
+  fileDiscrete = fileDiscrete.then(() => new Promise((repondre) => {
+    const b = $('discret');
+    let minuterie = 0;
+    const finir = (vu) => { clearTimeout(minuterie); b.removeEventListener('click', toucher); b.hidden = true; repondre(vu); };
+    const toucher = () => finir(true);
+    b.addEventListener('click', toucher);
+    b.hidden = false;
+    $('discret-texte').textContent = texte;
+    minuterie = setTimeout(() => finir(false), 6000);
+  }));
+  return fileDiscrete;
+}
+
 function exporter() {
   const lien = document.createElement('a');
   lien.href = URL.createObjectURL(new Blob([prog.ecrire(progression)], { type: 'application/json' }));
   lien.download = 'rush-parcels-progression.json';
   lien.click();
+  noterExport('exporte');
   setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
 
@@ -3131,6 +3173,16 @@ function brancherCommandes() {
   }
   for (const id of ['exporter', 'question-sauver']) $(id).addEventListener('click', exporter);
   $('importer').addEventListener('click', () => $('fichier').click());
+  $('origine').addEventListener('click', async () => {
+    const oui = await demander({ image: 'settings', sujet: 'Réglages', titre: 'Revenir aux réglages d’origine\u00a0?', texte: 'Scores et médailles ne bougent pas. L’habillage, ce sont tes caisses, ton colis et ton thème de collection.', non: 'Annuler', milieu: 'Et l’habillage', oui: 'Réglages' });
+    const habillage = $('question').returnValue === 'milieu';
+    if (!oui && !habillage) return;
+    progression = prog.dorigine(progression, habillage);
+    sauver();
+    appliquerTheme();
+    appliquerAmbiance();
+    afficherEffets();
+  });
   $('fichier').addEventListener('change', importer);
   $('effacer').addEventListener('click', async () => {
     if (!await demander({ image: 'save', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer\u00a0?', texte: 'Tout repart de zéro, sauf tes réglages. Une sauvegarde permettrait de revenir en arrière.', non: 'Annuler', oui: 'Effacer', danger: true, sauvegarde: true })) return;
@@ -3345,13 +3397,14 @@ async function annoncer() {
   if (await direDepart()) return;
   if (!$('ecran-accueil').hidden && peutAnnoncer() && modeOuvert('jour')) {
     // Ouverture animée coupée : la prime se dit dès qu'on quitte le colis, par l'accueil aussi.
-    if (!progression.surprise && surpriseEnAttente().length) { await ouvrirSurprise(); if (!$('ecran-accueil').hidden) afficherAccueil(); return; }
+    if ((!progression.surprise || progression.discretes) && surpriseEnAttente().length) { await ouvrirSurprise(); if (!$('ecran-accueil').hidden) afficherAccueil(); return; }
     if (!sauvetageDit) { sauvetageDit = await proposerSauvetage(); if (sauvetageDit) { if (!$('ecran-accueil').hidden) afficherAccueil(); return; } }
   }
   while (refsEnAttente.length && peutAnnoncer()) if (!await direRef(refsEnAttente.shift(), true)) return;
-  if (!annonceLibre() || !peutAnnoncer()) return;
+  if (!peutAnnoncer()) return;
+  if (!annonceLibre()) return rappeler();
   const nouveau = !modeTest && aAnnoncer(progression, plusDeManques());
-  if (!nouveau) { if (!await annoncerHabits()) annoncerMedailles(); return; }
+  if (!nouveau) { if (!await annoncerHabits() && !await annoncerMedailles()) await rappeler(); return; }
   if (nouveau.id === DEPOT_2.id && rideauDu && enPartie()) return; // le rideau du chapitre, à « Niveau suivant », l'annoncera
   noterAnnonce();
   marquerVu(nouveau.vu ?? marque(nouveau.id));
@@ -3360,6 +3413,13 @@ async function annoncer() {
   if (nouveau.id === DEPOT_2.id) {
     await jouerRideau({ ...FICHE_DEPOT, attend: true, flou: !progression.rideauDepot }, null);
     if (!$('ecran-accueil').hidden) afficherAccueil(); // l'onglet du dépôt s'est ouvert
+    return;
+  }
+  if (progression.discretes) {
+    const voir = await discret(`${nouveau.mission ? 'Nouvelle mission' : 'Nouveau mode'}\u00a0: ${nouveau.nom}`);
+    if (nouveau.id === 'jour') await direSpeciaux(SPECIAUX_DU_JOUR);
+    if (voir) location.hash = allerA[nouveau.id]();
+    else if (!$('ecran-accueil').hidden) afficherAccueil();
     return;
   }
   const essayer = await demander({
@@ -3389,6 +3449,10 @@ async function annoncerHabits() {
   const [image, sujet, texte] = NOUVEAUX[articles[0].cle];
   const deux = articles.length > 1;
   const tenue = Object.fromEntries(articles.map((h) => [h.cle, h.id]));
+  if (progression.discretes) {
+    if (await discret(`${deux ? 'Caisses et colis' : sujet}\u00a0: ${[...new Set(articles.map((h) => h.nom))].join(' et ')}`)) location.hash = 'collection';
+    return true;
+  }
   await demander({
     image, sujet: seuil === SEUIL_COLLECTION ? 'Collection ouverte' : deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
     titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
@@ -3521,6 +3585,10 @@ async function annoncerMedailles() {
   noterAnnoncees([...annoncees, ...neuves.map((m) => m.id)]);
   const une = neuves.length === 1;
   const anime = progression.medailles && !systemeImmobile();
+  if (progression.discretes) {
+    if (await discret(une ? `Médaille\u00a0: ${neuves[0].nom}` : `${neuves.length} médailles gagnées`)) voirMedaille(neuves[0].id);
+    return true;
+  }
   const prochaine = une ? suivante(neuves[0].id, mesMedailles()) : null;
   const vers = prochaine && !estCachee(prochaine) ? prochaine : null;
   await demander({
@@ -3537,6 +3605,7 @@ async function annoncerMedailles() {
   });
   if ($('question').returnValue === 'info') allerAnimations();
   if ($('question').returnValue === 'non') voirMedaille(neuves[0].id);
+  return true;
 }
 
 // Quatre intercalaires en haut ; la barre du bas montre les pages de celui qui est ouvert.
@@ -3648,7 +3717,8 @@ function auHasard() {
 
 // Raccourcis de l'icône (manifeste) : « ?aller= » mène droit au plateau, puis disparaît de l'adresse.
 function suivreRaccourci() {
-  const aller = new URLSearchParams(location.search).get('aller');
+  // Sans raccourci ni adresse, le réglage « Ouvrir le jeu sur » décide.
+  const aller = new URLSearchParams(location.search).get('aller') ?? (progression.ouvrir === 'jour' && !location.hash && modeOuvert('jour') ? 'jour' : null);
   const cibles = {
     jour: () => `jour/${dateParis(new Date())}`,
     continuer: () => `jeu/${suivantDe('jeu')}`,

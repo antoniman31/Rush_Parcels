@@ -23,10 +23,13 @@ const EFFETS = {
   victoire: { notes: [[523, 0, 0.15], [659, 0.12, 0.15], [784, 0.24, 0.3]], vibration: [30, 60, 80] },
 };
 
-export function effet(nom, { son, vibre, volume }) {
+// Un jeu web ne règle pas la puissance du vibreur, seulement sa durée : « longues » allonge les secousses, pas les silences.
+export const secousses = (vibration, longues) => (longues ? [vibration].flat().map((ms, i) => (i % 2 ? ms : Math.round(ms * 2.5))) : vibration);
+
+export function effet(nom, { son, vibre, volume, fete, vibrations }) {
   const { notes, vibration } = EFFETS[nom];
-  if (vibre) navigator.vibrate?.(vibration);
-  if (!son) return;
+  if (vibre) navigator.vibrate?.(secousses(vibration, vibrations === 'longues'));
+  if (!son || (nom === 'victoire' && fete === false)) return;
   try {
     // Créé au premier geste : les navigateurs refusent le son avant.
     audio ??= new AudioContext();

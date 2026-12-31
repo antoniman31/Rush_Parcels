@@ -907,3 +907,7 @@ La fiche d’une médaille gagnée était triste. Elle a sa rosette, tombe comme
 ### Statistiques « Jour » et « Détails » — 31/12/2026
 
 Deux pages de plus. « Jour » : primes reçues, mois complets, série, jours sauvés, essais du colis du jour. « Détails » : semaine contre semaine, bête noire à rejouer, jour préféré, distance des caisses, camion et rush. « Par mode » s’appelle « Modes » : à six onglets le nom ne tenait plus. Cases, essais par niveau, colis ratés et rushs ne se comptaient pas avant : ils partent de zéro.
+
+### Nouveaux réglages — 31/12/2026
+
+Sons de fête, durée des vibrations, durée de l’appui long, annonces discrètes, écran d’ouverture, rappel de sauvegarde, réglages d’origine. La « force des vibrations » demandée d’abord n’existe pas pour un jeu web : seule la durée se règle.

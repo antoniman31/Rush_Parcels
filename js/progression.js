@@ -14,9 +14,26 @@ import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 export const THEMES = ['systeme', 'clair', 'sombre'];
 export const ANIMATIONS = ['lentes', 'normales', 'rapides'];
 export const VOLUMES = ['bas', 'moyen', 'fort'];
+export const VIBRATIONS = ['courtes', 'longues'];
+export const APPUIS = ['court', 'normal', 'long'];
+export const OUVERTURES = ['accueil', 'jour'];
+const CHOIX = { animations: ANIMATIONS, volume: VOLUMES, vibrations: VIBRATIONS, appui: APPUIS, ouvrir: OUVERTURES };
+
+// Une fois par mois : compté depuis le dernier export, le dernier « Plus tard » ou, à défaut, le premier jour de jeu.
+export const rappelDu = (aujourdhui, { exporte = '', vu = '' }, depuis) => {
+  const repere = [exporte, vu, depuis].filter(Boolean).sort().at(-1);
+  return Boolean(repere) && (Date.parse(aujourdhui) - Date.parse(repere)) / 86400000 >= 30;
+};
 // Réglages ajoutés après coup : une ancienne sauvegarde prend ces valeurs de départ.
 // double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au démarrage, à l'ouverture du Dépôt 2 ; surprise : ouverture animée des primes ; petites : caisses, quai et tampon ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
-const REGLAGES = { double: true, confirmerIndice: true, surprise: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, medailles: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
+const REGLAGES = { double: true, confirmerIndice: true, surprise: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, medailles: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen', fete: true, vibrations: 'courtes', appui: 'normal', ouvrir: 'accueil', discretes: false, rappel: true };
+
+// « Réglages d'origine » : tout ce que montre l'écran Réglages revient au départ ; l'habillage choisi seulement sur demande. Ni score ni médaille.
+export function dorigine(p, habillage) {
+  const depart = vide();
+  const cles = GOUTS.filter((c) => c !== 'depuis' && (habillage || !(c in defauts())));
+  return { ...p, ...Object.fromEntries(cles.map((c) => [c, depart[c]])) };
+}
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
@@ -70,7 +87,7 @@ export function lire(texte) {
   const reglages = Object.fromEntries(Object.entries(REGLAGES).map(([cle, depart]) => [cle, o[cle] ?? depart]));
   // « Coupées » a laissé la place à un interrupteur par animation : qui l'avait choisi garde un jeu sans mouvement.
   if (reglages.animations === 'coupees') Object.assign(reglages, { animations: 'normales', petites: false, rideau: false, rideauLancement: false, rideauDepot: false, surprise: false, medailles: false });
-  if (!ANIMATIONS.includes(reglages.animations) || !VOLUMES.includes(reglages.volume)) throw refus();
+  if (!Object.entries(CHOIX).every(([cle, choix]) => choix.includes(reglages[cle]))) throw refus();
   if (Object.keys(REGLAGES).some((cle) => typeof reglages[cle] !== typeof REGLAGES[cle])) throw refus();
   const compteurs = lireCompteurs(o.compteurs ?? {});
   if (!compteurs) throw refus();
