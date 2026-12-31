@@ -50,7 +50,7 @@
   --t-corps: 1rem;
   --tactile: 48px;
   --coupon: max(var(--tactile), 3.25rem);
-  --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom));
+  --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px));
   --largeur: 26.25rem;
 }
 :root[data-theme='clair'] { color-scheme: light; }
@@ -450,7 +450,7 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
    (demandes d'Antoni). La barre garde la même hauteur d'un bout à l'autre de la partie : le plateau ne saute pas. */
 .court { display: none; }
 @media (min-height: 640px) {
-  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
+  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px)); }
   body:has(#ecran-jeu:not([hidden], .sans)) .barre { min-height: var(--barre); align-items: flex-end; }
   .barre #actions { display: grid; grid-template-columns: 1fr 1fr; }
   .barre #relecture:has(#relecture-suite:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; }
@@ -465,7 +465,7 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 }
 /* Sous une consigne (tutoriel, conseil), la place manque : une seule ligne, comme sur un écran court. */
 @media (min-height: 640px) and (max-height: 819.98px) {
-  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) { --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) { --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px)); }
   body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) .barre #actions { display: flex; }
   body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) #actions .long { display: none; }
   body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) #actions .court { display: inline; }
@@ -1420,7 +1420,7 @@ body:has(:is(#ecran-chrono, #ecran-sans):not([hidden])) main { display: flex; fl
 
 /* Réglages : le seul écran qui a le droit de défiler (décidé par Antoni) : on n'y va pas tous les jours, tout s'y lit en entier. */
 body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
-#voir-rideau, #voir-neuf { font-size: 0.8125rem; line-height: 1.15; }
+#voir-neuf { font-size: 0.8125rem; line-height: 1.15; }
 
 /* Téléphone couché : les écrans n'y tiennent pas, on demande de le redresser (l'appli installée reste en portrait). */
 #paysage { display: none; }
@@ -1853,6 +1853,12 @@ div.carte .avancee i { height: 0.625rem; }
   #mode-jour .etiquette { width: 3rem; font-size: 1.375rem; }
 }
 
+/* Mode test seulement : « finir le niveau », sur sa ligne, cerné de pointillés pour qu’on ne le prenne pas pour un bouton du jeu. */
+:root:has(#ecran-jeu:not([hidden])):has(#finir-test:not([hidden])) { --rang-test: calc(var(--tactile) + var(--e1)); }
+.barre #finir-test { grid-column: 1 / -1; flex: 1 0 100%; min-height: var(--tactile); border: 2px dashed var(--danger); background: var(--carte); color: var(--danger); font-weight: 700; }
+.barre #finir-test[hidden] { display: none; }
+.barre #actions:has(#finir-test:not([hidden])) { flex-wrap: wrap; }
+
 /* Texte très agrandi (police du navigateur doublée ou zoom à 200 %) : les fiches s'empilent et l'écran défile, permis dans ce seul cas.
    18em suit les deux réglages ; un téléphone de 320 px au texte normal en fait 20. « !important » : ce bloc passe après toutes les tailles d'écran. */
 @media (max-width: 18em) {
@@ -1999,7 +2005,7 @@ div.carte .avancee i { height: 0.625rem; }
   .barre :is(#volets, #onglets-atelier) .coupon .n { display: block; height: auto; }
   body:has(:is(#ecran-stats, #ecran-atelier):not([hidden])) { padding-bottom: calc(2 * var(--barre)); } /* la barre a deux rangées : le bas de page ne passe pas dessous */
   /* Quatre boutons ne tiennent plus de front : deux rangées, avec les mots entiers. */
-  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
+  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px)); }
   .barre #actions:not([hidden]) { display: grid !important; grid-template-columns: 1fr 1fr; }
   :is(#actions, #relecture) .long { display: inline !important; }
   :is(#actions, #relecture) .court { display: none !important; }
