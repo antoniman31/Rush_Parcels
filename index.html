@@ -453,6 +453,7 @@
         <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="local_shipping"><span><b>Rideau de fin de chapitre</b><small>Coupé&nbsp;: bilan sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="rideauDepot" data-icone="add_home"><span><b>Rideau du Dépôt&nbsp;2</b><small>Coupé&nbsp;: annonce sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="surprise" data-icone="redeem"><span><b>Ouverture de la surprise</b><small>Coupée&nbsp;: une simple fiche</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="medailles" data-icone="military_tech"><span><b>Médailles</b><small>Coupée&nbsp;: la fiche sans mouvement</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="petites" data-icone="door_sliding"><span><b>Petites animations</b><small>Caisses, quai et tampon</small></span><i class="interrupteur" aria-hidden="true"></i></button>
       </details>
       <details class="fiche" name="reglages">
@@ -550,9 +551,10 @@
     <p class="cri">Tu as reçu un colis&nbsp;!</p>
     <svg id="surprise-dessin" viewBox="0 0 412 891" aria-hidden="true"></svg>
     <button type="button" id="surprise-colis" aria-label="Ouvrir le colis"><span>Touche-le pour l’ouvrir</span></button>
-    <div id="surprise-fin" hidden><h2 id="surprise-titre"></h2><ul id="surprise-gains"></ul><button type="button" class="principal" id="surprise-ok"></button></div>
+    <div id="surprise-fin" hidden><h2 id="surprise-titre"></h2><ul id="surprise-gains"></ul><button type="button" class="principal" id="surprise-ok"></button><button type="button" class="info-anim" id="surprise-info" data-icone="settings" hidden><span>Animation désactivable dans les réglages</span></button></div>
   </dialog>
   <dialog id="question" autofocus aria-labelledby="question-titre" aria-describedby="question-texte">
+    <div id="question-medaille" aria-hidden="true" hidden></div>
     <div class="fiche">
       <p class="entete"><b id="question-sujet"></b><i id="question-note"></i></p>
       <div class="enonce">
@@ -568,12 +570,14 @@
       <p id="question-cadeau" data-icone="diamond" hidden><span></span></p>
       <ol class="niveaux" id="question-niveaux" hidden></ol>
       <p id="question-suite" hidden></p>
+      <p id="question-vers" hidden></p>
       <i class="jauge" id="question-jauge" aria-hidden="true" hidden></i>
       <ol id="question-etapes" hidden>
         <li><span data-icone="ios_share"></span><span>Touche <b>«&nbsp;Partager&nbsp;»</b> dans Safari</span></li>
         <li><span data-icone="add_box"></span><span>Puis <b>«&nbsp;Sur l’écran d’accueil&nbsp;»</b></span></li>
       </ol>
       <button type="button" id="question-sauver" data-icone="download" hidden><span>Télécharger une sauvegarde</span></button>
+      <button type="button" class="info-anim" id="question-info" data-icone="settings" hidden><span>Animation désactivable dans les réglages</span></button>
       <div class="reponses"><button type="button" id="question-non"></button><button type="button" id="question-milieu" hidden></button><button type="button" id="question-oui"></button></div>
     </div>
   </dialog>

@@ -516,6 +516,60 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 #question.erreur .fiche > .entete { background: var(--danger); color: var(--sur-danger); }
 #question.erreur .fiche > .entete .icone { color: var(--encre-danger); }
 #question.erreur #question-oui { border-color: var(--danger); }
+/* La médaille gagnée a sa fiche à elle : la rosette à cheval sur le haut, le sujet et le compte de part et d'autre. */
+#question.medaille { padding-top: 4rem; text-align: center; }
+#question-medaille { position: absolute; top: 0; right: 0; left: 0; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+#question-medaille[hidden] { display: none; }
+#question.medaille .fiche > .entete { align-items: flex-start; min-height: 6.5rem; padding: var(--e2) var(--e3); border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: var(--t-petit); }
+#question.medaille .fiche > .entete::after, #question.medaille .fiche > .entete .icone { display: none; }
+#question.medaille .fiche > .entete b { max-width: calc(50% - 4.25rem); text-align: left; }
+#question.medaille .fiche > .entete i { padding: 0; background: none; }
+#question.medaille .enonce { justify-content: center; }
+.med { position: relative; display: block; width: 8.25rem; aspect-ratio: 120 / 150; }
+.med .rubans { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--bande-accent); }
+.med .rond { position: absolute; top: 0; left: 0; display: block; width: 100%; aspect-ratio: 1; }
+.med .rond > svg:not(.icone) { width: 100%; height: 100%; }
+.med .f { fill: var(--accent); stroke: var(--bande-accent); stroke-width: 3; }
+.med .d { fill: var(--bande); }
+.med .p { fill: none; stroke: var(--bande-accent); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.med .rond .icone { position: absolute; inset: 32%; width: 36%; height: 36%; color: var(--bande-accent); }
+#question.plusieurs .med { width: 5.75rem; margin: 0 -0.5rem; }
+#question.plusieurs .med:nth-of-type(2) { z-index: 1; margin-top: -0.75rem; }
+/* Trois médailles prennent toute la largeur : le sujet et le compte passent dessous. */
+#question.plusieurs .fiche > .entete { align-items: flex-end; min-height: 5.25rem; }
+#question.plusieurs .fiche > .entete b { max-width: none; }
+#question-vers { margin: var(--e3) 0 0; font-size: var(--t-petit); text-align: left; }
+#question-vers[hidden] { display: none; }
+#question-vers + #question-jauge { margin-top: var(--e1); }
+/* Le bandeau « désactivable » bat doucement : sans ça, on ne le voit pas. */
+.info-anim { display: flex; align-items: center; justify-content: center; gap: var(--e2); width: 100%; min-height: var(--tactile); margin: var(--e3) 0 0; padding: var(--e1) var(--e3); border: 2px solid var(--bande-accent); border-radius: var(--rayon); background: var(--bande); color: var(--encre); font-size: var(--t-petit); font-weight: 800; line-height: 1.2; text-wrap: balance; animation: pouls 1.4s 1.6s ease-in-out infinite; }
+.info-anim[hidden] { display: none; }
+.info-anim .icone { flex: none; width: 1.5rem; height: 1.5rem; color: var(--bande-accent); }
+@keyframes pouls { 50% { transform: scale(1.045); } }
+/* Coup de tampon : la fiche monte, la médaille tombe, la fiche encaisse, les rubans se déplient. */
+#question.anime .fiche { animation: med-monte 0.3s ease-out both, med-choc 0.25s 0.68s; }
+#question.anime .rond { animation: med-tombe 0.38s 0.3s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+#question.anime .rg { transform-origin: 55px 95px; animation: med-rg 0.35s 0.68s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+#question.anime .rd { transform-origin: 65px 95px; animation: med-rd 0.35s 0.68s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+#question-medaille .onde { position: absolute; top: 2px; left: 50%; width: 9rem; height: 9rem; margin-left: -4.5rem; border: 5px solid var(--accent-trait); border-radius: 50%; opacity: 0; animation: med-onde 0.5s 0.68s ease-out; }
+#question-medaille .eclats { position: absolute; top: 4rem; left: 50%; }
+#question-medaille .eclats i { position: absolute; width: 9px; height: 14px; margin: -7px -4px; border-radius: 2px; background: var(--c); opacity: 0; animation: med-eclat 0.8s 0.68s cubic-bezier(0.1, 0.7, 0.3, 1); }
+@keyframes med-monte { from { transform: translateY(110%); } }
+@keyframes med-tombe { from { transform: scale(3.2) rotate(-25deg); opacity: 0; } 40% { opacity: 1; } }
+@keyframes med-choc { 30% { transform: translateY(7px); } 60% { transform: translateY(-3px); } }
+@keyframes med-rg { from { transform: rotate(-35deg) scaleY(0); } }
+@keyframes med-rd { from { transform: rotate(35deg) scaleY(0); } }
+@keyframes med-onde { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(1.9); } }
+@keyframes med-eclat { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-40px); } 70% { opacity: 1; } to { opacity: 0; transform: rotate(var(--a)) translateY(calc(-40px - var(--l))) rotate(160deg); } }
+@media (prefers-reduced-motion: reduce) { .info-anim { animation: none; } }
+/* Écran court : la rosette et l'en-tête se tassent pour que la fiche tienne. */
+@media (max-height: 640px) {
+  #question.medaille { padding-top: 2.75rem; }
+  #question.medaille .fiche > .entete { min-height: 4.5rem; }
+  .med { width: 5.75rem; }
+  #question.plusieurs .med { width: 4.25rem; }
+  #question-medaille .eclats { top: 2.75rem; }
+}
 /* Fin de partie : l'écran devient le colis express porté, une étiquette en haut, le cachet, une étiquette en bas. */
 .accuse {
   --carte: var(--bande); --papier-lie: color-mix(in srgb, var(--terni) 45%, var(--bande));
@@ -1861,6 +1915,8 @@ div.carte .avancee i { height: 0.625rem; }
   #primes-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .primes:not([hidden]) { flex-wrap: wrap; }
   #primes-courte { min-width: 0; white-space: normal; }
+  #question.medaille .fiche > .entete { min-height: 0; padding-top: 3.5rem; }
+  #question.medaille .fiche > .entete b { max-width: none; }
   #surprise-fin { box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding-top: var(--e2); background: rgb(0 0 0 / 0.75); }
 }
 
