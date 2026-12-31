@@ -28,7 +28,7 @@ import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
 import { repartir, tropAncienne, dejaServi, SPECIAUX_DEPART, MEDAILLE_DEPART } from './depart.js';
 import { MIXTE, LOTS, defi, nomLot, cleDefi, lireCle, seriesOuvertes, SERIES_PALIER } from './defis.js';
-import { tampon, bordereau, limite } from './notes.js';
+import { tampon, bordereau, limite, seuilStandard } from './notes.js';
 import { piste, pisteRecord, pisteSans, pisteCourse, pisteSolution } from './piste.js';
 import { icone } from './icones.js';
 import { MENTION, versionTexte, estDoubleClic } from './mention.js';
@@ -1040,8 +1040,9 @@ function afficherAccueil() {
   $('indices-reprise').textContent = modeTest || indices === Infinity ? '∞' : indices;
   const ouverts = modeTest || speciauxOuverts(progression);
   $('reserve-speciaux').disabled = ouverts; // ouverts, plus rien à expliquer : le toucher va à la fiche, qui lance le niveau
-  $('speciaux-reprise').innerHTML = ouverts ? speciauxRestants(progression) : icone('lock');
-  $('reserve-speciaux').setAttribute('aria-label', ouverts ? `Indices spéciaux\u00a0: ${speciauxRestants(progression)}` : 'Indices spéciaux, fermés');
+  const reserve = modeTest ? '∞' : speciauxRestants(progression);
+  $('speciaux-reprise').innerHTML = ouverts ? reserve : icone('lock');
+  $('reserve-speciaux').setAttribute('aria-label', ouverts ? `Indices spéciaux\u00a0: ${modeTest ? 'illimités' : reserve}` : 'Indices spéciaux, fermés');
   const obtenus = lot.slice(tournee.debut - 1, tournee.fin).map((x, i) => [progression[champ][tournee.debut + i], x.m]).filter(([coups]) => coups).map(([coups, m]) => tampon(coups, m).id);
   const nombre = (id) => obtenus.filter((x) => x === id).length;
   $('bilan-tournee').innerHTML = [['livre express', `${nombre('express')} Express`], ['livre standard', `${nombre('standard')} Standard`], ['livre differe', `${nombre('differe')} Différé`], ...(taille > obtenus.length ? [['', `${taille - obtenus.length} à livrer`]] : [])].map(([classe, x]) => `<span><i class="${classe}" aria-hidden="true"></i>${x}</span>`).join(' ');
@@ -1971,7 +1972,8 @@ const cleSpeciale = () => `${mode}/${numero}`;
 // L'atelier montre les fiches d'indice comme un joueur les verrait : le mode test les rend sinon illimités.
 let commeUnJoueur = false;
 const illimite = () => modeTest && !commeUnJoueur;
-const speciauxDuColis = () => (illimite() || mode === 'jour' ? 0 : speciauxIci(progression, cleSpeciale()));
+const speciauxDuColis = () => (mode === 'jour' ? 0 : illimite() ? SPECIAUX_PAR_NIVEAU : speciauxIci(progression, cleSpeciale()));
+const resteSpeciaux = () => (illimite() ? Infinity : speciauxRestants(progression));
 const minimumDe = (champ, n) => Object.values(MODES).find((m) => m.champ === champ).niveau(n)?.m;
 const resteNormaux = () => (illimite() ? Infinity : normaux(progression, minimumDe));
 
@@ -1982,8 +1984,8 @@ function libelleIndice() {
   // Les spéciaux d'abord ; quand le niveau a pris les siens, le bouton repasse aux normaux.
   // Le calcul exact (des dixièmes de seconde) attend le toucher ; ici, le minimum atteint suffit à dire l'Express perdu.
   const speciaux = specialSert(speciauxDuColis(), !aide && joues() < actuel().m);
-  const n = speciaux ? speciauxRestants(progression) : resteNormaux();
-  couper($('indice'), icone(speciaux ? 'diamond' : 'lightbulb'), speciaux ? `${n} ${n > 1 ? 'spéciaux' : 'spécial'}` : `${illimite() ? '∞' : n} indice${n > 1 ? 's' : ''}`);
+  const n = speciaux ? resteSpeciaux() : resteNormaux();
+  couper($('indice'), icone(speciaux ? 'diamond' : 'lightbulb'), `${illimite() ? '∞' : n} ${speciaux ? (n > 1 ? 'spéciaux' : 'spécial') : `indice${n > 1 ? 's' : ''}`}`);
   $('indice').classList.toggle('vide', n === 0); // reste touchable : la fiche dit comment en gagner
 }
 
@@ -2006,7 +2008,7 @@ async function montrerIndice() {
   const ici = speciauxDuColis();
   const possible = !aide && joues() + i.reste <= actuel().m;
   const avecSpecial = revu ? payeSpecial : specialSert(ici, possible);
-  const n = avecSpecial ? speciauxRestants(progression) : resteNormaux();
+  const n = avecSpecial ? resteSpeciaux() : resteNormaux();
   const fiche = { image: avecSpecial ? 'diamond' : 'lightbulb', sujet: avecSpecial ? 'Indice spécial' : 'Indice', note: illimite() ? '' : `${n} restant${n > 1 ? 's' : ''}` };
   const limite = !illimite() && mode !== 'jour' && !avecSpecial && ici === 0 && speciauxRestants(progression) > 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} spéciaux de ce niveau sont utilisés. ` : '';
   if (!revu && n === 0) {
@@ -2021,7 +2023,7 @@ async function montrerIndice() {
       ...fiche,
       titre: revu ? 'Revoir cet indice\u00a0?' : avecSpecial ? 'Utiliser un indice spécial\u00a0?' : aide ? 'Encore un indice\u00a0?' : limite || bascule || ici > 0 ? 'Utiliser un indice normal\u00a0?' : 'Utiliser un indice\u00a0?',
       texte: (avecSpecial
-        ? `${possible ? 'Le tampon Express reste possible, sans indice gagné.' : 'Express déjà perdu pour cet essai.'}${revu ? '' : ` Il t’en reste ${SPECIAUX_PAR_NIVEAU - (progression.speciales[cle] ?? 0)} pour ce niveau.`}`
+        ? `${possible ? 'Le tampon Express reste possible, sans indice gagné.' : 'Express déjà perdu pour cet essai.'}${revu || illimite() ? '' : ` Il t’en reste ${SPECIAUX_PAR_NIVEAU - (progression.speciales[cle] ?? 0)} pour ce niveau.`}`
         : `${revu ? '' : limite}${!possible ? 'Express déjà perdu pour cet essai.' : 'Pas de tampon Express pour cet essai.'}`)
         + (!illimite() && revu ? ' Indice déjà payé.' : ''),
       non: 'Annuler', oui: 'Voir l’indice',
@@ -2030,8 +2032,9 @@ async function montrerIndice() {
   }
   effacerIndice();
   if (!revu) {
-    if (avecSpecial) progression = depenserSpecial(progression, cle);
-    else if (!illimite()) progression = { ...progression, utilises: progression.utilises + 1 };
+    if (illimite()) {} // rien à débiter
+    else if (avecSpecial) progression = depenserSpecial(progression, cle);
+    else progression = { ...progression, utilises: progression.utilises + 1 };
     paye = position;
     payeSpecial = avecSpecial;
     sauver();
@@ -2062,6 +2065,11 @@ function tenter(piece, delta) {
   if (historique.length === 1 && GROUPES[mode]) compter((c) => noterDebut(c, `${mode}/${numero}`));
   // L'essai se décompte à son premier coup : le quitter ou le recommencer ne le rend pas.
   if (mode === 'jour' && !essaiCompte && !modeTest) { progression = entamer(progression, numero); essaiCompte = true; }
+  conclure(piece);
+}
+
+// Ce qui suit un coup : la réussite, l'échec, ou la partie gardée.
+function conclure(piece) {
   if (mode === 'course') {
     effet(estResolu(pieces) ? 'victoire' : 'glisse', progression);
     dessiner();
@@ -2116,6 +2124,49 @@ function tenter(piece, delta) {
     rideauDu = null;
     setTimeout(() => jouerRideau(textes, null), patience(900 + dureeSortie()));
   }
+}
+
+// Mode test : le colis est livré, ou raté (enTrop nul), sans le jouer. Les coups ajoutés sont de vrais coups, des
+// allers-retours sur une caisse puis la solution : « Annuler » et la partie enregistrée restent cohérents.
+function finirPourTest(enTrop) {
+  if (estResolu(pieces) || perdu() || (mode === 'course' && course.debut === null)) return;
+  const depart = lireNiveau(actuel().g);
+  const va = coupsPossibles(depart).find((c) => {
+    const p = jouer(depart, c);
+    return !depart[c.piece].fragile && !estResolu(p) && !p[c.piece].parti;
+  });
+  const allerRetour = (n) => Array.from({ length: n }, (_, i) => (i % 2 ? { piece: va.piece, delta: -va.delta } : va));
+  const rate = mode === 'sans' ? actuel().m : limite(actuel().m);
+  const coups = enTrop === null ? allerRetour(rate) : [...allerRetour(enTrop), ...resoudre(depart)];
+  pieces = depart;
+  historique = [];
+  for (const c of coups) {
+    historique.push(pieces);
+    pieces = jouer(pieces, c);
+  }
+  effacerIndice();
+  conclure(0);
+}
+
+// Au camion, ni tampon ni fiche : une fiche arrêterait aussi le chrono.
+async function choisirFin() {
+  if (mode === 'course') return finirPourTest(0);
+  const min = actuel().m;
+  // Des allers-retours : toujours un nombre pair de coups en trop.
+  const differe = seuilStandard(min) - min + 1;
+  const passe = ['express', 'Express', 'Exp', 'bolt', 0];
+  const rate = ['rate', 'Non livré', 'Raté', 'stop_circle', null];
+  const choix = mode === 'sans' ? [passe, rate] : [passe, ['standard', 'Standard', 'Std', 'local_shipping', 2],
+    ['differe', 'Différé', 'Dif', 'timer', differe + (differe % 2)], rate];
+  const bons = choix.map(([id, nom, court, dessin]) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="${id === 'rate' ? 'a-livrer' : id}" aria-label="${nom}">${interieurCase(`<span class="long">${nom}</span><span class="court">${court}</span>`, icone(dessin), '')}</button>`;
+    li.firstElementChild.addEventListener('click', () => $('question').close(id));
+    return li;
+  });
+  await demander({ image: 'settings', sujet: 'Mode test', titre: 'Finir avec quel résultat\u00a0?', texte: '', oui: 'Annuler', cases: bons });
+  const pris = choix.find(([id]) => id === $('question').returnValue);
+  if (pris) finirPourTest(pris[4]);
 }
 
 const TUTO_SPECIAUX = 'tuto-speciaux';
@@ -3223,6 +3274,8 @@ function brancherCommandes() {
   $('question-oui').addEventListener('click', () => $('question').close('oui'));
   $('question-non').addEventListener('click', () => $('question').close('non')); // distinct d'un toucher à côté
   $('question-milieu').addEventListener('click', () => $('question').close('milieu'));
+  $('finir-test').hidden = !modeTest;
+  $('finir-test').addEventListener('click', choisirFin);
   $('question-info').addEventListener('click', () => $('question').close('info'));
   // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
   $('question').addEventListener('click', (e) => { if (e.target === $('question')) $('question').close(); });
@@ -3271,8 +3324,6 @@ function brancherCommandes() {
     jouerRideau(textes, suite);
   });
   $('rideau').addEventListener('click', toucherRideau);
-  $('voir-rideau').hidden = !modeTest;
-  $('voir-rideau').addEventListener('click', () => jouerRideau({ avant: ['Chapitre livré', '', 'Tournée 2', insecables(['7 Express', '9 Standard', '4 Différé']), `+${SPECIAUX_PAR_CHAPITRE} indices spéciaux`], apres: ['À suivre', '', 'Tournée 3', 'Niveaux 41 à 60'] }, null));
   for (const b of document.querySelectorAll('[data-choix]')) {
     b.addEventListener('click', () => {
       progression = { ...progression, theme: b.dataset.choix };

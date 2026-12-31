@@ -951,3 +951,7 @@ Les pages de chapitres étaient les seules à choisir le dépôt dans la barre d
 ### « Quoi de neuf » et atelier à jour — 31/12/2026
 
 La grande mise à jour annonçait tout sauf les ajouts du jour : « Quitter » et « Pause » y prennent la ligne du mode gaucher, qui rejoint le titre de celle des réglages (sur un petit écran seuls les titres se lisent), et la ligne des paliers dit que les missions grandissent par chapitre. L’atelier de test montre les nouvelles fiches (séries fermées, abandon du Sans faute) et le rideau du palier.
+
+### Outils de test : finir un niveau, indices illimités — 31/12/2026
+
+Tâche Notion d’Antoni. En mode test (page d’essai et site), chaque plateau a « Test : finir le niveau », sur sa ligne en bas : Express, Standard, Différé ou Non livré, Express ou Raté au Sans faute, sans fiche au camion qui n’a pas de tampon (une fiche y arrêterait aussi le chrono). Les coups ajoutés sont de vrais coups, pour que la partie enregistrée reste relisible. Les indices spéciaux sont illimités comme les normaux, sauf au colis du jour qui n’en a jamais ; ils passent d’abord, comme chez un joueur : un indice normal ne sort qu’une fois l’Express perdu. « Voir le rideau » quitte Réglages › À propos : l’atelier le rejoue déjà. Sur 384 × 824, le plateau ne rétrécit pas ; sur 320 × 568, ses cases passent de 51 à 45 px, en mode test seulement (mesuré).

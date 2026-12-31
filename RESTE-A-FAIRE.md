@@ -2,11 +2,13 @@
 
 - [ ] Accueil large sur PC, par exemple Quai à gauche et Missions à droite (repoussé par Antoni le 29/12/2026).
 - [ ] Très petit écran (320 × 568) : sous la consigne du tutoriel, les cases font 37 px, sous les 48 de la règle.
+- [ ] Mode test à 200 % (206 × 445) : la pastille « TEST » écrase l’en-tête et le plateau tombe à 16 px de haut (vu le 31/12/2026, déjà là avant le bouton « finir »). Un joueur normal n’est pas concerné (141 px).
 - [ ] iPhone : le geste retour depuis Missions ou Bureau ne ramène pas à Quai, Safari ne prévient pas l’appli.
 
 ## À vérifier sur le S26 et l’iPhone 17 Pro Max
 
 - [ ] « Quitter » et « Abandonner » : faciles à toucher, sans gêner les autres boutons ; « Pause » au camion cache bien le plateau.
+- [ ] Mode test : « Test : finir le niveau » sur chaque plateau, les quatre résultats ; indices « ∞ spéciaux » ; « Voir le rideau » absent d’À propos.
 - [ ] Pages de chapitres : les intercalaires Dépôt 1 / Dépôt 2 changent bien de dépôt ; rien ne défile.
 - [ ] Paliers : les cadenas du camion et du Sans faute se touchent bien ; finir un chapitre les ouvre et la fiche le dit.
 - [ ] Sans faute : fermer l’appli termine le parcours ; passer sur une autre appli et revenir ne le termine pas.

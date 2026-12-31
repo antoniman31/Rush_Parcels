@@ -934,11 +934,12 @@ test('mode test : 7 touches sur la version ouvrent tout sans toucher à la progr
   await page.locator('#liste-collection button').first().waitFor();
   assert.equal(await page.locator('#liste-collection button[data-verrou]').count(), 0);
   await page.goto(`${url}#jeu/90`);
-  await page.getByRole('button', { name: '∞ indices' }).click();
-  assert.equal(await page.locator('#question-texte').textContent(), 'Pas de tampon Express pour cet essai.'); // stock illimité : rien à compter
+  await page.getByRole('button', { name: '∞ spéciaux' }).click(); // les spéciaux d’abord, comme pour un joueur
+  assert.equal(await page.locator('#question-texte').textContent(), 'Le tampon Express reste possible, sans indice gagné.'); // stock illimité : rien à compter
   await page.locator('#question-oui').click();
   await page.locator('.fantome').waitFor();
-  assert.equal(JSON.parse((await lire()) ?? '{}').utilises ?? 0, 0);
+  const apres = JSON.parse((await lire()) ?? '{}');
+  assert.deepEqual([apres.utilises ?? 0, apres.speciales ?? {}], [0, {}]); // ni normal ni spécial débité
 
   await page.goto(`${url}#reglages`);
   await sept();
@@ -1226,20 +1227,6 @@ test('fin de chapitre : un toucher passe le rideau, et rejouer le niveau ne le r
   await resoudreNiveau(page, 20);
   await page.locator('#suivant').click({ timeout: 10000 });
   await page.waitForURL(/#jeu\/21$/);
-  assert.equal(await page.locator('#rideau').isVisible(), false);
-  await fermer();
-});
-
-test('mode test : « Voir le rideau » dans les réglages, absent sinon', async () => {
-  const { page, fermer } = await ouvrir('#reglages');
-  await deplier(page, 'À propos');
-  const voir = page.getByRole('button', { name: 'Voir le rideau' });
-  assert.equal(await voir.isVisible(), false);
-  await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
-  await page.reload();
-  await deplier(page, 'À propos');
-  await voir.click({ timeout: 5000 });
-  await page.locator('#rideau').click({ timeout: 2000 });
   assert.equal(await page.locator('#rideau').isVisible(), false);
   await fermer();
 });
@@ -7814,4 +7801,83 @@ test('atelier de test : les séries fermées, l’abandon du Sans faute et le ri
   await choisir(page, 'Rideau du palier');
   await page.locator('#rideau-titre', { hasText: 'Séries 5 à 8' }).waitFor({ timeout: 8000 });
   await fermer();
+});
+
+const finir = (page) => page.getByRole('button', { name: /finir le niveau/ });
+const tamponFinal = (page) => page.locator('#question-niveaux');
+
+test('mode test : « Voir le rideau » a quitté les réglages, l’atelier le garde', async () => {
+  const { page, fermer } = await enModeTest();
+  await page.evaluate(() => { location.hash = 'reglages'; });
+  await deplier(page, 'À propos');
+  assert.equal(await page.getByRole('button', { name: 'Voir le rideau' }).count(), 0);
+  await auAtelier(page, 'Anim.');
+  await page.locator('#atelier-boutons').getByRole('button', { name: 'Rideau de chapitre', exact: true }).waitFor({ timeout: 5000 });
+  await fermer();
+});
+
+test('mode test : « finir le niveau » livre avec le tampon choisi, et n’existe pas sans lui', async () => {
+  const sans = await ouvrir('#jeu/1');
+  await sans.page.locator('#plateau svg').first().waitFor();
+  assert.equal(await finir(sans.page).count(), 0);
+  await sans.fermer();
+  const { page, fermer } = await enModeTest();
+  assert.equal(await finir(page).count(), 0, 'pas à l’accueil');
+  for (const [choix, attendu] of [['Express', 'express'], ['Standard', 'standard'], ['Différé', 'differe'], ['Non livré', 'rate']]) {
+    await page.evaluate(() => { location.hash = 'tournees'; });
+    await page.getByRole('button', { name: /^Niveau 3,/ }).click();
+    await finir(page).click({ timeout: 5000 });
+    await tamponFinal(page).getByRole('button', { name: choix }).click({ timeout: 5000 });
+    const barre = attendu === 'rate' ? '#choix-defaite' : '#choix-victoire';
+    await page.locator(barre).waitFor({ timeout: 8000 });
+    if (attendu !== 'rate') assert.equal(await page.locator('#tampon').textContent(), choix);
+    assert.equal(await finir(page).isVisible(), false, `${choix} : plus rien à finir`);
+  }
+  await fermer();
+});
+
+test('mode test : « finir le niveau » sert aussi au Sans faute et au camion', async () => {
+  const { page, fermer } = await enModeTest();
+  await page.evaluate(() => { location.hash = 'sans'; });
+  await page.locator('#depart-sans').click();
+  await finir(page).click({ timeout: 8000 });
+  assert.equal(await tamponFinal(page).getByRole('button').count(), 2); // passé ou raté : ni Standard ni Différé
+  await tamponFinal(page).getByRole('button', { name: 'Express' }).click();
+  await page.locator('#score-note', { hasText: 'Colis 2 sur' }).waitFor({ timeout: 8000 });
+  await page.evaluate(() => { location.hash = 'chrono'; });
+  await page.locator('#depart').click();
+  // Au camion, ni tampon ni fiche : le colis en cours part aussitôt le décompte fini.
+  await page.locator('#decompte').waitFor({ timeout: 5000 }); // sinon « caché » serait vrai avant même le décompte
+  await page.locator('#decompte').waitFor({ state: 'hidden', timeout: 10000 });
+  await finir(page).click({ timeout: 5000 });
+  // Le premier colis porte son temps, « ici » passe au deuxième.
+  await page.waitForFunction(() => /ici/.test(document.querySelectorAll('#etapes li')[1]?.textContent ?? ''), null, { timeout: 8000 });
+  assert.equal(await page.locator('#question[open]').count(), 0);
+  await fermer();
+});
+
+test('mode test : les indices spéciaux sont illimités comme les normaux', async () => {
+  const { page, fermer } = await enModeTest();
+  assert.equal(await page.locator('#speciaux-reprise').textContent(), '∞');
+  await page.evaluate(() => { location.hash = 'jeu/3'; });
+  await page.locator('#indice', { hasText: '∞ spéciaux' }).waitFor({ timeout: 5000 });
+  await fermer();
+});
+
+test('mode test : avec « finir le niveau », le plateau reste entier au-dessus de la barre', async () => {
+  // Sans la taille du zoom à 200 % (206×445) : la pastille TEST y écrase déjà l’en-tête, avec ou sans ce bouton.
+  for (const [width, height] of [[320, 568], [384, 824], [440, 956], [1280, 720]]) {
+    const { page, fermer } = await enModeTest({ viewport: { width, height } });
+    await page.evaluate(() => { location.hash = 'jeu/3'; });
+    await finir(page).waitFor({ timeout: 5000 });
+    const m = await page.evaluate(() => {
+      const plateau = document.querySelector('#plateau').getBoundingClientRect();
+      const bouton = document.querySelector('#finir-test').getBoundingClientRect();
+      return { dessous: Math.round(plateau.bottom - bouton.top), defile: document.documentElement.scrollHeight - innerHeight, haut: bouton.height };
+    });
+    const ou = `${width}×${height} : ${JSON.stringify(m)}`;
+    assert.ok(m.dessous <= 0 && m.haut >= 47.5, ou);
+    assert.ok(m.defile <= 0, ou);
+    await fermer();
+  }
 });
