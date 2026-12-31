@@ -879,7 +879,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 8);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 14);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 15);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -4194,11 +4194,11 @@ test('animations des réglages : trois vitesses et leurs interrupteurs, chacun g
     await deplier(page, 'Animations');
     const section = page.locator('#ecran-reglages details[open]');
     const boutons = section.locator('.ligne-reglage');
-    assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2', 'Ouverture de la surprise', 'Petites animations'], ou);
+    assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2', 'Ouverture de la surprise', 'Médailles', 'Petites animations'], ou);
     const m = await section.locator('button').evaluateAll((l) => l.map((b) => ({ h: b.getBoundingClientRect().height, coupe: [b, ...b.querySelectorAll('b, small')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') })));
     assert.ok(m.every((x) => x.h >= 48 && !x.coupe), `${ou} ${JSON.stringify(m)}`);
     await boutons.nth(1).click();
-    assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true', 'true', 'true'], ou);
+    assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true', 'true', 'true', 'true'], ou);
     const p = await sauvee(page);
     assert.deepEqual([p.rideauLancement, p.rideau, p.rideauDepot, p.surprise, p.petites], [true, false, true, true, true], ou);
     await fermer();
