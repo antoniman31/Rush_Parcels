@@ -1681,6 +1681,7 @@ div.carte .avancee i { height: 0.625rem; }
 .attend .n { background-image: linear-gradient(var(--encre), var(--encre)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 5px; }
 @media (prefers-reduced-motion: no-preference) {
   .attend .n { animation: attend 3s linear calc(var(--sortie, 0.3s) + 0.8s) backwards; }
+  .attend.repris .n { animation-delay: 0s; }
   @keyframes attend { from { background-size: 0 5px; } }
 }
 

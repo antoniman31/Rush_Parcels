@@ -1412,25 +1412,30 @@ function arreterRelecture() {
   montrerRetour();
 }
 
-// « Enchaîner seul » : la suite part après trois secondes, sauf si le joueur touche l'écran, ouvre une fiche ou s'en va.
+// « Enchaîner seul » : la suite part après trois secondes, sauf si le joueur touche l'écran ou s'en va. Une fiche
+// la suspend ; fermée, elle reprend (« Continuer » passe tout de suite).
 let enchainement = null;
 function arreterEnchainement() {
   clearTimeout(enchainement);
   enchainement = null;
-  suiteVictoire().classList.remove('attend');
+  suiteVictoire().classList.remove('attend', 'repris');
 }
-function enchainer() {
+// « reprise » : après une fiche, la sortie du colis a déjà été vue. 0 : tout de suite.
+function enchainer(reprise) {
+  arreterEnchainement();
   const b = suiteVictoire();
   if (!progression.enchainer || b.hidden || b.disabled) return;
   if (!enRush && !['tirage', 'niveau'].includes(suiteFin()?.quoi)) return; // le bout du dépôt : à lui de choisir
   if (enRush && progression[MODES[mode].champ][numero] > actuel().m) return; // sans Express, réessayer ou passer se choisit
+  if (reprise === 0) { b.click(); return; }
   const depart = location.hash;
   b.classList.add('attend');
+  b.classList.toggle('repris', Boolean(reprise));
   enchainement = setTimeout(() => {
     const libre = enchainement && location.hash === depart && !$('question').open && !relecture && $('rideau').hidden && document.visibilityState === 'visible';
     arreterEnchainement();
     if (libre) b.click();
-  }, patience(dureeSortie() + 800 + 3000)); // la sortie et le tampon d'abord
+  }, reprise ?? patience(dureeSortie() + 800 + 3000)); // la sortie et le tampon d'abord
 }
 
 function commencer(n) {
@@ -2114,7 +2119,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, note = '', titre, texte, non, oui, danger = false, app = false, etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
+function demander({ image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -2125,6 +2130,8 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   $('question-texte').textContent = texte;
   $('question-non').textContent = non ?? '';
   $('question-non').hidden = !non; // simple message : un seul bouton
+  $('question-milieu').textContent = milieu;
+  $('question-milieu').hidden = !milieu;
   $('question-oui').textContent = oui;
   $('question-oui').className = danger ? 'efface' : 'principal';
   $('question-app').hidden = !app;
@@ -2155,6 +2162,10 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, danger = fa
   $('question-jauge').style.setProperty('--part', jauge ?? 0);
   repondrePrecedente();
   d.returnValue = ''; // sinon un ancien « oui » resterait en mémoire
+  if (!$('ecran-jeu').hidden && !$('choix-victoire').hidden && estResolu(pieces)) {
+    const ici = location.hash;
+    d.addEventListener('close', () => { if (location.hash === ici) enchainer(d.returnValue === 'oui' && $('question-oui').textContent === 'Continuer' ? 0 : 3000); }, { once: true });
+  }
   d.showModal();
   suspendreCourse();
   return new Promise((repondre) => {
@@ -2960,6 +2971,7 @@ function brancherCommandes() {
   $('question').addEventListener('close', reprendreCourse);
   $('question-oui').addEventListener('click', () => $('question').close('oui'));
   $('question-non').addEventListener('click', () => $('question').close('non')); // distinct d'un toucher à côté
+  $('question-milieu').addEventListener('click', () => $('question').close('milieu'));
   // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
   $('question').addEventListener('click', (e) => { if (e.target === $('question')) $('question').close(); });
   $('recommencer').addEventListener('click', async () => {
@@ -3284,12 +3296,12 @@ async function annoncerHabits() {
   const [image, sujet, texte] = NOUVEAUX[articles[0].cle];
   const deux = articles.length > 1;
   const tenue = Object.fromEntries(articles.map((h) => [h.cle, h.id]));
-  const equiper = await demander({
+  await demander({
     image, sujet: seuil === SEUIL_COLLECTION ? 'Collection ouverte' : deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
     titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
-    non: 'Voir la collection', oui: 'Équiper', apercu: tenue,
+    non: 'Collection', milieu: 'Équiper', oui: 'Continuer', apercu: tenue,
   });
-  if (equiper) {
+  if ($('question').returnValue === 'milieu') {
     for (const cle of Object.keys(tenue)) delete essai[cle];
     progression = { ...progression, ...tenue };
     sauver();

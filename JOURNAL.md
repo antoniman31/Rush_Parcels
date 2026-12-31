@@ -883,3 +883,7 @@ En mode test, les essais sont sans limite, à sa demande, pour pouvoir tout vér
 ### Mode gaucher : le haut aussi — 31/12/2026
 
 Antoni a demandé que les boutons du haut s’inversent comme ceux du bas. Le réglage « Barre pour gaucher » devient « Mode gaucher ».
+
+### « Continuer » sur la fiche des articles, et l’enchaînement repris — 31/12/2026
+
+Antoni ne pouvait fermer la fiche qu’en touchant à côté : elle a maintenant « Continuer ». Et une fiche de victoire arrêtait « Enchaîner seul » pour de bon ; il reprend à sa fermeture.

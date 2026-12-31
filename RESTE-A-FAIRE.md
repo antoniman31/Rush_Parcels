@@ -24,6 +24,7 @@
 - [ ] Primes du colis du jour : « Voir ma surprise » saute, le colis s’ouvre, les indices pleuvent sans saccade ; animation coupée, une simple fiche.
 - [ ] Colis du jour : quatre essais comptés, « Rejouer » seulement sans Express, jour raté proposé au retour.
 - [ ] Mode gaucher : roue à gauche, maison et flèche à droite, à l’accueil, en partie et dans les listes.
+- [ ] « Enchaîner seul » allumé : après une fiche, « Continuer » passe au niveau suivant, toucher à côté ou « Équiper » laisse 3 secondes.
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
 - [ ] Fin de partie : le colis géant à la couleur du colis porté, le cachet au milieu, rien d’écrit deux fois ; perdu en carton terni ; colis du jour, rush et Sans faute compris.
 - [ ] Camion, arrivée : temps lisible, temps des cinq colis, cachet « Record » ou « Expédié » ; « Repartir », « Série suivante » et « Les séries » mènent au bon endroit ; le geste retour ramène à l’accueil.
@@ -63,7 +64,7 @@
 - [ ] Couleurs : étiquettes blanches dans les huit thèmes, Entrepôt caramel en clair et kraft clair en sombre, barres lisibles.
 - [ ] Geste retour : depuis une partie il mène à l’accueil, avec l’avertissement dès un coup joué et au camion ; « Continuer » garde la partie, et un second geste redemande.
 - [ ] Victoire : tampon très grand sur le plateau, barre sur deux rangées, bouton du chapitre.
-- [ ] Fiche de déblocage : aperçu habillé du nouvel article, « Équiper » le porte aussitôt, « Voir la collection » ouvre son rayon.
+- [ ] Fiche de déblocage : aperçu habillé du nouvel article, « Équiper » le porte aussitôt, « Collection » ouvre son rayon, « Continuer » ferme sans rien changer.
 
 ## À vérifier sur un iPhone, si l’occasion se présente
 
