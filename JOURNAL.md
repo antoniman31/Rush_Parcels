@@ -747,3 +747,7 @@ Les essais du jeu continuent de tourner derrière l'écran : le serveur d'essai 
 ### Maintenance : nouvelle phrase — 30/12/2026
 
 Demande d'Antoni : « Le jeu sera de nouveau accessible dès qu’elle sera prête » remplace « Le jeu rouvrira tout seul… ». Le jeu reste fermé, rien d'autre ne change.
+
+### Règles communes mises à jour — 31/12/2026
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 8e29dc6), par la propagation automatique.
