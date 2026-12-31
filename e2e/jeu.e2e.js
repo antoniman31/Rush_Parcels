@@ -7334,3 +7334,28 @@ test('dossiers : la fiche sous les onglets a ses deux coins du haut droits', asy
   }
   await fermer();
 });
+
+// Côtés clairs et bas brun : une bordure ordinaire se rejoint en biseau au pied de chaque onglet fermé.
+test('dossiers : la ligne au pied des onglets est droite d’un bout à l’autre', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 412, height: 891 }, reducedMotion: 'reduce' });
+  await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
+  for (const ecran of ['sans', 'chrono', 'medailles']) {
+    await page.goto(`${url}?pied#${ecran}`);
+    await page.locator(`#dossier-${ecran} .depots button`).first().waitFor();
+    await page.waitForTimeout(200);
+    const image = (await page.screenshot()).toString('base64');
+    const ecarts = await page.evaluate(async ([b64, e]) => {
+      const im = new Image(); im.src = `data:image/png;base64,${b64}`; await im.decode();
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const k = im.width / innerWidth;
+      const point = (a, b) => [...x.getImageData(Math.floor(a * k), Math.floor(b * k), 1, 1).data].slice(0, 3).join();
+      return [...document.querySelectorAll(`#dossier-${e} .depots button`)].flatMap((bouton) => {
+        const r = bouton.getBoundingClientRect(); const ligne = point(r.left + r.width / 2, r.bottom - 1.5);
+        return [['gauche', r.left + 0.5], ['droite', r.right - 0.5]].filter(([, a]) => point(a, r.bottom - 1.5) !== ligne).map(([cote]) => `${bouton.textContent} ${cote}`);
+      });
+    }, [image, ecran]);
+    assert.deepEqual(ecarts, [], ecran);
+  }
+  await fermer();
+});
