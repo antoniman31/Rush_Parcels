@@ -153,12 +153,12 @@ let payeSpecial = false; // il a été payé d'un indice spécial
 
 // Une erreur s'ouvre en fiche. Une fois par lancement et par sujet : un stockage plein échoue à chaque coup.
 const signalees = new Set();
-async function signaler(titre, texte, { unique = true, sujet = 'Ma progression', image = 'save', ...suite } = {}) {
+async function signaler(titre, texte, { unique = true, sujet = 'Ma progression', ...suite } = {}) {
   if (unique && signalees.has(titre)) return false;
   signalees.add(titre);
   // Une autre fiche est ouverte : attendre qu'elle se ferme, sinon l'erreur en effacerait la question.
   while ($('question').open) await new Promise((ok) => { $('question').addEventListener('close', ok, { once: true }); });
-  return demander({ image, sujet, titre, texte, oui: 'Compris', ...suite });
+  return demander({ image: 'warning', sujet, titre, texte, oui: 'Compris', ...suite, erreur: true });
 }
 const STOCKAGE = 'Libère du stockage ou quitte la navigation privée.';
 
@@ -2149,7 +2149,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
+function demander({ erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -2166,6 +2166,7 @@ function demander({ image, sujet, note = '', titre, texte, non, oui, milieu = ''
   $('question-oui').className = danger ? 'efface' : 'principal';
   $('question-app').hidden = !app;
   $('question-etapes').hidden = !etapes;
+  d.classList.toggle('erreur', erreur);
   d.classList.toggle('annonce', Boolean(apercu));
   d.classList.toggle('trouvaille', Boolean(caisse));
   $('question-apercu').hidden = !apercu && !caisse;
@@ -3641,7 +3642,7 @@ async function demarrer() {
     $('ecran-panne').hidden = false;
     $('retour').hidden = $('maison').hidden = $('ouvrir-reglages').hidden = $('barre').hidden = true;
     $('reessayer').addEventListener('click', () => location.reload());
-    signaler('Niveaux non chargés', 'Vérifie ta connexion, puis réessaie.', { sujet: 'Connexion', image: 'refresh', oui: 'Réessayer' }).then((oui) => { if (oui) location.reload(); });
+    signaler('Niveaux non chargés', 'Vérifie ta connexion, puis réessaie.', { sujet: 'Connexion', oui: 'Réessayer' }).then((oui) => { if (oui) location.reload(); });
     return;
   }
   // Après le chargement des niveaux : sans leurs minimums, on ne sait pas compter les Express. Enregistré avec le prochain colis, pas ici : rien n'a changé pour le joueur.

@@ -895,3 +895,7 @@ Un indice par Express en donnait beaucoup trop : on en gagne désormais un tous 
 ### Les chapitres fermés se voient — 31/12/2026
 
 On pouvait ouvrir un chapitre dont tous les colis portaient un cadenas. Son bouton est désormais fermé, et le toucher dit quoi finir d’abord.
+
+### Des bandeaux de couleur, des erreurs rayées — 31/12/2026
+
+Le haut des fiches, blanc et en petites majuscules, faisait triste. Il prend la couleur du thème. Les erreurs sont en rouge avec un contour de chantier, pour ne pas les confondre.

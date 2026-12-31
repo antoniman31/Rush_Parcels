@@ -4073,6 +4073,33 @@ test('chapitres fermés : cadenas, la fiche dit quoi finir et combien, et le gli
   await fermer();
 });
 
+test('fiches : bandeau à la couleur du thème ; une erreur en rouge, triangle et contour de chantier', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+  const lire = () => page.locator('#question[open]').evaluate((d) => {
+    const temoin = document.createElement('i'); d.append(temoin);
+    const couleur = (v) => { temoin.style.color = v; return getComputedStyle(temoin).color; };
+    const [accent, danger] = [couleur('var(--accent)'), couleur('var(--danger)')]; temoin.remove();
+    const e = d.querySelector('.entete'); const f = getComputedStyle(d.querySelector('.fiche')); const s = getComputedStyle(e);
+    return { fond: s.backgroundColor === accent ? 'accent' : s.backgroundColor === danger ? 'danger' : s.backgroundColor, casse: s.textTransform,
+      rond: getComputedStyle(e.querySelector('.icone')).borderRadius, raye: f.backgroundImage.includes('repeating-linear-gradient'), bord: f.borderTopWidth, erreur: d.classList.contains('erreur') };
+  });
+  await reglage(page, { meilleurs: {} });
+  await page.goto(`${url}#tournees`);
+  await page.locator('#chapitres button').nth(1).click();
+  const normale = await lire();
+  assert.deepEqual([normale.fond, normale.casse, normale.rond, normale.raye, normale.erreur], ['accent', 'none', '50%', false, false]);
+  await page.locator('#question-non').click();
+  await page.evaluate(() => localStorage.setItem('rush-parcels', 'pas du JSON'));
+  await page.goto(`${url}?abimee`);
+  await page.locator('#question[open]', { hasText: 'Progression illisible' }).waitFor();
+  const erreur = await lire();
+  assert.deepEqual([erreur.fond, erreur.raye, erreur.bord, erreur.erreur], ['danger', true, '8px', true]);
+  const dessin = await page.locator('#question .entete .icone path').getAttribute('d');
+  assert.ok(dessin.startsWith('M92-120'), 'le triangle d’alerte');
+  assert.ok(await page.locator('#question[open]').evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.getBoundingClientRect().top >= 0), 'la fiche tient');
+  await fermer();
+});
+
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await reglage(page, { enchainer: true });

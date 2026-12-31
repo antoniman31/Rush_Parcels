@@ -19,6 +19,9 @@
   --bande-accent: light-dark(#7a4a12, #7a4a12);
   --motif-encre: light-dark(#b49567, #5b4226);
   --danger: light-dark(#b91c1c, #ff9a8f);
+  /* Le bandeau d’une erreur : son texte sur le rouge, et la rayure sombre du chantier. */
+  --sur-danger: light-dark(#ffffff, #16100a);
+  --chantier: light-dark(#1c140c, #1c140c);
   --fragile: #d42015;
   --etiquette: light-dark(#fffaf0, #fffaf0);
   --encre: light-dark(#2b2014, #2b2014);
@@ -498,9 +501,21 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .revue .saute { display: none; }
 /* Étiquette claire en tête d'une fiche : questions, erreurs, tutoriel et rideau ont la même. */
 #question .fiche, .guide.fiche, .rideau .fiche { --mv: var(--e3); --mh: var(--e3); padding: var(--mv) var(--mh); overflow: hidden; }
-#question .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); }
-:is(#question, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
+#question .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); }
+:is(#question, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; }
 :is(#question, .guide, .rideau) .entete i { margin-left: auto; white-space: nowrap; }
+/* Le bandeau des fiches : la couleur du thème, un bord dentelé de timbre, l'icône dans un rond clair. Les petites majuscules de machine faisaient triste. */
+:is(.guide, :is(#question, .rideau) .fiche) > .entete { position: relative; gap: var(--e2); min-height: 3.5rem; padding: var(--e2) var(--e3) 14px; border: 0; background: var(--accent); color: var(--sur-accent); font: 800 clamp(0.9375rem, 4.5vw, 1.125rem)/1.15 system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete::after { content: ''; position: absolute; right: 0; bottom: -1px; left: 0; height: 8px; background: radial-gradient(circle at 8px 9px, var(--carte) 6px, transparent 6.5px) 0 0 / 16px 8px repeat-x; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete :is(.icone, b) { min-width: 0; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete .icone { box-sizing: border-box; width: 2.5rem; height: 2.5rem; padding: 7px; border-radius: 50%; background: var(--bande); color: var(--bande-accent); }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete i:not(:empty) { flex: none; margin-left: auto; padding: 4px 10px; border-radius: 99px; background: var(--bande); color: var(--encre); font-size: clamp(0.75rem, 3.4vw, 0.8125rem); line-height: 1.3; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete i .icone { display: inline-block; width: 1rem; height: 1rem; padding: 0; vertical-align: -0.15em; background: none; }
+/* Une erreur ne doit pas ressembler à une fiche ordinaire, même en Verrerie où tout est rouge : triangle et contour de chantier. */
+#question.erreur .fiche { border: 8px solid transparent; background: linear-gradient(var(--carte), var(--carte)) padding-box, repeating-linear-gradient(135deg, var(--danger) 0 9px, var(--chantier) 9px 18px) border-box; }
+#question.erreur .fiche > .entete { background: var(--danger); color: var(--sur-danger); }
+#question.erreur .fiche > .entete .icone { color: var(--encre-danger); }
+#question.erreur #question-oui { border-color: var(--danger); }
 /* Fin de partie : l'écran devient le colis express porté, une étiquette en haut, le cachet, une étiquette en bas. */
 .accuse {
   --carte: var(--bande); --papier-lie: color-mix(in srgb, var(--terni) 45%, var(--bande));
@@ -1005,6 +1020,15 @@ button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-s
   #ecran-jeu .guide .entete .icone { width: 1.125rem; height: 1.125rem; }
   #ecran-jeu .guide button { margin-block: -0.75rem; }
   #ecran-jeu .guide button::before { inset: 0.875rem 0; }
+}
+/* En partie, le bandeau du tutoriel reste bas : chaque pixel est pris au plateau. */
+#ecran-jeu #guide > .entete { min-height: 2.75rem; padding: var(--e1) var(--e3) 11px; }
+#ecran-jeu #guide > .entete .icone { width: 1.875rem; height: 1.875rem; padding: 5px; }
+@media (max-height: 700px) {
+  #ecran-jeu #guide > .entete { min-height: 0; padding: 1px var(--e2) 5px; }
+  #ecran-jeu #guide > .entete::after { height: 5px; background: radial-gradient(circle at 5px 6px, var(--carte) 4px, transparent 4.5px) 0 0 / 10px 5px repeat-x; }
+  #ecran-jeu #guide > .entete .icone { width: 1.25rem; height: 1.25rem; padding: 2px; }
+  #ecran-jeu #guide > .entete b { font-size: 0.875rem; }
 }
 
 /* Listes de niveaux : un chapitre par page, qui tient dans la hauteur de l'écran. */
