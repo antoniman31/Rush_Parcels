@@ -943,3 +943,7 @@ Antoni trouvait cet écran trop différent des autres, alors que le camion leur 
 ### Paliers du camion et du Sans faute, nouveaux seuils — 31/12/2026
 
 Antoni trouvait que le camion s’ouvrait trop tôt et donnait tout d’un coup. Sur frise puis sur maquette : les deux missions gardent leur seuil d’ouverture mais grandissent avec les chapitres finis du mode, quatre séries (vingt colis) à la fois. Les seuils changent : Fragile 13, Double 18, Camion 23, Sans faute 28. La règle « tout ouvert avec le mode » est remplacée.
+
+### Dépôts en intercalaires sur les pages de chapitres — 31/12/2026
+
+Les pages de chapitres étaient les seules à choisir le dépôt dans la barre du bas. Antoni les veut comme le camion et le Sans faute : un intercalaire par dépôt sur la fiche du chapitre, et la barre ne garde que les cinq chapitres. Le compte « 37 / 100 » par dépôt disparaît avec l’ancien bouton, comme sur la maquette.

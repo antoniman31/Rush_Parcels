@@ -1208,22 +1208,8 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .groupe-niveaux .niveaux { flex: none; align-content: start; width: clamp(4 * var(--tactile) + 15px, (100cqh - 20px - var(--total)) * 0.8 + 15px, 100cqw); }
 .chapitres { display: flex; flex: 1; gap: var(--e1); max-width: var(--largeur); }
 .chapitres button { flex: 1; }
-/* Les dépôts ont leur rangée au-dessus des chapitres ; sur un écran court, un seul bouton les rejoint. */
-.barre:has(> #depots:not([hidden])) { flex-direction: column; align-items: center; gap: var(--entre); }
-.barre:has(> #depots:not([hidden])) > .chapitres:not([hidden]) { flex: none; width: 100%; }
-@media (min-height: 641px) { body:has(#depots:not([hidden])) { --barre: calc(2 * var(--coupon) + var(--entre) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); } }
-#depots .court { display: none; }
-#depots .clos .n { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
-#depots .clos .n .icone { flex: none; width: 0.9rem; height: 0.9rem; }
 /* Le cadenas d’un chapitre fermé tient sous les pointillés, sans grandir le bouton. */
 #chapitres .clos .n .icone { width: 0.875rem; height: 0.875rem; }
-@media (max-height: 640px) {
-  .barre:has(> #depots:not([hidden])) { flex-direction: row; }
-  .barre:has(> #depots:not([hidden])) > #chapitres { flex: 1; width: auto; }
-  .barre:has(> #depots:not([hidden])) > #depots:not([hidden]) { flex: 0 0 var(--tactile); width: auto; }
-  #depots > :not(.court) { display: none; }
-  #depots .court { display: flex; }
-}
 /* Le bouton du chapitre joué : l'icône et le nom en haut, les colis livrés dessous. */
 .avec-nom { display: flex; align-items: center; justify-content: center; gap: var(--e1); font-size: clamp(0.75rem, 3.6vw, 0.9375rem); line-height: 1; white-space: nowrap; }
 .coupon .avec-nom .icone { width: 1.25rem; height: 1.25rem; }
@@ -1885,7 +1871,8 @@ div.carte .avancee i { height: 0.625rem; }
   /* L’étiquette passe en bande : plus de trait pointillé d’où partir. */
   :is(.dossier, .depart-bloc) > .depots { padding: 0; }
   /* Sur un écran court, une règle plus forte gardait ces étiquettes étroites au lieu d’une bande. */
-  :is(#dossier-chrono, #dossier-sans, #dossier-medailles) > .fiche > .etiquette { width: auto !important; }
+  /* « :is(#dossier-chrono, …) » donne le poids d'un identifiant : sans lui, la souche étroite des grandes cartes l'emporte. */
+  :is(#dossier-chrono, .dossier) > .fiche > .etiquette { width: auto !important; }
   /* Noms courts côte à côte (demande d’Antoni) : empilés, les onglets ne touchaient plus la fiche. */
   .depots .icone { display: none; }
   .depots button[data-court] .intitule { display: none; }

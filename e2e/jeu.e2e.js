@@ -208,7 +208,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   // Changer d'écran au même instant montrerait encore l'ancien compte : un doigt ne va pas si vite, l'essai si.
   await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('rush-parcels')).meilleurs).length === 0);
   await page.goto(`${url}#tournees`);
-  await page.locator('#depots button', { hasText: /Dépôt 1\s*0 \/ 100/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste .tete-liste .entete i', { hasText: /^0 \/ 20$/ }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#reglages`);
   await deplier(page, 'Ma progression');
   // Lecture ralentie exprès : sans attendre la fin de l'import, le test échouait une fois de temps en temps.
@@ -220,7 +220,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   // Le champ est vidé quand l'import est fini.
   await page.waitForFunction(() => document.querySelector('#fichier').value === '');
   await page.goto(`${url}#tournees`);
-  await page.locator('#depots button', { hasText: /Dépôt 1\s*1 \/ 100/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste .tete-liste .entete i', { hasText: /^1 \/ 20$/ }).waitFor({ timeout: 5000 });
   await fermer();
 });
 
@@ -291,9 +291,9 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   await page.getByRole('button', { name: 'Retour' }).click();
   // La liste se redessine après le changement d'adresse : on attend le texte au lieu de le lire aussitôt.
-  await page.locator('#depots button', { hasText: /Dépôt 1\s*1 \/ 100/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste-palettes .tete-liste .entete i', { hasText: /^1 \/ 20$/ }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
-  await page.locator('#depots button', { hasText: /Dépôt 1\s*0 \/ 100/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste .tete-liste .entete i', { hasText: /^0 \/ 20$/ }).waitFor({ timeout: 5000 });
   await fermer();
 });
 
@@ -6037,7 +6037,7 @@ test('dépôts : un colis livré au Dépôt 2 se note à part, et le niveau 100 
   await o.fermer();
 });
 
-test('dépôts : boutons au-dessus des chapitres, un seul sur un écran court, sans défiler, à toutes les tailles', async () => {
+test('dépôts : en intercalaires sur la fiche du chapitre, sans défiler, à toutes les tailles', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 680], [360, 700], [390, 780], [390, 844], [412, 891], [1280, 800]]) {
     const { page, fermer } = await ouvrirDepots({ meilleurs: { ...scoresDe(niveaux, 63), 101: 99 } }, { viewport: { width, height } });
     const ou = `${width}×${height}`;
@@ -6047,13 +6047,13 @@ test('dépôts : boutons au-dessus des chapitres, un seul sur un écran court, s
     await page.goto(`${url}#tournees`);
     await page.locator('.niveaux button').first().waitFor();
     await tient('chapitres');
-    const court = height <= 640;
-    const visibles = page.locator('#depots button:visible');
-    assert.equal(await visibles.count(), court ? 1 : 2, ou);
-    assert.deepEqual((await visibles.evaluateAll((l) => l.map((b) => b.innerText.replace(/\s+/g, ' ').trim()))), court ? ['D1 63'] : ['Dépôt 1 63 / 100', 'Dépôt 2 1 / 100'], ou);
-    for (const b of await page.locator('#barre button:visible').all()) { const r = await b.boundingBox(); assert.ok(r.width >= 47.9 && r.height >= 47.9, `${ou} : ${r.width}×${r.height}`); }
-    const [haut, bas] = [await visibles.first().boundingBox(), await page.locator('#chapitres button').first().boundingBox()];
-    if (court) assert.ok(Math.abs(haut.y - bas.y) < 1, ou); else assert.ok(haut.y + haut.height <= bas.y, ou);
+    // Demande d'Antoni : les dépôts en haut, comme au camion ; la barre du bas ne garde que les chapitres.
+    const visibles = page.locator('#depots-jeu button');
+    assert.deepEqual(await visibles.allTextContents(), ['Dépôt 1', 'Dépôt 2'], ou);
+    assert.equal(await page.locator('#barre button:visible').count(), 5, ou);
+    for (const b of [...await page.locator('#barre button:visible').all(), ...await visibles.all()]) { const r = await b.boundingBox(); assert.ok(r.width >= 47.9 && r.height >= 47.9, `${ou} : ${r.width}×${r.height}`); }
+    const [onglet, tete] = [await visibles.first().boundingBox(), await page.locator('#liste .tete-liste').boundingBox()];
+    assert.ok(onglet.y < tete.y && onglet.y + onglet.height <= tete.y + 4, `${ou} : les onglets sont sur la fiche`);
     await visibles.last().click();
     assert.match(await page.locator('#liste .tete-liste').innerText(), /^0\s+Express[\s\S]*Tournée 1[\s\S]*1 \/ 20/i, ou);
     assert.equal(await page.locator('#chapitres button').count(), 5);
@@ -6195,7 +6195,7 @@ test('« Tout effacer » : le tutoriel d’un niveau 1 déjà livré ne revient 
 
 test('dépôts : fermé, son bouton est grisé et en pointillés, à l’accueil comme aux chapitres, lisible dans les seize habillages', async () => {
   const { page, fermer } = await ouvrirDepots({ meilleurs: scoresDe(niveaux, 37) });
-  for (const [hash, sel] of [['', '#depots-accueil button'], ['#tournees', '#depots button:not(.court)']]) {
+  for (const [hash, sel] of [['', '#depots-accueil button'], ['#tournees', '#depots-jeu button']]) {
     await page.goto(`${url}${hash}`);
     await page.locator(sel).nth(1).waitFor();
     const mesures = await page.locator(sel).nth(1).evaluate((b) => {
@@ -7594,12 +7594,12 @@ test('barres de fin du colis du jour : une rangée, « Surprise » seule au-dess
 });
 
 // Demande d'Antoni : partout, les onglets partent un peu après le trait pointillé de la souche et s'arrêtent un peu avant le bord droit.
-test('intercalaires : un petit écart après le pointillé et avant le bord droit, sur les quatre écrans', async () => {
+test('intercalaires : un petit écart après le pointillé et avant le bord droit, sur les cinq écrans', async () => {
   for (const [width, height] of [[412, 891], [412, 680], [360, 740], [320, 700]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
     await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
-    for (const ecran of ['accueil', 'chrono', 'sans', 'medailles']) {
-      await page.goto(`${url}?ecart#${ecran === 'accueil' ? '' : ecran}`);
+    for (const ecran of ['accueil', 'jeu', 'chrono', 'sans', 'medailles']) {
+      await page.goto(`${url}?ecart#${ecran === 'accueil' ? '' : ecran === 'jeu' ? 'tournees' : ecran}`);
       await page.locator(`#depots-${ecran} button`).first().waitFor();
       await page.waitForTimeout(200);
       const m = await page.evaluate((e) => {
@@ -7620,8 +7620,8 @@ test('intercalaires : les onglets fermés passent derrière la fiche, l’ouvert
   for (const [width, height] of [[412, 891], [360, 740], [320, 700], [412, 600]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
     await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
-    for (const ecran of ['accueil', 'chrono', 'sans', 'medailles']) {
-      await page.goto(`${url}?derriere#${ecran === 'accueil' ? '' : ecran}`);
+    for (const ecran of ['accueil', 'jeu', 'chrono', 'sans', 'medailles']) {
+      await page.goto(`${url}?derriere#${ecran === 'accueil' ? '' : ecran === 'jeu' ? 'tournees' : ecran}`);
       await page.locator(`#depots-${ecran} button`).first().waitFor();
       await page.waitForTimeout(200);
       const m = await page.evaluate((e) => {
@@ -7649,8 +7649,8 @@ test('intercalaires : les onglets fermés passent derrière la fiche, l’ouvert
 test('intercalaires : à 200 %, l’étiquette de la fiche redevient une bande sur toute la largeur', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 206, height: 445 }, reducedMotion: 'reduce' });
   await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
-  for (const ecran of ['accueil', 'chrono', 'sans', 'medailles']) {
-    await page.goto(`${url}?bande#${ecran === 'accueil' ? '' : ecran}`);
+  for (const ecran of ['accueil', 'jeu', 'chrono', 'sans', 'medailles']) {
+    await page.goto(`${url}?bande#${ecran === 'accueil' ? '' : ecran === 'jeu' ? 'tournees' : ecran}`);
     await page.locator(`#depots-${ecran} button`).first().waitFor();
     await page.waitForTimeout(200);
     const manque = await page.evaluate((e) => {
@@ -7666,9 +7666,9 @@ test('intercalaires : à 200 %, l’étiquette de la fiche redevient une bande s
 test('intercalaires : à 200 %, D1, D2 et D1 + D2 côte à côte, l’ouvert soudé à la fiche, le nom entier pour le lecteur d’écran', async () => {
   const { page, fermer } = await ouvrir('', { viewport: { width: 206, height: 445 }, reducedMotion: 'reduce' });
   await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
-  const attendus = { accueil: ['D1', 'D2'], chrono: ['D1', 'D2', 'D1 + D2'], sans: ['D1', 'D2', 'D1 + D2'], medailles: ['D1', 'D2', 'Missions', 'Réfs'] };
+  const attendus = { accueil: ['D1', 'D2'], jeu: ['D1', 'D2'], chrono: ['D1', 'D2', 'D1 + D2'], sans: ['D1', 'D2', 'D1 + D2'], medailles: ['D1', 'D2', 'Missions', 'Réfs'] };
   for (const [ecran, noms] of Object.entries(attendus)) {
-    await page.goto(`${url}?courts#${ecran === 'accueil' ? '' : ecran}`);
+    await page.goto(`${url}?courts#${ecran === 'accueil' ? '' : ecran === 'jeu' ? 'tournees' : ecran}`);
     await page.locator(`#depots-${ecran} button`).first().waitFor();
     await page.waitForTimeout(200);
     const m = await page.evaluate((e) => {
