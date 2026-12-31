@@ -2,7 +2,8 @@
 import { lireNiveau, coupsPossibles, jouer, estResolu, estExpress, RANGEES_DOUBLE, RANGEE_SORTIE, TAILLE, filer } from './engine.js';
 import { versTexte } from './engine.js';
 import * as prog from './progression.js';
-import { dateParis, colisDu, libelleDate, mois, libelleMois, voisin, jourCourt, moisVoisin, duMois } from './jour.js';
+import { dateParis, colisDu, libelleDate, mois, libelleMois, voisin, jourCourt, moisVoisin, duMois, simulerDate } from './jour.js';
+import { fabriquer, GROUPE_JOUR, GROUPE_JEU } from './situations.js';
 import { ESSAIS_PAR_JOUR, sansLimite, SPECIAUX_DU_JOUR, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
 import { image as imageSurprise, DUREES_SURPRISE, SCENE } from './surprise.js';
 import { effet } from './effets.js';
@@ -11,7 +12,7 @@ import { lignesVictoire, lignesDefaite, lignesArrivee } from './accuse.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques, bilanJour, bilanDetails } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, noterGlissement, noterDebut, ajouter, tempsDepuis, semaine, semaines } from './compteurs.js';
-import { medailles, lireAnnoncees, suivante, COTES } from './medailles.js';
+import { medailles, lireAnnoncees, suivante, COTES, IDENTIFIANTS } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
 import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, HASARD, REFS_CACHEES, TUTO_RUSH, SEUIL_COLLECTION, palier, toutLivre, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert, RUSH_MANQUES, visite, nouveau, collectionOuverte } from './paliers.js';
@@ -77,6 +78,12 @@ let historique = [];
 const CLE_TEST = 'rush-parcels-test';
 const modeTest = localStorage.getItem(CLE_TEST) === '1';
 if (modeTest) sansLimite();
+// Atelier de test : avant le premier essai, toute la sauvegarde est copiée ; rouvrir l'atelier la rend telle quelle.
+const CLE_ATELIER = `${CLE}-atelier`;
+const CLE_SIMULATION = `${CLE}-atelier-essai`;
+const atelierActif = () => { try { return localStorage.getItem(CLE_ATELIER) !== null; } catch { return false; } };
+let simulation = {}; // { date à faire croire, geste à jouer seul }
+if (atelierActif()) try { simulation = JSON.parse(localStorage.getItem(CLE_SIMULATION)) ?? {}; if (simulation.date) simulerDate(simulation.date); } catch { simulation = {}; }
 const modeOuvert = (id) => modeTest || atteint(progression, id);
 // Le mode à palier de chaque écran ou préfixe d'adresse.
 const PALIER_DE = { pal: 'palettes', palettes: 'palettes', fra: 'fragiles', fragiles: 'fragiles', dou: 'doubles', doubles: 'doubles', jour: 'jour', calendrier: 'jour', chrono: 'chrono', course: 'chrono', sans: 'sans' };
@@ -644,6 +651,17 @@ async function direSpeciaux(offerts = 0) {
   await demander({ image: 'diamond', sujet: 'Indices spéciaux', note: offerts ? `${offerts} offerts` : '', titre: 'L’indice qui garde l’Express', texte: 'Il montre un coup sans te faire perdre l’Express. 5 au plus par niveau, jamais au colis du jour.', oui: 'Compris' });
 }
 
+function ficheSauvetage(dates, serie, perdus) {
+  const n = dates.length;
+  const jours = dates.map((d) => libelleDate(d).toLowerCase().replace(/\/.*/, '')).join(' et ');
+  return {
+    image: 'local_fire_department', sujet: n > 1 ? 'Jours ratés' : 'Jour raté', note: `tu en as ${speciauxRestants(progression)}`, dessinNote: 'diamond',
+    titre: `Sauver ta série de ${serie} jour${serie > 1 ? 's' : ''}\u00a0?`,
+    texte: `Tu as raté ${jours}. ${n > 1 ? 'Deux indices spéciaux les rattrapent' : 'Un indice spécial le rattrape'}. Sinon, la série repart à zéro${perdus ? ` et tu perds ${perdus} jour${perdus > 1 ? 's' : ''} vers ta prochaine prime` : ''}.`,
+    non: 'Laisser tomber', oui: `Payer ${n} indice${n > 1 ? 's' : ''}`,
+  };
+}
+
 // Un ou deux jours ratés se rattrapent d'un indice spécial chacun. Sans réponse, la question revient. Rend « vrai » si elle a été posée.
 async function proposerSauvetage() {
   const aujourdhui = dateParis(new Date());
@@ -652,14 +670,7 @@ async function proposerSauvetage() {
   const dernier = voisin(dates[0], -1);
   const { serie, compte } = rejouer(progression, colis, dernier);
   const perdus = dernier.slice(0, 7) === dates[0].slice(0, 7) && compte < 21 ? compte % 7 : 0;
-  const n = dates.length;
-  const jours = dates.map((d) => libelleDate(d).toLowerCase().replace(/\/.*/, '')).join(' et ');
-  const oui = await demander({
-    image: 'local_fire_department', sujet: n > 1 ? 'Jours ratés' : 'Jour raté', note: `tu en as ${speciauxRestants(progression)}`, dessinNote: 'diamond',
-    titre: `Sauver ta série de ${serie} jour${serie > 1 ? 's' : ''}\u00a0?`,
-    texte: `Tu as raté ${jours}. ${n > 1 ? 'Deux indices spéciaux les rattrapent' : 'Un indice spécial le rattrape'}. Sinon, la série repart à zéro${perdus ? ` et tu perds ${perdus} jour${perdus > 1 ? 's' : ''} vers ta prochaine prime` : ''}.`,
-    non: 'Laisser tomber', oui: `Payer ${n} indice${n > 1 ? 's' : ''}`,
-  });
+  const oui = await demander(ficheSauvetage(dates, serie, perdus));
   if (oui) progression = payer(progression, dates);
   else if ($('question').returnValue === 'non') progression = refuser(progression, dates);
   else return true;
@@ -1906,9 +1917,12 @@ const compterExpress = (p = progression) =>
 
 const cleSpeciale = () => `${mode}/${numero}`;
 // Jamais au colis du jour (décidé par Antoni) : les indices normaux seulement.
-const speciauxDuColis = () => (modeTest || mode === 'jour' ? 0 : speciauxIci(progression, cleSpeciale()));
+// L'atelier montre les fiches d'indice comme un joueur les verrait : le mode test les rend sinon illimités.
+let commeUnJoueur = false;
+const illimite = () => modeTest && !commeUnJoueur;
+const speciauxDuColis = () => (illimite() || mode === 'jour' ? 0 : speciauxIci(progression, cleSpeciale()));
 const minimumDe = (champ, n) => Object.values(MODES).find((m) => m.champ === champ).niveau(n)?.m;
-const resteNormaux = () => (modeTest ? Infinity : normaux(progression, minimumDe));
+const resteNormaux = () => (illimite() ? Infinity : normaux(progression, minimumDe));
 
 // Un spécial ne sert qu'à garder l'Express : une fois celui-ci perdu, un normal prend sa place, s'il en reste.
 const specialSert = (ici, possible) => ici > 0 && (possible || resteNormaux() === 0);
@@ -1918,7 +1932,7 @@ function libelleIndice() {
   // Le calcul exact (des dixièmes de seconde) attend le toucher ; ici, le minimum atteint suffit à dire l'Express perdu.
   const speciaux = specialSert(speciauxDuColis(), !aide && joues() < actuel().m);
   const n = speciaux ? speciauxRestants(progression) : resteNormaux();
-  couper($('indice'), icone(speciaux ? 'diamond' : 'lightbulb'), speciaux ? `${n} ${n > 1 ? 'spéciaux' : 'spécial'}` : `${modeTest ? '∞' : n} indice${n > 1 ? 's' : ''}`);
+  couper($('indice'), icone(speciaux ? 'diamond' : 'lightbulb'), speciaux ? `${n} ${n > 1 ? 'spéciaux' : 'spécial'}` : `${illimite() ? '∞' : n} indice${n > 1 ? 's' : ''}`);
   $('indice').classList.toggle('vide', n === 0); // reste touchable : la fiche dit comment en gagner
 }
 
@@ -1942,8 +1956,8 @@ async function montrerIndice() {
   const possible = !aide && joues() + i.reste <= actuel().m;
   const avecSpecial = revu ? payeSpecial : specialSert(ici, possible);
   const n = avecSpecial ? speciauxRestants(progression) : resteNormaux();
-  const fiche = { image: avecSpecial ? 'diamond' : 'lightbulb', sujet: avecSpecial ? 'Indice spécial' : 'Indice', note: modeTest ? '' : `${n} restant${n > 1 ? 's' : ''}` };
-  const limite = !modeTest && mode !== 'jour' && !avecSpecial && ici === 0 && speciauxRestants(progression) > 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} spéciaux de ce niveau sont utilisés. ` : '';
+  const fiche = { image: avecSpecial ? 'diamond' : 'lightbulb', sujet: avecSpecial ? 'Indice spécial' : 'Indice', note: illimite() ? '' : `${n} restant${n > 1 ? 's' : ''}` };
+  const limite = !illimite() && mode !== 'jour' && !avecSpecial && ici === 0 && speciauxRestants(progression) > 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} spéciaux de ce niveau sont utilisés. ` : '';
   if (!revu && n === 0) {
     demander({ ...fiche, titre: 'Plus d’indice', texte: `${limite}Cinq Express dans un même chapitre en donnent un.`, oui: 'Compris' });
     return;
@@ -1958,7 +1972,7 @@ async function montrerIndice() {
       texte: (avecSpecial
         ? `${possible ? 'Le tampon Express reste possible, sans indice gagné.' : 'Express déjà perdu pour cet essai.'}${revu ? '' : ` Il t’en reste ${SPECIAUX_PAR_NIVEAU - (progression.speciales[cle] ?? 0)} pour ce niveau.`}`
         : `${revu ? '' : limite}${!possible ? 'Express déjà perdu pour cet essai.' : 'Pas de tampon Express pour cet essai.'}`)
-        + (!modeTest && revu ? ' Indice déjà payé.' : ''),
+        + (!illimite() && revu ? ' Indice déjà payé.' : ''),
       non: 'Annuler', oui: 'Voir l’indice',
     });
     if (!accord) return;
@@ -1966,7 +1980,7 @@ async function montrerIndice() {
   effacerIndice();
   if (!revu) {
     if (avecSpecial) progression = depenserSpecial(progression, cle);
-    else if (!modeTest) progression = { ...progression, utilises: progression.utilises + 1 };
+    else if (!illimite()) progression = { ...progression, utilises: progression.utilises + 1 };
     paye = position;
     payeSpecial = avecSpecial;
     sauver();
@@ -2764,9 +2778,10 @@ const ABANDON = { image: 'timer', sujet: 'Le camion part', titre: 'Abandonner la
 // Au camion, partir du plateau annule la série, par quelque chemin que ce soit : la même fiche prévient (décidé par Antoni).
 const quitterVers = async (partir) => { if (mode !== 'course' || !aPerdre() || await demander(ABANDON)) partir(); };
 
+const FICHE_PARTIE = { image: 'package_2', sujet: 'Partie en cours', titre: 'Revenir à l’accueil\u00a0?', texte: 'Ta partie est gardée\u00a0: tu la retrouveras où tu l’as laissée.', non: 'Continuer', oui: 'Accueil' };
 async function quitterPartie() {
   if (aPerdre() && !await demander(mode === 'course' ? ABANDON
-    : { image: 'package_2', sujet: 'Partie en cours', titre: 'Revenir à l’accueil\u00a0?', texte: 'Ta partie est gardée\u00a0: tu la retrouveras où tu l’as laissée.', non: 'Continuer', oui: 'Accueil' })) {
+    : FICHE_PARTIE)) {
     guetterRetour();
     return;
   }
@@ -2854,8 +2869,10 @@ function naviguer() {
   // Page rechargée : le rush est perdu, son colis reste jouable seul.
   enRush = encours && enListe && rush?.prefixe === ecran && rush.colis[rush.rang] === n;
   if (encours && enListe && !enRush) history.replaceState(history.state, '', `#${ecran}/${n}`);
-  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'reglages'].includes(ecran) ? ecran : 'accueil';
-  for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'jeu', 'reglages']) $(`ecran-${nom}`).hidden = nom !== vue;
+  const vue = jeu ? 'jeu' : ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'reglages'].includes(ecran) || (ecran === 'atelier' && (modeTest || atelierActif())) ? ecran : 'accueil';
+  if (vue === 'atelier' && atelierActif()) { rendrePartie(); return; }
+  for (const nom of ['accueil', 'tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'jeu', 'reglages', 'atelier']) $(`ecran-${nom}`).hidden = nom !== vue;
+  $('onglets-atelier').hidden = vue !== 'atelier';
   montrerRetour();
   guetterRetour();
   // Pas de barre quand elle n'aurait rien à montrer.
@@ -2886,7 +2903,7 @@ function naviguer() {
   $('sous-titre').classList.toggle('place', enListe && !enRush);
   $('titre').textContent = jeu
     ? enSans ? 'Sans faute' : ecran === 'course' ? 'Le camion part' : ecran === 'jour' ? 'Colis du jour' : `Niveau ${numeroAffiche(n)}`
-    : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', sans: 'Sans faute', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', accueil: 'Rush Parcels' }[vue];
+    : { tournees: 'Tournées', palettes: 'Palettes', fragiles: 'Caisse fragile', doubles: 'Double livraison', chrono: 'Le camion part', sans: 'Sans faute', collection: 'Collection', calendrier: 'Colis du jour', stats: 'Statistiques', medailles: 'Médailles', reglages: 'Réglages', atelier: 'Atelier de test', accueil: 'Rush Parcels' }[vue];
   if (tirage) $('titre').innerHTML = `${icone('casino')}Au hasard`;
   if (enRush) $('titre').innerHTML = `${icone('stars')}Rush`;
   if (enSans) $('titre').innerHTML = `${icone('local_fire_department')}Sans faute`;
@@ -2917,8 +2934,9 @@ function naviguer() {
   else if (vue === 'medailles') { afficherMedailles(pageMedailles); pageMedailles = COTES[0].pages[0].id; }
   else if (vue === 'collection') { essai = {}; afficherCollection(); }
   else if (vue === 'calendrier') { moisVu = ''; afficherCalendrier(); accueillirCalendrier(); }
-  else if (vue === 'reglages') { afficherEffets(); $('etat-progression').textContent = ''; for (const b of document.querySelectorAll('[data-revoir]')) b.disabled = !modeOuvert(PALIER_DE[b.dataset.revoir]); $('revoir-rush').disabled = !rushAccessible(); document.querySelector('#ecran-reglages details').open = true; } // les autres se replient seules (même « name »)
+  else if (vue === 'reglages') { $('ouvrir-atelier').hidden = !(modeTest || atelierActif()); afficherEffets(); $('etat-progression').textContent = ''; for (const b of document.querySelectorAll('[data-revoir]')) b.disabled = !modeOuvert(PALIER_DE[b.dataset.revoir]); $('revoir-rush').disabled = !rushAccessible(); document.querySelector('#ecran-reglages details').open = true; } // les autres se replient seules (même « name »)
   else if (vue === 'stats') afficherStats();
+  else if (vue === 'atelier') afficherAtelier();
   else if (vue === 'accueil') { afficherAccueil(); annoncer(); proposerInstallation(); }
   gererVeille();
 }
@@ -2933,13 +2951,13 @@ async function rappeler() {
   const reperes = reperesExport();
   if (!prog.rappelDu(dateParis(new Date()), reperes, progression.depuis)) return;
   rappelDit = true;
-  const oui = await demander({
-    image: 'save', sujet: 'Ma progression', note: `${colisNotes()} colis`, titre: 'Mets ta progression à l’abri',
-    texte: `${reperes.exporte ? 'Ta dernière sauvegarde a plus d’un mois.' : 'Tu n’as encore aucune sauvegarde.'} Un téléphone perdu efface tout.`,
-    non: 'Plus tard', oui: 'Exporter',
-  });
-  if (oui) exporter(); else noterExport('vu');
+  if (await ficheRappel(reperes)) exporter(); else noterExport('vu');
 }
+const ficheRappel = (reperes) => demander({
+  image: 'save', sujet: 'Ma progression', note: `${colisNotes()} colis`, titre: 'Mets ta progression à l’abri',
+  texte: `${reperes.exporte ? 'Ta dernière sauvegarde a plus d’un mois.' : 'Tu n’as encore aucune sauvegarde.'} Un téléphone perdu efface tout.`,
+  non: 'Plus tard', oui: 'Exporter',
+});
 
 // Annonce discrète : un bandeau en haut qui s'en va seul. Rend « vrai » si on l'a touché. Une à la fois.
 let fileDiscrete = Promise.resolve(false);
@@ -2997,6 +3015,9 @@ function assortirTenue() {
   sauver();
   afficherCollection();
 }
+
+const ficheEffacer = () => ({ image: 'save', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer\u00a0?', texte: 'Tout repart de zéro, sauf tes réglages. Une sauvegarde permettrait de revenir en arrière.', non: 'Annuler', oui: 'Effacer', danger: true, sauvegarde: true });
+const FICHE_QUITTER = { image: 'lock', sujet: 'Mode test', titre: 'Quitter le mode test\u00a0?', texte: 'Les niveaux se reverrouillent, tes livraisons restent.', non: 'Rester', oui: 'Quitter' };
 
 function brancherCommandes() {
   $('assortir').addEventListener('click', assortirTenue);
@@ -3187,7 +3208,7 @@ function brancherCommandes() {
   });
   $('fichier').addEventListener('change', importer);
   $('effacer').addEventListener('click', async () => {
-    if (!await demander({ image: 'save', sujet: 'Ma progression', note: $('reg-colis').textContent, titre: 'Tout effacer\u00a0?', texte: 'Tout repart de zéro, sauf tes réglages. Une sauvegarde permettrait de revenir en arrière.', non: 'Annuler', oui: 'Effacer', danger: true, sauvegarde: true })) return;
+    if (!await demander(ficheEffacer())) return;
     oublierTout();
     noterDepart(false); // tout effacé avant d'avoir lu la fiche : elle parlerait d'indices qui n'y sont plus
     // Seule la médaille du nouveau départ survit : elle ne pourrait plus jamais se regagner (décidé par Antoni).
@@ -3209,7 +3230,7 @@ function brancherCommandes() {
   $('bandeau-test').hidden = !modeTest;
   document.body.classList.toggle('en-test', modeTest);
   $('quitter-test').addEventListener('click', async () => {
-    if (!await demander({ image: 'lock', sujet: 'Mode test', titre: 'Quitter le mode test\u00a0?', texte: 'Les niveaux se reverrouillent, tes livraisons restent.', non: 'Rester', oui: 'Quitter' })) return;
+    if (!await demander(FICHE_QUITTER)) return;
     localStorage.removeItem(CLE_TEST);
     location.reload();
   });
@@ -3393,19 +3414,15 @@ async function direNouveautes() {
   }
 }
 
+const FICHE_ZERO = { image: 'refresh', sujet: 'Remise à zéro', titre: 'Tout le monde repart de zéro', texte: 'Les anciens scores ne correspondent plus aux niveaux. Tes réglages sont gardés.', oui: 'C’est parti' };
+const FICHE_NOUVEAU_DEPART = { image: 'military_tech', sujet: 'Médaille gagnée', titre: 'Nouveau départ', texte: `${SPECIAUX_DEPART} indices spéciaux t’attendent\u00a0: ils ne font pas perdre l’Express.`, oui: 'Livrer le niveau 1' };
 async function direDepart() {
   if (!departADire || $('ecran-accueil').hidden || !peutAnnoncer()) return false;
   // Trois fiches, une nouvelle chacune : ce qui arrive, ce qui disparaît, ce qui est offert.
   await direNouveautes();
-  await demander({
-    image: 'refresh', sujet: 'Remise à zéro', titre: 'Tout le monde repart de zéro',
-    texte: 'Les anciens scores ne correspondent plus aux niveaux. Tes réglages sont gardés.', oui: 'C’est parti',
-  });
+  await demander(FICHE_ZERO);
   noterDepart(false);
-  if (await demander({
-    image: 'military_tech', sujet: 'Médaille gagnée', titre: 'Nouveau départ',
-    texte: `${SPECIAUX_DEPART} indices spéciaux t’attendent\u00a0: ils ne font pas perdre l’Express.`, oui: 'Livrer le niveau 1',
-  })) location.hash = 'jeu/1';
+  if (await demander(FICHE_NOUVEAU_DEPART)) location.hash = 'jeu/1';
   return true;
 }
 
@@ -3447,16 +3464,18 @@ async function annoncer() {
     else if (!$('ecran-accueil').hidden) afficherAccueil();
     return;
   }
-  const essayer = await demander({
-    image: nouveau.icone, sujet: nouveau.sujet ?? (nouveau.mission ? 'Nouvelle mission' : 'Nouveau mode'), note: nouveau.note ?? `${nouveau.seuil} colis`, titre: nouveau.nom, texte: nouveau.texte,
-    non: 'Plus tard', oui: 'Essayer', apercu: nouveau.id, suite: nouveau.aussi,
-    cadeau: !nouveau.seuil || progression.cadeaux.includes(nouveau.id) ? '' : `Premier colis livré\u00a0: <b>${INDICES_OFFERTS} indices offerts</b>`,
-  });
+  const essayer = await ficheMode(nouveau);
   if (nouveau.id === 'jour') await direSpeciaux(SPECIAUX_DU_JOUR);
   if (essayer) {
     location.hash = allerA[nouveau.id]();
   } else if (!$('ecran-accueil').hidden) afficherAccueil();
 }
+
+const ficheMode = (nouveau) => demander({
+  image: nouveau.icone, sujet: nouveau.sujet ?? (nouveau.mission ? 'Nouvelle mission' : 'Nouveau mode'), note: nouveau.note ?? `${nouveau.seuil} colis`, titre: nouveau.nom, texte: nouveau.texte,
+  non: 'Plus tard', oui: 'Essayer', apercu: nouveau.id, suite: nouveau.aussi,
+  cadeau: !nouveau.seuil || progression.cadeaux.includes(nouveau.id) ? '' : `Premier colis livré\u00a0: <b>${INDICES_OFFERTS} indices offerts</b>`,
+});
 
 // Un article de la collection qui vient de s'ouvrir : le porter tout de suite, ou aller le voir. Une fiche par palier. Rend « vrai » s'il y en avait une.
 const CLE_HABITS = `${CLE}-habits`; // nombre d'Express jusqu'où tout est annoncé
@@ -3466,6 +3485,15 @@ function noterHabits(n) {
   try { localStorage.setItem(CLE_HABITS, String(n)); } catch { /* au pire, une annonce de plus au prochain lancement */ }
 }
 const NOUVEAUX = { caisse: ['inventory_2', 'Nouvelles caisses', 'Pour tous les niveaux.'], colis: ['local_shipping', 'Nouveau colis', 'Pour tous les niveaux.'], ambiance: ['palette', 'Nouveau thème', 'Le sol, le cadre et les couleurs du jeu.'] };
+function ficheArticles(seuil, articles) {
+  const [image, sujet, texte] = NOUVEAUX[articles[0].cle];
+  const deux = articles.length > 1;
+  return demander({
+    image, sujet: seuil === SEUIL_COLLECTION ? 'Collection ouverte' : deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
+    titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
+    non: 'Collection', milieu: 'Équiper', oui: 'Continuer', apercu: Object.fromEntries(articles.map((h) => [h.cle, h.id])),
+  });
+}
 async function annoncerHabits() {
   const { seuil, articles } = nouveautes(habitsAnnonces, compterExpress());
   if (modeTest || !articles.length) return false;
@@ -3478,11 +3506,7 @@ async function annoncerHabits() {
     if (await discret(`${deux ? 'Caisses et colis' : sujet}\u00a0: ${[...new Set(articles.map((h) => h.nom))].join(' et ')}`)) location.hash = 'collection';
     return true;
   }
-  await demander({
-    image, sujet: seuil === SEUIL_COLLECTION ? 'Collection ouverte' : deux ? 'Caisses et colis' : sujet, note: `${seuil} Express`,
-    titre: [...new Set(articles.map((h) => h.nom))].join(' et '), texte: deux ? 'Les caisses et leur colis express.' : texte,
-    non: 'Collection', milieu: 'Équiper', oui: 'Continuer', apercu: tenue,
-  });
+  await ficheArticles(seuil, articles);
   if ($('question').returnValue === 'milieu') {
     for (const cle of Object.keys(tenue)) delete essai[cle];
     progression = { ...progression, ...tenue };
@@ -3803,6 +3827,301 @@ function passerMaj() {
   if ($('ecran-jeu').hidden && !$('question').open && !aLire) location.reload();
 }
 
+// ---------- Atelier de test ----------
+// Tout ce qui s'annonce, se demande ou s'anime, à la main. Visible en mode test seulement (ou tant qu'une copie attend d'être rendue).
+const clesDuJeu = () => Object.keys(localStorage).filter((c) => c === CLE || c.startsWith(`${CLE}-`)).filter((c) => c !== CLE_ATELIER);
+function garderMaPartie() {
+  if (atelierActif()) return true;
+  try {
+    localStorage.setItem(CLE_ATELIER, JSON.stringify(Object.fromEntries(clesDuJeu().map((c) => [c, localStorage.getItem(c)]))));
+    majPastilles();
+    return true;
+  } catch {
+    signaler('Atelier indisponible', `Ta partie ne peut pas être mise de côté. ${STOCKAGE}`, { sujet: 'Atelier de test', unique: false });
+    return false;
+  }
+}
+// La copie n'est jetée qu'une fois tout réécrit : une écriture refusée en route la laisse pour un autre essai.
+function rendrePartie(hash = location.hash) {
+  try {
+    const copie = JSON.parse(localStorage.getItem(CLE_ATELIER));
+    for (const c of clesDuJeu()) localStorage.removeItem(c);
+    for (const [c, v] of Object.entries(copie)) localStorage.setItem(c, v);
+    localStorage.removeItem(CLE_ATELIER);
+  } catch {
+    signaler('Partie non rendue', `Elle reste de côté. ${STOCKAGE}`, { sujet: 'Atelier de test', unique: false });
+    return;
+  }
+  history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
+  location.reload();
+}
+function majPastilles() {
+  const atelier = atelierActif();
+  $('bandeau-test').hidden = !modeTest || atelier;
+  $('bandeau-atelier').hidden = !atelier;
+  document.body.classList.toggle('en-test', modeTest || atelier);
+}
+
+const lotsDeSituation = () => ({ niveaux, palettes, fragiles, doubles, colis });
+const GOUTS_ESSAI = () => Object.fromEntries(prog.GOUTS.filter((c) => c !== 'depuis').map((c) => [c, progression[c]]));
+function installerSituation(id) {
+  if (!garderMaPartie()) return;
+  const { p, date, hash, apres } = fabriquer(id, lotsDeSituation(), dateParis(new Date()), GOUTS_ESSAI());
+  try {
+    for (const c of clesDuJeu()) localStorage.removeItem(c);
+    localStorage.setItem(CLE, prog.ecrire(p));
+    localStorage.setItem(CLE_EXPORT, '{"vu":"9999-12-31"}');
+    localStorage.setItem(CLE_SIMULATION, JSON.stringify({ date, apres }));
+  } catch {
+    signaler('Situation impossible', STOCKAGE, { sujet: 'Atelier de test', unique: false });
+    return;
+  }
+  history.replaceState(history.state, '', `${location.pathname}${location.search}${hash ? `#${hash}` : ''}`);
+  location.reload();
+}
+
+const attendre = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+async function jusqua(condition) {
+  for (let i = 0; i < 80 && !condition(); i++) await attendre(100);
+  return condition();
+}
+// Un tutoriel, une médaille ou un article en route arrêterait la démonstration : tout est tenu pour vu (la copie le rendra).
+const sansAnnonces = () => {
+  noterAnnoncees([...IDENTIFIANTS]);
+  noterHabits(9999);
+  progression = { ...progression, vus: [...new Set([...progression.vus, ...prog.CONSIGNES])] };
+};
+async function ouvrirNiveau(hash) {
+  sansAnnonces();
+  try { localStorage.removeItem(CLE_PARTIE); localStorage.removeItem(CLE_PARTIE_JOUR); } catch { /* la partie reprise se verra, c'est tout */ }
+  location.hash = hash;
+  const prete = await jusqua(() => !$('ecran-jeu').hidden && $('plateau').querySelector('.piece') && !estResolu(pieces));
+  await attendre(400);
+  return prete;
+}
+// Joue la solution tout seul ; « detour » ajoute des allers-retours, deux coups de trop chacun.
+async function jouerSeul(hash, detour = 0) {
+  if (!await ouvrirNiveau(hash)) return;
+  const depart = location.hash;
+  const coups = resoudre(pieces);
+  const inutile = coupsPossibles(pieces).find((c) => !estExpress(pieces[c.piece]) && !pieces[c.piece].fragile);
+  for (let i = 0; i < detour; i++) coups.unshift(inutile, { ...inutile, delta: -inutile.delta });
+  for (const c of coups) {
+    if (location.hash !== depart || $('ecran-jeu').hidden || $('question').open || perdu() || estResolu(pieces)) return;
+    tenter(c.piece, c.delta);
+    await attendre(detour > 4 ? 120 : 350);
+  }
+}
+// Camion, rush, Sans faute : colis après colis, avec le bouton « suivant » quand le jeu ne les enchaîne pas lui-même.
+async function jouerSuite(colisMax, detour = 0) {
+  sansAnnonces();
+  for (let k = 0; k < colisMax; k++) {
+    const pret = () => !$('ecran-jeu').hidden && $('rideau').hidden && !$('question').open && $('plateau').querySelector('.piece') && !estResolu(pieces) && !perdu() && !enAttente();
+    if (!await jusqua(pret)) return;
+    await attendre(500);
+    const coups = resoudre(pieces);
+    const inutile = coupsPossibles(pieces).find((c) => !estExpress(pieces[c.piece]) && !pieces[c.piece].fragile);
+    for (let i = 0; i < detour; i++) coups.unshift(inutile, { ...inutile, delta: -inutile.delta });
+    for (const c of coups) {
+      if ($('ecran-jeu').hidden || $('question').open || perdu() || estResolu(pieces)) break;
+      tenter(c.piece, c.delta);
+      await attendre(detour ? 120 : 250);
+    }
+    await attendre(900);
+    if (!$('choix-victoire').hidden && !$('suivant').hidden && mode !== 'course' && k < colisMax - 1) $('suivant').click();
+    if (perdu()) return;
+  }
+}
+async function camion() {
+  location.hash = 'chrono';
+  if (!await jusqua(() => !$('ecran-chrono').hidden)) return;
+  $('depart').click();
+}
+async function sansFaute(rate) {
+  location.hash = 'sans';
+  if (!await jusqua(() => !$('ecran-sans').hidden)) return;
+  $('depart-sans').click();
+  await jouerSuite(rate ? 1 : 2, rate ? 40 : 0);
+}
+// Trois colis livrés sans Express : de quoi lancer un rush.
+function aAmeliorer() {
+  progression = { ...progression, meilleurs: { ...progression.meilleurs, ...Object.fromEntries([1, 2, 3].map((n) => [n, niveaux[n - 1].m + 2])) } };
+  sauver();
+}
+
+// Un coup de la caisse fragile après lequel le colis ne peut plus sortir.
+async function bloquer(hash = 'fra/1') {
+  if (location.hash !== `#${hash}` && !await ouvrirNiveau(hash)) return;
+  const i = pieces.findIndex((p) => p.fragile);
+  const delta = deltasPermis(i).find((d) => !resoudre(jouer(pieces, { piece: i, delta: d })));
+  if (delta !== undefined) tenter(i, delta);
+}
+async function avecIndice(plus) {
+  commeUnJoueur = true;
+  if (!await ouvrirNiveau('jeu/12')) return;
+  progression = { ...progression, ...plus };
+  libelleIndice();
+  montrerIndice();
+}
+const sansTutoSpeciaux = () => { progression = { ...progression, vus: progression.vus.filter((c) => c !== TUTO_SPECIAUX) }; };
+function voirFermeture(id) {
+  const e = $(id);
+  e.hidden = false;
+  e.classList.add('montre');
+  e.addEventListener('click', (x) => { x.stopPropagation(); e.classList.remove('montre'); if (id === 'maintenance') e.hidden = true; }, { once: true, capture: true });
+}
+function medailleEssai(n) {
+  const l = mesMedailles().slice(0, n);
+  return demander({
+    image: 'military_tech', sujet: n > 1 ? `${n} médailles gagnées` : 'Médaille gagnée', titre: n > 1 ? 'Belle série\u00a0!' : l[0].nom,
+    texte: n > 1 ? `${l.map((m) => m.nom).join(', ')}.` : `${l[0].texte}.`, medaille: { icones: l.map((m) => m.icone), anime: !systemeImmobile() }, info: true, non: 'Voir', oui: 'Continuer',
+  });
+}
+function surpriseEssai(ids) {
+  const { titre, lignes } = lignesSurprise(ids);
+  return jouerSurprise(ids, titre, lignes);
+}
+const chapitreEssai = () => tournees(niveaux, progression, 'meilleurs');
+const moisEssai = () => dateParis(new Date()).slice(0, 7);
+const jourEssai = () => dateParis(new Date());
+
+// Chaque bouton : [nom, geste, « dans la revue »]. La revue enchaîne ceux qui se ferment d'un toucher.
+const ATELIER = [
+  ['animation', 'Anim.', () => [
+    ['Rideau au lancement', () => { try { sessionStorage.removeItem(CLE_LANCEMENT); } catch { /* il ne se rejouera pas */ } progression = { ...progression, rideauLancement: true }; leverAuLancement(baisserAuLancement()); }],
+    ['Rideau de chapitre', () => { progression = { ...progression, rideau: true }; jouerRideau(bilanRideau('jeu', chapitreEssai()[0]), null); }],
+    ['Rideau du Dépôt 2', () => { progression = { ...progression, rideauDepot: true }; jouerRideau({ ...FICHE_DEPOT, attend: true }, null); }],
+    ['Rideau du camion', () => camion()],
+    ['Surprise, 1 gain', () => surpriseEssai([`paire:${jourEssai()}`])],
+    ['Surprise, 3 gains', () => surpriseEssai([`paire:${jourEssai()}`, `m7:${moisEssai()}`, `exp:${jourEssai()}`])],
+    ['Surprise, mois', () => surpriseEssai([`mois:${moisEssai()}`])],
+    ['Une médaille', () => medailleEssai(1)],
+    ['Trois médailles', () => medailleEssai(3)],
+    ['Sortie au quai', () => jouerSeul('jeu/12')],
+    ['Deux quais', () => jouerSeul('dou/1')],
+    ['Caisse qui tremble', async () => {
+      if (!await ouvrirNiveau('jeu/12')) return;
+      const i = pieces.findIndex((p, k) => !p.fixe && !deltasPermis(k).includes(filer(pieces, k)));
+      const b = $('plateau').querySelectorAll('.piece')[i];
+      b?.classList.add('refus');
+    }],
+    ['Indice', () => avecIndice({ utilises: 0, confirmerIndice: false })],
+    ['Solution rejouée', async () => { await jouerSeul('jeu/12'); if (await jusqua(() => !$('choix-victoire').hidden)) $('revoir').click(); }],
+    ['Son de glissement', () => effet('glisse', progression)],
+    ['Son de victoire', () => effet('victoire', progression)],
+    [`Vitesse\u00a0: ${progression.animations}`, () => { progression = { ...progression, animations: prog.ANIMATIONS[(prog.ANIMATIONS.indexOf(progression.animations) + 1) % 3] }; afficherEffets(); afficherAtelier(); }],
+  ]],
+  ['flag', 'Annonces', () => [
+    ...PALIERS.map((p) => [p.nom, () => ficheMode(p), true]),
+    ['Collection', () => { const { seuil, articles } = nouveautes(0, SEUIL_COLLECTION); return ficheArticles(seuil, articles); }, true],
+    ['Prime', () => { const { titre, lignes } = lignesSurprise([`paire:${jourEssai()}`, `m7:${moisEssai()}`]); return demander({ image: 'inventory_2', sujet: 'Prime', titre, texte: '', nouveautes: lignes.map((l) => [l.image, l.titre, l.detail]), oui: 'Super\u00a0!' }); }, true],
+    ['Indices spéciaux', () => { sansTutoSpeciaux(); return direSpeciaux(SPECIAUX_DU_JOUR); }, true],
+    ['Réf trouvée', () => direRef(REFS[0], true), true],
+    ['Réf déjà vue', () => direRef(REFS[0], false), true],
+    ['Réfs cachées', () => direRefsCachees(), true],
+    ['Rush, tutoriel', () => montrerRush(true), true],
+    ['Quoi de neuf', () => direNouveautes(), true],
+    ['Remise à zéro', () => demander(FICHE_ZERO), true],
+    ['Nouveau départ', () => demander(FICHE_NOUVEAU_DEPART), true],
+    ['Installer, Android', () => demander({ ...INSTALLER, non: 'Plus tard', oui: 'Installer' }), true],
+    ['Installer, iPhone', () => demander({ ...INSTALLER, etapes: true, oui: 'Compris' }), true],
+    ['Rappel', () => ficheRappel({}), true],
+    ['Bandeau discret', () => discret('Nouveau mode\u00a0: Palettes'), true],
+  ]],
+  ['warning', 'Fiches', () => [
+    ['Indice', () => avecIndice({ utilises: 0, confirmerIndice: true, speciaux: 0 })],
+    ['Indice spécial', () => avecIndice({ speciaux: 5, confirmerIndice: true })],
+    ['Plus d’indice', () => avecIndice({ utilises: 999, speciaux: 0 })],
+    ['Recommen\u00adcer', async () => { await jouerSeulUnCoup(); $('recommencer').click(); }],
+    ['Tout effacer', () => demander(ficheEffacer())],
+    ['Quitter le test', () => demander(FICHE_QUITTER)],
+    ['Colis bloqué', () => bloquer()],
+    ['Abandonner la série', () => demander(ABANDON), true],
+    ['Partie en cours', () => demander(FICHE_PARTIE), true],
+    ['Jour raté', () => demander({ ...ficheSauvetage([voisin(jourEssai(), -1)], 5, 5), note: 'tu en as 3' }), true],
+    ['Deux jours ratés', () => demander({ ...ficheSauvetage([voisin(jourEssai(), -2), voisin(jourEssai(), -1)], 5, 0), note: 'tu en as 3' }), true],
+    ['Une médaille', async () => { location.hash = 'medailles'; if (await jusqua(() => $('liste-medailles').querySelector('button'))) $('liste-medailles').querySelector('button').click(); }],
+    ['À améliorer', async () => { aAmeliorer(); location.hash = 'tournees'; if (await jusqua(() => document.querySelector('#ecran-tournees .ameliorer'))) document.querySelector('#ecran-tournees .ameliorer').click(); }],
+    ['Mode fermé', () => direFerme('doubles'), true],
+    ['Mission fermée', () => direFerme('sans'), true],
+    ['Dépôt 2 fermé', () => direDepotFerme(2), true],
+    ['Chapitre fermé', () => { const t = chapitreEssai(); return direChapitreFerme('jeu', t[2], t.slice(0, 2).map((g) => ({ ...g, livres: 12 }))); }, true],
+    ['Hasard fermé', () => direHasardFerme(), true],
+    ['Collection fermée', () => direCollectionFermee(), true],
+    ['Rush fermé', () => direRushFerme('jeu'), true],
+    ['Illisible', () => signaler('Progression illisible', 'Le jeu repart de zéro, une copie reste sur l’appareil. Importe ta dernière sauvegarde.', { non: 'Plus tard', oui: 'Importer', unique: false }), true],
+    ['Non enregistrée', () => signaler('Progression non enregistrée', STOCKAGE, { unique: false }), true],
+    ['Partie perdue', () => signaler('Partie en cours non enregistrée', STOCKAGE, { unique: false }), true],
+    ['Import impossible', () => signaler('Import impossible', 'Sauvegarde illisible\u00a0: choisis un fichier exporté par Rush Parcels.', { unique: false }), true],
+    ['Niveaux absents', () => signaler('Niveaux non chargés', 'Vérifie ta connexion, puis réessaie.', { sujet: 'Connexion', oui: 'Réessayer', unique: false }), true],
+  ]],
+  ['landscape', 'Écrans', () => [
+    ['Victoire Express', () => jouerSeul('jeu/12')],
+    ['Victoire Standard', () => jouerSeul('jeu/12', 1)],
+    ['Victoire Différé', () => jouerSeul('jeu/12', Math.ceil(niveaux[11].m / 8) + 2)],
+    ['Record battu', () => { progression = { ...progression, meilleurs: { ...progression.meilleurs, 12: niveaux[11].m + 4 } }; sauver(); return jouerSeul('jeu/12'); }],
+    ['Défaite', () => jouerSeul('jeu/12', 60)],
+    ['Bilan du rush', async () => { aAmeliorer(); lancerRush('jeu', 1); await jouerSuite(4); }],
+    ['Temps du camion', async () => { await camion(); await jouerSuite(5); }],
+    ['Sans faute réussi', () => sansFaute(false)],
+    ['Sans faute raté', () => sansFaute(true)],
+    ...[['jeu', 'Tuto Tournées'], ['pal', 'Tuto Palettes'], ['fra', 'Tuto Fragile'], ['dou', 'Tuto Double']].map(([id, nom]) => [nom, () => document.querySelector(`[data-revoir="${id}"]`).click()]),
+    ['Statistiques', () => { location.hash = 'stats'; }],
+    ['Collection', () => { location.hash = 'collection'; }],
+    ['Médailles', () => { location.hash = 'medailles'; }],
+    ['Maintenance', () => voirFermeture('maintenance')],
+    ['Téléphone couché', () => voirFermeture('paysage')],
+  ]],
+  ['calendar_today', 'Jour', () => GROUPE_JOUR.map(([id, nom]) => [nom, () => installerSituation(id)])],
+  ['route', 'Jeu', () => GROUPE_JEU.map(([id, nom]) => [nom, () => installerSituation(id)])],
+];
+async function jouerSeulUnCoup() {
+  if (!await ouvrirNiveau('jeu/12')) return;
+  const [c] = resoudre(pieces);
+  tenter(c.piece, c.delta);
+  await attendre(300);
+}
+
+const CLE_ONGLET = `${CLE}-onglet-atelier`; // dans la session seulement : rendre la partie recharge la page
+let ongletAtelier = Number(sessionStorage.getItem(CLE_ONGLET)) || 0;
+function afficherAtelier() {
+  const [, , boutons] = ATELIER[ongletAtelier];
+  const liste = boutons();
+  const lancer = async (geste) => { if (garderMaPartie()) await geste(); };
+  const bouton = ([nom, geste]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = nom;
+    b.addEventListener('click', () => lancer(geste));
+    return b;
+  };
+  $('atelier-boutons').replaceChildren(...liste.map(bouton));
+  const revue = liste.filter(([, , r]) => r);
+  $('atelier-revue').hidden = !revue.length;
+  $('atelier-revue').textContent = `Tout en revue (${revue.length})`;
+  $('atelier-revue').onclick = () => lancer(async () => {
+    for (const [, geste] of revue) {
+      await geste();
+      await attendre(350);
+      if (location.hash !== '#atelier') return; // une fiche a mené ailleurs : la revue s'arrête là
+    }
+  });
+  [...$('onglets-atelier').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === ongletAtelier)));
+}
+function brancherAtelier() {
+  $('onglets-atelier').replaceChildren(...ATELIER.map(([dessin, nom], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    couper(b, icone(dessin), nom);
+    b.addEventListener('click', () => { ongletAtelier = i; sessionStorage.setItem(CLE_ONGLET, String(i)); afficherAtelier(); });
+    return b;
+  }));
+  $('ouvrir-atelier').addEventListener('click', () => { location.hash = 'atelier'; });
+  $('retour-atelier').addEventListener('click', () => rendrePartie('#atelier'));
+  $('atelier-rendre').addEventListener('click', () => { if (atelierActif()) rendrePartie(''); else location.hash = ''; });
+  majPastilles();
+}
+
 async function demarrer() {
   charger();
   // Demande au navigateur de ne pas effacer la sauvegarde quand le stockage manque ; un refus ne change rien au jeu.
@@ -3813,6 +4132,7 @@ async function demarrer() {
   navigator.serviceWorker?.register('sw.js').catch(() => {});
   afficherEffets();
   brancherCommandes();
+  brancherAtelier();
   const rideauBaisse = baisserAuLancement();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', teinterBarre);
   suivreInstallation();
@@ -3863,6 +4183,7 @@ async function demarrer() {
   suivreRaccourci();
   naviguer();
   leverAuLancement(rideauBaisse);
+  if (simulation.apres === 'bloquer') bloquer();
   couche.addEventListener('change', suivreCouche);
   suivreCouche(); // ouvert téléphone couché
 }

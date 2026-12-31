@@ -1,6 +1,10 @@
 // Colis du jour : la date, lue en heure de Paris, désigne un plateau pré-généré. Aucune requête, aucun serveur.
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
-export const dateParis = (instant) => PARIS.format(instant);
+// L'atelier de test peut faire croire qu'on est un autre jour : les primes du mois ne se testent pas autrement.
+// Seul « maintenant » est remplacé : une date passée ou future se lit toujours telle qu'elle est.
+let simulee = null;
+export const simulerDate = (date) => { simulee = date; };
+export const dateParis = (instant) => (simulee && Math.abs(instant - Date.now()) < 60000 ? simulee : PARIS.format(instant));
 
 // Une date seule se calcule en UTC : ni fuseau ni changement d'heure ne la décalent.
 const enJours = (date) => Date.parse(`${date}T00:00:00Z`) / 86400000;

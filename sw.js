@@ -34,7 +34,7 @@ const FICHIERS = [
   'js/piste.js',
   'js/primes.js',
   'js/progression.js',
-  'js/sansfaute.js',
+  'js/sansfaute.js', 'js/situations.js',
   'js/solver.js',
   'js/stats.js',
   'js/surprise.js',

@@ -7183,3 +7183,123 @@ test('camion, appli en arrière-plan : en pause, puis un décompte au retour, fi
     await fermer();
   }));
 });
+
+// ---------- Atelier de test ----------
+const ATELIER = { medailles: true, habits: true, paliers: true, rappel: true };
+async function enModeTest(options = {}) {
+  const o = await ouvrir('', { ...ATELIER, ...options });
+  await o.page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
+  await o.page.reload();
+  return o;
+}
+const sauvegarde = (page) => page.evaluate(() => localStorage.getItem('rush-parcels'));
+async function auAtelier(page, onglet) {
+  await page.evaluate(() => { location.hash = 'reglages'; });
+  await page.locator('#ouvrir-atelier').click();
+  await page.locator('#ecran-atelier').waitFor();
+  await page.locator('#onglets-atelier button', { hasText: onglet }).click();
+}
+const choisir = (page, nom) => page.locator('#atelier-boutons').getByRole('button', { name: nom, exact: true }).click();
+
+test('atelier de test : introuvable hors mode test', async () => {
+  const { page, fermer } = await ouvrir('#reglages');
+  assert.equal(await page.locator('#ouvrir-atelier').isVisible(), false);
+  await page.evaluate(() => { location.hash = 'atelier'; });
+  await page.locator('#ecran-accueil').waitFor();
+  assert.equal(await page.locator('#ecran-atelier').isVisible(), false);
+  await fermer();
+});
+
+test('atelier de test : « Fin de chapitre » se joue en un colis, puis la partie revient telle quelle', async () => {
+  const { page, fermer } = await enModeTest();
+  const avant = await sauvegarde(page);
+  await auAtelier(page, 'Jeu');
+  await choisir(page, 'Fin de chapitre');
+  await page.locator('#bandeau-atelier').waitFor();
+  assert.equal(await page.locator('#titre').textContent(), 'Niveau 20');
+  assert.notEqual(await sauvegarde(page), avant);
+  await resoudreNiveau(page, 20);
+  await page.locator('#suivant').click();
+  await page.locator('#rideau:not([hidden])').waitFor();
+  await page.locator('#rideau').click();
+  await page.locator('#retour-atelier').click();
+  await page.locator('#ecran-accueil, #ecran-jeu').first().waitFor({ state: 'attached' });
+  await page.waitForFunction(() => localStorage.getItem('rush-parcels-atelier') === null);
+  assert.equal(await sauvegarde(page), avant);
+  assert.equal(await page.locator('#bandeau-atelier').isVisible(), false);
+  await fermer();
+});
+
+test('atelier de test : un bouton qui joue ne laisse aucune trace, et l’onglet reste ouvert', async () => {
+  const { page, fermer } = await enModeTest();
+  const avant = await sauvegarde(page);
+  await auAtelier(page, 'Écrans');
+  await choisir(page, 'Victoire Express');
+  await page.locator('#choix-victoire:not([hidden])').waitFor({ timeout: 15000 });
+  assert.notEqual(await sauvegarde(page), avant);
+  await page.evaluate(() => { location.hash = 'atelier'; });
+  await page.waitForFunction(() => localStorage.getItem('rush-parcels-atelier') === null);
+  await page.locator('#ecran-atelier').waitFor();
+  assert.equal(await sauvegarde(page), avant);
+  assert.equal(await page.locator('#onglets-atelier button[aria-pressed="true"]').textContent(), 'Écrans');
+  await fermer();
+});
+
+test('atelier de test : « Série de 2 jours », le colis du jour livré ouvre la prime', async () => {
+  const { page, fermer } = await enModeTest();
+  await auAtelier(page, 'Jour');
+  await choisir(page, 'Série de 2 jours');
+  await page.locator('#bandeau-atelier').waitFor();
+  const date = await page.evaluate(() => location.hash.split('/')[1]);
+  let pieces = lireNiveau(colisDuJour(date).g);
+  for (const coup of resoudre(pieces)) { await glisser(page, pieces, coup); pieces = jouer(pieces, coup); }
+  await page.locator('#voir-surprise:not([hidden]), #surprise[open]').first().waitFor({ timeout: 8000 });
+  await fermer();
+});
+
+test('atelier de test : « Tout effacer » montre la fiche sans rien effacer', async () => {
+  const { page, fermer } = await enModeTest();
+  await auAtelier(page, 'Fiches');
+  const avant = await sauvegarde(page);
+  await choisir(page, 'Tout effacer');
+  await page.locator('#question[open]').waitFor();
+  await page.locator('#question-oui').click();
+  assert.equal(await sauvegarde(page), avant);
+  await fermer();
+});
+
+test('atelier de test : chaque onglet tient sans défiler, boutons d’au moins 48 px', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [384, 824], [440, 956], [1280, 720]]) {
+    const { page, fermer } = await enModeTest({ viewport: { width, height } });
+    await auAtelier(page, 'Anim.');
+    for (let i = 0; i < 6; i++) {
+      await page.locator('#onglets-atelier button').nth(i).click();
+      const m = await page.evaluate(() => {
+        const bas = document.querySelector('.barre').getBoundingClientRect().top;
+        const boutons = [...document.querySelectorAll('#ecran-atelier button, #onglets-atelier button')].filter((b) => b.offsetParent);
+        const carte = document.querySelector('#ecran-atelier .fiche').getBoundingClientRect();
+        return {
+          defile: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth,
+          sousLaBarre: carte.bottom > bas + 1,
+          petits: boutons.filter((b) => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height) < 47.5).map((b) => b.textContent),
+          coupes: boutons.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.textContent),
+        };
+      });
+      assert.deepEqual(m, { defile: false, sousLaBarre: false, petits: [], coupes: [] }, `onglet ${i} à ${width}×${height}`);
+    }
+    await fermer();
+  }
+});
+
+test('atelier de test : les fiches d’indice sont celles d’un joueur, malgré le mode test', async () => {
+  const { page, fermer } = await enModeTest();
+  for (const [bouton, sujet, titre] of [['Indice', 'Indice', 'Utiliser un indice\u00a0?'], ['Indice spécial', 'Indice spécial', 'Utiliser un indice spécial\u00a0?'], ['Plus d’indice', 'Indice', 'Plus d’indice']]) {
+    await auAtelier(page, 'Fiches');
+    await choisir(page, bouton);
+    await page.locator('#question[open]').waitFor({ timeout: 8000 });
+    assert.equal(await page.locator('#question-titre').textContent(), titre, bouton);
+    assert.match(await page.locator('#question').innerText(), new RegExp(sujet, 'i'), bouton);
+    await page.keyboard.press('Escape');
+  }
+  await fermer();
+});

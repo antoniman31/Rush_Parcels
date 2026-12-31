@@ -5,6 +5,8 @@
 
 ## À vérifier sur le S26 et l’iPhone 17 Pro Max
 
+- Atelier de test (7 touches sur la version, puis Réglages) : chaque onglet tient sans défiler, les sons et vibrations se sentent, « Revenir à ma partie » rend bien ta progression.
+
 - [ ] Le jeu rouvre seul après la maintenance.
 - [ ] Grande mise à jour : « Quoi de neuf », « Tout le monde repart de zéro », puis la médaille et 20 indices spéciaux ; tes réglages sont gardés ; rien ne revient au lancement suivant.
 - [ ] Accueil : Quai, Missions et Bureau remplissent l’écran sans défiler ; toucher et glisser changent d’onglet ; la maison ramène à l’onglet quitté.
