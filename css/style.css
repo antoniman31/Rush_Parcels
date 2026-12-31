@@ -831,7 +831,18 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 #stat-rejouer[hidden] { display: none; }
 #stat-depuis, #stat-semaines { margin: 0; }
 /* Six volets : les noms se serrent pour rester entiers à 320 px. */
-#volets .coupon .n { font-size: clamp(0.6875rem, 2.8vw, 0.75rem); letter-spacing: -0.04em; }
+/* Six boutons : chacun prend la largeur de son nom, sinon les plus longs seraient coupés. */
+#volets .coupon { flex: 1 1 auto; }
+/* Six noms ne tiennent pas entiers côte à côte sur un petit téléphone : seul l'onglet ouvert garde le sien,
+   les autres montrent leur icône (le nom reste lu par un lecteur d'écran). */
+@media (max-width: 359px) {
+  .barre:has(> #volets:not([hidden])) { padding-inline: var(--e1); }
+  .barre #volets { gap: 2px; }
+  #volets .coupon { position: relative; flex: 0 0 var(--tactile); }
+  #volets .coupon[aria-pressed='true'] { flex: 1 1 0; }
+  #volets .coupon[aria-pressed='false'] .n { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #volets [data-moitie]::after { top: 1px; right: 2px; }
+}
 #ecran-stats .scores #stat-indices { font-size: 0.875rem; line-height: 1.15; }
 #stat-prochain { margin: var(--e3) 0 var(--e1); font-size: 0.875rem; }
 .jauge[hidden] { display: none; }
@@ -1718,8 +1729,6 @@ div.carte .avancee i { height: 0.625rem; }
 #ecran-stats .scores.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); }
 .chapitres [data-moitie] { position: relative; }
 .chapitres [data-moitie]::after { content: attr(data-moitie); position: absolute; top: 3px; right: 5px; color: var(--sur-accent); font-size: var(--t-mini); font-weight: 800; }
-/* Six boutons à 320 px : la pastille se colle au coin pour ne pas mordre sur l’icône. */
-#volets [data-moitie]::after { top: 1px; right: 2px; }
 #ecran-stats .scores.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e1); }
 .mode-stat.clos > .icone { background: var(--sol); color: var(--texte); }
 /* Un peu moins haut que dans Bureau : la page entière tient alors sur un grand téléphone. */

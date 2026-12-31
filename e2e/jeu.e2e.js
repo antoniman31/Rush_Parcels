@@ -548,7 +548,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
   }
   await page.locator('#victoire .accuse', { hasText: 'Colis expédié' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#res-coups').textContent(), String(niveaux[0].m));
-  for (const [hash, fiches] of [['collection', 2], ['stats', 17], ['reglages', 8]]) {
+  for (const [hash, fiches] of [['collection', 2], ['stats', 26], ['reglages', 8]]) {
     await page.goto(`${url}#${hash}`);
     await page.locator(`#ecran-${hash} .fiche:visible`).first().waitFor({ timeout: 5000 });
     assert.equal(await page.locator(`#ecran-${hash} .fiche`).count(), fiches, hash);
@@ -869,7 +869,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
   assert.equal(await page.locator('#stat-chrono').textContent(), '0 / 80');
   // Aucun tiret seul, sur aucune page, et « Livrer le niveau 1 » y mène.
   assert.doesNotMatch(await page.locator('#ecran-stats').textContent(), /[–—]/);
-  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 21); // 3, 6 et 4 cases, plus les 8 des secondes moitiés ; quatre chiffres sont passés dans les fiches de tête
+  assert.equal(await page.locator('#ecran-stats .scores .icone').count(), 39); // 3, 6 et 4 cases, les 8 des secondes moitiés et les 18 des pages « Jour » et « Détails » ; quatre chiffres sont passés dans les fiches de tête
   assert.equal(await page.locator('#stat-serie').textContent(), '0 j');
   await page.locator('#livrer-premier').click();
   await page.locator('#titre', { hasText: 'Niveau 1' }).waitFor();
@@ -1900,7 +1900,7 @@ test('statistiques : quatre onglets en bas, chacun sur une page', async () => {
     const onglets = page.locator('.barre #volets button');
     await onglets.first().waitFor({ timeout: 5000 });
     assert.deepEqual(await onglets.allTextContents(), ['Résumé', 'Modes', 'Activité', 'Records', 'Jour', 'Détails']);
-    for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes', '#stat-defis']], [2, ['#semaine-stats', '#stat-temps']], [3, ['#stat-serie', '#stat-indices', '#stat-journee']]]) {
+    for (const [i, visibles] of [[0, ['#stat-livres', '#repartition']], [1, ['#stat-modes', '#stat-defis']], [2, ['#semaine-stats', '#stat-temps']], [3, ['#stat-serie', '#stat-indices', '#stat-journee']], [4, ['#stat-primes']], [5, ['#stat-ecart', '#stat-bete']]]) {
       if (i) await onglets.nth(i).click(); // le premier est déjà ouvert
       const ou = `${width}×${height} onglet ${i + 1}`;
       for (const id of visibles) assert.ok(await page.locator(id).isVisible(), `${ou} ${id}`);
@@ -1911,7 +1911,7 @@ test('statistiques : quatre onglets en bas, chacun sur une page', async () => {
         assert.ok(bas <= barre, `${ou} ${moitie} : fiche jusqu’à ${bas}, barre à ${barre}`);
       };
       // Le Dépôt 2 fermé, les fiches « par dépôt » restent cachées : elles rediraient le haut de la page.
-      const [avant, ajouts] = [[3, 2, 2, 2][i], [1, 0, 2, 0][i]];
+      const [avant, ajouts] = [[3, 2, 2, 2, 3, 3][i], [1, 0, 2, 0, 1, 2][i]];
       await tient('1');
       // Trop long pour l'écran : la page se coupe en deux, et retoucher l'onglet montre l'autre moitié.
       if (await onglets.nth(i).getAttribute('data-moitie')) {
@@ -6351,7 +6351,7 @@ test('statistiques : au doigt, on passe d’une moitié à l’autre puis à l�
   const ou = () => page.evaluate(() => { const b = document.querySelector('#volets [aria-pressed=true]'); return `${b.textContent} ${b.dataset.moitie}`; });
   const vus = [await ou()];
   for (const s of [1, 1, -1, -1, -1]) { await glisser(s); vus.push(await ou()); }
-  assert.deepEqual(vus, ['Résumé 1/2', 'Résumé 2/2', 'Par mode 1/2', 'Résumé 2/2', 'Résumé 1/2', 'Résumé 1/2']);
+  assert.deepEqual(vus, ['Résumé 1/2', 'Résumé 2/2', 'Modes 1/2', 'Résumé 2/2', 'Résumé 1/2', 'Résumé 1/2']);
   await fermer();
 });
 
