@@ -869,3 +869,7 @@ Demande d’Antoni : une section à part dans les réglages, trois vitesses (len
 Une huitième section ne tenait plus sur les écrans moyens : les sections fermées s’y rangent deux par deux, comme déjà sur les petits. Les interrupteurs font de même.
 
 À vitesse lente, la sortie du colis aurait duré plus longtemps que l’attente du suivant au camion : elle y garde son temps. Ailleurs, le rideau et les fiches attendent autant que l’animation.
+
+### Réglages en accordéon — 31/12/2026
+
+Demande d’Antoni : une ligne par section, comme avant, quitte à ce que l’écran déborde. Les rangements en deux colonnes ajoutés pour tout faire tenir sont retirés, et les explications cachées sur les écrans courts reviennent. C’est la seule exception à « sans défilement ».

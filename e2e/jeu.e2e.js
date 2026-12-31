@@ -1983,31 +1983,40 @@ test('camion : tout sur une page, les quatre modes dans la barre du bas', async 
   }
 });
 
-test('réglages : chaque section ouverte tient sur une page, mode test compris', async () => {
-  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 800], [412, 891]]) {
+test('réglages : une ligne par section à toutes les tailles, explications comprises ; ils peuvent défiler, jamais en largeur', async () => {
+  await Promise.all([[320, 568], [360, 740], [412, 800], [412, 891], [1280, 800]].map(async ([width, height]) => {
     for (const essai of [false, true]) {
       const { page, fermer } = await ouvrir('', { viewport: { width, height } });
       await page.evaluate((t) => { localStorage.setItem('rush-parcels', '{"v":1,"classement":2,"meilleurs":{},"vus":["tuto"]}'); if (t) localStorage.setItem('rush-parcels-test', '1'); }, essai);
-      await page.goto(`${url}#reglages`);
-      await page.reload();
-      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+      await page.goto(`${url}?accordeon#reglages`);
       const titres = page.locator('#ecran-reglages summary');
       await titres.first().waitFor();
-      await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' });
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
       assert.equal(await titres.count(), 8);
       for (let i = 0; i < 8; i++) {
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
-        assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
-        const barre = height; // pas de barre sur les réglages
-        for (const b of await page.locator('#ecran-reglages details[open] :is(summary, button):visible').all()) {
-          const boite = await b.boundingBox();
-          assert.ok(boite.height >= 48 && boite.y + boite.height <= barre, `${ou} : ${(await b.textContent()).trim().slice(0, 30)} ${JSON.stringify(boite)}, barre ${barre}`);
-        }
+        await page.waitForFunction((n) => document.querySelectorAll('#ecran-reglages details')[n].open, i);
+        const m = await page.evaluate(() => {
+          const r = (e) => e.getBoundingClientRect();
+          const cartes = [...document.querySelectorAll('#ecran-reglages details')].map(r);
+          const ouverte = document.querySelector('#ecran-reglages details[open]');
+          return {
+            largeurs: new Set(cartes.map((c) => Math.round(c.width))).size, dessous: cartes.every((c, i) => !i || c.top >= cartes[i - 1].bottom),
+            petits: [...ouverte.querySelectorAll('summary, button')].filter((b) => b.checkVisibility() && r(b).height < 48).map((b) => b.textContent),
+            muets: [...ouverte.querySelectorAll('.ligne-reglage small')].filter((s) => s.textContent && !s.checkVisibility()).map((s) => s.textContent),
+            coupe: document.documentElement.scrollWidth > innerWidth, titre: r(ouverte.querySelector('summary')).top,
+          };
+        });
+        assert.deepEqual({ ...m, titre: m.titre >= 0 && m.titre < height - 48 }, { largeurs: 1, dessous: true, petits: [], muets: [], coupe: false, titre: true }, `${ou} : ${m.titre}`);
       }
+      // Le dernier réglage se rejoint en défilant, au-dessus du bord bas.
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      const bas = await page.locator('#ecran-reglages details').last().boundingBox();
+      assert.ok(bas.y + bas.height <= height, `${width}×${height} : ${JSON.stringify(bas)}`);
       await fermer();
     }
-  }
+  }));
 });
 
 test('paysage sur téléphone : un écran demande de redresser, jamais sur PC ni en portrait', async () => {
@@ -2217,14 +2226,12 @@ test('réglages : des cartes simples, et rien ne touche le trait du titre ni le 
         return {
           cadre: getComputedStyle(d).borderTopStyle, pied: getComputedStyle(d, '::after').content,
           haut: Math.min(...controles.map((r) => r.top)) - trait, bas: d.getBoundingClientRect().bottom - Math.max(...controles.map((r) => r.bottom)),
-          page: document.documentElement.scrollHeight,
         };
       });
       const ou = `${titre} à ${width}×${height}`;
       assert.equal(m.cadre, 'solid', ou);
       assert.equal(m.pied, 'none', ou);
       assert.ok(m.haut >= 7 && m.bas >= 7, `${ou} : ${JSON.stringify(m)}`);
-      assert.ok(m.page <= height, `${ou} : ${m.page}`);
     }
     await fermer();
   }
@@ -2238,16 +2245,10 @@ test('réglages : huit menus à icône, et chaque réglage dans le sien', async 
   assert.deepEqual(await page.locator('#ecran-reglages summary b').allTextContents(), menus);
   assert.equal(await page.locator('#ecran-reglages summary .icone').count(), 8);
   const dans = { 'Affichage': ['[data-choix=systeme]'], 'Sons et vibrations': ['[data-effet=son]', '[data-effet=vibre]', '[data-valeur=fort]'], 'Jeu': ['[data-effet=confirmer]', '[data-effet=double]', '[data-effet=confirmerIndice]'], 'Animations': ['[data-valeur=lentes]', '[data-effet=rideauLancement]', '[data-effet=petites]'], 'Confort': ['[data-effet=veille]', '[data-effet=enchainer]', '[data-effet=gaucher]'] };
-  // « À propos » ouvert : les sept autres se rangent deux par deux, bien alignés.
-  await deplier(page, 'À propos');
-  const [a, b] = await Promise.all([0, 1].map((i) => page.locator('#ecran-reglages details').nth(i).boundingBox()));
-  assert.ok(a.y === b.y && a.height === b.height && b.x > a.x, JSON.stringify([a, b]));
   for (const [i, titre] of menus.entries()) {
     const section = page.locator('#ecran-reglages details').nth(i);
     if (!(await section.evaluate((d) => d.open))) await section.locator('summary').click();
     for (const q of dans[titre] ?? []) assert.equal(await section.locator(q).isVisible(), true, `${titre}\u00a0: ${q}`);
-    const h = await page.evaluate(() => document.documentElement.scrollHeight);
-    assert.ok(h <= 568, `${titre} : ${h}`);
     assert.ok((await section.locator('summary').boundingBox()).height >= 48, titre);
   }
   await fermer();
@@ -3065,13 +3066,12 @@ test('installer sur Android : proposé après 6 colis, une seconde fois 7 jours 
   await page.getByRole('button', { name: 'Installer', exact: true }).click();
   await page.waitForFunction(() => window.invites === 1);
   assert.equal(await arriver('2027-03-01T12:00:00Z'), false, 'jamais une troisième fois');
-  // En partie, l'invitation attend ; dans les réglages, le bouton reste, sans faire défiler.
+  // En partie, l'invitation attend ; dans les réglages, le bouton reste.
   await page.evaluate(() => { location.hash = 'reglages'; });
   await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
   await page.locator('#ecran-reglages summary', { hasText: 'À propos' }).click();
   const bouton = page.locator('#installer');
   assert.ok((await bouton.boundingBox()).height >= 48);
-  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= 568, 'À propos défile');
   await bouton.click();
   await page.waitForFunction(() => window.invites === 1);
   await bouton.waitFor({ state: 'hidden' }); // une invitation ne sert qu'une fois
@@ -3842,7 +3842,7 @@ test('réglage « Rideau de fin de chapitre » : coupé, le bilan se pose sur l�
   }
 });
 
-test('animations des réglages : trois vitesses et leurs interrupteurs, chacun gardé à part, sans défiler', async () => {
+test('animations des réglages : trois vitesses et leurs interrupteurs, chacun gardé à part', async () => {
   for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 360, height: 740 }, { width: 412, height: 800 }, { width: 412, height: 891 }]) {
     const ou = `${viewport.width}×${viewport.height}`;
     const { page, fermer } = await ouvrir('#reglages', { viewport });
@@ -3853,7 +3853,6 @@ test('animations des réglages : trois vitesses et leurs interrupteurs, chacun g
     assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2', 'Petites animations'], ou);
     const m = await section.locator('button').evaluateAll((l) => l.map((b) => ({ h: b.getBoundingClientRect().height, coupe: [b, ...b.querySelectorAll('b, small')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') })));
     assert.ok(m.every((x) => x.h >= 48 && !x.coupe), `${ou} ${JSON.stringify(m)}`);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
     await boutons.nth(1).click();
     assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true', 'true'], ou);
     const p = await sauvee(page);
@@ -5086,7 +5085,8 @@ test('habillage : étiquettes claires, bons coupés et cases des chapitres dans 
       const bande = getComputedStyle(ref).backgroundColor; ref.remove();
       return l.filter((e) => e.checkVisibility()).map((e) => getComputedStyle(e).backgroundColor === bande);
     });
-    const tient = async (nom) => assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${ou} ${nom} : déborde`);
+    // Les réglages sont le seul écran qui a le droit de défiler.
+    const tient = async (nom, defile = false) => assert.ok(await page.evaluate((d) => (d || document.documentElement.scrollHeight <= innerHeight) && document.documentElement.scrollWidth <= innerWidth, defile), `${ou} ${nom} : déborde`);
 
     await ouvrirEcran(1, 'reglages');
     await page.locator('#ecran-reglages summary').first().waitFor();
@@ -5094,7 +5094,7 @@ test('habillage : étiquettes claires, bons coupés et cases des chapitres dans 
     for (const titre of ['Affichage', 'Jeu', 'Confort', 'Animations', 'Ma progression', 'À propos']) {
       await deplier(page, titre);
       assert.deepEqual(await claire('#ecran-reglages details[open] > summary'), [true], `${ou} : ${titre}`);
-      await tient(titre);
+      await tient(titre, true);
     }
 
     await ouvrirEcran(2, 'stats');
