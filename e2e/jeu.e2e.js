@@ -58,6 +58,8 @@ async function ouvrir(chemin = '', options = {}) {
   if (!options.medailles) await page.addInitScript((ids) => localStorage.getItem('rush-parcels-medailles-2') ?? localStorage.setItem('rush-parcels-medailles-2', ids), TOUTES);
   // De même pour les articles de la collection : 9999 Express déjà annoncés.
   if (!options.habits) await page.addInitScript(() => localStorage.getItem('rush-parcels-habits') ?? localStorage.setItem('rush-parcels-habits', '9999'));
+  // Rappel de sauvegarde repoussé : les essais aux dates anciennes verraient sinon sa fiche par-dessus.
+  if (!options.rappel) await page.addInitScript(() => localStorage.getItem('rush-parcels-export') ?? localStorage.setItem('rush-parcels-export', '{"vu":"9999-12-31"}'));
   if (!options.paliers) await contexte.addCookies([{ name: 'paliers', value: 'non', url }]);
   if (options.lancement) await contexte.addCookies([{ name: 'lancement', value: 'oui', url }]);
   const erreurs = [];
@@ -879,7 +881,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 8);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 15);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 18);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -2011,6 +2013,8 @@ test('réglages : une ligne par section à toutes les tailles, explications comp
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
         await page.waitForFunction((n) => document.querySelectorAll('#ecran-reglages details')[n].open, i);
+        // La page remonte le titre à l'événement « toggle », un temps après l'ouverture : sur la machine de la CI, la mesure partait avant.
+        await page.waitForFunction(() => document.querySelector('#ecran-reglages details[open] > summary').getBoundingClientRect().top >= 0, null, { timeout: 5000 });
         const m = await page.evaluate(() => {
           const r = (e) => e.getBoundingClientRect();
           const cartes = [...document.querySelectorAll('#ecran-reglages details')].map(r);
@@ -4183,6 +4187,66 @@ test('statistiques « Jour » et « Détails » : primes, bête noire à rejouer
     assert.deepEqual([c.glisses, c.essais['jeu/2']], [6, 8], ou);
     await fermer();
   }
+});
+
+test('réglages d’origine : les réglages reviennent au départ, l’habillage seulement sur demande, les scores restent', async () => {
+  const { page, fermer } = await ouvrir('#reglages', { viewport: { width: 412, height: 891 } });
+  for (const [bouton, ambiance] of [['Réglages', 'menuiserie'], ['Et l’habillage', 'entrepot']]) {
+    // Cent Express : sans eux, l'habillage serait rendu au départ dès le lancement.
+    await reglage(page, { meilleurs: Object.fromEntries(niveaux.slice(0, 100).map((x, i) => [i + 1, x.m])), gaucher: true, volume: 'fort', theme: 'sombre', appui: 'long', ambiance: 'menuiserie', rappel: false });
+    await deplier(page, 'Ma progression');
+    await page.locator('#origine').click();
+    await page.locator('#question[open] button:visible', { hasText: bouton }).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).gaucher === false, null, { timeout: 5000 });
+    const p = await sauvee(page);
+    assert.deepEqual([p.gaucher, p.volume, p.theme, p.appui, p.meilleurs['1']], [false, 'moyen', 'systeme', 'normal', niveaux[0].m], bouton);
+    assert.equal(p.ambiance === 'menuiserie', ambiance === 'menuiserie', bouton);
+  }
+  await fermer();
+});
+
+test('rappel de sauvegarde : après un mois, à l’accueil, « Plus tard » le repousse, coupé il se tait', async () => {
+  const { page, fermer } = await ouvrir('', { rappel: true, viewport: { width: 360, height: 740 } });
+  const fiche = page.locator('#question[open]');
+  const vieux = { meilleurs: { 1: niveaux[0].m }, depuis: '2020-01-01' };
+  await reglage(page, { ...vieux, rappel: false });
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(await fiche.count(), 0, 'coupé');
+  await reglage(page, vieux);
+  await fiche.waitFor({ timeout: 5000 });
+  assert.match(await fiche.innerText(), /Mets ta progression à l’abri[\s\S]*aucune sauvegarde/);
+  await page.getByRole('button', { name: 'Plus tard' }).click();
+  // La réponse est notée à la fermeture de la fiche, un temps après le toucher : recharger tout de suite la devançait.
+  await page.waitForFunction(() => localStorage.getItem('rush-parcels-export'), null, { timeout: 5000 });
+  await page.reload();
+  await page.locator('#apercu svg').first().waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(await fiche.count(), 0, 'repoussé');
+  await fermer();
+});
+
+test('annonces discrètes : un bandeau au lieu de la fiche d’un nouveau mode, et le toucher y mène', async () => {
+  const { page, fermer } = await ouvrirPaliers(10, { viewport: { width: 320, height: 568 } }, { discretes: true, rappel: false, vus: ['tuto', 'jour', 'tuto-refs', 'tuto-speciaux', 'ouvert-jour'] });
+  const bandeau = page.locator('#discret');
+  await bandeau.waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#question[open]').count(), 0);
+  assert.match(await bandeau.innerText(), /Nouveau mode/);
+  const r = await bandeau.boundingBox();
+  assert.ok(r.height >= 48 && r.x >= 0 && r.x + r.width <= 320, JSON.stringify(r));
+  await bandeau.click();
+  await page.waitForURL(/#pal\/1$/);
+  assert.equal(await bandeau.isVisible(), false);
+  await fermer();
+});
+
+test('réglage « Ouvrir le jeu sur » : le colis du jour s’ouvre au lancement, le retour mène à l’accueil', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 412, height: 891 } });
+  await reglage(page, { ouvrir: 'jour', meilleurs: { 1: niveaux[0].m }, rappel: false });
+  await page.waitForURL(/#jour\/\d{4}-\d{2}-\d{2}$/);
+  await page.goBack();
+  await page.locator('#ecran-accueil:not([hidden])').waitFor();
+  await fermer();
 });
 
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {

@@ -487,13 +487,19 @@
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="volume_up"><b>Sons et vibrations</b><span class="chevron" aria-hidden="true"></span></summary>
-        <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Glissement et victoire</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Tous les sons du jeu</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="vibre" data-icone="mobile_vibrate"><span><b>Vibrations</b><small>Au doigt</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <p class="sous-reglage" id="titre-volume">Volume</p>
         <div class="themes" role="group" aria-labelledby="titre-volume">
           <button type="button" data-liste="volume" data-valeur="bas">Bas</button>
           <button type="button" data-liste="volume" data-valeur="moyen">Moyen</button>
           <button type="button" data-liste="volume" data-valeur="fort">Fort</button>
+        </div>
+        <button type="button" class="ligne-reglage" data-effet="fete" data-icone="trophy"><span><b>Sons de fête</b><small>Victoire et surprise</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <p class="sous-reglage" id="titre-vibrations">Durée des vibrations</p>
+        <div class="themes" role="group" aria-labelledby="titre-vibrations">
+          <button type="button" data-liste="vibrations" data-valeur="courtes">Courtes</button>
+          <button type="button" data-liste="vibrations" data-valeur="longues">Longues</button>
         </div>
       </details>
       <details class="fiche" name="reglages">
@@ -502,12 +508,24 @@
         <button type="button" class="ligne-reglage" data-effet="masquer" data-icone="lock"><span><b>Masquer le minimum</b><small>Jouer sans voir le score à viser</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="double" data-icone="swap_horiz"><span><b>Double appui</b><small>Envoie la caisse au bout</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="confirmerIndice" data-icone="lightbulb"><span><b>Confirmer l’indice</b><small>Demande avant d’en dépenser un</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <p class="sous-reglage" id="titre-appui">Durée de l’appui long</p>
+        <div class="themes" role="group" aria-labelledby="titre-appui">
+          <button type="button" data-liste="appui" data-valeur="court">Courte</button>
+          <button type="button" data-liste="appui" data-valeur="normal">Normale</button>
+          <button type="button" data-liste="appui" data-valeur="long">Longue</button>
+        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="chair"><b>Confort</b><span class="chevron" aria-hidden="true"></span></summary>
         <button type="button" class="ligne-reglage" data-effet="veille" data-icone="wb_sunny"><span><b>Écran toujours allumé</b><small>Pas de veille pendant une partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="enchainer" data-icone="bolt"><span><b>Enchaîner seul</b><small>Colis suivant après 3 secondes</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="gaucher" data-icone="undo"><span><b>Mode gaucher</b><small>Inverse les boutons du haut et du bas</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="discretes" data-icone="flag"><span><b>Annonces discrètes</b><small>Un bandeau au lieu d’une fiche</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <p class="sous-reglage" id="titre-ouvrir">Ouvrir le jeu sur</p>
+        <div class="themes" role="group" aria-labelledby="titre-ouvrir">
+          <button type="button" data-liste="ouvrir" data-valeur="accueil">Accueil</button>
+          <button type="button" data-liste="ouvrir" data-valeur="jour">Colis du jour</button>
+        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="animation"><b>Animations</b><span class="chevron" aria-hidden="true"></span></summary>
@@ -541,7 +559,8 @@
         </div>
         <input type="file" id="fichier" accept="application/json,.json" hidden>
         <p class="note">Exporte avant de changer de téléphone.</p>
-        <div class="colonne"><button type="button" class="danger" id="effacer">Tout effacer</button></div>
+        <button type="button" class="ligne-reglage" data-effet="rappel" data-icone="event_available"><span><b>Rappel de sauvegarde</b><small>Une fois par mois</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <div class="colonne"><button type="button" id="origine">Réglages d’origine</button><button type="button" class="danger" id="effacer">Tout effacer</button></div>
         <p class="note" id="etat-progression" role="status"></p>
       </details>
       <details class="fiche" name="reglages">
@@ -615,6 +634,7 @@
         </div>
       </div>
   </nav>
+  <button type="button" id="discret" hidden><b id="discret-texte" role="status"></b><i>Voir ›</i></button>
   <dialog id="surprise" aria-labelledby="surprise-titre">
     <span class="rayons" aria-hidden="true"></span>
     <p class="cri">Tu as reçu un colis&nbsp;!</p>
