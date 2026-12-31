@@ -899,3 +899,7 @@ On pouvait ouvrir un chapitre dont tous les colis portaient un cadenas. Son bout
 ### Des bandeaux de couleur, des erreurs rayées — 31/12/2026
 
 Le haut des fiches, blanc et en petites majuscules, faisait triste. Il prend la couleur du thème. Les erreurs sont en rouge avec un contour de chantier, pour ne pas les confondre.
+
+### Des médailles qui se fêtent — 31/12/2026
+
+La fiche d’une médaille gagnée était triste. Elle a sa rosette, tombe comme un coup de tampon, et montre la suivante à viser. Elle se coupe dans les réglages, et le jeu le dit une fois.

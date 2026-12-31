@@ -16,11 +16,11 @@ export const ANIMATIONS = ['lentes', 'normales', 'rapides'];
 export const VOLUMES = ['bas', 'moyen', 'fort'];
 // Réglages ajoutés après coup : une ancienne sauvegarde prend ces valeurs de départ.
 // double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au démarrage, à l'ouverture du Dépôt 2 ; surprise : ouverture animée des primes ; petites : caisses, quai et tampon ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
-const REGLAGES = { double: true, confirmerIndice: true, surprise: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
+const REGLAGES = { double: true, confirmerIndice: true, surprise: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, medailles: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
-export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id)), ...VISITABLES.map(visite), REFS_CACHEES.vu, TUTO_RUSH, 'tuto-speciaux'];
+export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fra', 'dou', 'jour', 'chrono', ...[...PALIERS, DEPOT_2, RUSH].map(({ id }) => marque(id)), ...VISITABLES.map(visite), REFS_CACHEES.vu, TUTO_RUSH, 'tuto-speciaux', 'anim-medailles', 'anim-surprise']; // les deux derniers : le bandeau « désactivable » déjà montré
 
 // La numérotation des niveaux, notée dans la sauvegarde : 2 depuis la grande mise à jour. Une plus petite ne se reprend pas (depart.js).
 export const CLASSEMENT = 2;
@@ -69,7 +69,7 @@ export function lire(texte) {
   if (!estObjet(essais) || !Object.entries(essais).every(([id, l]) => CLES_DEFIS.includes(id) && Array.isArray(l) && l.length <= ESSAIS && l.every(essaiBon))) throw refus();
   const reglages = Object.fromEntries(Object.entries(REGLAGES).map(([cle, depart]) => [cle, o[cle] ?? depart]));
   // « Coupées » a laissé la place à un interrupteur par animation : qui l'avait choisi garde un jeu sans mouvement.
-  if (reglages.animations === 'coupees') Object.assign(reglages, { animations: 'normales', petites: false, rideau: false, rideauLancement: false, rideauDepot: false, surprise: false });
+  if (reglages.animations === 'coupees') Object.assign(reglages, { animations: 'normales', petites: false, rideau: false, rideauLancement: false, rideauDepot: false, surprise: false, medailles: false });
   if (!ANIMATIONS.includes(reglages.animations) || !VOLUMES.includes(reglages.volume)) throw refus();
   if (Object.keys(REGLAGES).some((cle) => typeof reglages[cle] !== typeof REGLAGES[cle])) throw refus();
   const compteurs = lireCompteurs(o.compteurs ?? {});

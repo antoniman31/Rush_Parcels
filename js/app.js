@@ -11,7 +11,7 @@ import { lignesVictoire, lignesDefaite, lignesArrivee } from './accuse.js';
 import { noter, reprendre } from './partie.js';
 import { statistiques } from './stats.js';
 import { noterCoup, noterLivraison, noterExpress, ajouter, tempsDepuis, semaine, semaines } from './compteurs.js';
-import { medailles, lireAnnoncees, COTES } from './medailles.js';
+import { medailles, lireAnnoncees, suivante, COTES } from './medailles.js';
 import { trouver, devoiler, raconter, idUnivers } from './refs.js';
 import { VIES, neuf, passer, rater, lireParcours } from './sansfaute.js';
 import { PALIERS, INDICES_OFFERTS, DEPOT_2, RUSH, HASARD, REFS_CACHEES, TUTO_RUSH, SEUIL_COLLECTION, palier, toutLivre, atteint, aAnnoncer, offrir, marque, tutosVus, rushOuvert, RUSH_MANQUES, visite, nouveau, collectionOuverte } from './paliers.js';
@@ -562,6 +562,7 @@ function encaisser(ids) {
   sauver();
 }
 
+let versAnimations = false;
 async function ouvrirSurprise() {
   const ids = surpriseEnAttente();
   if (!ids.length) return;
@@ -574,6 +575,7 @@ async function ouvrirSurprise() {
   if (!surpriseEnAttente().length && ids.some((id) => id.startsWith('mois:')) && !sansMouvement()) $('cachet-mois').classList.add('tombe');
   // Les premiers indices spéciaux viennent d'une prime : dire à quoi ils servent.
   if (lignes.some((l) => l.image === 'diamond')) await direSpeciaux();
+  if (versAnimations) { versAnimations = false; allerAnimations(); } // après les fiches de la prime, pas par-dessus
 }
 
 const traceIcone = (nom) => icone(nom).match(/<path.*\/>/)[0];
@@ -619,6 +621,8 @@ function jouerSurprise(ids, titre, lignes) {
     $('surprise-ok').focus({ preventScroll: true });
   };
   $('surprise-ok').onclick = () => d.close();
+  $('surprise-info').hidden = !premiereFois('anim-surprise', !immobile);
+  $('surprise-info').onclick = () => { versAnimations = true; d.close(); };
   d.showModal();
   if (immobile) peindre();
   else boucle = requestAnimationFrame((m) => { avant = m; image(m); });
@@ -2149,7 +2153,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
+function demander({ medaille = null, vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -2167,6 +2171,14 @@ function demander({ erreur = false, image, sujet, note = '', titre, texte, non, 
   $('question-app').hidden = !app;
   $('question-etapes').hidden = !etapes;
   d.classList.toggle('erreur', erreur);
+  d.classList.toggle('medaille', Boolean(medaille));
+  d.classList.toggle('anime', Boolean(medaille?.anime));
+  d.classList.toggle('plusieurs', medaille?.icones.length > 1);
+  $('question-medaille').hidden = !medaille;
+  $('question-medaille').innerHTML = medaille ? dessinMedailles(medaille) : '';
+  $('question-vers').textContent = vers;
+  $('question-vers').hidden = !vers;
+  $('question-info').hidden = !info;
   d.classList.toggle('annonce', Boolean(apercu));
   d.classList.toggle('trouvaille', Boolean(caisse));
   $('question-apercu').hidden = !apercu && !caisse;
@@ -3003,6 +3015,7 @@ function brancherCommandes() {
   $('question-oui').addEventListener('click', () => $('question').close('oui'));
   $('question-non').addEventListener('click', () => $('question').close('non')); // distinct d'un toucher à côté
   $('question-milieu').addEventListener('click', () => $('question').close('milieu'));
+  $('question-info').addEventListener('click', () => $('question').close('info'));
   // La fiche remplit le panneau : un toucher reçu par le panneau lui-même vient donc du voile autour.
   $('question').addEventListener('click', (e) => { if (e.target === $('question')) $('question').close(); });
   $('recommencer').addEventListener('click', async () => {
@@ -3427,20 +3440,53 @@ async function direFerme(id) {
 }
 
 // Jamais par-dessus une partie : une médaille gagnée puis quittée trop vite est annoncée au retour à l'accueil.
+// La médaille à rubans : seize festons, un disque clair, l'icône. Les éclats ne partent que si l'animation est permise.
+const FESTONS = (() => {
+  const point = (i, r) => [60 + r * Math.sin((i * Math.PI) / 16), 60 - r * Math.cos((i * Math.PI) / 16)].map((v) => v.toFixed(1)).join(' ');
+  return `M${point(0, 50)}${Array.from({ length: 32 }, (_, i) => `Q${point(i + 0.5, 52)} ${point(i + 1, i % 2 ? 50 : 44)}`).join('')}Z`;
+})();
+const rosette = (dessin) => `<span class="med"><svg class="rubans" viewBox="0 0 120 150"><path class="rg" d="M34 88L18 142L36 134L48 148L60 100Z"/><path class="rd" d="M86 88L102 142L84 134L72 148L60 100Z"/></svg><span class="rond"><svg viewBox="0 0 120 120"><path class="f" d="${FESTONS}"/><circle class="d" cx="60" cy="60" r="37"/><circle class="p" cx="60" cy="60" r="32"/></svg>${icone(dessin)}</span></span>`;
+const eclats = () => Array.from({ length: 14 }, (_, i) => `<i style="--a:${Math.round((i * 360) / 14 + 7)}deg;--l:${[74, 96, 84][i % 3]}px;--c:var(--${['accent', 'bande-accent', 'accent-trait'][i % 3]})"></i>`).join('');
+const dessinMedailles = ({ icones, anime }) => `${anime ? `<span class="onde"></span><span class="eclats">${eclats()}</span>` : ''}${icones.map(rosette).join('')}`;
+
+// Le bandeau « désactivable » ne se montre qu'à la première animation de chaque sorte.
+function premiereFois(cle, anime) {
+  if (!anime || progression.vus.includes(cle)) return false;
+  marquerVu(cle);
+  return true;
+}
+// Le bandeau mène droit à la section : ailleurs dans les réglages, on chercherait l'interrupteur.
+function allerAnimations() {
+  addEventListener('hashchange', () => {
+    const section = document.querySelector('#ecran-reglages summary[data-icone="animation"]').parentElement;
+    section.open = true;
+    section.scrollIntoView({ block: 'start' });
+  }, { once: true });
+  location.hash = 'reglages';
+}
+
 async function annoncerMedailles() {
   const neuves = gagnees().filter((m) => !annoncees.includes(m.id));
   if (!neuves.length || !peutAnnoncer()) return;
   noterAnnonce();
   noterAnnoncees([...annoncees, ...neuves.map((m) => m.id)]);
   const une = neuves.length === 1;
+  const anime = progression.medailles && !systemeImmobile();
+  const prochaine = une ? suivante(neuves[0].id, mesMedailles()) : null;
+  const vers = prochaine && !estCachee(prochaine) ? prochaine : null;
   await demander({
-    image: une ? neuves[0].icone : 'trophy',
+    image: 'military_tech',
     sujet: une ? 'Médaille gagnée' : `${neuves.length} médailles gagnées`,
     note: `${sansCadeau(gagnees()).length} / ${sansCadeau(mesMedailles()).length}`,
-    titre: neuves.map((m) => m.nom).join(', '),
-    texte: une ? `${neuves[0].texte}.` : 'Retrouve-les dans le Bureau.',
+    titre: une ? neuves[0].nom : 'Belle série\u00a0!',
+    texte: une ? `${neuves[0].texte}.` : `${neuves.map((m) => m.nom).join(', ')}.`,
+    medaille: { icones: neuves.slice(0, 3).map((m) => m.icone), anime },
+    vers: vers ? `Ensuite\u00a0: ${vers.nom}, ${vers.fait} / ${vers.but}` : '',
+    jauge: vers ? vers.fait / vers.but : null,
+    info: premiereFois('anim-medailles', anime),
     non: 'Voir', oui: 'Continuer',
   });
+  if ($('question').returnValue === 'info') allerAnimations();
   if ($('question').returnValue === 'non') voirMedaille(neuves[0].id);
 }
 

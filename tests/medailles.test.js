@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { medailles, COTES, IDENTIFIANTS } from '../js/medailles.js';
+import { medailles, COTES, IDENTIFIANTS, suivante } from '../js/medailles.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 import { UNIVERS, raconter, trouver, devoiler } from '../js/refs.js';
 import { REFS } from '../js/dessins.js';
@@ -121,4 +121,15 @@ test('consignes courtes : rien de répété, une phrase ou deux', () => {
     assert.doesNotMatch(m.detail, /quel que soit|L’avancée montre|appuie longtemps/, m.id);
     assert.ok(m.detail.split(/[.!?](?:\s|$)/).filter(Boolean).length <= 2, m.detail);
   }
+});
+
+test('suivante : le palier d’après dans la même famille, rien quand elle est finie ou pour une médaille seule', () => {
+  const toutes = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `d1-tournees-${n}`, page: 'd1-tournees', gagnee: n === 1 }));
+  assert.equal(suivante('d1-tournees-1', toutes).id, 'd1-tournees-2');
+  assert.equal(suivante('d1-tournees-4', toutes), null);
+  assert.equal(suivante('d1-tournees-5', toutes).id, 'd1-tournees-6');
+  assert.equal(suivante('d1-tournees-8', toutes), null);
+  const jour = [1, 2, 3].map((n) => ({ id: `jour-${n}`, page: 'jour', gagnee: false }));
+  assert.equal(suivante('jour-2', jour).id, 'jour-3');
+  assert.equal(suivante('univers-x', [{ id: 'univers-x', page: 'univers-1' }]), null);
 });

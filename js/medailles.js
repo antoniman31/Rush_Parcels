@@ -118,6 +118,20 @@ function avanceeDefis(p, lots, record) {
 }
 
 const idDe = (page, i) => `${page}-${i + 1}`;
+// Les rangs qui se suivent : la fiche d'une médaille gagnée montre la suivante de la même famille.
+const FAMILLES = {
+  depot: [[0, 1, 2, 3], [4, 5, 6]],
+  jour: [[0, 5, 6], [1, 2, 3, 4], [7, 8]],
+  camion: [[0, 1, 2], [3, 4], [5, 6], [8, 9]],
+  sans: [[0, 1, 2, 3, 4], [5, 6, 7], [8, 9]],
+};
+export function suivante(id, toutes) {
+  const page = toutes.find((m) => m.id === id)?.page;
+  const rang = Number(id.slice(id.lastIndexOf('-') + 1)) - 1;
+  const famille = FAMILLES[/^d[12]-/.test(page) ? 'depot' : page]?.find((f) => f.includes(rang));
+  if (!famille) return null; // médaille seule dans son genre, ou de réf
+  return famille.slice(famille.indexOf(rang) + 1).map((i) => toutes.find((m) => m.id === idDe(page, i))).find((m) => m && !m.gagnee) ?? null;
+}
 // Tous les identifiants possibles.
 export const IDENTIFIANTS = [...[...Object.keys(NOMS_DEPOT), ...Object.keys(DEFIS)].flatMap((page) => Array.from({ length: 10 }, (_, i) => idDe(page, i))), MEDAILLE_DEPART, ...Object.keys(UNIVERS).map(idUnivers)];
 

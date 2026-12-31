@@ -879,7 +879,7 @@ test('statistiques : registre avec total, prochain déblocage, tampons, modes et
 test('réglages : interrupteurs, tutoriels en grille, progression comptée et recherche de mise à jour', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   assert.equal(await page.locator('#ecran-reglages .fiche').count(), 8);
-  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 14);
+  assert.equal(await page.locator('#ecran-reglages .interrupteur').count(), 15);
   assert.equal(await page.locator('#ecran-reglages [data-revoir] .icone').count(), 4);
   assert.equal(await page.locator('#reg-colis').textContent(), '0 colis');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -4100,6 +4100,52 @@ test('fiches : bandeau à la couleur du thème ; une erreur en rouge, triangle e
   await fermer();
 });
 
+test('médaille : rosette, jauge vers la suivante, bandeau « désactivable » la première fois seulement, qui mène à l’interrupteur', async () => {
+  const { page, fermer } = await ouvrir('', { medailles: true, viewport: { width: 320, height: 568 } });
+  let livraisons = 0; // une annonce par livraison : chaque fois, une de plus
+  // Liste d'annonces vidée avant le rechargement : la fiche s'ouvre dès celui-ci, une seule fois.
+  const gagner = async (plus = {}) => {
+    await page.evaluate((v) => { localStorage.setItem('rush-parcels-medailles-2', '[]'); localStorage.removeItem('rush-parcels-annonce'); localStorage.setItem('rush-parcels', v); },
+      JSON.stringify({ v: 1, classement: 2, meilleurs: { 1: 99 }, vus: ['tuto'], compteurs: { livraisons: ++livraisons }, ...plus }));
+    await page.goto(`${url}?fois${livraisons}`); // l'accueil : les fiches ne s'ouvrent pas sur les réglages
+    await page.locator('#question.medaille[open]').waitFor({ timeout: 8000 });
+  };
+  await gagner();
+  const fiche = page.locator('#question');
+  assert.match(await fiche.innerText(), /Médaille gagnée\s+1 \/ 136[\s\S]*Premier arrêt[\s\S]*Ensuite\s: Quartier livré, 1 \/ 20/i);
+  assert.equal(await page.locator('#question-medaille .med').count(), 1);
+  assert.equal(await page.locator('#question-medaille .eclats i').count(), 14);
+  const info = page.locator('#question-info');
+  assert.ok(Math.round((await info.boundingBox()).height) >= 48); // l'arrondi du navigateur rend 47,999
+  assert.equal(await info.evaluate((b) => getComputedStyle(b).animationName), 'pouls');
+  await page.waitForTimeout(1600);
+  assert.ok(await fiche.evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.getBoundingClientRect().top >= 0), 'la fiche tient');
+  await info.click({ force: true }); // il bat sans arrêt : jamais « immobile » pour le pilote
+  await page.waitForURL(/#reglages$/);
+  const interrupteur = page.locator('[data-effet="medailles"]');
+  await interrupteur.waitFor();
+  assert.equal(await interrupteur.getAttribute('aria-pressed'), 'true');
+  // Les fois suivantes, plus de bandeau.
+  await gagner({ vus: ['tuto', 'anim-medailles'] });
+  assert.equal(await page.locator('#question-info').isVisible(), false);
+  await page.locator('#question-oui').click();
+  // Coupée : la même fiche, sans mouvement ni bandeau.
+  await gagner({ medailles: false });
+  assert.deepEqual([await page.locator('#question.anime').count(), await page.locator('#question-medaille .eclats').count(), await page.locator('#question-info').isVisible()], [0, 0, false]);
+  await fermer();
+});
+
+test('médailles : plusieurs d’un coup, trois côte à côte et « Belle série ! », sans jauge', async () => {
+  const { page, fermer } = await ouvrir('', { medailles: true, viewport: { width: 412, height: 891 }, reducedMotion: 'reduce' });
+  await page.evaluate(() => { localStorage.setItem('rush-parcels-medailles-2', '[]'); localStorage.removeItem('rush-parcels-annonce'); });
+  await reglage(page, { meilleurs: Object.fromEntries(niveaux.slice(0, 20).map((x, i) => [i + 1, x.m])), compteurs: { livraisons: 20 } });
+  await page.locator('#question.medaille[open]').waitFor({ timeout: 8000 });
+  assert.match(await page.locator('#question').innerText(), /médailles gagnées[\s\S]*Belle série\s!/i);
+  assert.equal(await page.locator('#question-medaille .med').count(), 3);
+  assert.deepEqual([await page.locator('#question-vers').isVisible(), await page.locator('#question-jauge').isVisible(), await page.locator('#question-info').isVisible()], [false, false, false]);
+  await fermer();
+});
+
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await reglage(page, { enchainer: true });
@@ -4148,11 +4194,11 @@ test('animations des réglages : trois vitesses et leurs interrupteurs, chacun g
     await deplier(page, 'Animations');
     const section = page.locator('#ecran-reglages details[open]');
     const boutons = section.locator('.ligne-reglage');
-    assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2', 'Ouverture de la surprise', 'Petites animations'], ou);
+    assert.deepEqual((await boutons.locator('b').allTextContents()).map((x) => x.replace('\u00a0', ' ')), ['Rideau au lancement', 'Rideau de fin de chapitre', 'Rideau du Dépôt 2', 'Ouverture de la surprise', 'Médailles', 'Petites animations'], ou);
     const m = await section.locator('button').evaluateAll((l) => l.map((b) => ({ h: b.getBoundingClientRect().height, coupe: [b, ...b.querySelectorAll('b, small')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') })));
     assert.ok(m.every((x) => x.h >= 48 && !x.coupe), `${ou} ${JSON.stringify(m)}`);
     await boutons.nth(1).click();
-    assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true', 'true', 'true'], ou);
+    assert.deepEqual(await boutons.evaluateAll((l) => l.map((b) => b.getAttribute('aria-pressed'))), ['true', 'false', 'true', 'true', 'true', 'true'], ou);
     const p = await sauvee(page);
     assert.deepEqual([p.rideauLancement, p.rideau, p.rideauDepot, p.surprise, p.petites], [true, false, true, true, true], ou);
     await fermer();
