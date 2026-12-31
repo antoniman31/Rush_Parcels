@@ -5,7 +5,6 @@ import { colisDu, voisin, mois } from './jour.js';
 export const ESSAIS_PAR_JOUR = 4;
 export const PALIERS_MOIS = [7, 14, 21]; // jours livrés dans le mois, même pas d'affilée
 export const JOURS_PAYABLES = 2; // au-delà, la série ne voudrait plus rien dire
-export const SPECIAUX_DU_JOUR = 2; // offerts avec le colis du jour
 // Ce que rapporte chaque gain : { special } ou { normal }.
 const VALEURS = { paire: { normal: 1 }, m7: { special: 2 }, m14: { special: 2 }, m21: { special: 2 }, mois: { special: 4 }, exp: { special: 1 } };
 export const gainValable = (id) => /^((paire|exp):\d{4}-\d{2}-\d{2}|(m7|m14|m21|mois):\d{4}-\d{2})$/.test(id);

@@ -2,7 +2,7 @@
 import { deplacer } from './engine.js';
 import { resoudre } from './solver.js';
 import { INDICES_OFFERTS, chapitresFinis, atteint } from './paliers.js';
-import { SPECIAUX_DU_JOUR, normauxGagnes, speciauxGagnes } from './primes.js';
+import { normauxGagnes, speciauxGagnes } from './primes.js';
 import { PAR_TOURNEE } from './tournees.js';
 
 export function indice(pieces) {
@@ -31,18 +31,19 @@ export const indicesDesChapitres = (comptes) => comptes.reduce((s, n) => s + Mat
 
 // 3 indices au départ, plus ceux gagnés : seuls les indices dépensés sont sauvegardés.
 // « modes » : nombre de modes ouverts puis essayés, chacun offre ses indices.
-export const stock = (utilises, gagnes, modes = 0) => Math.max(0, 3 + gagnes + INDICES_OFFERTS * modes - utilises);
+export const INDICES_DE_DEPART = 3;
+export const stock = (utilises, gagnes, modes = 0) => Math.max(0, INDICES_DE_DEPART + gagnes + INDICES_OFFERTS * modes - utilises);
 
 // Indices spéciaux, offerts par « Nouveau départ » (« speciaux ») et par chaque chapitre fini : ils laissent l'Express possible. « speciales » note combien chaque
 // niveau en a pris, pour toujours : une limite par essai se contournerait en recommençant.
 export const SPECIAUX_PAR_NIVEAU = 5;
 // Déduits des scores, pas notés : refaire un chapitre fini n'en redonne pas.
 export const SPECIAUX_PAR_CHAPITRE = 5;
-// Offerts avec le colis du jour, déduits de son palier. Les primes ouvertes s'ajoutent, les jours sauvés se retirent.
-export const offertsDuJour = (p) => (atteint(p, 'jour') ? SPECIAUX_DU_JOUR : 0);
-export const speciauxRestants = (p) => Math.max(0, p.speciaux + offertsDuJour(p) + speciauxGagnes(p) + SPECIAUX_PAR_CHAPITRE * chapitresFinis(p) - Object.values(p.speciales).reduce((s, n) => s + n, 0));
-// Fermés tant qu'aucun n'a été reçu : un « 0 » ne dirait rien à qui débute.
-export const speciauxOuverts = (p) => p.speciaux > 0 || offertsDuJour(p) > 0 || chapitresFinis(p) > 0;
+// Les primes ouvertes s'ajoutent, les jours sauvés se retirent.
+export const speciauxRestants = (p) => Math.max(0, p.speciaux + speciauxGagnes(p) + SPECIAUX_PAR_CHAPITRE * chapitresFinis(p) - Object.values(p.speciales).reduce((s, n) => s + n, 0));
+// Découverts par une prime qui en donne, un chapitre fini ou le « Nouveau départ » : avant, un « 0 » ne dirait rien à qui débute.
+// Un jour déjà payé compte : la prime qui l'a permis a bien été reçue.
+export const speciauxOuverts = (p) => p.speciaux > 0 || chapitresFinis(p) > 0 || speciauxGagnes(p) + p.payes.length > 0;
 export const speciauxIci = (p, cle) => Math.min(speciauxRestants(p), SPECIAUX_PAR_NIVEAU - (p.speciales[cle] ?? 0));
 export const depenserSpecial = (p, cle) => ({ ...p, speciales: { ...p.speciales, [cle]: (p.speciales[cle] ?? 0) + 1 } });
 
@@ -69,4 +70,8 @@ export function expressParChapitre(p, min) {
 }
 export const indicesAcquis = (p, min) => indicesDesChapitres([...expressParChapitre(p, min).values()]);
 
-export const normaux = (p, min) => stock(p.utilises, indicesAcquis(p, min) + normauxGagnes(p), p.cadeaux.length);
+// Les normaux arrivent avec le colis du jour : avant, le bouton est fermé. Deux de plus, à la place des spéciaux
+// qu'il offrait : un joueur qui débute ne sait pas encore ce que « garder l'Express » veut dire.
+export const NORMAUX_DU_JOUR = 2;
+export const normauxOuverts = (p) => atteint(p, 'jour');
+export const normaux = (p, min) => (normauxOuverts(p) ? stock(p.utilises, indicesAcquis(p, min) + normauxGagnes(p) + NORMAUX_DU_JOUR, p.cadeaux.length) : 0);

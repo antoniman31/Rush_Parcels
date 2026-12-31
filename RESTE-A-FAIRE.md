@@ -14,6 +14,7 @@
 - [ ] Geste retour depuis Missions ou Bureau : Quai d’abord, puis le jeu se ferme (Android).
 - [ ] « Nouveau » et cadenas ouvert à chaque ouverture, partis après la première visite.
 - [ ] Rush : grisé au début, ouvert à 4 colis sans Express ou au premier chapitre fini, tutoriel animé, puis « Réessayer », « Passer » et le bilan.
+- [ ] Indices neufs (Atelier › Jeu › « Avant Colis du jour ») : bouton au cadenas, puis 5 indices et la fiche « Un coup de pouce ».
 - [ ] Indices spéciaux : le premier rideau attend « Compris » ; l’Express reste possible ; cinq au plus par niveau ; absents du colis du jour.
 - [ ] Dépôt 2 : ouvert à 60 Tournées partout ; camion et Sans faute en « Dépôt 1 », « Dépôt 2 » et « 1 + 2 ».
 - [ ] Médailles : les quatre intercalaires et leurs pages, noms lisibles.

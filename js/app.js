@@ -4,7 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, libelleDate, mois, libelleMois, voisin, jourCourt, moisVoisin, duMois, simulerDate } from './jour.js';
 import { fabriquer, GROUPE_JOUR, GROUPE_JEU } from './situations.js';
-import { ESSAIS_PAR_JOUR, sansLimite, SPECIAUX_DU_JOUR, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
+import { ESSAIS_PAR_JOUR, sansLimite, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
 import { image as imageSurprise, DUREES_SURPRISE, SCENE } from './surprise.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif, ouvert, nouveautes, suivant, assortir } from './habillages.js';
@@ -22,7 +22,7 @@ import { DUREES, lever, baisser, immobiliser } from './rideau.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, teintesExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree, parColis, noterSerie, PENALITE } from './chrono.js';
-import { indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE, indicesAcquis, expressParChapitre, chapitreDe as cleChapitre } from './indice.js';
+import { INDICES_DE_DEPART, NORMAUX_DU_JOUR, normauxOuverts, indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE, indicesAcquis, expressParChapitre, chapitreDe as cleChapitre } from './indice.js';
 import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
@@ -549,7 +549,8 @@ function montrerPrimes(vu, aujourdhui, bilan) {
   const b = bandeau(progression, colis, vu, aujourdhui);
   const enCours = vu.slice(0, 7) === aujourdhui.slice(0, 7);
   $('primes-titre').textContent = `Primes ${duMois(vu)}`;
-  $('primes-gains').innerHTML = `<span class="lu">Gagné\u00a0: ${b.special} spéciaux, ${b.normal} indices</span><span aria-hidden="true">${icone('diamond')}${b.special}</span><span aria-hidden="true">${icone('lightbulb')}${b.normal}</span>`;
+  $('aide-rattrapage').hidden = !speciauxOuverts(progression); // pas de rattrapage, ni son mot, avant de connaître les spéciaux
+  $('primes-gains').innerHTML = `<span class="lu">Gagné\u00a0: ${b.special || speciauxOuverts(progression) ? `${b.special} spéciaux, ` : ''}${b.normal} indices</span>${b.special || speciauxOuverts(progression) ? `<span aria-hidden="true">${icone('diamond')}${b.special}</span>` : ''}<span aria-hidden="true">${icone('lightbulb')}${b.normal}</span>`;
   $('primes-cases').replaceChildren(...b.cases.map(({ jours, gagnee, reste }) => {
     const li = document.createElement('li');
     li.className = gagnee ? 'gagnee' : reste ? 'prochaine' : '';
@@ -647,11 +648,18 @@ function jouerSurprise(ids, titre, lignes) {
   });
 }
 
-// À quoi sert un indice spécial, une seule fois : à l'ouverture du colis du jour, qui en offre deux.
-async function direSpeciaux(offerts = 0) {
+// À quoi sert l'ampoule, une seule fois : quand le colis du jour s'ouvre et donne les premiers indices.
+async function direIndices() {
+  if (progression.vus.includes(TUTO_INDICES)) return;
+  marquerVu(TUTO_INDICES);
+  await demander({ image: 'lightbulb', sujet: 'Indices', note: `${INDICES_DE_DEPART + NORMAUX_DU_JOUR} offerts`, titre: 'Un coup de pouce', texte: 'Il montre le prochain coup. Après un indice, pas de tampon Express pour cet essai.', oui: 'Compris' });
+}
+
+// À quoi sert un indice spécial, une seule fois : à la première prime qui en donne.
+async function direSpeciaux() {
   if (!premierRideau()) return;
   marquerVu(TUTO_SPECIAUX);
-  await demander({ image: 'diamond', sujet: 'Indices spéciaux', note: offerts ? `${offerts} offerts` : '', titre: 'L’indice qui garde l’Express', texte: 'Il montre un coup sans te faire perdre l’Express. 5 au plus par niveau, jamais au colis du jour.', oui: 'Compris' });
+  await demander({ image: 'diamond', sujet: 'Indices spéciaux', titre: 'L’indice qui garde l’Express', texte: 'Il montre un coup sans te faire perdre l’Express. 5 au plus par niveau, jamais au colis du jour.', oui: 'Compris' });
 }
 
 function ficheSauvetage(dates, serie, perdus) {
@@ -1037,7 +1045,8 @@ function afficherAccueil() {
   $('numero-reprise').textContent = livres;
   $('sur-reprise').innerHTML = `${motLivre(livres)}<br>sur ${PAR_DEPOT}`;
   const indices = resteNormaux();
-  $('indices-reprise').textContent = modeTest || indices === Infinity ? '∞' : indices;
+  const normauxFermes = !modeTest && !normauxOuverts(progression);
+  $('indices-reprise').innerHTML = normauxFermes ? `${icone('lock')}<span class="lu">fermés</span>` : modeTest || indices === Infinity ? '∞' : indices;
   const ouverts = modeTest || speciauxOuverts(progression);
   $('reserve-speciaux').disabled = ouverts; // ouverts, plus rien à expliquer : le toucher va à la fiche, qui lance le niveau
   const reserve = modeTest ? '∞' : speciauxRestants(progression);
@@ -1925,7 +1934,7 @@ function dessiner() {
     const tournee = GROUPES[mode] && groupeDe(numero);
     const lignes = lignesVictoire({
       aide, special, express: note.id === 'express', gagne, reserve: resteNormaux(), serie: mode === 'jour' ? rejouer(progression, colis, numero).serie : 0, surprise: mode === 'jour' && surpriseEnAttente().length > 0, deTrop: note.deTrop, avant: recordAvant, record,
-      speciaux: chapitreFini ? SPECIAUX_PAR_CHAPITRE : 0, chapitre: chapitreIndice, prochain: modeTest ? null : suivant(compterExpress()), // en mode test tout est ouvert
+      speciaux: chapitreFini ? SPECIAUX_PAR_CHAPITRE : 0, chapitre: illimite() || normauxOuverts(progression) ? chapitreIndice : null, prochain: modeTest ? null : suivant(compterExpress()), // en mode test tout est ouvert
     });
     montrerLignes('res-lignes', lignes);
     teindreColis();
@@ -1985,9 +1994,14 @@ function libelleIndice() {
   // Le calcul exact (des dixièmes de seconde) attend le toucher ; ici, le minimum atteint suffit à dire l'Express perdu.
   const speciaux = specialSert(speciauxDuColis(), !aide && joues() < actuel().m);
   const n = speciaux ? resteSpeciaux() : resteNormaux();
-  couper($('indice'), icone(speciaux ? 'diamond' : 'lightbulb'), `${illimite() ? '∞' : n} ${speciaux ? (n > 1 ? 'spéciaux' : 'spécial') : `indice${n > 1 ? 's' : ''}`}`);
-  $('indice').classList.toggle('vide', n === 0); // reste touchable : la fiche dit comment en gagner
+  const ferme = !speciaux && indicesFermes();
+  couper($('indice'), icone(ferme ? 'lock' : speciaux ? 'diamond' : 'lightbulb'), ferme ? 'Indice' : `${illimite() ? '∞' : n} ${speciaux ? (n > 1 ? 'spéciaux' : 'spécial') : `indice${n > 1 ? 's' : ''}`}`);
+  if (ferme) $('indice').setAttribute('aria-label', 'Indice, fermé');
+  else $('indice').removeAttribute('aria-label');
+  $('indice').classList.toggle('vide', ferme || n === 0); // reste touchable : la fiche dit comment en gagner
 }
+// Fermé avant le colis du jour, sauf s'il reste des spéciaux d'un « Nouveau départ » à dépenser sur ce colis.
+const indicesFermes = () => !illimite() && !normauxOuverts(progression) && speciauxDuColis() === 0;
 
 function effacerIndice() {
   conseil = null;
@@ -1999,6 +2013,10 @@ async function montrerIndice() {
   const cle = cleSpeciale();
   const position = `${cle}/${versTexte(pieces)}`;
   const revu = position === paye;
+  if (!revu && indicesFermes()) {
+    demander({ image: 'lock', sujet: 'Indices', note: 'fermé', titre: 'Tu verras plus tard', texte: 'Continue à livrer\u00a0: ils arrivent avec le colis du jour.', oui: 'Compris' });
+    return;
+  }
   const i = indice(pieces);
   // Seule une caisse fragile mal jouée peut rendre le plateau sans issue ; l'indice n'est alors pas facturé.
   if (!i) {
@@ -2170,6 +2188,7 @@ async function choisirFin() {
 }
 
 const TUTO_SPECIAUX = 'tuto-speciaux';
+const TUTO_INDICES = 'tuto-indices';
 const premierRideau = () => !progression.vus.includes(TUTO_SPECIAUX);
 // Ce que propose le bouton de suite : un tirage, le niveau d'après (celui du dépôt suivant compris), ou, au bout du dernier
 // dépôt ouvert, de quoi continuer quand même : un colis encore sans Express, sinon un niveau au hasard.
@@ -3639,13 +3658,13 @@ async function annoncer() {
   }
   if (progression.discretes) {
     const voir = await discret(`${nouveau.mission ? 'Nouvelle mission' : 'Nouveau mode'}\u00a0: ${nouveau.nom}`);
-    if (nouveau.id === 'jour') await direSpeciaux(SPECIAUX_DU_JOUR);
+    if (nouveau.id === 'jour') await direIndices();
     if (voir) location.hash = allerA[nouveau.id]();
     else if (!$('ecran-accueil').hidden) afficherAccueil();
     return;
   }
   const essayer = await ficheMode(nouveau);
-  if (nouveau.id === 'jour') await direSpeciaux(SPECIAUX_DU_JOUR);
+  if (nouveau.id === 'jour') await direIndices();
   if (essayer) {
     location.hash = allerA[nouveau.id]();
   } else if (!$('ecran-accueil').hidden) afficherAccueil();
@@ -4139,11 +4158,14 @@ async function bloquer(hash = 'fra/1') {
 async function avecIndice(plus) {
   commeUnJoueur = true;
   if (!await ouvrirNiveau('jeu/12')) return;
-  progression = { ...progression, ...plus };
+  // Avant le colis du jour le bouton est fermé : la partie d'essai a ses deux colis, pour montrer la fiche voulue.
+  const livraisons = Math.max(progression.compteurs.livraisons, 2);
+  progression = { ...progression, compteurs: { ...progression.compteurs, livraisons }, ...plus };
   libelleIndice();
   montrerIndice();
 }
 const sansTutoSpeciaux = () => { progression = { ...progression, vus: progression.vus.filter((c) => c !== TUTO_SPECIAUX) }; };
+const sansTutoIndices = () => { progression = { ...progression, vus: progression.vus.filter((c) => c !== TUTO_INDICES) }; };
 function voirFermeture(id) {
   const e = $(id);
   e.hidden = false;
@@ -4196,7 +4218,8 @@ const ATELIER = [
     ...PALIERS.map((p) => [p.nom, () => ficheMode(p), true]),
     ['Collection', () => { const { seuil, articles } = nouveautes(0, SEUIL_COLLECTION); return ficheArticles(seuil, articles); }, true],
     ['Prime', () => { const { titre, lignes } = lignesSurprise([`paire:${jourEssai()}`, `m7:${moisEssai()}`]); return demander({ image: 'inventory_2', sujet: 'Prime', titre, texte: '', nouveautes: lignes.map((l) => [l.image, l.titre, l.detail]), oui: 'Super\u00a0!' }); }, true],
-    ['Indices spéciaux', () => { sansTutoSpeciaux(); return direSpeciaux(SPECIAUX_DU_JOUR); }, true],
+    ['Premiers indices', () => { sansTutoIndices(); return direIndices(); }, true],
+    ['Indices spéciaux', () => { sansTutoSpeciaux(); return direSpeciaux(); }, true],
     ['Réf trouvée', () => direRef(REFS[0], true), true],
     ['Réf déjà vue', () => direRef(REFS[0], false), true],
     ['Réfs cachées', () => direRefsCachees(), true],

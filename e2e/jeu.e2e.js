@@ -38,8 +38,8 @@ function sansPaliers(chemin, corps, req) {
     }
     return texte;
   }
-  // Les deux indices spéciaux du colis du jour viennent avec son ouverture : sans paliers, ils fausseraient tous les comptes.
-  if (chemin === '/js/indice.js' && req.headers.cookie?.includes('paliers=non')) { const texte = String(corps); assert.equal(texte.split('offertsDuJour = (p) =>').length, 2); return texte.replace('offertsDuJour = (p) =>', 'offertsDuJour = (p) => 0 && '); }
+  // Les deux indices normaux du colis du jour viennent avec son ouverture : sans paliers, ils fausseraient tous les comptes.
+  if (chemin === '/js/indice.js' && req.headers.cookie?.includes('paliers=non')) { const texte = String(corps); assert.equal(texte.split('NORMAUX_DU_JOUR = 2').length, 2); return texte.replace('NORMAUX_DU_JOUR = 2', 'NORMAUX_DU_JOUR = 0'); }
   // Sans paliers, le camion et le Sans faute sont ouverts en entier, comme les modes.
   if (chemin === '/js/defis.js' && req.headers.cookie?.includes('paliers=non')) { const texte = String(corps); assert.equal(texte.split('seriesOuvertes = (p, mode, lot) =>').length, 2); return texte.replace('seriesOuvertes = (p, mode, lot) =>', 'seriesOuvertes = (p, mode, lot) => 20 ||'); }
   if (chemin !== '/js/paliers.js' || !req.headers.cookie?.includes('paliers=non')) return corps;
@@ -4795,8 +4795,8 @@ test('paliers : les colis d’avant comptent et n’annoncent que les modes jama
     assert.equal(await page.locator('#question-titre').textContent(), nom);
     assert.deepEqual(await page.locator('#ecran-accueil .ferme').evaluateAll((l) => l.map((b) => b.id)), ['mode-collection'], 'tout est rouvert, sauf la collection qui compte les Express');
     await page.locator('#question-non').click();
-    // Les deux indices spéciaux offerts avec le colis du jour s'expliquent aussitôt.
-    if (nom === 'Colis du jour') { await page.locator('#question', { hasText: 'spéciaux' }).waitFor(); await page.getByRole('button', { name: 'Compris' }).click(); }
+    // Les indices offerts avec le colis du jour s'expliquent aussitôt.
+    if (nom === 'Colis du jour') { await page.locator('#question', { hasText: 'Un coup de pouce' }).waitFor(); await page.getByRole('button', { name: 'Compris' }).click(); }
     await page.waitForFunction(() => !document.getElementById('question').open);
   }
   await page.reload();
@@ -5808,7 +5808,7 @@ test('grande mise à jour : tout repart de zéro sauf les réglages, puis « Quo
     await page.locator('#apercu svg').first().waitFor();
     await page.waitForTimeout(400);
     assert.equal(await fiche.count(), 0, `${ou} : une seule fois`);
-    assert.deepEqual([await page.locator('#speciaux-reprise').textContent(), await page.locator('#indices-reprise').textContent()], ['20', '3']);
+    assert.deepEqual([await page.locator('#speciaux-reprise').textContent(), await page.locator('#indices-reprise').textContent()], ['20', 'fermés']);
     await fermer();
   }
 });
@@ -7883,4 +7883,26 @@ test('mode test : avec « finir le niveau », le plateau reste entier au-dessus 
     assert.ok(m.defile <= 0, ou);
     await fermer();
   }
+});
+
+test('indices : fermés avant le colis du jour ; son annonce les donne avec leur tutoriel, sans aucun spécial', async () => {
+  const { page, fermer } = await ouvrirPaliers(1, { reducedMotion: 'reduce' }, { meilleurs: { 1: 2 }, vus: ['tuto'] }, '#jeu/2');
+  await page.locator('#plateau .piece').first().waitFor();
+  assert.equal(await page.locator('#indice').getAttribute('aria-label'), 'Indice, fermé');
+  await page.locator('#indice').click();
+  assert.match(await page.locator('#question[open]').innerText(), /Tu verras plus tard[\s\S]*colis du jour/i);
+  await page.locator('#question-oui').click();
+  await resoudreNiveau(page, 2);
+  const fiche = page.locator('#question[open]');
+  await page.locator('#question.annonce[open]', { hasText: 'Colis du jour' }).waitFor({ timeout: 6000 });
+  await page.locator('#question-non').click();
+  await page.locator('#question[open]', { hasText: 'Un coup de pouce' }).waitFor({ timeout: 6000 });
+  assert.match(await fiche.innerText(), /Indices[\s\S]*5 offerts[\s\S]*Un coup de pouce/i);
+  await page.locator('#question-oui').click();
+  await page.goto(url);
+  await page.locator('#jouer').waitFor();
+  assert.equal(await page.locator('#indices-reprise').textContent(), '5');
+  assert.equal(await page.locator('#reserve-speciaux').getAttribute('aria-label'), 'Indices spéciaux, fermés');
+  assert.equal(await page.locator('#question[open]').count(), 0, 'le tutoriel ne revient pas');
+  await fermer();
 });
