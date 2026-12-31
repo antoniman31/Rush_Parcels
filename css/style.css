@@ -987,23 +987,41 @@ body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; 
 .depart-bloc { display: grid; grid-template-rows: auto 1fr; flex: 3 1 auto; min-height: 0; max-height: 31rem; }
 /* Les dépôts : les onglets d'un dossier, posés sur la fiche. */
 .dossier > .fiche { margin: 0; }
-:is(.depart-bloc, .dossier) > .depots { grid-area: 1 / 1; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: -2px; padding-inline: var(--e3); }
-.depots button { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: var(--tactile); margin: 0; padding: 0; border: 2px solid var(--bord); border-bottom-color: var(--accent-trait); border-radius: 12px 12px 0 0; background: none; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
-.depots button[aria-pressed="true"] { border-color: var(--accent-trait); background: var(--accent); color: var(--sur-accent); }
+:is(.depart-bloc, .dossier) > .depots { grid-area: 1 / 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: calc(-1 * var(--cache)); padding-inline: var(--e3); }
+/* Les onglets sortent de derrière la fiche (demande d’Antoni) : leur bas, plus long que la cible, passe dessous sans trait. */
+.dossier, .depart-bloc { --cache: 1rem; }
+:is(.depart-bloc, .dossier) > .depots:not([hidden]) + .fiche { position: relative; z-index: 1; }
+.depots button { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: calc(var(--tactile) + var(--cache)); margin: 0; padding: 0 0 var(--cache); border: 2px solid var(--bord); border-bottom: 0; border-radius: 12px 12px 0 0; background: none; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
+/* L’onglet ouvert passe devant et couvre le bord haut de la fiche : il se soude à son cadre (demande d’Antoni). */
+.depots button[aria-pressed="true"] { position: relative; z-index: 2; min-height: calc(var(--tactile) + 2px); margin-bottom: calc(var(--cache) - 2px); padding-bottom: 0; border-color: var(--accent-trait); background: var(--accent); color: var(--sur-accent); }
+/* Même cadre qu’aux autres écrans : un trait qui changerait de couleur à la soudure se verrait. */
+.depart-bloc > .depots:not([hidden]) + .depart { border: 2px solid var(--accent-trait); }
 /* Fermé : grisé, en pointillés, avec un cadenas ; assez foncé pour se lire dans les seize habillages. */
 button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-style: dashed; }
-.depots button.clos { border-bottom-style: solid; }
 .depots .icone { width: 1.125rem; height: 1.125rem; }
 .dossier { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; }
 /* Trois ou quatre onglets : sur toute la largeur, et un texte qui suit celle de l’écran. */
 .dossier > .depots { grid-auto-columns: auto; justify-content: stretch; padding-inline: 0; }
-.dossier > .depots button { gap: var(--e1); padding-inline: 2px; font-size: clamp(0.75rem, 3.7vw, 1rem); }
+/* Partis après la souche, les onglets ont moins de place : le cadenas passe sous le nom, sinon les noms sont coupés. */
+.dossier > .depots button { flex-direction: column; gap: 0; padding-inline: 2px; font-size: clamp(0.6875rem, 3.4vw, 1rem); }
 .dossier > .depots .icone { width: 0.875rem; height: 0.875rem; }
+/* Partout, les onglets partent un peu après le pointillé de la souche et s’arrêtent un peu avant le bord (demande d’Antoni). */
+/* La largeur de la souche, telle que la fixent les règles des fiches : à l’accueil elle suit la largeur, ailleurs la hauteur. */
+.dossier, .depart-bloc { --souche: 4.125rem; }
+@media (max-height: 700px) { .dossier { --souche: 3.5rem; } }
+@media (max-width: 380px) { .depart-bloc { --souche: 3.5rem; } }
+:is(.dossier, .depart-bloc) > .depots { padding: 0 calc(2px + var(--e1)) 0 calc(var(--souche) + 2px + var(--e1)); }
+/* Sur un écran court, la fiche des médailles est masquée : les onglets n’ont plus de souche à éviter. */
+@media (max-height: 640px) and (min-width: 18.01em) {
+  #dossier-medailles > .depots { padding-inline: 0; margin-bottom: 0; }
+  #dossier-medailles > .depots button { min-height: var(--tactile); margin-bottom: 0; padding-bottom: 0; border-bottom: 2px solid var(--bord); }
+  #dossier-medailles > .depots button[aria-pressed="true"] { border-bottom-color: var(--accent-trait); }
+}
 #ecran-accueil .depart { position: relative; display: flex; min-height: 0; padding: 0; overflow: hidden; }
 /* Toute la fiche lance le niveau : le bouton « Livrer » étend sa zone, les deux autres boutons passent devant. */
 #jouer::after { content: ''; position: absolute; inset: 0; }
 #hasard, #reserve-speciaux:enabled { position: relative; z-index: 1; }
-.depart > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
+.depart > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: var(--souche, 4.125rem); border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
 .depart > .etiquette .icone { display: block; width: 2rem; height: 2rem; }
 .etiquette small { font-size: var(--t-petit); font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
 /* Le code-barres est debout, le long de l’étiquette. */
@@ -1054,7 +1072,8 @@ button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-s
 }
 /* Téléphone étroit : le niveau et les noms de modes tiennent sur une ligne. */
 @media (max-width: 380px) {
-  .depart > .etiquette { width: 3.5rem; font-size: 1.5rem; }
+  .depart-bloc { --souche: 3.5rem; }
+  .depart > .etiquette { width: var(--souche, 3.5rem); font-size: 1.5rem; }
   #bilan-tournee { font-size: var(--t-mini); letter-spacing: -0.02em; }
   #bilan-tournee i { display: none; } /* pas la place des quatre cases : l'ordre suit celui des tampons */
   .depart .entete { font-size: var(--t-mini); letter-spacing: -0.06em; }
@@ -1824,7 +1843,18 @@ div.carte .avancee i { height: 0.625rem; }
   /* Étiquette en bande au-dessus de la fiche, au lieu d'une colonne. */
   .depart, .carte.large, #carte-jour, #carte-jour > #mode-jour, #carte-mois, #mode-mois, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
   .depart-bloc { display: block !important; }
-  .depots button { flex-direction: column; gap: 0; font-size: min(1rem, 6vw); }
+  /* L’étiquette passe en bande : plus de trait pointillé d’où partir. */
+  :is(.dossier, .depart-bloc) > .depots { padding: 0; }
+  /* Sur un écran court, une règle plus forte gardait ces étiquettes étroites au lieu d’une bande. */
+  :is(#dossier-chrono, #dossier-sans, #dossier-medailles) > .fiche > .etiquette { width: auto !important; }
+  /* Noms courts côte à côte (demande d’Antoni) : empilés, les onglets ne touchaient plus la fiche. */
+  .depots .icone { display: none; }
+  .depots button[data-court] .intitule { display: none; }
+  .depots button[data-court]::after { content: attr(data-court); }
+  .depots button, .dossier > .depots button { padding-inline: 0; font-size: min(1rem, 5.4vw); letter-spacing: -0.04em; }
+  .dossier > .depots { grid-auto-columns: minmax(var(--tactile), auto); gap: 1px; }
+  /* Quatre onglets : avec une police large, « Missions » ne tient pas sans mordre un peu sur les marges. */
+  #dossier-medailles > .depots { margin-inline: -3px; }
   .depart > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #mode-mois > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon {
     width: auto !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e2) !important; padding: var(--e1) var(--e2) !important; border-right: 0 !important; border-bottom: 2px dashed var(--bande-accent) !important; }
   .codebarres { display: none !important; }
@@ -1919,9 +1949,6 @@ div.carte .avancee i { height: 0.625rem; }
   #liste-collection { display: block !important; }
   #liste-collection .collection { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: auto !important; height: auto !important; }
   #liste-collection button { height: auto !important; min-height: 7rem; font-size: 0.6875rem !important; }
-  /* Trois onglets de dépôt côte à côte sortiraient de l'écran : l'un sous l'autre. */
-  .dossier > .depots { grid-auto-flow: row; }
-  .dossier > .depots button { font-size: 1rem; }
   /* La fiche des gains monte jusqu'au carton : un fond sous le titre, et elle défile s'il y a beaucoup de gains. */
   /* Mois, flèches et aide ne tiennent plus côte à côte : ils passent à la ligne. */
   .tete-mois { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; }

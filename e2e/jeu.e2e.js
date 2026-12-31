@@ -7318,3 +7318,100 @@ test('atelier de test : les fiches d’indice sont celles d’un joueur, malgré
   }
   await fermer();
 });
+
+// Demande d'Antoni : partout, les onglets partent un peu après le trait pointillé de la souche et s'arrêtent un peu avant le bord droit.
+test('intercalaires : un petit écart après le pointillé et avant le bord droit, sur les quatre écrans', async () => {
+  for (const [width, height] of [[412, 891], [412, 680], [360, 740], [320, 700]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
+    await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
+    for (const ecran of ['accueil', 'chrono', 'sans', 'medailles']) {
+      await page.goto(`${url}?ecart#${ecran === 'accueil' ? '' : ecran}`);
+      await page.locator(`#depots-${ecran} button`).first().waitFor();
+      await page.waitForTimeout(200);
+      const m = await page.evaluate((e) => {
+        const onglets = document.querySelectorAll(`#depots-${e} button`);
+        const fiche = document.querySelector(e === 'accueil' ? '#fiche-depart' : `#dossier-${e} .fiche`);
+        const [r, s, a, z] = [fiche, fiche.querySelector('.etiquette'), onglets[0], onglets[onglets.length - 1]].map((x) => x.getBoundingClientRect());
+        const style = getComputedStyle(fiche);
+        return { gauche: a.left - s.right, droite: r.right - parseFloat(style.borderRightWidth) - z.right, coins: [parseFloat(style.borderTopLeftRadius) > 0, parseFloat(style.borderTopRightRadius) > 0], coupes: [...onglets].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent) };
+      }, ecran);
+      assert.deepEqual([m.gauche >= 3 && m.gauche <= 6, m.droite >= 3 && m.droite <= 6, m.coins, m.coupes], [true, true, [true, true], []], `${width}×${height} ${ecran} : ${JSON.stringify(m)}`);
+    }
+    await fermer();
+  }
+});
+
+// Demande d'Antoni (versions C et F) : les onglets fermés sortent de derrière la fiche, sans trait ni ombre ; l'onglet ouvert se soude à son cadre.
+test('intercalaires : les onglets fermés passent derrière la fiche, l’ouvert se soude à son cadre', async () => {
+  for (const [width, height] of [[412, 891], [360, 740], [320, 700], [412, 600]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
+    await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
+    for (const ecran of ['accueil', 'chrono', 'sans', 'medailles']) {
+      await page.goto(`${url}?derriere#${ecran === 'accueil' ? '' : ecran}`);
+      await page.locator(`#depots-${ecran} button`).first().waitFor();
+      await page.waitForTimeout(200);
+      const m = await page.evaluate((e) => {
+        const fiche = document.querySelector(e === 'accueil' ? '#fiche-depart' : `#dossier-${e} .fiche`);
+        const r = fiche.getBoundingClientRect();
+        return { cachee: !r.height, onglets: [...document.querySelectorAll(`#depots-${e} button`)].map((b) => {
+          const o = b.getBoundingClientRect(); const s = getComputedStyle(b); const x = o.left + o.width / 2;
+          // Sans fiche (écran court, médailles), l'onglet se ferme lui-même par le bas.
+          if (!r.height) return [parseFloat(s.borderBottomWidth) > 0, o.height >= 48, true];
+          const f = getComputedStyle(fiche);
+          const plat = s.boxShadow === 'none' && s.borderBottomWidth === '0px' && f.boxShadow === 'none';
+          const sur = (y) => document.elementFromPoint(x, y);
+          if (b.getAttribute('aria-pressed') !== 'true') return [plat, r.top - o.top >= 47.5, o.bottom > r.top + 8 && fiche.contains(sur(r.top + 4))];
+          // Ouvert : il couvre le bord haut de la fiche, sans descendre plus bas, et le trait garde sa couleur.
+          return [plat && f.borderTopColor === s.borderLeftColor && f.borderTopWidth === s.borderLeftWidth, r.top - o.top >= 47.5,
+            Math.abs(o.bottom - r.top - parseFloat(f.borderTopWidth)) < 0.75 && b.contains(sur(r.top + 1)) && fiche.contains(sur(r.top + 4))];
+        }) };
+      }, ecran);
+      assert.deepEqual(m.onglets.filter((o) => o.includes(false)), [], `${width}×${height} ${ecran} : ${JSON.stringify(m)}`);
+    }
+    await fermer();
+  }
+});
+
+test('intercalaires : à 200 %, l’étiquette de la fiche redevient une bande sur toute la largeur', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 206, height: 445 }, reducedMotion: 'reduce' });
+  await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
+  for (const ecran of ['accueil', 'chrono', 'sans', 'medailles']) {
+    await page.goto(`${url}?bande#${ecran === 'accueil' ? '' : ecran}`);
+    await page.locator(`#depots-${ecran} button`).first().waitFor();
+    await page.waitForTimeout(200);
+    const manque = await page.evaluate((e) => {
+      const fiche = document.querySelector(e === 'accueil' ? '#fiche-depart' : `#dossier-${e} .fiche`);
+      return Math.round(fiche.clientWidth - fiche.querySelector('.etiquette').getBoundingClientRect().width);
+    }, ecran);
+    assert.ok(manque <= 1, `${ecran} : il manque ${manque} px`);
+  }
+  await fermer();
+});
+
+// Demande d'Antoni : à 200 %, des noms courts côte à côte, plutôt que des onglets empilés qui ne touchaient plus la fiche.
+test('intercalaires : à 200 %, D1, D2 et D1 + D2 côte à côte, l’ouvert soudé à la fiche, le nom entier pour le lecteur d’écran', async () => {
+  const { page, fermer } = await ouvrir('', { viewport: { width: 206, height: 445 }, reducedMotion: 'reduce' });
+  await page.evaluate((c) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: c })), CONSIGNES);
+  const attendus = { accueil: ['D1', 'D2'], chrono: ['D1', 'D2', 'D1 + D2'], sans: ['D1', 'D2', 'D1 + D2'], medailles: ['D1', 'D2', 'Missions', 'Réfs'] };
+  for (const [ecran, noms] of Object.entries(attendus)) {
+    await page.goto(`${url}?courts#${ecran === 'accueil' ? '' : ecran}`);
+    await page.locator(`#depots-${ecran} button`).first().waitFor();
+    await page.waitForTimeout(200);
+    const m = await page.evaluate((e) => {
+      const fiche = document.querySelector(e === 'accueil' ? '#fiche-depart' : `#dossier-${e} .fiche`);
+      const haut = fiche.getBoundingClientRect().top + parseFloat(getComputedStyle(fiche).borderTopWidth);
+      const boutons = [...document.querySelectorAll(`#depots-${e} button`)];
+      return {
+        vus: boutons.map((b) => (b.dataset.court && getComputedStyle(b.querySelector('.intitule')).display === 'none' ? b.dataset.court : b.innerText.trim())),
+        rangs: new Set(boutons.map((b) => Math.round(b.getBoundingClientRect().top))).size,
+        larges: boutons.every((b) => b.getBoundingClientRect().width >= 47.5),
+        coupes: boutons.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.getAttribute('aria-label')),
+        soude: boutons.filter((b) => b.getAttribute('aria-pressed') === 'true').every((b) => Math.abs(b.getBoundingClientRect().bottom - haut) < 0.75),
+        lus: boutons.map((b) => b.getAttribute('aria-label')?.split(',')[0]),
+      };
+    }, ecran);
+    assert.deepEqual([m.vus, m.rangs, m.larges, m.coupes, m.soude], [noms, 1, true, [], true], `${ecran} : ${JSON.stringify(m)}`);
+    assert.deepEqual(m.lus, noms.map((n) => n.replace('D1 + D2', 'Dépôt 1 + 2').replace(/^D(\d)$/, 'Dépôt $1')), ecran);
+  }
+  await fermer();
+});
