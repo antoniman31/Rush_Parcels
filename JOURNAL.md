@@ -1015,3 +1015,7 @@ Tâche Notion d’Antoni. Le bouton dépensait les indices spéciaux d’abord, 
 ### Indice « Auto » — 31/12/2026
 
 Demande d’Antoni : pouvoir choisir un indice qui bouge la caisse tout seul. Nouveau réglage « L’indice », « Manuel » ou « Auto ». En « Auto », les pointillés restent une seconde puis le coup se joue. J’avais proposé plutôt de toucher les pointillés pour jouer le coup ; Antoni a préféré le réglage.
+
+### Bons des primes à toucher — 31/12/2026
+
+Demande d’Antoni : chaque bon des primes ouvre une fiche, mystère tant qu’il n’est pas découvert, avancée ensuite. Il a aussi voulu les bons visibles à toutes les hauteurs : le bandeau sur une ligne disparaît.

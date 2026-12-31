@@ -1960,9 +1960,13 @@ test('calendrier : tout sur une page, même un mois de six semaines avec le band
     await page.reload();
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     await page.locator('#calendrier button').first().waitFor({ timeout: 5000 });
-    // La série et la prochaine prime restent lisibles partout, en bons ou sur une ligne.
-    assert.match(await page.locator('#ecran-calendrier').innerText(), /meilleure série/, `${width}×${height} : série`);
-    assert.match(await page.locator('#primes').innerText(), height > 800 ? /encore 7[\s\S]*21 jours[\s\S]*le mois/ : /Prochaine dans 7 jours/, `${width}×${height} : primes`);
+    // Les quatre bons sont là partout ; sur le plus petit écran, un mois de six semaines leur prend la place des chiffres.
+    assert.equal(await page.locator('#ecran-calendrier .chiffres').isVisible(), height > 600, `${width}×${height} : chiffres`);
+    assert.match(await page.locator('#primes').innerText(), /encore 7[\s\S]*21 jours[\s\S]*le mois/, `${width}×${height} : primes`);
+    for (const bon of await page.locator('#primes-cases button').all()) {
+      const { height: haut, width: large } = await bon.boundingBox();
+      assert.ok(haut >= 48 && large >= 48, `${width}×${height} : bon ${large}×${haut}`);
+    }
     const ou = `${width}×${height}`;
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
     const barre = (await page.locator('.barre').boundingBox()).y;
@@ -2971,6 +2975,24 @@ test('primes : sept jours, l’explication des indices spéciaux suit la premiè
   await page.locator('#question[open]', { hasText: 'sans te faire perdre l’Express' }).waitFor();
   await page.getByRole('button', { name: 'Compris' }).click();
   assert.match(await page.locator('#primes').innerText(), /encore 7/);
+  await fermer();
+});
+
+test('primes : chaque bon ouvre sa fiche, mystère ou avancée', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, {}, '2026-12-10', 'calendrier');
+  const bons = page.locator('#primes-cases button');
+  const lire = async (i) => {
+    await bons.nth(i).click();
+    const texte = await page.locator('#question[open]').innerText();
+    await page.getByRole('button', { name: 'Compris' }).click();
+    await page.locator('#question[open]').waitFor({ state: 'detached' }).catch(() => {});
+    return texte;
+  };
+  assert.match(await lire(0), /Prime des 7 jours[\s\S]*Gagnée[\s\S]*2 indices spéciaux/);
+  assert.match(await lire(1), /Encore un peu de patience[\s\S]*5 colis du jour de plus/);
+  assert.match(await lire(2), /découvre d’abord la prime des 14 jours/);
+  assert.match(await lire(3), /découvre d’abord la prime des 14 jours/);
+  assert.equal(await page.locator('#question-jauge').isVisible(), false);
   await fermer();
 });
 

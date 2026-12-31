@@ -4,7 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, libelleDate, mois, libelleMois, voisin, jourCourt, moisVoisin, duMois, simulerDate } from './jour.js';
 import { fabriquer, GROUPE_JOUR, GROUPE_JEU } from './situations.js';
-import { ESSAIS_PAR_JOUR, sansLimite, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
+import { ESSAIS_PAR_JOUR, sansLimite, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, ficheBon, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
 import { image as imageSurprise, DUREES_SURPRISE, SCENE } from './surprise.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif, ouvert, nouveautes, suivant, assortir } from './habillages.js';
@@ -507,6 +507,7 @@ function afficherCalendrier() {
     b.setAttribute('aria-hidden', 'true');
     return b;
   });
+  $('calendrier').classList.toggle('six', cases.length > 35); // six semaines : le plus petit écran cède les chiffres
   $('calendrier').replaceChildren(...entetes, ...cases.map((date) => {
     if (!date) return document.createElement('span');
     const coups = progression.jour[date];
@@ -544,22 +545,36 @@ function afficherCalendrier() {
 }
 const enEssais = (n) => `${n} essai${n > 1 ? 's' : ''}`;
 
-// Les primes du mois affiché : gagnées, puis la prochaine et ce qui lui manque. Une prime à venir garde son contenu secret.
+// Les primes du mois affiché : gagnées, puis la prochaine et ce qui lui manque. Une prime jamais gagnée garde son contenu secret ;
+// chaque bon ouvre sa fiche.
+const fichePrime = ({ part, ...f }) => ({ ...f, image: 'inventory_2', jauge: part, oui: 'Compris' });
+// Pour l'atelier : le bon des 14 jours d'un joueur à 9 colis, avant ou après son premier mois entier.
+function ficheBonEssai(connu) {
+  const jours = (m, n) => Array.from({ length: n }, (_, i) => [`${m}-${String(i + 1).padStart(2, '0')}`, 99]);
+  const essai = { jour: Object.fromEntries([...(connu ? jours('2027-01', 31) : []), ...jours('2027-03', 9)]), payes: [] };
+  return ficheDuBon(bandeau(essai, colis, '2027-03-10', '2027-03-10'), '2027-03-10', 1);
+}
+function ficheDuBon(b, vu, i) {
+  const nomDuMois = (d) => libelleMois(d).replace(/ \d+$/, '').toLowerCase();
+  return fichePrime(ficheBon(b, i, { mois: nomDuMois(vu), suivant: nomDuMois(moisVoisin(vu, 1)) }));
+}
 function montrerPrimes(vu, aujourdhui, bilan) {
-  const b = bandeau(progression, colis, vu, aujourdhui);
-  const enCours = vu.slice(0, 7) === aujourdhui.slice(0, 7);
+  const b = bandeau(progression, colis, vu, aujourdhui, aSauver(progression, aujourdhui, speciauxRestants(progression)));
+  const { enCours } = b;
   $('primes-titre').textContent = `Primes ${duMois(vu)}`;
   $('aide-rattrapage').hidden = !speciauxOuverts(progression); // pas de rattrapage, ni son mot, avant de connaître les spéciaux
   $('primes-gains').innerHTML = `<span class="lu">Gagné\u00a0: ${b.special || speciauxOuverts(progression) ? `${b.special} spéciaux, ` : ''}${b.normal} indices</span>${b.special || speciauxOuverts(progression) ? `<span aria-hidden="true">${icone('diamond')}${b.special}</span>` : ''}<span aria-hidden="true">${icone('lightbulb')}${b.normal}</span>`;
-  $('primes-cases').replaceChildren(...b.cases.map(({ jours, gagnee, reste }) => {
+  $('primes-cases').replaceChildren(...b.cases.map(({ jours, gagnee, reste, connue }, i) => {
     const li = document.createElement('li');
     li.className = gagnee ? 'gagnee' : reste ? 'prochaine' : '';
     if (reste) li.style.setProperty('--part', Math.max(0, 1 - reste / 7));
-    li.innerHTML = `<span class="haut">${gagnee ? `${icone('diamond')}${jours ? 2 : 4}<span class="lu">\u00a0indices spéciaux gagnés, </span>` : '<span aria-hidden="true">?</span><span class="lu">Surprise, </span>'}</span><span class="bas">${reste ? `encore ${reste}` : jours ? `${jours} jours` : 'le mois'}</span>`;
+    const gain = `${icone('diamond')}${jours ? 2 : 4}`;
+    const haut = gagnee ? `${gain}<span class="lu">\u00a0indices spéciaux gagnés, </span>`
+      : connue ? `${gain}<span class="lu">\u00a0indices spéciaux à gagner, </span>` : '<span aria-hidden="true">?</span><span class="lu">Surprise, </span>';
+    li.innerHTML = `<button type="button"><span class="haut">${haut}</span><span class="bas">${reste ? `encore ${reste}` : jours ? `${jours} jours` : 'le mois'}</span></button>`;
+    li.firstChild.addEventListener('click', () => demander(ficheDuBon(b, vu, i)));
     return li;
   }));
-  const prochaine = b.cases.find((c) => c.reste);
-  $('primes-courte').textContent = prochaine ? `Prochaine dans ${prochaine.reste} jour${prochaine.reste > 1 ? 's' : ''}` : b.cases[3].gagnee ? 'Mois complet' : enCours ? 'Prochaine\u00a0: le mois complet' : '';
   $('primes-paire').hidden = !enCours;
   const faits = bilan.paire % 2;
   $('primes-paire').querySelector('.pas').replaceChildren(...[0, 1].map((i) => { const e = document.createElement('i'); e.className = i < faits ? 'fait' : ''; return e; }));
@@ -4383,6 +4398,8 @@ const ATELIER = [
     ['Collection', () => { location.hash = 'collection'; }],
     ['Médailles', () => { location.hash = 'medailles'; }],
     ['Sans pop-up d’indice', () => demander(ficheSansPopup(true))],
+    ['Bon mystère', () => demander(ficheBonEssai(false))],
+    ['Bon connu', () => demander(ficheBonEssai(true))],
     ['Choix, colis du jour', () => demander(ficheChoix({ normaux: 10, speciaux: 5, ici: 0, possible: true, jour: true }))],
     ['Maintenance', () => voirFermeture('maintenance')],
     ['Téléphone couché', () => voirFermeture('paysage')],

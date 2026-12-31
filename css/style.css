@@ -1349,8 +1349,9 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
 #primes-gains { display: flex; gap: var(--e2); margin-left: auto; font-style: normal; }
 #primes-gains span:not(.lu) { display: flex; align-items: center; gap: 3px; }
 #primes-gains .icone { width: 1rem; height: 1rem; }
-#primes-courte { display: none; margin: 0; font-weight: 700; }
 #primes-cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: var(--e2); padding: 0; list-style: none; text-align: center; }
+#primes-cases button { display: flex; flex: 1; flex-direction: column; min-height: 3rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+#primes-cases .bas { flex: 1; }
 #primes-cases li { display: flex; flex-direction: column; overflow: hidden; border: 2px dashed var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
 #primes-cases .haut { display: flex; align-items: center; justify-content: center; gap: 3px; height: 1.875rem; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
 #primes-cases .haut .icone { width: 1.125rem; height: 1.125rem; }
@@ -1761,11 +1762,17 @@ div.carte .avancee i { height: 0.625rem; }
   div.carte > .etiquette small { font-size: var(--t-mini); letter-spacing: -0.03em; }
 }
 @media (max-height: 800px) {
-  /* Six semaines à loger : le bandeau des primes tient sur une ligne, avec la prochaine et les gains. */
-  .primes:not([hidden]) { display: flex; align-items: center; gap: var(--e2); padding: 2px var(--e2); font-size: 0.8125rem; }
-  .primes .entete { order: 1; margin: 0 0 0 auto; padding: 0; border: 0; background: none; color: inherit; }
-  .primes .entete > :is(b, .icone), #primes-cases, #primes-paire { display: none !important; }
-  #primes-courte { display: block; white-space: nowrap; }
+  /* Six semaines à loger : les quatre bons restent, sans leur cadre ni leur titre. */
+  #ecran-calendrier .chiffres div { padding-block: 0; }
+  .primes:not([hidden]) { padding: 0; border: 0; background: none; }
+  .primes .entete, #primes-paire { display: none !important; }
+  #primes-cases { margin: 0; gap: 4px; }
+  #primes-cases .haut { height: auto; flex: 1; min-height: 1.25rem; border-bottom-width: 1px; }
+  #primes-cases .bas { flex: none; padding-block: 0; font-size: var(--t-mini); line-height: 1.4; white-space: nowrap; }
+  #primes-cases .prochaine .bas { padding-bottom: 2px; }
+}
+@media (max-height: 600px) {
+  #ecran-calendrier:has(#calendrier.six) .chiffres { display: none; }
 }
 @media (max-height: 660px) {
   /* Écran court : les chiffres tiennent sur une ligne, sans cadre. */
@@ -2035,7 +2042,6 @@ div.carte .avancee i { height: 0.625rem; }
   /* Quatre bons de front couperaient « encore 7 ». */
   #primes-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .primes:not([hidden]) { flex-wrap: wrap; }
-  #primes-courte { min-width: 0; white-space: normal; }
   #question.medaille .fiche > .entete { min-height: 0; padding-top: 3.5rem; }
   #question.medaille .fiche > .entete b { max-width: none; }
   #surprise-fin { box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding-top: var(--e2); background: rgb(0 0 0 / 0.75); }

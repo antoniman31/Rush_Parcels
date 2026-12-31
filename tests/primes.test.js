@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rejouer, moisComplet, aOuvrir, ouvrir, aSauver, payer, refuser, normauxGagnes, speciauxGagnes, entamer, essaisRestants, livrerJour, jourPerdu, rejouable, bandeau, gainValable, lignesSurprise, jetons } from '../js/primes.js';
+import { rejouer, moisComplet, aOuvrir, ouvrir, aSauver, payer, refuser, normauxGagnes, speciauxGagnes, entamer, essaisRestants, livrerJour, jourPerdu, rejouable, bandeau, ficheBon, gainValable, lignesSurprise, jetons } from '../js/primes.js';
 import { voisin } from '../js/jour.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 import { speciauxRestants, speciauxOuverts, normaux } from '../js/indice.js';
@@ -105,6 +105,38 @@ test('bandeau : les primes gagnées du mois, puis combien de jours avant la proc
   assert.deepEqual([b.normal, b.special], [8, 4]);
   const passe = bandeau(p, colis, '2026-12-01', '2027-01-03');
   assert.deepEqual(passe.cases.map((c) => c.reste), [null, null, null, null]);
+});
+
+const noms = { mois: 'décembre', suivant: 'janvier' };
+const fiche = (p, i, date, aujourdhui, sauvables) => ficheBon(bandeau(p, colis, date, aujourdhui, sauvables), i, noms);
+
+test('bons : secrets jusqu’à la première fois qu’on les gagne, puis connus pour de bon', () => {
+  const p = neuf(suite('2026-12-10', 7));
+  assert.deepEqual(bandeau(neuf(suite('2026-12-10', 3)), colis, '2026-12-13', '2026-12-13').cases.map((c) => c.connue), [false, false, false, false]);
+  assert.deepEqual(bandeau(p, colis, '2027-01-02', '2027-01-02').cases.map((c) => c.connue), [true, false, false, false]);
+});
+
+test('bons : après un premier mois joué du 1er au dernier jour, plus rien de secret', () => {
+  const connus = (debut, aujourdhui) => bandeau(neuf(suite(debut, 1)), colis, aujourdhui, aujourdhui).cases.every((c) => c.connue);
+  assert.equal(connus('2026-12-10', '2027-01-31'), false, 'janvier n’est pas fini');
+  assert.equal(connus('2026-12-10', '2027-02-01'), true);
+  assert.equal(connus('2026-12-01', '2027-01-01'), true, 'commencé le 1er, le mois compte');
+  assert.equal(connus('2026-12-01', '2026-12-31'), false);
+});
+
+test('fiche d’un bon : mystère, avancée, gagnée, mois perdu, mois passé', () => {
+  const p = neuf(suite('2026-12-01', 9));
+  assert.deepEqual(fiche(p, 1, '2026-12-10', '2026-12-10'), { sujet: 'Prime', note: '?', titre: 'Encore un peu de patience', texte: 'Livre 5 colis du jour de plus ce mois-ci pour découvrir ce qu’elle cache.' });
+  assert.equal(fiche(p, 2, '2026-12-10', '2026-12-10').texte, 'Elle attend son tour\u00a0: découvre d’abord la prime des 14 jours.');
+  assert.deepEqual(fiche(p, 0, '2026-12-10', '2026-12-10'), { sujet: 'Prime des 7 jours', note: 'Gagnée', titre: '2 indices spéciaux', texte: 'Ils sont dans ta réserve.', part: 1 });
+  const connu = neuf({ ...suite('2026-10-01', 31), ...suite('2026-12-01', 9) });
+  assert.deepEqual(fiche(connu, 1, '2026-12-10', '2026-12-10'), { sujet: 'Prime des 14 jours', note: '9 / 14', titre: '2 indices spéciaux', texte: 'Encore 5 colis du jour livrés ce mois-ci.', part: 9 / 14 });
+  assert.equal(fiche(connu, 3, '2026-12-10', '2026-12-10').texte, 'Il faut livrer tous les jours de décembre.');
+  assert.equal(fiche(neuf({ ...suite('2026-10-01', 31), ...suite('2026-12-02', 8) }), 3, '2026-12-10', '2026-12-10').texte, 'Raté pour décembre\u00a0: il fallait livrer tous les jours. Nouvelle chance en janvier.');
+  assert.equal(fiche(neuf({ ...suite('2026-10-01', 31), ...suite('2026-12-02', 8) }), 3, '2026-12-10', '2026-12-10', ['2026-12-01']).texte, 'Il faut livrer tous les jours de décembre.', 'un jour encore rattrapable ne condamne pas le mois');
+  assert.equal(fiche(connu, 2, '2026-12-25', '2026-12-25').texte, 'Plus assez de jours en décembre\u00a0: nouvelle chance en janvier.');
+  assert.deepEqual(fiche(connu, 1, '2026-12-01', '2027-01-03'), { sujet: 'Prime des 14 jours', note: 'Manquée', titre: '2 indices spéciaux', texte: 'Décembre est fini.' });
+  assert.deepEqual(fiche(neuf(suite('2026-12-02', 8)), 1, '2026-12-01', '2027-01-03'), { sujet: 'Prime', note: '?', titre: 'Pas encore découverte', texte: 'Décembre est fini\u00a0: gagne-la un autre mois pour la découvrir.' });
 });
 
 test('surprise : une ligne par sorte de gain, quatre au plus, et quatre jetons au plus', () => {

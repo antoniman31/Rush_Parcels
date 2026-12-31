@@ -85,14 +85,71 @@ export const jourPerdu = (p, date) => p.jour[date] === undefined && essaisRestan
 // Refaire n'a de sens que sans Express, et s'il reste un essai.
 export const rejouable = (p, date, min) => essaisRestants(p, date) > 0 && !(p.jour[date] <= min);
 
+// Passé un premier mois joué du 1er au dernier jour, les primes n'ont plus rien à cacher (décidé par Antoni).
+function premierMoisEntier(p, aujourdhui) {
+  const debut = Object.keys(p.jour).sort()[0];
+  if (!debut) return false;
+  const plein = debut.endsWith('-01') ? debut : voisin(mois(debut).filter(Boolean).at(-1), 1);
+  return aujourdhui.slice(0, 7) > plein.slice(0, 7);
+}
+
 // Ce que montre le bandeau pour le mois de « date » : quatre primes, les gagnées puis la prochaine.
-export function bandeau(p, colis, date, aujourdhui) {
+// « sauvables » : les jours ratés que l'on peut encore payer ; ils ne condamnent pas le mois complet.
+export function bandeau(p, colis, date, aujourdhui, sauvables = []) {
   const { gains, compte } = rejouer(p, colis, aujourdhui);
   const m = date.slice(0, 7);
   const enCours = m === aujourdhui.slice(0, 7);
   const prochain = enCours ? PALIERS_MOIS.find((n) => !gains.includes(`m${n}:${m}`)) : undefined;
-  const cases = PALIERS_MOIS.map((n) => ({ jours: n, gagnee: gains.includes(`m${n}:${m}`), reste: n === prochain ? n - compte : null }));
-  return { cases: [...cases, { jours: 0, gagnee: gains.includes(`mois:${m}`), reste: null }], normal: somme(gains.filter((g) => g.split(':')[1].startsWith(m)), 'normal'), special: somme(gains.filter((g) => g.split(':')[1].startsWith(m)), 'special') };
+  const revelees = premierMoisEntier(p, aujourdhui);
+  // Gagnée une fois, quel que soit le mois : on sait ce qu'elle contient.
+  const connue = (nom) => revelees || gains.some((g) => g.startsWith(`${nom}:`));
+  const cases = PALIERS_MOIS.map((n) => ({ jours: n, gagnee: gains.includes(`m${n}:${m}`), reste: n === prochain ? n - compte : null, connue: connue(`m${n}`) }));
+  const jours = mois(date).filter(Boolean);
+  const tenu = (d) => p.jour[d] !== undefined || p.payes.includes(d);
+  const du = (nom) => somme(gains.filter((g) => g.split(':')[1].startsWith(m)), nom);
+  return {
+    cases: [...cases, { jours: 0, gagnee: gains.includes(`mois:${m}`), reste: null, connue: connue('mois') }],
+    enCours,
+    compte,
+    total: jours.length,
+    livres: jours.filter(tenu).length,
+    restants: jours.filter((d) => d >= aujourdhui && !tenu(d)).length,
+    perdu: jours.some((d) => d < aujourdhui && !tenu(d) && !sauvables.includes(d)),
+    normal: du('normal'),
+    special: du('special'),
+  };
+}
+
+// La fiche d'un bon. « noms » : le mois affiché et le suivant, en toutes lettres.
+export function ficheBon(b, i, { mois: nom, suivant }) {
+  const c = b.cases[i];
+  const nomDe = (x) => (x.jours ? `la prime des ${x.jours} jours` : 'le mois complet');
+  const sujet = c.jours ? `Prime des ${c.jours} jours` : 'Mois complet';
+  const titre = `${valeur(c.jours ? `m${c.jours}` : 'mois').special} indices spéciaux`;
+  const Nom = nom[0].toUpperCase() + nom.slice(1);
+  const de = /^[aeiouâéè]/.test(nom) ? `d’${nom}` : `de ${nom}`;
+  const tard = `Plus assez de jours en ${nom}\u00a0: nouvelle chance en ${suivant}.`;
+  if (c.gagnee) return { sujet, note: 'Gagnée', titre, texte: 'Ils sont dans ta réserve.', part: 1 };
+  if (!c.connue) {
+    const secret = { sujet: 'Prime', note: '?', titre: 'Encore un peu de patience' };
+    if (!b.enCours) return { ...secret, titre: 'Pas encore découverte', texte: `${Nom} est fini\u00a0: gagne-la un autre mois pour la découvrir.` };
+    // Les mystères se lèvent dans l'ordre : on renvoie au premier encore fermé.
+    const premier = b.cases.findIndex((x) => !x.gagnee && !x.connue);
+    if (i !== premier) return { ...secret, texte: `Elle attend son tour\u00a0: découvre d’abord ${nomDe(b.cases[premier])}.` };
+    if (!c.jours) return { ...secret, texte: b.perdu ? tard : `Livre tous les jours ${de} pour découvrir ce qu’elle cache.` };
+    const manque = c.jours - b.compte;
+    return { ...secret, texte: manque > b.restants ? tard : `Livre ${manque} colis du jour de plus ce mois-ci pour découvrir ce qu’elle cache.` };
+  }
+  if (!b.enCours) return { sujet, note: 'Manquée', titre, texte: `${Nom} est fini.` };
+  if (!c.jours) {
+    const fiche = { sujet, note: `${b.livres} / ${b.total}`, titre };
+    if (b.perdu) return { ...fiche, texte: `Raté pour ${nom}\u00a0: il fallait livrer tous les jours. Nouvelle chance en ${suivant}.` };
+    return { ...fiche, texte: `Il faut livrer tous les jours ${de}.`, part: b.livres / b.total };
+  }
+  const manque = c.jours - b.compte;
+  const fiche = { sujet, note: `${b.compte} / ${c.jours}`, titre };
+  if (manque > b.restants) return { ...fiche, texte: tard };
+  return { ...fiche, texte: `Encore ${manque} colis du jour livré${manque > 1 ? 's' : ''} ce mois-ci.`, part: b.compte / c.jours };
 }
 
 // Ce que dit la surprise. Les gains de même sorte se réunissent : jamais plus de quatre lignes, même après un mois sans passer.
