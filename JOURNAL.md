@@ -976,6 +976,10 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit a8da7c
 
 Repoussé le 29/12/2026, abandonné par Antoni : la ligne quitte le reste à faire.
 
+### Essais des tâches dans Notion — 31/12/2026
+
+Les essais des lots du jour (intercalaires, sortie et boutons, Sans faute, paliers) sont en cases à cocher dans leur tâche Notion : ils quittent le reste à faire pour ne pas être en double.
+
 ### Outils de test : finir un niveau, indices illimités — 31/12/2026
 
 Tâche Notion d’Antoni. En mode test (page d’essai et site), chaque plateau a « Test : finir le niveau », sur sa ligne en bas : Express, Standard, Différé ou Non livré, Express ou Raté au Sans faute, sans fiche au camion qui n’a pas de tampon (une fiche y arrêterait aussi le chrono). Les coups ajoutés sont de vrais coups, pour que la partie enregistrée reste relisible. Les indices spéciaux sont illimités comme les normaux, sauf au colis du jour qui n’en a jamais ; ils passent d’abord, comme chez un joueur : un indice normal ne sort qu’une fois l’Express perdu. « Voir le rideau » quitte Réglages › À propos : l’atelier le rejoue déjà. Sur 384 × 824, le plateau ne rétrécit pas ; sur 320 × 568, ses cases passent de 51 à 45 px, en mode test seulement (mesuré).

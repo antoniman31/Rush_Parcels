@@ -6,12 +6,6 @@
 
 ## À vérifier sur le S26 et l’iPhone 17 Pro Max
 
-- [ ] « Quitter » et « Abandonner » : faciles à toucher, sans gêner les autres boutons ; « Pause » au camion cache bien le plateau.
-- [ ] Mode test : « Test : finir le niveau » sur chaque plateau, les quatre résultats ; indices « ∞ spéciaux » ; « Voir le rideau » absent d’À propos.
-- [ ] Pages de chapitres : les intercalaires Dépôt 1 / Dépôt 2 changent bien de dépôt ; rien ne défile.
-- [ ] Paliers : les cadenas du camion et du Sans faute se touchent bien ; finir un chapitre les ouvre et la fiche le dit.
-- [ ] Sans faute : fermer l’appli termine le parcours ; passer sur une autre appli et revenir ne le termine pas.
-- [ ] Fins de partie (gagné, perdu, colis du jour avec sa surprise, camion, Sans faute) : les boutons tombent bien sous le pouce.
 - Atelier de test (7 touches sur la version, puis Réglages) : chaque onglet tient sans défiler, les sons et vibrations se sentent, « Revenir à ma partie » rend bien ta progression.
 
 - [ ] Le jeu rouvre seul après la maintenance.
