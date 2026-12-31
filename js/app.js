@@ -1252,34 +1252,14 @@ let chapitre = 0;
 
 // Page d'un mode à niveaux, la même pour les quatre : la fiche à étiquette de l'accueil, puis les vingt cases d'un chapitre.
 // Les boutons de dépôt, au-dessus des chapitres ; sur un écran court, un seul, à côté d'eux, qui passe au dépôt suivant.
+// Les dépôts en intercalaires sur la fiche du chapitre : la barre du bas ne garde que les chapitres.
 function montrerDepots(prefixe, d, redessiner) {
-  const nombre = nbDepots();
-  const compte = (x) => livresDepot(progression, MODES[prefixe].champ, x);
-  const aller = async (x, cible) => {
-    if (!await choisirDepot(x)) return;
+  montrerIntercalaires(`depots-${prefixe}`, Array.from({ length: nbDepots() }, (_, i) => nomDepot(i + 1, nbDepots())), d - 1, (i) => !depotAccessible(i + 1), async (i) => {
+    if (!await choisirDepot(i + 1)) return false;
     chapitre = 0;
     redessiner();
-    $('depots').querySelector(cible).focus();
-  };
-  const bouton = (titre, bas, libelle, action) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    couper(b, titre, bas);
-    b.setAttribute('aria-label', libelle);
-    b.addEventListener('click', action);
-    return b;
-  };
-  $('depots').replaceChildren(...Array.from({ length: nombre }, (_, i) => i + 1).map((x) => {
-    const ouvert = depotAccessible(x);
-    const b = bouton(nomDepot(x, nombre), ouvert ? `${compte(x)} / ${PAR_DEPOT}` : `${icone('lock')} ${livresDepot(progression, 'meilleurs', x - 1)} / ${SEUIL_DEPOT}`, `Dépôt ${x}, ${ouvert ? `${compte(x)} livrés sur ${PAR_DEPOT}` : `fermé, s’ouvre à ${SEUIL_DEPOT} niveaux des Tournées livrés`}`, () => aller(x, '[aria-pressed="true"]'));
-    b.setAttribute('aria-pressed', String(x === d));
-    b.classList.toggle('clos', !ouvert);
-    return b;
-  }), (() => {
-    const b = bouton(`D${d}`, String(compte(d)), `Dépôt ${d}, ${compte(d)} livrés sur ${PAR_DEPOT}. Changer de dépôt`, () => aller((d % nombre) + 1, '.court'));
-    b.classList.add('court');
-    return b;
-  })());
+    return true;
+  }, (i) => i === 1 && estNouveau(DEPOT_2.id));
 }
 
 function afficherGroupes(liste, prefixe) {
@@ -1289,7 +1269,6 @@ function afficherGroupes(liste, prefixe) {
   const d = chapitre ? Math.ceil(chapitre / TOURNEES_DEPOT) : depotChoisi();
   const actuel = suivantDe(prefixe, d);
   const groupes = tournees(tous, progression, champ).filter((t) => t.depot === d);
-  montrerDepots(prefixe, d, () => afficherGroupes(liste, prefixe));
   const vu = chapitre || Math.ceil(actuel / PAR_TOURNEE);
   const taille = (t) => t.fin - t.debut + 1;
   const parfait = (t) => t.express === taille(t);
@@ -1362,7 +1341,13 @@ function afficherGroupes(liste, prefixe) {
       if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) voir(vu - Math.sign(dx), -Math.sign(dx));
     });
   }
-  $(liste).replaceChildren(tete, fiche);
+  const dossier = document.createElement('div');
+  dossier.className = 'dossier';
+  dossier.id = `dossier-${prefixe}`;
+  dossier.innerHTML = `<div class="depots" id="depots-${prefixe}" role="group" aria-label="Dépôt"></div>`;
+  dossier.append(tete);
+  $(liste).replaceChildren(dossier, fiche);
+  montrerDepots(prefixe, d, () => afficherGroupes(liste, prefixe));
 }
 
 // Tutoriel pas à pas du niveau 1, et consigne d'un mode au premier passage.
@@ -2987,7 +2972,7 @@ function naviguer() {
   $('onglets-accueil').hidden = vue !== 'accueil';
   const visitee = ecran === 'collection' ? 'collection' : PALIER_DE[ecran];
   if (visitee && !modeTest && nouveau(progression, visitee)) marquerVu(visite(visitee));
-  $('depots').hidden = $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
+  $('chapitres').hidden = !['tournees', 'palettes', 'fragiles', 'doubles'].includes(vue);
   chapitre = chapitreVise;
   chapitreVise = 0;
   $('rayons').hidden = vue !== 'collection';
