@@ -204,6 +204,10 @@ button.coupon { flex-direction: column; align-items: stretch; justify-content: f
 .coupon .h { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.0625rem; }
 .coupon .h .icone { width: 1.375rem; height: 1.375rem; }
 .coupon .n { flex: none; display: grid; place-items: center; height: 1.375rem; padding: 0 1px; border-top: 2px dashed var(--bord); font-size: clamp(0.6875rem, 3vw, 0.75rem); white-space: nowrap; }
+#indice .h b { font-size: var(--t-corps); }
+#indice .n { grid-auto-flow: column; justify-content: center; column-gap: 0.6em; }
+#indice .n span { display: inline-flex; align-items: center; gap: 2px; }
+#indice .n .icone { width: 0.875rem; height: 0.875rem; }
 .coupon.parfait { border: 2px solid var(--accent-trait); }
 button.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) { border-color: var(--accent-trait); }
 .coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .h { background: var(--accent); color: var(--sur-accent); }
@@ -1550,6 +1554,16 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-etapes[hidden] { display: none; }
 #question-etapes li { display: flex; align-items: center; gap: var(--e3); }
 #question-etapes [data-icone] { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bord); border-radius: var(--rayon); color: var(--accent-trait); flex: none; }
+/* La fiche « Quel indice ? » : deux cartes à toucher. Une carte impossible reste lisible, puisqu'elle dit pourquoi. */
+#question-cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); margin-top: var(--e3); }
+#question-cartes[hidden] { display: none; }
+#question-cartes button { flex-direction: column; justify-content: flex-start; gap: var(--e1); padding: var(--e3) var(--e2); border: 2px solid var(--accent-trait); text-align: center; }
+#question-cartes button.conseille { background: var(--accent); color: var(--sur-accent); }
+#question-cartes button:disabled { border-style: dashed; border-color: var(--bord); opacity: 1; }
+#question-cartes button:disabled .icone { opacity: 0.45; }
+#question-cartes .icone { width: 2.25rem; height: 2.25rem; }
+#question-cartes span { font-size: var(--t-petit); }
+#question-cartes small { font-size: var(--t-petit); font-weight: 400; line-height: 1.3; }
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
 #question .reponses button { flex: 1 1 auto; padding-inline: var(--e2); font-size: clamp(0.8125rem, 4vw, 1rem); }
 /* Fiche « À améliorer » : vingt cases au plus, qui tiennent sans défiler. */
@@ -1814,8 +1828,8 @@ div.carte .avancee i { height: 0.625rem; }
 .gaucher .barre :is(#actions, #relecture) { direction: rtl; flex-direction: row; }
 .gaucher .barre :is(#actions, #relecture) > * { direction: ltr; }
 /* « direction » plutôt que « row-reverse » : empilé en grand texte, l’ordre de haut en bas ne bouge pas. */
-.gaucher :is(.depart-actions, .duo, #question .reponses, .carte-jour, #mode-mois, .barre .chapitres) { direction: rtl; }
-.gaucher :is(.depart-actions, .duo, #question .reponses, .carte-jour, #mode-mois, .barre .chapitres) > * { direction: ltr; }
+.gaucher :is(.depart-actions, .duo, #question .reponses, #question-cartes, .carte-jour, #mode-mois, .barre .chapitres) { direction: rtl; }
+.gaucher :is(.depart-actions, .duo, #question .reponses, #question-cartes, .carte-jour, #mode-mois, .barre .chapitres) > * { direction: ltr; }
 /* Après la règle au-dessus : « #mode-jour » est lui-même un enfant de la carte, et remis à l’endroit par elle. */
 .gaucher #mode-jour { direction: rtl; }
 .gaucher #mode-jour > * { direction: ltr; }
