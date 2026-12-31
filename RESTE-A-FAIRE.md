@@ -28,6 +28,7 @@
 - [ ] Colis du jour : quatre essais comptés, « Rejouer » seulement sans Express, jour raté proposé au retour.
 - [ ] « Enchaîner seul » allumé : après une fiche, « Continuer » passe au niveau suivant, toucher à côté ou « Équiper » laisse 3 secondes.
 - [ ] Bouton indice : « Indice » avec les deux stocks, fiche à deux cartes lisible au pouce, carte grisée qui dit pourquoi (colis du jour, 5 utilisés), avertissement en coupant « Pop-up d’indice ».
+- [ ] Indice « Auto » : une seconde suffit pour lire les pointillés avant que la caisse parte ; rien ne part pendant une fiche ou une autre appli.
 - [ ] Indices : après un Express, la jauge « Prochain indice » ; au cinquième du chapitre, « +1 indice ». Le compte affiché baisse par rapport à avant.
 - [ ] Chapitres fermés : cadenas sur les boutons 2 à 5, leur fiche, et le glissement qui s’arrête.
 - [ ] Bandeau de couleur des fiches, clair et sombre, et une erreur rayée.

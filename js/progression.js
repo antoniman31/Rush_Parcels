@@ -17,7 +17,8 @@ export const VOLUMES = ['bas', 'moyen', 'fort'];
 export const VIBRATIONS = ['courtes', 'longues'];
 export const APPUIS = ['court', 'normal', 'long'];
 export const OUVERTURES = ['accueil', 'jour'];
-const CHOIX = { animations: ANIMATIONS, volume: VOLUMES, vibrations: VIBRATIONS, appui: APPUIS, ouvrir: OUVERTURES };
+export const COUPS_INDICE = ['manuel', 'auto'];
+const CHOIX = { animations: ANIMATIONS, volume: VOLUMES, vibrations: VIBRATIONS, appui: APPUIS, ouvrir: OUVERTURES, coupIndice: COUPS_INDICE };
 
 // Une fois par mois : compté depuis le dernier export, le dernier « Plus tard » ou, à défaut, le premier jour de jeu.
 export const rappelDu = (aujourdhui, { exporte = '', vu = '' }, depuis) => {
@@ -26,7 +27,7 @@ export const rappelDu = (aujourdhui, { exporte = '', vu = '' }, depuis) => {
 };
 // Réglages ajoutés après coup : une ancienne sauvegarde prend ces valeurs de départ.
 // double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au démarrage, à l'ouverture du Dépôt 2 ; surprise : ouverture animée des primes ; petites : caisses, quai et tampon ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
-const REGLAGES = { double: true, confirmerIndice: true, surprise: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, medailles: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen', fete: true, vibrations: 'courtes', appui: 'normal', ouvrir: 'accueil', discretes: false, rappel: true };
+const REGLAGES = { double: true, confirmerIndice: true, coupIndice: 'manuel', surprise: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, medailles: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen', fete: true, vibrations: 'courtes', appui: 'normal', ouvrir: 'accueil', discretes: false, rappel: true };
 
 // « Réglages d'origine » : tout ce que montre l'écran Réglages revient au départ ; l'habillage choisi seulement sur demande. Ni score ni médaille.
 export function dorigine(p, habillage) {

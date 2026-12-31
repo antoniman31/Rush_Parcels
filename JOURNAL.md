@@ -1011,3 +1011,7 @@ Tâche Notion d’Antoni. La flèche n’existait qu’en partie, et quitter un 
 ### Bouton indice à deux cartes — 31/12/2026
 
 Tâche Notion d’Antoni. Le bouton dépensait les indices spéciaux d’abord, sans laisser le choix. Il montre maintenant les deux stocks sous le mot « Indice » et ouvre « Quel indice ? » : deux cartes, chacune avec son effet, celle qui ne peut pas servir disant pourquoi. Tant que les spéciaux sont inconnus, rien ne change. Le réglage « Confirmer l’indice » devient « Pop-up d’indice » ; le couper prévient et propose de le garder. L’atelier montre les états de la fiche ; deux de ses boutons sont dans « Écrans », l’onglet « Fiches » étant plein sur PC comme sur petit téléphone.
+
+### Indice « Auto » — 31/12/2026
+
+Demande d’Antoni : pouvoir choisir un indice qui bouge la caisse tout seul. Nouveau réglage « L’indice », « Manuel » ou « Auto ». En « Auto », les pointillés restent une seconde puis le coup se joue. J’avais proposé plutôt de toucher les pointillés pour jouer le coup ; Antoni a préféré le réglage.

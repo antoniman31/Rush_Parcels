@@ -3986,6 +3986,92 @@ test('réglage « Pop-up d’indice » : coupé, l’indice se montre sans quest
   await fermer();
 });
 
+// --- Indice « Auto » : il montre le coup, puis le joue ---
+const enAuto = async (hash, plus = {}) => {
+  const ouvert = await ouvrir(hash);
+  await reglage(ouvert.page, { confirmerIndice: false, coupIndice: 'auto', ...plus });
+  await ouvert.page.locator('.piece').first().waitFor();
+  return ouvert;
+};
+const coupsJoues = (page) => page.locator('#coups').textContent();
+
+test('indice « Auto » : il montre le coup, puis le joue ; « Annuler » le reprend, l’indice reste dépensé', async () => {
+  const { page, fermer } = await enAuto('#jeu/1');
+  await page.locator('#indice').click();
+  await page.locator('.fantome').waitFor();
+  assert.equal(await coupsJoues(page), '0', 'les pointillés d’abord');
+  await page.locator('#guide', { hasText: 'Joué pour toi' }).waitFor({ timeout: 4000 });
+  assert.equal(await coupsJoues(page), '1');
+  assert.equal(await page.locator('.fantome').count(), 0);
+  assert.equal((await sauvee(page)).utilises, 1);
+  await page.locator('#annuler').click();
+  await page.locator('#coups', { hasText: '0' }).waitFor();
+  await page.waitForTimeout(1500);
+  assert.deepEqual([await coupsJoues(page), (await sauvee(page)).utilises], ['0', 1], 'rien ne se rejoue tout seul');
+  await fermer();
+});
+
+test('indice « Auto » : le joueur joue avant, ou une fiche est ouverte, et rien ne part dans son dos', async () => {
+  const depart = lireNiveau(niveaux[0].g);
+  const autre = coupsPossibles(depart).find((c) => c.piece !== resoudre(depart)[0].piece);
+  const { page, fermer } = await enAuto('#jeu/1');
+  await page.locator('#indice').click();
+  await page.locator('.fantome').waitFor();
+  await glisser(page, depart, autre);
+  await page.waitForTimeout(1500);
+  assert.equal(await coupsJoues(page), '1', 'son coup seulement');
+  await page.locator('#recommencer').click();
+  await page.locator('#question-oui').click();
+  await page.locator('#coups', { hasText: '0' }).waitFor();
+  await page.locator('#indice').click(); // déjà payé, mais le revoir ferait perdre l’Express : la question ne revient pas, pop-up coupé
+  await page.locator('.fantome').waitFor();
+  await page.locator('#sortir').click();
+  await page.locator('#question[open]').waitFor();
+  await page.waitForTimeout(1500);
+  assert.equal(await coupsJoues(page), '0', 'fiche ouverte : on attend');
+  await page.locator('#question-oui').click(); // « Reprendre »
+  await page.locator('#coups', { hasText: '1' }).waitFor({ timeout: 4000 });
+  await fermer();
+});
+
+test('indice « Auto » : au dernier coup, le colis sort et le niveau est livré', async () => {
+  const depart = lireNiveau(niveaux[0].g);
+  const [premier, ...suite] = resoudre(depart);
+  assert.equal(suite.length, 1);
+  const { page, fermer } = await enAuto('#jeu/1');
+  await glisser(page, depart, premier);
+  await page.locator('#indice').click();
+  await page.locator('#victoire').waitFor({ timeout: 8000 });
+  await fermer();
+});
+
+test('réglage « Indice » : « Manuel » au départ, il ne joue rien ; « Auto » se choisit et se garde', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1');
+  await page.locator('.piece').first().waitFor();
+  await page.locator('#indice').click();
+  await page.locator('#question-oui').click();
+  await page.locator('.fantome').waitFor();
+  await page.waitForTimeout(1500);
+  assert.equal(await coupsJoues(page), '0');
+  await page.goto(`${url}#reglages`);
+  await deplier(page, 'Jeu');
+  const groupe = page.getByRole('group', { name: 'L’indice' });
+  assert.deepEqual(await groupe.getByRole('button').allTextContents(), ['Manuel', 'Auto']);
+  assert.equal(await groupe.getByRole('button', { name: 'Manuel' }).getAttribute('aria-pressed'), 'true');
+  await groupe.getByRole('button', { name: 'Auto' }).click();
+  assert.equal(await groupe.getByRole('button', { name: 'Auto' }).getAttribute('aria-pressed'), 'true');
+  assert.equal((await sauvee(page)).coupIndice, 'auto');
+  await fermer();
+});
+
+test('atelier de test : « Indice auto » le montre puis le joue', async () => {
+  const { page, fermer } = await enModeTest();
+  await auAtelier(page, 'Anim.');
+  await choisir(page, 'Indice auto');
+  await page.locator('#guide', { hasText: 'Joué pour toi' }).waitFor({ timeout: 8000 });
+  await fermer();
+});
+
 test('réglage « Animations » : petites coupées, rien ne bouge ; rapide, deux fois plus vite ; lente, une fois et demie plus long', async () => {
   const { page, fermer } = await ouvrir('#reglages');
   await deplier(page, 'Animations');
