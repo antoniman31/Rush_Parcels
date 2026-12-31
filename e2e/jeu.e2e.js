@@ -2013,6 +2013,8 @@ test('réglages : une ligne par section à toutes les tailles, explications comp
         await titres.nth(i).click();
         const ou = `${width}×${height} ${essai ? 'test ' : ''}section ${i + 1}`;
         await page.waitForFunction((n) => document.querySelectorAll('#ecran-reglages details')[n].open, i);
+        // La page remonte le titre à l'événement « toggle », un temps après l'ouverture : sur la machine de la CI, la mesure partait avant.
+        await page.waitForFunction(() => document.querySelector('#ecran-reglages details[open] > summary').getBoundingClientRect().top >= 0, null, { timeout: 5000 });
         const m = await page.evaluate(() => {
           const r = (e) => e.getBoundingClientRect();
           const cartes = [...document.querySelectorAll('#ecran-reglages details')].map(r);
@@ -4215,6 +4217,8 @@ test('rappel de sauvegarde : après un mois, à l’accueil, « Plus tard » le 
   await fiche.waitFor({ timeout: 5000 });
   assert.match(await fiche.innerText(), /Mets ta progression à l’abri[\s\S]*aucune sauvegarde/);
   await page.getByRole('button', { name: 'Plus tard' }).click();
+  // La réponse est notée à la fermeture de la fiche, un temps après le toucher : recharger tout de suite la devançait.
+  await page.waitForFunction(() => localStorage.getItem('rush-parcels-export'), null, { timeout: 5000 });
   await page.reload();
   await page.locator('#apercu svg').first().waitFor();
   await page.waitForTimeout(400);
