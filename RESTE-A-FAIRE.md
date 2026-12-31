@@ -31,6 +31,7 @@
 - [ ] Camion, pause : fiche ouverte, appel, autre appli ou écran éteint, le chrono s’arrête et repart après 3, 2, 1 ; maison, réglages, flèche et geste retour demandent avant d’annuler la série ; « Recommencer » remet le chrono à zéro au premier colis seulement.
 - [ ] Camion, Fragile : une caisse fragile mal jouée barre le colis d’une croix rouge, +30 s, chrono arrêté ; « Continuer » relance le 3, 2, 1. Voir le délai entre le coup et la croix.
 - [ ] Camion, arrivée avec un raté : carton terni, « Incomplet », pénalité expliquée ; dans la liste, case pâle à cinq petits colis, qui ne compte nulle part.
+- [ ] Texte du téléphone au plus grand : fiches « Nouveau thème » et « Nouveau mode » lisibles en entier, image au-dessus du texte.
 - [ ] Écran de partie : le colis avance sur la piste à chaque coup, un tampon perdu se barre ; avec « Masquer le minimum », course au record ; même hauteur au camion, au Sans faute et pendant la solution.
 - [ ] Entrepôt : talon à code-barres, cadre rayé et porte du quai nets, plateau à portée de pouce ; le petit saut du plateau quand une fiche apparaît ne gêne pas.
 - [ ] Pages de chapitres : cases carrées et lisibles, « Livrer » et « À améliorer », glissement d’un chapitre à l’autre ; avec « Masquer le minimum », aucun « + » nulle part.

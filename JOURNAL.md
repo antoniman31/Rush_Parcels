@@ -857,3 +857,7 @@ Au lancement, il venait d’abord une fois par jour, 4,5 s. Antoni le veut à ch
 Coupé dans les réglages, le rideau de chapitre laissait passer le bilan sans rien dire. Le bilan se pose maintenant sur l’écran flouté.
 
 Le soixantième niveau finit un chapitre et ouvre le Dépôt 2 : l’essai a montré le rideau du dépôt tomber sur le tampon, avant celui du chapitre. Un seul rideau porte les deux fiches.
+
+### Fiches d’annonce en texte agrandi — 30/12/2026
+
+À 200 %, l’image d’une fiche d’annonce restait à côté du texte et poussait celui-ci hors de l’écran : nouveau thème, mais aussi nouveau mode. L’image passe au-dessus. L’essai des écrans agrandis n’ouvrait aucune de ces fiches ; un autre les couvre.
