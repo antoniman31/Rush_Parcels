@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PALIERS, RUSH_MANQUES, VISITABLES, toutLivre, atteint, aAnnoncer, offrir, marque, visite, nouveau, rushOuvert } from '../js/paliers.js';
+import { PAR_TOURNEE } from '../js/tournees.js';
 import { CATEGORIES, nouveautes } from '../js/habillages.js';
 import { depotOuvert, SEUIL_DEPOT } from '../js/depots.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
@@ -8,11 +9,13 @@ import { stock } from '../js/indice.js';
 
 const avec = (livraisons, plus = {}) => { const p = vide(); return { ...p, compteurs: { ...p.compteurs, livraisons }, ...plus }; };
 
-test('un mode tous les cinq colis, dans l’ordre choisi, jamais au palier d’un article', () => {
-  assert.deepEqual(PALIERS.map((p) => [p.id, p.seuil]), [['jour', 2], ['palettes', 8], ['fragiles', 13], ['doubles', 18], ['chrono', 23], ['sans', 28]]);
+test('les modes puis les missions avant la fin du premier chapitre, jamais au palier d’un article', () => {
+  assert.deepEqual(PALIERS.map((p) => [p.id, p.seuil]), [['jour', 2], ['palettes', 4], ['fragiles', 8], ['doubles', 12], ['chrono', 16], ['sans', 19]]);
+  // Au 20e colis d’un même mode, le chapitre fini doit agrandir des missions déjà ouvertes : sinon le palier ne se voit pas.
+  assert.ok(PALIERS.every((p) => p.seuil < PAR_TOURNEE));
   const articles = CATEGORIES.flatMap((c) => c.choix.map((h) => h.seuil));
   assert.deepEqual([...PALIERS.map((p) => p.seuil), 20, SEUIL_DEPOT].filter((n) => articles.includes(n) && n !== 20), []);
-  assert.deepEqual([0, 1, 2, 12, 13, 28].map((n) => PALIERS.filter((x) => atteint(avec(n), x.id)).length), [0, 0, 1, 2, 3, 6]);
+  assert.deepEqual([0, 1, 2, 11, 12, 19].map((n) => PALIERS.filter((x) => atteint(avec(n), x.id)).length), [0, 0, 1, 3, 4, 6]);
   assert.equal(atteint(vide(), 'tournees'), true, 'les tournées ne se ferment jamais');
 });
 
@@ -42,6 +45,8 @@ test('une annonce à la fois, une seule fois, et 2 indices au premier colis du m
   p = { ...p, vus: [marque('jour')] };
   assert.equal(aAnnoncer(p).id, 'palettes');
   p = { ...p, vus: [...p.vus, marque('palettes')] };
+  assert.equal(aAnnoncer(p).id, 'fragiles');
+  p = { ...p, vus: [...p.vus, marque('fragiles')] };
   assert.equal(aAnnoncer(p).id, 'refs');
   p = { ...p, vus: [...p.vus, 'tuto-refs'] };
   assert.equal(aAnnoncer(p), undefined);
