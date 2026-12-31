@@ -441,30 +441,24 @@
         <span class="etiquette" id="etiquette-sans" data-icone="local_fire_department"><b id="sans-chiffre"></b><small>record</small></span>
         <div class="corps">
           <b id="sans-mode"></b>
-          <dl class="mesures">
-            <div data-encours><dt>En cours</dt><dd id="sans-colis"></dd></div>
-            <div data-encours><dt>Vies</dt><dd><span class="lu" id="sans-vies-mot"></span><span class="avancee" id="sans-vies" aria-hidden="true"></span></dd></div>
-            <div id="ligne-reste"><dt>Pour battre ton record</dt><dd id="sans-reste"></dd></div>
-          </dl>
         </div>
       </div>
       </div>
-      <div id="fiche-parcours" class="fiche">
-        <p class="entete"><b>Parcours</b><i>100 colis</i></p>
-        <div id="sans-cases" aria-hidden="true"></div>
-        <p class="resultat" id="resultat-sans" role="status" hidden></p>
+      <div class="fiche" id="fiche-parcours"><ol class="niveaux series" id="sans-series" aria-label="Parcours de 100 colis, par séries de cinq"></ol></div>
+      <div class="fiche carte large" id="regle-sans">
+        <span class="etiquette"><small>vies</small><b>3</b><small>/ 3</small></span>
+        <div class="corps">
+          <p>Colis de plus en plus durs. Sans Express, tu perds une vie et tu rejoues.</p>
+          <dl class="mesures">
+            <div id="ligne-reste"><dt>Pour battre ton record</dt><dd id="sans-reste"></dd></div>
+          </dl>
+          <p class="resultat" id="resultat-sans" role="status" hidden></p>
+          <button type="button" class="principal" id="depart-sans">Départ</button>
+        </div>
         <div id="sans-essais" hidden>
           <h2>5 derniers essais</h2>
           <ol></ol>
         </div>
-      </div>
-      <div class="fiche" id="sans-autres">
-        <p class="entete"><b>Records des autres modes</b></p>
-        <dl class="chiffres"></dl>
-      </div>
-      <div class="fiche" id="regle-sans">
-        <p>Colis de plus en plus durs. Sans Express, tu perds une vie et tu rejoues. Ni Annuler, ni indice, ni tampon.</p>
-        <button type="button" class="principal" id="depart-sans"></button>
       </div>
     </section>
 

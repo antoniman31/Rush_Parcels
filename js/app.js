@@ -3319,7 +3319,6 @@ function brancherCommandes() {
 }
 
 // Un niveau ouvert, tiré parmi les quatre modes à niveaux, jamais celui qu'on vient de jouer.
-const nombreVies = (n) => `${n} vie${n > 1 ? 's' : ''}`;
 const rangSans = () => (parcours[cleSans()]?.n ?? 0) + 1;
 
 function garderParcours(p) {
@@ -3386,38 +3385,32 @@ function jouerSans() {
 function afficherSans() {
   montrerOnglets(() => { bilanSans = ''; afficherSans(); });
   montrerLots('sans', () => { bilanSans = ''; afficherSans(); });
-  const enCours = parcours[cleSans()]?.vies ? parcours[cleSans()] : null;
+  // Aucun parcours n’attend ici : quitter le Sans faute le termine. Seul le record remplit les cases.
   const record = progression.sans[cleSans()] ?? 0;
   const total = defiDe('sans').ordre.length;
   $('sans-mode').textContent = nomMode();
   $('sans-chiffre').textContent = record;
-  $('sans-cases').replaceChildren(...Array.from({ length: total }, (_, i) => {
-    const c = document.createElement('i');
-    // Un parcours en cours se remplit ; ce que le record a déjà atteint au-delà reste en pâle.
-    c.className = i < (enCours ? enCours.n : record) ? 'fait' : enCours?.n === i ? 'ici' : i < record ? 'record' : '';
-    return c;
+  $('sans-series').replaceChildren(...Array.from({ length: total / 5 }, (_, i) => {
+    const [premier, dernier] = [5 * i + 1, 5 * i + 5];
+    // Pleine : série entièrement passée un jour ; pâle : celle où le record s’est arrêté.
+    const [etat, long, court] = record >= dernier ? ['express', 'Passé', 'Passé'] : record >= premier ? ['differe', `Record ${record}`, `Rec ${record}`] : ['', '', ''];
+    const li = document.createElement('li');
+    li.innerHTML = `<div class="case ${etat}"><span class="haut"><span class="long">${long}</span><span class="court">${court}</span></span><span class="milieu"><b>${premier}–${dernier}</b></span></div>`;
+    return li;
   }));
-  const vies = enCours?.vies ?? VIES;
-  for (const e of document.querySelectorAll('#ecran-sans [data-encours]')) e.hidden = !enCours;
   $('ligne-reste').hidden = !record; // sans record, il n'y a rien à battre
-  if (enCours) $('sans-colis').textContent = `colis ${enCours.n + 1}`;
-  $('sans-vies-mot').textContent = nombreVies(vies);
-  $('sans-vies').replaceChildren(...Array.from({ length: VIES }, (_, i) => caseAvancee(i < vies ? 'livre' : '')));
-  const reste = record + 1 - (enCours?.n ?? 0);
-  $('sans-reste').textContent = record === total ? 'bouclé' : reste > 0 ? `${reste} colis` : 'battu';
-  $('sans-autres').querySelector('dl').innerHTML = ONGLETS.filter(([id]) => id !== onglet).map(([id, nom]) => `<div><dt>${nom}</dt><dd>${progression.sans[cleDefi(id, lotVoulu('sans'))] ?? 0}</dd></div>`).join(' ');
+  $('sans-reste').textContent = record === total ? 'bouclé' : `${record + 1} colis`;
   const essais = progression.essais[cleSans()] ?? [];
   $('sans-essais').hidden = !essais.length;
   $('sans-essais').querySelector('ol').replaceChildren(...essais.map(({ n, t }) => {
     const li = document.createElement('li');
     const bat = n > 0 && n === record;
     li.classList.toggle('record', bat);
-    li.innerHTML = `<b>${n}</b><span>${jourCourt(t)}</span>${bat ? '<span class="lu">record</span>' : ''}<i class="jauge" style="--part:${n / total}" aria-hidden="true"></i>`;
+    li.innerHTML = `<b>${n}</b><span>${jourCourt(t)}</span>${bat ? '<span class="lu">record</span>' : ''}`;
     return li;
   }));
   $('resultat-sans').textContent = bilanSans;
   $('resultat-sans').hidden = !bilanSans;
-  $('depart-sans').textContent = enCours ? 'Continuer' : 'Départ';
 }
 
 const CLE_MEDAILLES = `${CLE}-medailles-2`; // une autre clé que les médailles d'avant : à la mise à jour, celles déjà méritées sont acquises sans annonce
