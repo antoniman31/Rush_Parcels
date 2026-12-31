@@ -14,6 +14,7 @@
 </head>
 <body>
   <main>
+    <div class="bandeau-test" id="bandeau-atelier" hidden><button type="button" id="retour-atelier" aria-label="Atelier de test&nbsp;: revenir et reprendre ta partie">ESSAI</button></div>
     <div class="bandeau-test" id="bandeau-test" hidden><button type="button" id="quitter-test" aria-label="Mode test&nbsp;: tout est ouvert. Quitter">TEST</button></div>
     <header>
       <button type="button" id="retour" aria-label="Retour"></button>
@@ -475,7 +476,19 @@
       <ul id="liste-medailles"></ul>
     </section>
 
+    <section id="ecran-atelier" hidden>
+      <div class="fiche">
+        <p class="entete"><b>Ta partie est à l’abri</b></p>
+        <div class="atelier-boutons" id="atelier-boutons"></div>
+        <div class="atelier-actions">
+          <button type="button" id="atelier-revue" class="principal" hidden></button>
+          <button type="button" id="atelier-rendre">Revenir à ma partie</button>
+        </div>
+      </div>
+    </section>
+
     <section id="ecran-reglages" hidden>
+      <button type="button" id="ouvrir-atelier" class="principal" hidden>Atelier de test</button>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="settings"><b>Affichage</b><span class="chevron" aria-hidden="true"></span></summary>
         <p class="sous-reglage" id="titre-theme">Thème</p>
@@ -609,6 +622,7 @@
       <button type="button" aria-pressed="false" data-icone="psychology">Détails</button>
     </div>
     <div class="chapitres" id="pages-medailles" role="group" aria-label="Médailles" hidden></div>
+    <div class="chapitres" id="onglets-atelier" role="group" aria-label="Atelier de test" hidden></div>
     <div class="actions" id="actions">
       <button type="button" id="annuler"></button>
       <button type="button" id="indice"></button>

@@ -367,7 +367,7 @@ body:has(.sans-talon) #sous-titre .essai { display: inline; }
 }
 .fiche { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e3); }
 /* Tous les écrans se rangent pareil : l'écart vient d'ici, jamais des marges des cartes. */
-:is(#ecran-chrono, #ecran-sans, #ecran-collection, #ecran-calendrier, #ecran-stats, #ecran-medailles, #ecran-reglages, .liste-niveaux):not([hidden]) { display: flex; flex-direction: column; gap: var(--entre); padding-block: var(--entre); }
+:is(#ecran-chrono, #ecran-sans, #ecran-atelier, #ecran-collection, #ecran-calendrier, #ecran-stats, #ecran-medailles, #ecran-reglages, .liste-niveaux):not([hidden]) { display: flex; flex-direction: column; gap: var(--entre); padding-block: var(--entre); }
 .talon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bande); color: var(--encre); border-right: 2px dashed var(--bande-accent); font-size: 0.8125rem; font-weight: 700; line-height: 1; }
 .talon strong { font-size: 2.5rem; font-weight: 900; }
 .talon .icone { display: block; width: 1.5rem; height: 1.5rem; color: var(--bande-accent); }
@@ -832,16 +832,16 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 #stat-depuis, #stat-semaines { margin: 0; }
 /* Six volets : les noms se serrent pour rester entiers à 320 px. */
 /* Six boutons : chacun prend la largeur de son nom, sinon les plus longs seraient coupés. */
-#volets .coupon { flex: 1 1 auto; }
+:is(#volets, #onglets-atelier) .coupon { flex: 1 1 auto; }
 /* Six noms ne tiennent pas entiers côte à côte sur un petit téléphone : seul l'onglet ouvert garde le sien,
    les autres montrent leur icône (le nom reste lu par un lecteur d'écran). */
 @media (max-width: 359px) {
-  .barre:has(> #volets:not([hidden])) { padding-inline: var(--e1); }
-  .barre #volets { gap: 2px; }
-  #volets .coupon { position: relative; flex: 0 0 var(--tactile); }
-  #volets .coupon[aria-pressed='true'] { flex: 1 1 0; }
-  #volets .coupon[aria-pressed='false'] .n { display: none; }
-  #volets [data-moitie]::after { top: 1px; right: 2px; }
+  .barre:has(> :is(#volets, #onglets-atelier):not([hidden])) { padding-inline: var(--e1); }
+  .barre :is(#volets, #onglets-atelier) { gap: 2px; }
+  :is(#volets, #onglets-atelier) .coupon { position: relative; flex: 0 0 var(--tactile); }
+  :is(#volets, #onglets-atelier) .coupon[aria-pressed='true'] { flex: 1 1 0; }
+  :is(#volets, #onglets-atelier) .coupon[aria-pressed='false'] .n { display: none; }
+  :is(#volets, #onglets-atelier) [data-moitie]::after { top: 1px; right: 2px; }
 }
 #ecran-stats .scores #stat-indices { font-size: 0.875rem; line-height: 1.15; }
 #stat-prochain { margin: var(--e3) 0 var(--e1); font-size: 0.875rem; }
@@ -1936,10 +1936,12 @@ div.carte .avancee i { height: 0.625rem; }
   #question.medaille .fiche > .entete b { max-width: none; }
   #surprise-fin { box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding-top: var(--e2); background: rgb(0 0 0 / 0.75); }
   /* Six onglets en 206 px de large (zoom 200 %) : deux rangées de trois, tous nommés. */
-  .barre #volets { flex-wrap: wrap; }
-  .barre #volets .coupon { flex: 1 0 30%; }
-  .barre #volets .coupon .n { display: block; height: auto; }
-  body:has(#ecran-stats:not([hidden])) { padding-bottom: calc(2 * var(--barre)); } /* la barre a deux rangées : le bas de page ne passe pas dessous */
+  .barre :is(#volets, #onglets-atelier) { flex-wrap: wrap; }
+  .atelier-boutons { grid-template-columns: minmax(0, 1fr); }
+  .atelier-actions { flex-direction: column; }
+  .barre :is(#volets, #onglets-atelier) .coupon { flex: 1 0 30%; }
+  .barre :is(#volets, #onglets-atelier) .coupon .n { display: block; height: auto; }
+  body:has(:is(#ecran-stats, #ecran-atelier):not([hidden])) { padding-bottom: calc(2 * var(--barre)); } /* la barre a deux rangées : le bas de page ne passe pas dessous */
 }
 
 /* Petit téléphone : le minimum passe à la ligne plutôt que de sortir de la fiche. */
@@ -1949,3 +1951,18 @@ div.carte .avancee i { height: 0.625rem; }
 #discret { position: fixed; z-index: 20; top: calc(env(safe-area-inset-top) + var(--e2)); left: var(--e3); right: var(--e3); max-width: 30rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: var(--tactile); padding: var(--e2) var(--e3); border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); text-align: left; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); }
 #discret[hidden] { display: none; }
 #discret i { font-style: normal; font-size: var(--t-petit); white-space: nowrap; }
+
+/* Atelier de test : trois colonnes pour que chaque onglet tienne sans défiler. */
+body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
+.atelier-boutons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); margin-bottom: var(--e1); }
+.atelier-boutons button { min-height: var(--tactile); padding: 2px; font-size: var(--t-petit); line-height: 1.15; overflow-wrap: anywhere; }
+.atelier-actions { display: flex; gap: var(--e1); }
+.atelier-actions button { flex: 1; min-height: var(--tactile); padding: 2px var(--e1); line-height: 1.15; }
+.atelier-actions button[hidden] { display: none; }
+@media (max-height: 700px) {
+  #ecran-atelier .entete { display: none; }
+  .atelier-boutons { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; font-size: var(--t-mini); }
+  .atelier-boutons button { font-size: var(--t-mini); }
+  .atelier-actions { margin-top: var(--e1); }
+}
+#paysage.montre { display: grid; }

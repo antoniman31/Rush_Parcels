@@ -915,3 +915,7 @@ Sons de fête, durée des vibrations, durée de l’appui long, annonces discrè
 ### « Quoi de neuf » complet — 31/12/2026
 
 La fiche de la grande mise à jour dit maintenant tout ce qui est nouveau, en trois pages, avec « Suite » et « Retour ».
+
+### Atelier de test — 31/12/2026
+
+Demande d’Antoni : tout tester depuis un menu, sans jouer. En mode test, les réglages ouvrent « Atelier de test » : six onglets en bas (Anim., Annonces, Fiches, Écrans, Jour, Jeu). Les quatre premiers montrent ou jouent tout seuls ; « Jour » et « Jeu » fabriquent une partie à la veille d’un événement, à terminer soi-même. La sauvegarde entière est copiée avant, et rendue par la pastille « ESSAI », par « Revenir à ma partie » ou en rouvrant l’atelier. Les fiches « Tout effacer » et « Quitter le test » n’y agissent pas. Les fiches d’indice s’y montrent comme à un joueur, le mode test les rendant sinon illimitées.
