@@ -840,7 +840,7 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
   .barre #volets { gap: 2px; }
   #volets .coupon { position: relative; flex: 0 0 var(--tactile); }
   #volets .coupon[aria-pressed='true'] { flex: 1 1 0; }
-  #volets .coupon[aria-pressed='false'] .n { height: 0; padding: 0; border-top-width: 0; font-size: 0; }
+  #volets .coupon[aria-pressed='false'] .n { display: none; }
   #volets [data-moitie]::after { top: 1px; right: 2px; }
 }
 #ecran-stats .scores #stat-indices { font-size: 0.875rem; line-height: 1.15; }
@@ -1935,6 +1935,11 @@ div.carte .avancee i { height: 0.625rem; }
   #question.medaille .fiche > .entete { min-height: 0; padding-top: 3.5rem; }
   #question.medaille .fiche > .entete b { max-width: none; }
   #surprise-fin { box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding-top: var(--e2); background: rgb(0 0 0 / 0.75); }
+  /* Six onglets en 206 px de large (zoom 200 %) : deux rangées de trois, tous nommés. */
+  .barre #volets { flex-wrap: wrap; }
+  .barre #volets .coupon { flex: 1 0 30%; }
+  .barre #volets .coupon .n { display: block; height: auto; }
+  body:has(#ecran-stats:not([hidden])) { padding-bottom: calc(2 * var(--barre)); } /* la barre a deux rangées : le bas de page ne passe pas dessous */
 }
 
 /* Petit téléphone : le minimum passe à la ligne plutôt que de sortir de la fiche. */
