@@ -152,7 +152,7 @@
           <p class="talon" id="relecture-compte"><strong id="relecture-rang"></strong> <span id="relecture-total"></span></p>
           <div class="rail"><i class="curseur" aria-hidden="true"></i><ol class="zones" id="zones-relecture" aria-label="Solution"></ol><p class="note-course" hidden></p></div>
         </div>
-        <div class="souche" id="souche" aria-hidden="true"><svg viewBox="0 0 240 68" preserveAspectRatio="none"><path d="M0 0h6v68h-6zM10 0h3v68h-3zM17 0h9v68h-9zM30 0h3v68h-3zM37 0h3v68h-3zM46 0h12v68h-12zM62 0h3v68h-3zM69 0h6v68h-6zM80 0h3v68h-3zM88 0h9v68h-9zM101 0h3v68h-3zM108 0h6v68h-6zM120 0h12v68h-12zM136 0h3v68h-3zM143 0h3v68h-3zM151 0h9v68h-9zM164 0h6v68h-6zM174 0h3v68h-3zM182 0h12v68h-12zM198 0h3v68h-3zM205 0h6v68h-6zM216 0h3v68h-3zM223 0h9v68h-9zM236 0h4v68h-4z"/></svg><b>RUSH PARCELS</b></div>
+        <div class="souche" id="souche" aria-hidden="true"><svg viewBox="0 0 240 68" preserveAspectRatio="none"><path d="M0 0h6v68h-6zM10 0h3v68h-3zM17 0h9v68h-9zM30 0h3v68h-3zM37 0h3v68h-3zM46 0h12v68h-12zM62 0h3v68h-3zM69 0h6v68h-6zM80 0h3v68h-3zM88 0h9v68h-9zM101 0h3v68h-3zM108 0h6v68h-6zM120 0h12v68h-12zM136 0h3v68h-3zM143 0h3v68h-3zM151 0h9v68h-9zM164 0h6v68h-6zM174 0h3v68h-3zM182 0h12v68h-12zM198 0h3v68h-3zM205 0h6v68h-6zM216 0h3v68h-3zM223 0h9v68h-9zM236 0h4v68h-4z"/></svg><b>RUSH PARCELS</b><p class="essais" id="essais-jour" hidden></p></div>
         <div class="zone-plateau">
           <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
         </div>
@@ -222,18 +222,26 @@
       <dl class="chiffres">
         <div><dd id="serie"></dd><dt>série en cours</dt></div>
         <div><dd id="serie-record"></dd><dt>meilleure série</dt></div>
-        <div><dd id="jokers"></dd><dt>jokers<span id="joker-suivant"></span></dt></div>
+        <div><dd id="jours-mois"></dd><dt>jours ce mois</dt></div>
       </dl>
-      <p class="joker" id="joker" hidden></p>
       <div class="fiche serree">
         <div class="tete-mois">
           <h2 id="mois"></h2>
-          <p id="bilan-mois"></p><p id="serie-courte"></p>
-          <button type="button" popovertarget="aide-jour" aria-label="Comment marchent la série et les jokers">?</button>
+          <p id="bilan-mois"></p>
+          <button type="button" id="mois-avant" data-icone="chevron_left" aria-label="Mois d’avant"></button>
+          <button type="button" id="mois-apres" data-icone="chevron_right" aria-label="Mois d’après"></button>
+          <button type="button" popovertarget="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
         </div>
         <div class="calendrier" id="calendrier"></div>
+        <p class="cachet-mois" id="cachet-mois" hidden>Mois complet</p>
       </div>
-      <p class="fiche" id="aide-jour" popover>Un jour rattrapé donne son tampon, sans réparer la série. Un joker tous les 7 jours d’affilée, 2 au plus&nbsp;; il s’utilise tout seul.</p>
+      <div class="fiche primes" id="primes">
+        <p class="entete" data-icone="inventory_2"><b id="primes-titre"></b><i id="primes-gains"></i></p>
+        <p id="primes-courte"></p>
+        <ol id="primes-cases"></ol>
+        <p id="primes-paire" data-icone="lightbulb"><span>1 indice tous les 2 jours</span><span class="lu"></span><span class="pas" aria-hidden="true"></span></p>
+      </div>
+      <p class="fiche" id="aide-jour" popover>Quatre essais par jour, et n’importe quel tampon compte. Un jour raté se rattrape avec un indice spécial, deux jours au plus. Continue chaque jour&nbsp;: des surprises t’attendent.</p>
     </section>
 
     <section id="ecran-stats" hidden>
@@ -444,6 +452,7 @@
         <button type="button" class="ligne-reglage" data-effet="rideauLancement" data-icone="warehouse"><span><b>Rideau au lancement</b><small>À chaque démarrage</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="local_shipping"><span><b>Rideau de fin de chapitre</b><small>Coupé&nbsp;: bilan sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="rideauDepot" data-icone="add_home"><span><b>Rideau du Dépôt&nbsp;2</b><small>Coupé&nbsp;: annonce sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="surprise" data-icone="redeem"><span><b>Ouverture de la surprise</b><small>Coupée&nbsp;: une simple fiche</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="petites" data-icone="door_sliding"><span><b>Petites animations</b><small>Caisses, quai et tampon</small></span><i class="interrupteur" aria-hidden="true"></i></button>
       </details>
       <details class="fiche" name="reglages">
@@ -526,10 +535,9 @@
     <div class="actions" id="choix-defaite" hidden><button type="button" class="principal" id="reprendre"></button><button type="button" id="passer" hidden></button></div>
       <div class="actions" id="choix-victoire" hidden>
         <div class="rang dessus">
-          <button type="button" id="veille" hidden></button>
+          <button type="button" class="principal" id="voir-surprise" hidden></button>
           <button type="button" id="rejouer"></button>
           <button type="button" class="principal" id="suivant"></button>
-          <button type="button" class="principal" id="lendemain" hidden></button>
         </div>
         <div class="rang">
           <button type="button" id="vers-chapitre"></button>
@@ -537,6 +545,13 @@
         </div>
       </div>
   </nav>
+  <dialog id="surprise" aria-labelledby="surprise-titre">
+    <span class="rayons" aria-hidden="true"></span>
+    <p class="cri">Tu as reçu un colis&nbsp;!</p>
+    <svg id="surprise-dessin" viewBox="0 0 412 891" aria-hidden="true"></svg>
+    <button type="button" id="surprise-colis" aria-label="Ouvrir le colis"><span>Touche-le pour l’ouvrir</span></button>
+    <div id="surprise-fin" hidden><h2 id="surprise-titre"></h2><ul id="surprise-gains"></ul><button type="button" class="principal" id="surprise-ok"></button></div>
+  </dialog>
   <dialog id="question" autofocus aria-labelledby="question-titre" aria-describedby="question-texte">
     <div class="fiche">
       <p class="entete"><b id="question-sujet"></b><i id="question-note"></i></p>

@@ -311,8 +311,8 @@ export function rendreIndispensable({ g, m }) {
   return { g: choix[0].g, m: choix[0].m };
 }
 
-// Colis du jour : une liste par jour de la semaine, 53 semaines, un minimum fixe du lundi au dimanche.
-const JOUR = { minimums: [3, 5, 7, 9, 11, 13, 15], semaines: 53, tirages: 6000, graine: 409 };
+// Colis du jour : une liste par jour de la semaine, 53 semaines, un minimum fixe du lundi au dimanche. Le dimanche redescend (décidé par Antoni) : un raté coûte cher, la semaine finit sur un colis qu'on réussit.
+const JOUR = { minimums: [4, 6, 8, 10, 12, 14, 9], semaines: 53, tirages: 6000, graine: 409 };
 
 function genererJour({ minimums, semaines, tirages, graine }) {
   const alea = hasard(graine);
@@ -348,6 +348,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     writeFileSync('levels-fragiles.json', `[\n${niveaux.map((n) => JSON.stringify(n)).join(',\n')}\n]\n`);
     console.log(`levels-fragiles.json : ${niveaux.length} niveaux, de ${niveaux[0].m} à ${niveaux.at(-1).m} coups`);
   };
+  const ecrireJour = () => {
+    const listes = genererJour(JOUR).map((l) => `[\n${l.map((n) => JSON.stringify(n)).join(',\n')}\n]`);
+    writeFileSync('levels-jour.json', `[\n${listes.join(',\n')}\n]\n`);
+    console.log(`levels-jour.json : ${listes.length} listes de ${JOUR.semaines}`);
+  };
   // « node tools/generate.mjs depot2 levels.json » : un seul fichier du Dépôt 2, pour en lancer quatre de front.
   if (process.argv[2] === 'depot2') {
     for (const fichier of process.argv[3] ? [process.argv[3]] : Object.keys(DEPOT_2)) {
@@ -361,9 +366,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     }
     process.exit(0);
   }
-  // « node tools/generate.mjs doubles » ou « fragiles » ne refait que ce lot.
+  // « node tools/generate.mjs doubles », « fragiles » ou « jour » ne refait que ce lot.
   if (process.argv[2] === 'doubles') {
     ecrireLot('levels-doubles.json', DOUBLES);
+    process.exit(0);
+  }
+  if (process.argv[2] === 'jour') {
+    ecrireJour();
     process.exit(0);
   }
   if (process.argv[2] === 'fragiles') {
@@ -372,7 +381,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   }
   ecrireFragiles();
   for (const [fichier, reglages] of Object.entries(lots)) ecrireLot(fichier, reglages);
-  const listes = genererJour(JOUR).map((l) => `[\n${l.map((n) => JSON.stringify(n)).join(',\n')}\n]`);
-  writeFileSync('levels-jour.json', `[\n${listes.join(',\n')}\n]\n`);
-  console.log(`levels-jour.json : ${listes.length} listes de ${JOUR.semaines}`);
+  ecrireJour();
 }

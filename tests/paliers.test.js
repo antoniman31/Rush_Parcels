@@ -9,10 +9,10 @@ import { stock } from '../js/indice.js';
 const avec = (livraisons, plus = {}) => { const p = vide(); return { ...p, compteurs: { ...p.compteurs, livraisons }, ...plus }; };
 
 test('un mode tous les cinq colis, dans l’ordre choisi, jamais au palier d’un article', () => {
-  assert.deepEqual(PALIERS.map((p) => [p.id, p.seuil]), [['jour', 3], ['palettes', 8], ['chrono', 13], ['fragiles', 18], ['doubles', 23], ['sans', 28]]);
+  assert.deepEqual(PALIERS.map((p) => [p.id, p.seuil]), [['jour', 2], ['palettes', 8], ['chrono', 13], ['fragiles', 18], ['doubles', 23], ['sans', 28]]);
   const articles = CATEGORIES.flatMap((c) => c.choix.map((h) => h.seuil));
   assert.deepEqual([...PALIERS.map((p) => p.seuil), 20, SEUIL_DEPOT].filter((n) => articles.includes(n) && n !== 20), []);
-  assert.deepEqual([0, 2, 3, 12, 13, 28].map((n) => PALIERS.filter((x) => atteint(avec(n), x.id)).length), [0, 0, 1, 2, 3, 6]);
+  assert.deepEqual([0, 1, 2, 12, 13, 28].map((n) => PALIERS.filter((x) => atteint(avec(n), x.id)).length), [0, 0, 1, 2, 3, 6]);
   assert.equal(atteint(vide(), 'tournees'), true, 'les tournées ne se ferment jamais');
 });
 

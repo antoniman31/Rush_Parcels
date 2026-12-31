@@ -51,15 +51,15 @@ const objectifs = (dur) => [
 const DEFIS = {
   jour: [
     ['today', 'Premier jour', '1 colis du jour', 'Livre un colis du jour, dans l’onglet Missions.', 1],
-    ['date_range', 'Semaine pleine', '7 jours d’affilée', 'Livre le colis du jour 7 jours d’affilée. Un jour rattrapé ne compte pas.', 7],
-    ['date_range', 'Quinzaine', '14 jours d’affilée', 'Livre le colis du jour 14 jours d’affilée. Un jour rattrapé ne compte pas.', 14],
-    ['calendar_month', 'Mois plein', '30 jours d’affilée', 'Livre le colis du jour 30 jours d’affilée. Un jour rattrapé ne compte pas.', 30],
-    ['event_available', 'Cent jours', '100 jours d’affilée', 'Livre le colis du jour 100 jours d’affilée. Un jour rattrapé ne compte pas.', 100],
-    ['inventory_2', 'Abonné', '30 colis du jour', 'Livre 30 colis du jour, jours rattrapés compris.', 30],
-    ['trophy', 'Ancien', '365 colis du jour', 'Livre 365 colis du jour, jours rattrapés compris.', 365],
+    ['date_range', 'Semaine pleine', '7 jours d’affilée', 'Livre le colis du jour 7 jours d’affilée. Un jour sauvé avec un indice spécial compte.', 7],
+    ['date_range', 'Quinzaine', '14 jours d’affilée', 'Livre le colis du jour 14 jours d’affilée. Un jour sauvé avec un indice spécial compte.', 14],
+    ['calendar_month', 'Mois plein', '30 jours d’affilée', 'Livre le colis du jour 30 jours d’affilée. Un jour sauvé avec un indice spécial compte.', 30],
+    ['event_available', 'Cent jours', '100 jours d’affilée', 'Livre le colis du jour 100 jours d’affilée. Un jour sauvé avec un indice spécial compte.', 100],
+    ['inventory_2', 'Abonné', '30 colis du jour', 'Livre 30 colis du jour.', 30],
+    ['trophy', 'Ancien', '365 colis du jour', 'Livre 365 colis du jour.', 365],
     ['bolt', 'Réveil Express', '10 jours en Express', 'Obtiens l’Express sur 10 colis du jour.', 10],
     ['crown', 'Aube parfaite', '100 jours en Express', 'Obtiens l’Express sur 100 colis du jour.', 100],
-    ['wb_sunny', 'Dimanche Express', 'Un dimanche en Express', 'Obtiens l’Express sur un colis du jour du dimanche, le plus dur de la semaine.', 1],
+    ['wb_sunny', 'Samedi Express', 'Un samedi en Express', 'Obtiens l’Express sur un colis du jour du samedi, le plus dur de la semaine.', 1],
   ],
   camion: [
     ['timer', 'Premier départ', '1 série finie', 'Termine une série de 5 colis dans «\u00a0Le camion part\u00a0».', 1],
@@ -102,7 +102,7 @@ function avanceeDepot(p, lot, champ, d, dur) {
 function avanceeDefis(p, lots, record) {
   const jours = Object.entries(p.jour);
   const enExpress = jours.filter(([d, c]) => c <= colisDu(lots.colis, d).m);
-  const dimanche = enExpress.some(([d]) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0);
+  const samedi = enExpress.some(([d]) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6);
   const series = Object.keys(p.series).map((k) => { const i = k.lastIndexOf('-'); return [...lireCle(k.slice(0, i)), Number(k.slice(i + 1))]; });
   const parMode = (test) => ONGLETS.map(([id]) => nombre(series, (s) => s[0] === id && test(s)));
   const lignes = LOTS.flatMap((lot) => parMode((s) => s[1] === lot));
@@ -111,7 +111,7 @@ function avanceeDefis(p, lots, record) {
   const passes = (n) => nombre(meilleur, (r) => r >= n);
   const boucles = (lot) => nombre(ONGLETS, ([id]) => p.sans[cleDefi(id, lot)] >= 100);
   return {
-    jour: [jours.length, record, record, record, record, jours.length, jours.length, enExpress.length, enExpress.length, dimanche ? 1 : 0],
+    jour: [jours.length, record, record, record, record, jours.length, jours.length, enExpress.length, enExpress.length, samedi ? 1 : 0],
     camion: [series.length, series.length, series.length, nombre(series, (s) => s[1] === 1), nombre(series, (s) => s[1] === 2), nombre(parMode(() => true), (n) => n >= 1), nombre(parMode(() => true), (n) => n >= 5), max(lignes), max(sommets), nombre(sommets, (n) => n)],
     sans: [...Array(5).fill(max(meilleur)), passes(10), passes(25), passes(50), boucles(1), boucles(2)],
   };

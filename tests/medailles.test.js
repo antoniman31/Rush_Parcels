@@ -84,11 +84,12 @@ test('dépôts : les dix objectifs de chaque mode, chaque dépôt pour lui-même
 test('défis : colis du jour', () => {
   const jours = (n, c = 9) => Object.fromEntries(Array.from({ length: n }, (_, i) => [new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), c]));
   assert.deepEqual(gagnees({ jour: jours(7) }), ['Premier jour', 'Semaine pleine']);
-  assert.deepEqual(gagnees({ jour: jours(7), rattrapes: ['2025-01-04'] }), ['Premier jour'], 'un jour rattrapé ne fait pas la série');
+  assert.deepEqual(gagnees({ jour: Object.fromEntries(Object.entries(jours(7)).filter(([d]) => d !== '2025-01-04')) }), ['Premier jour'], 'un jour raté casse la série');
+  assert.ok(gagnees({ jour: Object.fromEntries(Object.entries(jours(8)).filter(([d]) => d !== '2025-01-04')), payes: ['2025-01-04'] }).includes('Semaine pleine'), 'un jour payé la tient');
   assert.deepEqual(gagnees({ jour: jours(30) }), ['Premier jour', 'Semaine pleine', 'Quinzaine', 'Mois plein', 'Abonné']);
   assert.ok(gagnees({ jour: jours(365) }).includes('Ancien') && gagnees({ jour: jours(100) }).includes('Cent jours'));
-  assert.deepEqual(gagnees({ jour: { '2026-12-27': 5 } }), ['Premier jour', 'Dimanche Express']);
-  assert.deepEqual(gagnees({ jour: { '2026-12-28': 5 } }), ['Premier jour']);
+  assert.deepEqual(gagnees({ jour: { '2026-12-26': 5 } }), ['Premier jour', 'Samedi Express']);
+  assert.deepEqual(gagnees({ jour: { '2026-12-27': 5 } }), ['Premier jour']);
   assert.ok(gagnees({ jour: jours(100, 5) }).includes('Aube parfaite') && !gagnees({ jour: jours(9, 5) }).includes('Réveil Express'));
 });
 
