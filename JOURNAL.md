@@ -1003,3 +1003,7 @@ Tâche Notion « Paliers », seconde partie. Les indices normaux étaient là d�
 ### Mode gaucher complet — 31/12/2026
 
 Tâche Notion d’Antoni. Le mode gaucher n’inversait que le haut et les gestes de la partie. Il inverse maintenant aussi les boutons des cartes et des fiches, les barres d’onglets (et le sens du glissement), le plateau et ses aperçus (le colis sort à gauche) et la piste du bandeau ; l’indice, les flèches du clavier et la colonne lue suivent. Plateau retourné par la feuille de style, mots retournés une seconde fois ; le doigt et le clavier sont les seuls gestes corrigés dans le code. Recherche faite le même jour : aucune norme trouvée pour un mode gaucher, et rien qui conseille de retourner le plateau ; Antoni l’a voulu.
+
+### Flèche retour et fiche de sortie — 31/12/2026
+
+Tâche Notion d’Antoni. La flèche n’existait qu’en partie, et quitter un plateau n’avait pas le même effet selon le bouton : le geste retour allait à l’accueil, la flèche à la liste, et sans coup joué rien n’était demandé. La flèche est maintenant sur tous les écrans sauf l’accueil. La flèche, « Quitter » et le geste retour ouvrent la même fiche « Accueil / liste / Reprendre ». La maison ne s’affiche que si elle mène ailleurs que la flèche. Les règles « Geste retour », « Sortir d’une partie » et « Maison » de `CLAUDE.md` sont remplacées. La roue des réglages disparaît pendant une série du camion ou un parcours Sans faute, et « Reprendre » dans la fiche du camion lève aussi la pause.
