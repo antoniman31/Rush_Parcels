@@ -25,6 +25,7 @@
 - [ ] Colis du jour : quatre essais comptés, « Rejouer » seulement sans Express, jour raté proposé au retour.
 - [ ] Mode gaucher : roue à gauche, maison et flèche à droite, à l’accueil, en partie et dans les listes.
 - [ ] « Enchaîner seul » allumé : après une fiche, « Continuer » passe au niveau suivant, toucher à côté ou « Équiper » laisse 3 secondes.
+- [ ] Indices : après un Express, la jauge « Prochain indice » ; au cinquième du chapitre, « +1 indice ». Le compte affiché baisse par rapport à avant.
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
 - [ ] Fin de partie : le colis géant à la couleur du colis porté, le cachet au milieu, rien d’écrit deux fois ; perdu en carton terni ; colis du jour, rush et Sans faute compris.
 - [ ] Camion, arrivée : temps lisible, temps des cinq colis, cachet « Record » ou « Expédié » ; « Repartir », « Série suivante » et « Les séries » mènent au bon endroit ; le geste retour ramène à l’accueil.

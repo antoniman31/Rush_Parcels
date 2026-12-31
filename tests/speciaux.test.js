@@ -17,17 +17,21 @@ test('indices spéciaux : aucun au départ, cinq au plus par niveau, le stock po
   assert.equal(p.utilises, 0, 'les normaux ne bougent pas');
 });
 
-test('indices spéciaux : un Express avec un spécial ne rapporte rien, le refaire seul rapporte une fois', () => {
-  const express = { ...riche(), meilleurs: { 1: 2 } };
-  assert.equal(normaux(express, 1), 4);
+test('indices spéciaux : un Express avec un spécial ne compte pas pour le chapitre, le refaire seul le fait compter', () => {
+  const min = () => 2;
+  const express = { ...riche(), meilleurs: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 } };
+  assert.equal(normaux(express, min), 4);
   const aide = noterAide(express, 'jeu/1', { avant: false, express: true, special: true });
-  assert.equal(normaux(aide, 1), 3);
-  assert.equal(normaux(noterAide(aide, 'jeu/1', { avant: true, express: true, special: true }), 1), 3);
-  assert.equal(normaux(noterAide(aide, 'jeu/1', { avant: true, express: false, special: false }), 1), 3, 'refait sans Express');
+  assert.equal(normaux(aide, min), 3);
+  assert.equal(normaux(noterAide(aide, 'jeu/1', { avant: true, express: true, special: true }), min), 3);
+  assert.equal(normaux(noterAide(aide, 'jeu/1', { avant: true, express: false, special: false }), min), 3, 'refait sans Express');
   const seul = noterAide(aide, 'jeu/1', { avant: true, express: true, special: false });
-  assert.equal(normaux(seul, 1), 4);
+  assert.equal(normaux(seul, min), 4);
   // Déjà mérité : revoir ce niveau avec un spécial ne reprend pas l'indice.
-  assert.equal(normaux(noterAide(seul, 'jeu/1', { avant: true, express: true, special: true }), 1), 4);
+  assert.equal(normaux(noterAide(seul, 'jeu/1', { avant: true, express: true, special: true }), min), 4);
+  // Deux chapitres à quatre Express n’en donnent pas ; le colis du jour non plus.
+  const epars = { ...riche(), meilleurs: { 1: 2, 2: 2, 3: 2, 4: 2, 21: 2, 22: 2, 23: 2, 24: 2 }, jour: { '2026-12-17': 2 } };
+  assert.equal(normaux(epars, min), 3);
 });
 
 test('indices spéciaux : gardés dans la sauvegarde, jamais doublés ni rendus par un import', () => {

@@ -125,7 +125,7 @@ test('réserve : deux spéciaux offerts avec le colis du jour, les primes ouvert
   assert.equal(speciauxRestants(q), 2);
   assert.equal(speciauxRestants(ouvrir(q, ['m7:2027-01'])), 4);
   assert.equal(speciauxRestants(payer(q, ['2027-01-07'])), 1);
-  assert.equal(normaux(ouvrir(q, ['paire:2027-01-02', 'paire:2027-01-04']), 0), 5);
+  assert.equal(normaux(ouvrir(q, ['paire:2027-01-02', 'paire:2027-01-04']), () => 0), 5);
 });
 
 test('sauvegarde : essais, jours payés et primes relus, validés et réunis à l’import', () => {

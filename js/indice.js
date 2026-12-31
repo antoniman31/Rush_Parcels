@@ -3,6 +3,7 @@ import { deplacer } from './engine.js';
 import { resoudre } from './solver.js';
 import { INDICES_OFFERTS, chapitresFinis, atteint } from './paliers.js';
 import { SPECIAUX_DU_JOUR, normauxGagnes, speciauxGagnes } from './primes.js';
+import { PAR_TOURNEE } from './tournees.js';
 
 export function indice(pieces) {
   const suite = resoudre(pieces);
@@ -23,9 +24,14 @@ export function direCoup(pieces, { piece, delta }) {
 // La note se déduit du meilleur score enregistré : après un indice, on retient au moins un coup de trop.
 export const scoreRetenu = (coups, min, aide) => (aide ? Math.max(coups, min + 1) : coups);
 
-// 3 indices au départ, puis 1 par tampon Express obtenu : seuls les indices dépensés sont sauvegardés.
+// Un indice tous les cinq Express d’un même chapitre : « comptes » donne, chapitre par chapitre, les Express obtenus
+// seuls. Rien n’est noté : le stock se déduit des scores.
+export const EXPRESS_PAR_INDICE = 5;
+export const indicesDesChapitres = (comptes) => comptes.reduce((s, n) => s + Math.floor(n / EXPRESS_PAR_INDICE), 0);
+
+// 3 indices au départ, plus ceux gagnés : seuls les indices dépensés sont sauvegardés.
 // « modes » : nombre de modes ouverts puis essayés, chacun offre ses indices.
-export const stock = (utilises, express, modes = 0) => Math.max(0, 3 + express + INDICES_OFFERTS * modes - utilises);
+export const stock = (utilises, gagnes, modes = 0) => Math.max(0, 3 + gagnes + INDICES_OFFERTS * modes - utilises);
 
 // Indices spéciaux, offerts par « Nouveau départ » (« speciaux ») et par chaque chapitre fini : ils laissent l'Express possible. « speciales » note combien chaque
 // niveau en a pris, pour toujours : une limite par essai se contournerait en recommençant.
@@ -40,11 +46,27 @@ export const speciauxOuverts = (p) => p.speciaux > 0 || offertsDuJour(p) > 0 || 
 export const speciauxIci = (p, cle) => Math.min(speciauxRestants(p), SPECIAUX_PAR_NIVEAU - (p.speciales[cle] ?? 0));
 export const depenserSpecial = (p, cle) => ({ ...p, speciales: { ...p.speciales, [cle]: (p.speciales[cle] ?? 0) + 1 } });
 
-// « aidees » : niveaux dont l'Express vient d'un indice spécial, donc sans indice gagné, jusqu'à un Express obtenu seul.
+// « aidees » : niveaux dont l'Express vient d'un indice spécial, donc qui ne comptent pas, jusqu'à un Express obtenu seul.
 export function noterAide(p, cle, { avant, express, special }) {
   if (!express) return p;
   if (!special) return p.aidees.includes(cle) ? { ...p, aidees: p.aidees.filter((c) => c !== cle) } : p;
   return avant || p.aidees.includes(cle) ? p : { ...p, aidees: [...p.aidees, cle] };
 }
 
-export const normaux = (p, express) => stock(p.utilises, express - p.aidees.length + normauxGagnes(p), p.cadeaux.length);
+// Les Express obtenus seuls, rangés par chapitre (« jeu/2 »). Le colis du jour n'a pas de chapitre. « min » donne le
+// minimum d'un niveau, que ce module sans données ne connaît pas.
+const CHAMPS = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles' };
+export const chapitreDe = (mode, n) => `${mode}/${Math.ceil(n / PAR_TOURNEE)}`;
+export function expressParChapitre(p, min) {
+  const comptes = new Map();
+  for (const [mode, champ] of Object.entries(CHAMPS)) {
+    for (const [n, coups] of Object.entries(p[champ])) {
+      if (coups > (min(champ, Number(n)) ?? 0) || p.aidees.includes(`${mode}/${n}`)) continue;
+      comptes.set(chapitreDe(mode, n), (comptes.get(chapitreDe(mode, n)) ?? 0) + 1);
+    }
+  }
+  return comptes;
+}
+export const indicesAcquis = (p, min) => indicesDesChapitres([...expressParChapitre(p, min).values()]);
+
+export const normaux = (p, min) => stock(p.utilises, indicesAcquis(p, min) + normauxGagnes(p), p.cadeaux.length);
