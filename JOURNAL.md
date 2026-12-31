@@ -999,3 +999,7 @@ Tâche Notion d’Antoni, après la frise de tous les déblocages. Palettes et �
 ### Indices découverts l’un après l’autre — 31/12/2026
 
 Tâche Notion « Paliers », seconde partie. Les indices normaux étaient là dès le niveau 1, sans un mot, et les spéciaux arrivaient à 2 colis, avec le colis du jour. Désormais le bouton « Indice » est au cadenas jusqu’au colis du jour, qui en donne 5 (les 3 de départ et 2 à la place des spéciaux offerts) avec une fiche. Les spéciaux se découvrent à la première prime qui en donne ou au premier chapitre fini. Avant, pas de rattrapage d’un jour raté (refus d’Antoni de le payer d’un indice normal), et le compteur des primes ne montre pas de diamant à zéro. Les 20 spéciaux du « Nouveau départ » ne changent pas.
+
+### Mode gaucher complet — 31/12/2026
+
+Tâche Notion d’Antoni. Le mode gaucher n’inversait que le haut et les gestes de la partie. Il inverse maintenant aussi les boutons des cartes et des fiches, les barres d’onglets (et le sens du glissement), le plateau et ses aperçus (le colis sort à gauche) et la piste du bandeau ; l’indice, les flèches du clavier et la colonne lue suivent. Plateau retourné par la feuille de style, mots retournés une seconde fois ; le doigt et le clavier sont les seuls gestes corrigés dans le code. Recherche faite le même jour : aucune norme trouvée pour un mode gaucher, et rien qui conseille de retourner le plateau ; Antoni l’a voulu.

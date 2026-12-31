@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lireNiveau, jouer, estResolu } from '../js/engine.js';
 import { resoudre } from '../js/solver.js';
-import { indice, scoreRetenu, stock, indicesDesChapitres } from '../js/indice.js';
+import { indice, direCoup, scoreRetenu, stock, indicesDesChapitres } from '../js/indice.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 import niveaux from '../levels.json' with { type: 'json' };
 
@@ -17,6 +17,16 @@ test('l’indice dit quelle caisse, où et en quels mots', () => {
   assert.deepEqual(i.cible, jouer(p, i)[1]);
   assert.equal(i.nom, 'Caisse 1');
   assert.match(i.texte, /^\d cases? vers le (haut|bas)\.$/);
+});
+
+test('mode gaucher : le plateau retourné échange gauche et droite, pas haut et bas', () => {
+  const pieces = lireNiveau(niveaux[0].g);
+  const h = pieces.findIndex((p) => !p.vertical);
+  const v = pieces.findIndex((p) => p.vertical);
+  assert.match(direCoup(pieces, { piece: h, delta: 1 }, true).texte, /vers la gauche\.$/);
+  assert.match(direCoup(pieces, { piece: h, delta: -1 }, true).texte, /vers la droite\.$/);
+  assert.match(direCoup(pieces, { piece: h, delta: 1 }).texte, /vers la droite\.$/);
+  assert.match(direCoup(pieces, { piece: v, delta: 1 }, true).texte, /vers le bas\.$/);
 });
 
 test('suivre les indices résout au minimum', () => {

@@ -26,7 +26,6 @@
 - [ ] Barres du bas : onglets et boutons faciles à toucher, haut pâle quand il n’y a rien à annuler ou plus d’indice, relecture de la solution sur deux rangées.
 - [ ] Primes du colis du jour : « Voir ma surprise » saute, le colis s’ouvre, les indices pleuvent sans saccade ; animation coupée, une simple fiche.
 - [ ] Colis du jour : quatre essais comptés, « Rejouer » seulement sans Express, jour raté proposé au retour.
-- [ ] Mode gaucher : roue à gauche, maison et flèche à droite, à l’accueil, en partie et dans les listes.
 - [ ] « Enchaîner seul » allumé : après une fiche, « Continuer » passe au niveau suivant, toucher à côté ou « Équiper » laisse 3 secondes.
 - [ ] Indices : après un Express, la jauge « Prochain indice » ; au cinquième du chapitre, « +1 indice ». Le compte affiché baisse par rapport à avant.
 - [ ] Chapitres fermés : cadenas sur les boutons 2 à 5, leur fiche, et le glissement qui s’arrête.
@@ -65,7 +64,7 @@
 - [ ] Statistiques : les six pages tiennent en entier, les blocs « par dépôt » n’arrivent qu’avec le Dépôt 2, et un glissement change de page.
 - [ ] Statistiques, page Résumé : Express, Standard (rayures) et Différé se distinguent, en clair et en sombre.
 - [ ] Réglages en accordéon : une section ouverte défile au doigt jusqu’en bas, rien ne défile de côté, « Effacer » reste atteignable.
-- [ ] Réglages : volume, animations lentes et rapides, petites animations coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
+- [ ] Réglages : volume, animations lentes et rapides, petites animations coupées, double appui coupé, enchaîner seul (un toucher l’arrête).
 - [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.
 - [ ] Double appui sur une caisse : elle file du seul côté libre, tremble sinon ; tutoriels à jour.
 - [ ] Sans faute : les cinq derniers essais, par mode.
