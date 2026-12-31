@@ -107,6 +107,12 @@ async function resoudreNiveau(page, n) {
   }
 }
 
+// Depuis un plateau en cours, l'accueil passe par la fiche de sortie.
+async function versAccueil(page) {
+  await page.locator('#retour').click();
+  await page.locator('#question-non').click();
+}
+
 // Les réglages sont en accordéon : on ouvre la section avant de toucher à son contenu.
 async function deplier(page, titre) {
   const s = page.locator('#ecran-reglages details').filter({ has: page.locator('summary b', { hasText: new RegExp(`^${titre}$`) }) });
@@ -128,7 +134,9 @@ test('résoudre au minimum : tampon Express, niveau suivant ouvert, progression 
   assert.equal(await page.locator('.piece').nth(1).evaluate((e) => getComputedStyle(e).opacity), '1');
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   await page.reload();
+  // Le niveau rouvert est à rejouer : le quitter propose la liste.
   await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#question-milieu').click();
   assert.equal(await niveau2.isDisabled(), false);
   await page.getByRole('button', { name: 'Niveau 1, livré, tampon Express' }).waitFor();
   await fermer();
@@ -260,7 +268,7 @@ test('accueil : le carton reprend la partie', async () => {
   // Une page par chapitre : le cinquième s’atteint par la barre du bas.
   await page.locator('#chapitres button').nth(4).click();
   await page.getByRole('heading', { name: 'Tournée 5' }).waitFor();
-  await page.locator('#maison').click();
+  await page.locator('#retour').click();
   await page.getByRole('button', { name: /^livrer le niveau/i }).click();
   await page.locator('#plateau .piece').first().waitFor();
   assert.equal(await page.locator('#titre').textContent(), 'Niveau 1');
@@ -344,7 +352,7 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   // Retour mène au calendrier, puis à l'accueil.
   await page.getByRole('button', { name: 'Retour' }).click();
   await page.locator('#serie', { hasText: '1 jour' }).waitFor({ timeout: 5000 });
-  await page.locator('#maison').click();
+  await page.locator('#retour').click();
   await page.locator('#mode-jour', { hasText: 'série\u00a0: 1' }).waitFor({ timeout: 5000 });
   await fermer();
 });
@@ -480,6 +488,7 @@ test('calendrier : seul aujourd’hui se joue, les jours passés et l’avenir s
   await page.locator('#plateau .piece').first().waitFor();
   assert.deepEqual([await page.locator('#titre').textContent(), await page.locator('#sous-titre').innerText()], ['Colis du jour', 'Dimanche 27/12 · essai 1/4']);
   await page.getByRole('button', { name: 'Retour' }).click();
+  await page.locator('#question-milieu').click();
   await page.locator('#calendrier').waitFor();
   for (const date of ['2026-12-28', '2026-12-26']) {
     await page.goto(`${url}#jour/${date}`);
@@ -1095,7 +1104,7 @@ test('accueil : compteurs, onglets, colis du jour en un toucher et prochain déb
   assert.match(await page.locator('#deblocage').textContent(), /1 Express/);
   // La maison ramène à l'onglet quitté.
   await page.locator('#mode-stats').click();
-  await page.locator('#maison').click();
+  await page.locator('#retour').click();
   await page.locator('#mode-stats').waitFor();
   assert.equal(await visible('#jouer'), false);
   await page.getByRole('button', { name: 'Quai' }).click();
@@ -1435,6 +1444,7 @@ test('rush d’amélioration : les colis sans Express à la suite, réessayer ou
   await page.locator('#sous-titre', { hasText: 'Colis 1 sur 1' }).waitFor({ timeout: 5000 });
   // Arrêter ramène au chapitre du rush.
   await page.locator('#retour').click();
+  await page.locator('#question-milieu').click();
   await page.locator('#liste .tete-liste .entete', { hasText: 'Tournée 1' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#question').evaluate((q) => q.open), false);
   await fermer();
@@ -1612,7 +1622,7 @@ test('au hasard : à côté de « Livrer », il ouvre un niveau déjà ouvert, t
     const h = await page.evaluate(() => location.hash);
     assert.ok(permis.includes(h), h);
     vus.add(h);
-    await page.evaluate(() => { location.hash = ''; });
+    await versAccueil(page);
     await bouton.waitFor({ timeout: 5000 });
   }
   assert.ok(vus.size > 1, 'toujours le même niveau');
@@ -1655,7 +1665,7 @@ test('mode test : la pastille ne prend aucune hauteur et ne couvre rien', async 
   }
 });
 
-test('maison à gauche partout sauf à l’accueil, après la flèche quand elle mène ailleurs ; roue seule à droite', async () => {
+test('flèche à gauche partout sauf à l’accueil, la maison à côté quand elle mène ailleurs ; roue seule à droite', async () => {
   for (const [width, height] of [[320, 568], [412, 891]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height } });
     await page.locator('#apercu svg').first().waitFor();
@@ -1667,28 +1677,25 @@ test('maison à gauche partout sauf à l’accueil, après la flèche quand elle
     const jour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
     for (const ecran of ['tournees', 'palettes', 'fragiles', 'doubles', 'collection', 'stats', 'reglages', 'calendrier', 'chrono', 'hasard/dou/1', 'jeu/1', 'pal/1', 'fra/1', 'dou/1', `jour/${jour}`]) {
       await page.evaluate((e) => { location.hash = e; }, ecran);
-      await page.locator('#maison').waitFor();
+      await page.locator('#retour').waitFor();
       await page.waitForTimeout(50);
       const ou = `${width} ${ecran}`;
-      const maison = await page.locator('#maison').boundingBox();
-      assert.ok(maison.width >= 48 && maison.height >= 48, ou);
-      const enJeu = /^(jeu|pal|fra|dou|jour)\//.test(ecran);
-      assert.equal(await page.locator('#retour').isVisible(), enJeu, `${ou} : flèche`);
-      // À gauche il y a toujours une sortie : la flèche, sinon la maison.
-      assert.ok((await page.locator(enJeu ? '#retour' : '#maison').boundingBox()).x <= 24, `${ou} : rien à gauche`);
-      if (enJeu) { const f = await page.locator('#retour').boundingBox(); assert.ok(maison.x >= f.x + f.width && maison.x < width / 2, `${ou} : maison à côté de la flèche`); }
+      const retour = await page.locator('#retour').boundingBox();
+      assert.ok(retour.width >= 48 && retour.height >= 48 && retour.x <= 24, `${ou} : flèche`);
+      assert.equal(await page.locator('#maison').isVisible(), false, `${ou} : maison`);
+      const enJeu = /^(jeu|pal|fra|dou|jour|hasard)\//.test(ecran);
       assert.equal(await page.locator('.barre').isVisible(), ecran !== 'reglages', ou);
       assert.equal(await page.locator('.barre #retour').count(), 0, ou);
       if (ecran !== 'reglages') {
         const roue = await page.locator('#ouvrir-reglages').boundingBox();
-        assert.ok(roue.x + roue.width >= width - 24 && roue.x + roue.width <= width && maison.x + maison.width <= roue.x, `${ou} : roue`);
+        assert.ok(roue.x + roue.width >= width - 24 && roue.x + roue.width <= width && retour.x + retour.width <= roue.x, `${ou} : roue`);
         assert.ok(await page.locator('.barre button:visible').count() > 0, `${ou} : barre vide`);
       }
       // La page coupe ce qui dépasse : un bouton sur le bord serait rogné sans que sa taille le dise.
       const rogne = await page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return [...document.querySelectorAll('header button')].filter((b) => b.offsetWidth).filter((b) => { const r = b.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; }).map((b) => b.id); });
       assert.deepEqual(rogne, [], `${ou} : boutons rognés`);
       // Titre et sous-titre : une ligne chacun, sans passer sous un bouton.
-      const gauche = maison.x + maison.width;
+      const gauche = retour.x + retour.width;
       const droite = (await page.locator('#ouvrir-reglages').boundingBox()).x; // aux réglages, la roue est invisible mais garde sa place
       for (const q of ['#titre', '#sous-titre']) {
         if (!(await page.locator(q).isVisible())) continue;
@@ -1696,9 +1703,17 @@ test('maison à gauche partout sauf à l’accueil, après la flèche quand elle
         assert.ok(m.fin <= droite && m.x >= gauche, `${ou} : ${q} ${JSON.stringify(m)}`);
         assert.ok(m.lignes < 2.2, `${ou} : ${q} sur plusieurs lignes`);
       }
-      await page.locator('#maison').click();
+      if (enJeu) await versAccueil(page); else await page.locator('#retour').click();
       await page.locator('#ecran-accueil').waitFor();
     }
+    // Les réglages ouverts par-dessus une liste : la maison se range à côté de la flèche, sans toucher au titre.
+    await page.evaluate(() => { location.hash = 'tournees'; });
+    await page.locator('#ecran-tournees').waitFor();
+    await page.locator('#ouvrir-reglages').click();
+    await page.locator('#ecran-reglages').waitFor();
+    const [f, m] = [await page.locator('#retour').boundingBox(), await page.locator('#maison').boundingBox()];
+    const debut = await page.locator('#titre').evaluate((e) => { const p = document.createRange(); p.selectNodeContents(e); return p.getBoundingClientRect().x; });
+    assert.ok(m.width >= 48 && m.x >= f.x + f.width && debut >= m.x + m.width, `${width} : maison à côté de la flèche`);
     await fermer();
   }
 });
@@ -1708,19 +1723,18 @@ test('maison : après un niveau, pendant la solution et au camion', async () => 
   await page.locator('#plateau .piece').first().waitFor();
   await finirTirage(page);
   await page.locator('#revoir').click();
-  // Pendant la solution, la flèche revient : elle ramène à l'accusé de livraison.
+  // Pendant la solution, la flèche ramène à l'accusé de livraison ; d'un tirage fini, elle mène droit à l'accueil.
   await page.locator('#retour').click();
   assert.equal(await page.locator('#victoire').isVisible(), true);
-  assert.equal(await page.locator('#retour').isVisible(), false);
-  await page.locator('#maison').click();
+  assert.equal(await page.locator('#maison').isVisible(), false);
+  await page.locator('#retour').click();
   await page.locator('#hasard').waitFor();
   await page.goto(`${url}#chrono`);
   await page.locator('#compris-chrono').click();
   await page.getByRole('button', { name: /^Série 1,/ }).click();
   await page.locator('#depart').click();
   await page.locator('#decompte', { hasText: '3' }).waitFor();
-  await page.locator('#maison').click();
-  await page.locator('#question-oui', { hasText: 'Abandonner' }).click(); // en pleine série, la maison demande d'abord
+  await versAccueil(page); // en pleine série, la flèche demande d'abord
   await page.locator('#ecran-accueil').waitFor();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'la course est bien arrêtée');
@@ -2080,6 +2094,7 @@ test('raccourcis de l’icône : colis du jour, continuer et au hasard mènent d
   // Le geste retour d'Android ramène à l'accueil, pas hors du jeu.
   await page.locator('#titre').click();
   await page.goBack();
+  await page.locator('#question-non').click();
   await page.locator('#hasard').waitFor({ timeout: 5000 });
   await fermer();
 });
@@ -2096,7 +2111,7 @@ test('victoire : un bouton ouvre la page du chapitre joué, ou le calendrier', a
   await page.locator('#titre', { hasText: 'Tournées' }).waitFor();
   assert.equal(await page.locator('#chapitres [aria-pressed="true"]').innerText().then((x) => x.trim()[0]), '1');
   // Une autre visite ouvre de nouveau le chapitre en cours.
-  await page.locator('#maison').click();
+  await page.locator('#retour').click();
   await page.locator('#mode-tournees').click();
   await page.waitForFunction(() => document.querySelector('#chapitres [aria-pressed="true"]')?.innerText.trim()[0] === '2');
   await fermer();
@@ -2122,7 +2137,7 @@ test('victoire : le tampon tient dans le plateau et en prend presque toute la la
   }
 });
 
-test('geste retour : de toute partie à l’accueil, avec un avertissement dès qu’un coup est joué', async () => {
+test('geste retour : de toute partie à l’accueil, par la fiche de sortie', async () => {
   const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
   const accueil = () => page.locator('#hasard').waitFor({ timeout: 5000 });
   const partie = () => page.locator('.piece').first().waitFor();
@@ -2136,21 +2151,22 @@ test('geste retour : de toute partie à l’accueil, avec un avertissement dès 
     await page.locator('.groupe-niveaux .niveaux button').first().click();
     await partie();
   };
-  // Sans coup joué : l'accueil d'un coup, sans repasser par la liste.
+  // Sans coup joué : la fiche aussi, puis l'accueil sans repasser par la liste.
   await parLaListe();
   await page.goBack();
+  await page.locator('#question-non').click();
   await accueil();
-  // Un coup joué : la fiche, et « Continuer » garde la partie telle quelle.
+  // Un coup joué : « Reprendre » garde la partie telle quelle.
   await parLaListe();
   await jouerUn();
   await page.goBack();
-  await page.locator('#question-titre', { hasText: 'Revenir à l’accueil' }).waitFor({ timeout: 5000 });
-  await page.locator('#question-non').click();
+  await page.locator('#question-titre', { hasText: 'Quitter ce niveau' }).waitFor({ timeout: 5000 });
+  await page.locator('#question-oui').click();
   assert.equal(await page.locator('#coups').textContent(), '1');
   assert.match(page.url(), /#jeu\/1$/);
   // Accepter : l'accueil, sans seconde question, et la partie s'y retrouve.
   await page.goBack();
-  await page.locator('#question-oui').click();
+  await page.locator('#question-non').click();
   await accueil();
   assert.equal(await page.locator('#question').evaluate((e) => e.open), false);
   await parLaListe();
@@ -2172,11 +2188,11 @@ test('geste retour d’Android : le guetteur mène à l’accueil, et la touche 
     const pieces = lireNiveau(niveaux[0].g);
     await glisser(page, pieces, coupsPossibles(pieces).find((c) => c.piece !== 0 && !estResolu(jouer(pieces, c))));
     await page.locator('#coups', { hasText: /^1$/ }).waitFor();
-    for (const fois of [1, 2]) { // le guetteur se repose après « Continuer »
+    for (const fois of [1, 2]) { // le guetteur se repose après « Reprendre »
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
       assert.equal(await page.locator('#question').evaluate((q) => q.open), attendu, `mobile ${mobile}, fois ${fois}`);
-      if (attendu) await page.locator(fois === 1 ? '#question-non' : '#question-oui').click();
+      if (attendu) await page.locator(fois === 1 ? '#question-oui' : '#question-non').click();
       await page.waitForTimeout(300);
     }
     if (attendu) await page.locator('#hasard').waitFor({ timeout: 5000 });
@@ -2193,10 +2209,10 @@ test('geste retour au camion : l’avertissement dit que le temps est perdu', as
   await page.locator('.piece').first().waitFor();
   await page.goBack();
   await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor({ timeout: 5000 });
-  await page.locator('#question-non').click();
+  await page.locator('#question-oui').click(); // « Reprendre »
   await page.locator('.piece').first().waitFor();
   await page.goBack();
-  await page.locator('#question-oui').click();
+  await page.locator('#question-non').click(); // « Accueil »
   await page.locator('#vue-defis').waitFor({ timeout: 5000 });
   await fermer();
 });
@@ -2704,11 +2720,11 @@ test('mode au hasard : annoncé dans le titre, il enchaîne les tirages et le re
   // Geste retour d'Android : l'accueil d'un coup, malgré les tirages enchaînés.
   await page.goBack();
   await page.locator('#hasard').waitFor({ timeout: 5000 });
-  // La maison aussi, en pleine partie ; la flèche ferait double emploi.
+  // En pleine partie, la flèche seule ; un tirage n'a pas de liste.
   await page.locator('#hasard').click();
   await page.locator('#plateau .piece').first().waitFor();
-  assert.equal(await page.locator('#retour').isVisible(), false);
-  await page.locator('#maison').click();
+  assert.equal(await page.locator('#maison').isVisible(), false);
+  await versAccueil(page);
   await page.locator('#hasard').waitFor({ timeout: 5000 });
   // Hors du tirage, rien ne change.
   await page.goto(`${url}#jeu/1`);
@@ -3217,7 +3233,7 @@ test('nouvelle version : l’appli se recharge seule, sauf en pleine partie ou a
     await deployer('trois');
     await reste('trois', 'en pleine partie');
     assert.equal(await page.locator('#annuler').isDisabled(), false, 'la partie continue');
-    await page.locator('#maison').click();
+    await versAccueil(page);
     await attendre('trois');
     await page.locator('#jouer').waitFor();
 
@@ -3236,6 +3252,7 @@ test('nouvelle version : l’appli se recharge seule, sauf en pleine partie ou a
     }
     await page.locator('#victoire.posee', { hasText: 'Cinq colis à bord' }).waitFor({ timeout: 5000 });
     assert.equal(await page.evaluate(() => window.memePage), true, 'le temps de la série reste affiché');
+    assert.equal(await page.locator('#ouvrir-reglages').isVisible(), true, 'la roue revient à l’arrivée');
     await page.locator('#maison').click();
     await attendre('quatre');
     await fermer();
@@ -3297,7 +3314,8 @@ test('installer : ni en pleine partie, ni une fois le jeu installé ; une questi
   await inviter(page);
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#question').isVisible(), false, 'en partie');
-  await page.evaluate(() => { dispatchEvent(new Event('appinstalled')); location.hash = ''; });
+  await page.evaluate(() => { dispatchEvent(new Event('appinstalled')); });
+  await versAccueil(page);
   await page.locator('#jouer').waitFor();
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#question').isVisible(), false, 'installé');
@@ -3380,13 +3398,13 @@ test('compteurs : le colis du jour compte dans les livrés, à l’accueil comme
   await fermer();
 });
 
-test('accueil : la maison et le geste retour ramènent à l’onglet quitté, un lancement ouvre « Quai »', async () => {
+test('accueil : la flèche et le geste retour ramènent à l’onglet quitté, un lancement ouvre « Quai »', async () => {
   const { page, fermer } = await ouvrir();
   const ouvert = async (vue) => { await page.locator(`#vue-${vue}`).waitFor({ timeout: 5000 }); assert.equal(await page.locator(`[data-vue="${vue}"]`).getAttribute('aria-pressed'), 'true'); };
   await page.getByRole('button', { name: 'Bureau' }).click();
   await page.getByRole('button', { name: /Statistiques/ }).click();
   await page.locator('#ecran-stats').waitFor();
-  await page.locator('#maison').click();
+  await page.locator('#retour').click();
   await ouvert('suivi');
   await page.locator('[data-vue=defis]').click();
   await page.evaluate(() => { location.hash = 'calendrier'; });
@@ -3535,11 +3553,15 @@ test('sans faute : parcours fixe, enchaîné tout seul, trois vies, terminé si 
   await livrerRang(page, niveaux, 1);
   await livrerRang(page, niveaux, 2);
   await page.locator('#score-note', { hasText: 'Colis 3 sur 100' }).waitFor();
-  // Premier raté : passer par les réglages ne rend pas les coups, puis il reste deux vies et le même colis.
+  // Premier raté : il reste deux vies et le même colis. Pas de roue en plein parcours, et l'appli en arrière-plan ne rend pas les coups.
   await rater(page, niveaux, 3, async () => {
-    await page.locator('#ouvrir-reglages').click();
-    await page.locator('#ecran-reglages').waitFor();
-    await page.goBack();
+    assert.equal(await page.locator('#ouvrir-reglages').isVisible(), false, 'roue en plein parcours');
+    await page.evaluate(() => {
+      for (const etat of ['hidden', 'visible']) {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => etat });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+    });
     await page.locator('#coups', { hasText: /^1$/ }).waitFor();
   });
   assert.match(await page.locator('#def-lignes').innerText(), /Il reste 2 vies/);
@@ -4018,8 +4040,15 @@ test('réglage « Mode gaucher » : les boutons du haut changent de côté, à l
   await reglage(page, { gaucher: true });
   await page.locator('.piece').first().waitFor();
   const x = async (s) => { const b = await page.locator(s).boundingBox(); return { g: b.x, d: b.x + b.width }; };
-  const [roue, titre, maison, retour] = [await x('#ouvrir-reglages'), await x('#titre'), await x('#maison'), await x('#retour')];
-  assert.ok(roue.d <= titre.g && titre.d <= maison.g && maison.d <= retour.g, JSON.stringify({ roue, titre, maison, retour }));
+  const [roue, titre, retour] = [await x('#ouvrir-reglages'), await x('#titre'), await x('#retour')];
+  assert.ok(roue.d <= titre.g && titre.d <= retour.g, JSON.stringify({ roue, titre, retour }));
+  // La maison, quand elle est là, reste entre le titre et la flèche.
+  await page.locator('#ouvrir-reglages').click();
+  await page.locator('#ecran-reglages').waitFor();
+  const [t2, maison, r2] = [await x('#titre'), await x('#maison'), await x('#retour')];
+  assert.ok(t2.d <= maison.g && maison.d <= r2.g, JSON.stringify({ t2, maison, r2 }));
+  await page.locator('#retour').click();
+  await page.locator('.piece').first().waitFor();
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
   await page.goto(`${url}?essai`);
   await page.locator('#ecran-accueil .marque em').waitFor();
@@ -4372,6 +4401,7 @@ test('réglage « Ouvrir le jeu sur » : le colis du jour s’ouvre au lancement
   await reglage(page, { ouvrir: 'jour', meilleurs: { 1: niveaux[0].m }, rappel: false });
   await page.waitForURL(/#jour\/\d{4}-\d{2}-\d{2}$/);
   await page.goBack();
+  await page.locator('#question-non').click();
   await page.locator('#ecran-accueil:not([hidden])').waitFor();
   await fermer();
 });
@@ -6029,7 +6059,7 @@ test('« Nouveau » : cadenas ouvert jusqu’à la première visite, partout, pu
     assert.match(await page.locator(`#${bouton}`).evaluate((b) => b.getAttribute('aria-label') ?? b.textContent), /nouveau/i, bouton);
     await page.locator(`#${bouton}`).click();
     await page.waitForFunction((h) => location.hash === `#${h}`, hash);
-    await page.locator('#maison').click();
+    await page.locator('#retour').click();
     await page.locator(`[data-vue=${vue}]`).click();
     assert.equal(await page.locator(`#${bouton} .nouveau:visible`).count(), 0, bouton);
   }
@@ -6764,7 +6794,7 @@ test('écran couché : le geste retour ne fait rien, puis remarche une fois le t
   assert.match(page.url(), /#course$/);
   await page.goBack();
   await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor();
-  await page.locator('#question-oui').click();
+  await page.locator('#question-non').click();
   await page.locator('#ecran-accueil').waitFor();
   assert.equal(await page.evaluate(() => location.hash), '');
   await fermer();
@@ -7080,10 +7110,10 @@ test('camion, colis raté : ni Annuler ni Recommencer ne le rattrapent, et la fi
     await page.locator('#continuer').waitFor();
     assert.ok(await page.locator('button.piece.unique.usee').count() === 1, `${geste} : la caisse est restée où on l’a mise`);
     assert.equal(await page.locator('#etapes li').nth(1).locator('b').textContent(), 'raté', geste);
-    // Partir est encore un abandon : la fiche le dit, et « Continuer » dedans laisse le colis raté tel quel.
-    await page.locator('#maison').click();
+    // Partir est encore un abandon : la fiche le dit, et « Reprendre » dedans laisse le colis raté tel quel.
+    await page.locator('#retour').click();
     await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor();
-    await page.locator('#question-non').click();
+    await page.locator('#question-oui').click();
     await page.waitForTimeout(900);
     assert.deepEqual([await page.locator('#continuer').isVisible(), await page.locator('#decompte').isVisible()], [true, false], geste);
     await page.locator('#continuer').click();
@@ -7232,10 +7262,10 @@ async function partirEtJouer(options) {
   await o.page.waitForFunction((d) => [...document.querySelectorAll('button.piece')].map((b) => ['--x', '--y'].map((v) => b.style.getPropertyValue(v)).join(',')).join(' ') !== d, o.depart);
   return o;
 }
-const QUITTER = { maison: (p) => p.locator('#maison').click(), réglages: (p) => p.locator('#ouvrir-reglages').click(), flèche: (p) => p.locator('#retour').click(), 'geste retour': (p) => p.evaluate(() => history.back()) };
+const QUITTER = { bouton: (p) => p.locator('.actions:visible .sortir').click(), flèche: (p) => p.locator('#retour').click(), 'geste retour': (p) => p.evaluate(() => history.back()) };
 
 test('camion, fiche ouverte : chrono en pause, plateau caché, puis un décompte ; les coups joués restent', async () => {
-  const tailles = [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 412, height: 891 }, { width: 1280, height: 800 }];
+  const tailles = [{ width: 320, height: 568 }, { width: 1280, height: 800 }, { width: 412, height: 891 }];
   await Promise.all(Object.entries(QUITTER).map(async ([nom, quitter], i) => {
     const { page, fermer } = await partirEtJouer({ viewport: tailles[i], colorScheme: i % 2 ? 'dark' : 'light' });
     const places = await placesCaisses(page);
@@ -7246,7 +7276,7 @@ test('camion, fiche ouverte : chrono en pause, plateau caché, puis un décompte
     // La fiche monte du bas : sur un petit écran, elle couvrait la moitié du mot.
     const libre = await page.evaluate(() => document.querySelector('#question').getBoundingClientRect().top - document.querySelector('#decompte > span').getBoundingClientRect().bottom);
     assert.ok(libre >= 0, `${nom} : « En pause » dépasse sous la fiche de ${-libre} px`);
-    await page.locator('#question-non').click();
+    await page.locator('#question-oui').click();
     await verifierReprise(page, fige, nom);
     assert.equal(await placesCaisses(page), places, `${nom} : les coups joués restent`);
     await fermer();
@@ -7295,19 +7325,20 @@ test('camion, « Recommencer » sans question : au premier colis, la série repa
 });
 
 test('camion, plateau quitté : la série est annulée, y revenir mène à la liste, rien n’est noté', async () => {
-  const la = { maison: 'accueil', réglages: 'reglages', flèche: 'chrono', 'geste retour': 'accueil' };
+  const la = { bouton: 'accueil', flèche: 'chrono', 'geste retour': 'accueil' };
+  const choix = { bouton: '#question-non', flèche: '#question-milieu', 'geste retour': '#question-non' };
   await Promise.all(Object.entries(QUITTER).map(async ([nom, quitter]) => {
     const { page, fermer } = await partirEtJouer();
     await quitter(page);
-    await page.locator('#question-oui', { hasText: 'Abandonner' }).click();
+    await page.locator(choix[nom]).click();
     await page.locator(`#ecran-${la[nom]}`).waitFor();
     const pas = await page.evaluate(() => history.length);
-    if (nom === 'réglages') await page.evaluate(() => history.back()); else await page.evaluate(() => { location.hash = 'course'; });
+    await page.evaluate(() => { location.hash = 'course'; });
     await page.locator('#ecran-chrono').waitFor();
     assert.equal(await page.locator('#question').evaluate((q) => q.open), false, nom);
     assert.deepEqual(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rush-parcels')); return [p.series ?? {}, p.ratees ?? {}]; }), [{}, {}], nom);
     // Remplacée, pas ajoutée : sinon le geste retour tournerait en rond entre la liste et la série annulée.
-    assert.ok(await page.evaluate(() => history.length) <= pas + (nom === 'réglages' ? 0 : 1), nom);
+    assert.ok(await page.evaluate(() => history.length) <= pas + 1, nom);
     await fermer();
   }));
 });
@@ -7316,11 +7347,11 @@ test('camion, appli en arrière-plan : en pause, puis un décompte au retour, fi
   const montrer = (page, etat) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, etat);
   await Promise.all([false, true].map(async (fiche) => {
     const { page, fermer } = await partirEtJouer();
-    if (fiche) await page.locator('#maison').click();
+    if (fiche) await page.locator('#retour').click();
     await montrer(page, 'hidden');
     const fige = await verifierPause(page, `fiche ${fiche}`);
     await montrer(page, 'visible');
-    if (fiche) { await verifierPause(page, 'revenu, fiche encore ouverte'); await page.locator('#question-non').click(); }
+    if (fiche) { await verifierPause(page, 'revenu, fiche encore ouverte'); await page.locator('#question-oui').click(); }
     await verifierReprise(page, fige, `fiche ${fiche}`);
     await fermer();
   }));
@@ -7490,16 +7521,16 @@ test('sous la consigne du tutoriel : une seule ligne de boutons, les cases ne r�
   await fermer();
 });
 
-test('« Quitter » : la fiche à chaque appui, même sans coup joué, puis l’accueil', async () => {
+test('« Quitter » : la fiche à chaque appui, même sans coup joué', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await page.locator('.piece').first().waitFor();
   const quitter = page.getByRole('button', { name: 'Quitter' });
   await quitter.click();
-  await page.locator('#question-titre', { hasText: 'Revenir à l’accueil' }).waitFor({ timeout: 5000 });
-  await page.locator('#question-non').click();
+  await page.locator('#question-titre', { hasText: 'Quitter ce niveau' }).waitFor({ timeout: 5000 });
+  await page.locator('#question-oui').click();
   assert.ok(await page.locator('#ecran-jeu').isVisible());
   await quitter.click();
-  await page.locator('#question-oui').click();
+  await page.locator('#question-non').click();
   await page.locator('#ecran-accueil').waitFor({ timeout: 5000 });
   await fermer();
 });
@@ -7527,13 +7558,19 @@ test('camion : « Pause » arrête le chrono et cache le plateau, seul « Repren
   });
   await page.getByRole('button', { name: 'Abandonner' }).click();
   await page.locator('#question-titre', { hasText: 'Abandonner la série' }).waitFor({ timeout: 5000 });
-  await page.locator('#question-non').click();
+  await page.keyboard.press('Escape'); // comme toucher à côté : la pause reste
   await page.waitForTimeout(3500);
   assert.ok(await enPause.isVisible(), 'toujours en pause');
-  await page.getByRole('button', { name: 'Reprendre' }).click();
+  await page.locator('#actions').getByRole('button', { name: 'Reprendre' }).click();
   await page.locator('button.piece:enabled').first().waitFor({ timeout: 8000 });
+  // « Reprendre » dans la fiche lève aussi la pause (demande d’Antoni).
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await enPause.waitFor({ timeout: 5000 });
   await page.getByRole('button', { name: 'Abandonner' }).click();
   await page.locator('#question-oui').click();
+  await page.locator('button.piece:enabled').first().waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Abandonner' }).click();
+  await page.locator('#question-non').click();
   await page.locator('#ecran-accueil').waitFor({ timeout: 5000 });
   await fermer();
 });
@@ -7556,10 +7593,10 @@ test('sans faute : « Abandonner » termine le parcours, vies restantes comprise
   await page.getByRole('button', { name: 'Abandonner' }).click();
   await page.locator('#question-titre', { hasText: 'Abandonner le parcours' }).waitFor({ timeout: 5000 });
   assert.match(await page.locator('#question-texte').textContent(), /à 1 colis\. Les vies restantes sont perdues/);
-  await page.locator('#question-non').click();
+  await page.locator('#question-oui').click();
   await page.locator('#score-note', { hasText: 'Colis 2 sur 100' }).waitFor();
   await page.getByRole('button', { name: 'Abandonner' }).click();
-  await page.locator('#question-oui').click();
+  await page.locator('#question-non').click();
   await page.locator('#ecran-accueil').waitFor({ timeout: 5000 });
   assert.deepEqual((await sauvegardeLue(page)).essais.tournees.map((e) => e.n), [1]);
   await page.goto(`${url}#sans`);
@@ -7567,15 +7604,12 @@ test('sans faute : « Abandonner » termine le parcours, vies restantes comprise
   await fermer();
 });
 
-test('sans faute : la flèche demande aussi, les réglages non ; rouvrir l’appli termine le parcours', async () => {
+test('sans faute : la flèche demande, pas de roue en plein parcours ; rouvrir l’appli termine le parcours', async () => {
   const { page, fermer } = await partirSansFaute();
-  await page.locator('#ouvrir-reglages').click();
-  await page.locator('#ecran-reglages').waitFor();
-  await page.goBack();
-  await page.locator('#score-note', { hasText: 'Colis 2 sur 100' }).waitFor();
+  assert.equal(await page.locator('#ouvrir-reglages').isVisible(), false);
   await page.locator('#retour').click();
   await page.locator('#question-titre', { hasText: 'Abandonner le parcours' }).waitFor({ timeout: 5000 });
-  await page.locator('#question-non').click();
+  await page.locator('#question-oui').click();
   await page.locator('#score-note', { hasText: 'Colis 2 sur 100' }).waitFor();
   await page.reload();
   await page.locator('#resultat-sans', { hasText: 'Parcours terminé' }).waitFor({ timeout: 5000 });
@@ -8038,4 +8072,133 @@ test('atelier de test : « Avant Colis du jour » montre le cadenas puis la fich
   await page.locator('#question-non').click();
   await page.locator('#question[open]', { hasText: 'Un coup de pouce' }).waitFor({ timeout: 6000 });
   await fermer();
+});
+
+// ---------- Sortir d'un écran ----------
+const enTete = (page) => page.evaluate(() => ['retour', 'maison'].filter((id) => document.getElementById(id).offsetParent));
+const aller = async (page, hash, ecran = hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.locator(`#ecran-${ecran}`).waitFor(); };
+
+test('sortie : la flèche sur tout écran sauf l’accueil, la maison seulement si elle mène ailleurs', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  await page.locator('#apercu svg').first().waitFor();
+  assert.deepEqual(await enTete(page), []);
+  for (const ecran of ['tournees', 'palettes', 'fragiles', 'doubles', 'chrono', 'sans', 'collection', 'calendrier', 'stats', 'medailles', 'reglages']) {
+    await aller(page, ecran);
+    assert.deepEqual(await enTete(page), ['retour'], ecran);
+    await page.locator('#retour').click();
+    await page.locator('#ecran-accueil').waitFor();
+  }
+  // Les réglages ouverts par-dessus un autre écran : la flèche y retourne, la maison mène à l'accueil.
+  for (const [hash, ecran] of [['tournees', 'tournees'], ['jeu/1', 'jeu']]) {
+    await aller(page, hash, ecran);
+    await page.locator('#ouvrir-reglages').click();
+    await page.locator('#ecran-reglages').waitFor();
+    assert.deepEqual(await enTete(page), ['retour', 'maison'], `réglages depuis ${ecran}`);
+    await page.locator('#retour').click();
+    await page.locator(`#ecran-${ecran}`).waitFor();
+  }
+  // En partie, un seul bouton ; la partie finie, la maison mène ailleurs que la flèche.
+  assert.deepEqual(await enTete(page), ['retour']);
+  await resoudreNiveau(page, 1);
+  await page.locator('#suivant').waitFor();
+  assert.deepEqual(await enTete(page), ['retour', 'maison']);
+  await page.locator('#retour').click();
+  await page.locator('#ecran-tournees').waitFor();
+  assert.equal(await page.locator('#question').evaluate((q) => q.open), false, 'partie finie : pas de fiche');
+  await aller(page, 'hasard/jeu/1', 'jeu');
+  assert.deepEqual(await enTete(page), ['retour'], 'au hasard');
+  await fermer();
+});
+
+const fiche = async (page) => {
+  await page.locator('#question[open]').waitFor({ timeout: 4000 });
+  return { titre: (await page.locator('#question-titre').textContent()).replaceAll('\u00a0', ' '), boutons: await page.locator('#question .reponses button:visible').allTextContents() };
+};
+const QUITTE = { flèche: (p) => p.locator('#retour').click(), bouton: (p) => p.locator('.actions:visible .sortir').click(), 'geste retour': (p) => p.evaluate(() => history.back()) };
+
+test('sortie : flèche, « Quitter » et geste retour ouvrent la même fiche, même sans coup joué', async () => {
+  const jour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  const CAS = [
+    ['jeu/1', 'Quitter ce niveau ?', 'Chapitres', 'tournees'],
+    ['pal/1', 'Quitter ce niveau ?', 'Chapitres', 'palettes'],
+    ['fra/1', 'Quitter ce niveau ?', 'Chapitres', 'fragiles'],
+    ['dou/1', 'Quitter ce niveau ?', 'Chapitres', 'doubles'],
+    [`jour/${jour}`, 'Quitter le colis du jour ?', 'Calendrier', 'calendrier'],
+    ['hasard/jeu/1', 'Quitter ce niveau ?', null, null],
+  ];
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  await page.locator('#apercu svg').first().waitFor();
+  for (const [hash, titre, milieu, liste] of CAS) {
+    const boutons = ['Accueil', milieu, 'Reprendre'].filter(Boolean);
+    for (const [geste, quitter] of Object.entries(QUITTE)) {
+      const ou = `${hash}, ${geste}`;
+      await aller(page, hash, 'jeu');
+      await quitter(page);
+      assert.deepEqual(await fiche(page), { titre, boutons }, ou);
+      await page.locator('#question-oui').click();
+      assert.equal(await page.locator('#ecran-jeu').isVisible(), true, `${ou} : on reprend`);
+      await quitter(page);
+      await fiche(page);
+      await page.locator('#question-non').click();
+      await page.locator('#ecran-accueil').waitFor();
+      if (!milieu) continue;
+      await aller(page, hash, 'jeu');
+      await quitter(page);
+      await fiche(page);
+      await page.locator('#question-milieu').click();
+      await page.locator(`#ecran-${liste}`).waitFor();
+      await page.locator('#retour').click();
+      await page.locator('#ecran-accueil').waitFor();
+    }
+  }
+  await fermer();
+});
+
+test('sortie : rush, camion et Sans faute proposent aussi les trois choix', async () => {
+  // Rush : quatre colis sans Express l'ouvrent.
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  await page.locator('#apercu svg').first().waitFor();
+  await page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify({ v: 1, classement: 2, meilleurs: Object.fromEntries(niveaux.slice(0, 8).map((n, i) => [i + 1, n.m + 3])), vus: CONSIGNES }));
+  await page.goto(`${url}?rush#tournees`);
+  const lancer = async () => {
+    await page.locator('.duo .ameliorer').click();
+    const depart = page.getByRole('button', { name: /Lancer le rush/ });
+    await depart.click();
+    await page.locator('#titre', { hasText: 'Rush' }).waitFor();
+  };
+  await lancer();
+  await page.locator('#retour').click();
+  assert.deepEqual(await fiche(page), { titre: 'Arrêter le rush ?', boutons: ['Accueil', 'Chapitres', 'Reprendre'] });
+  await page.locator('#question-milieu').click();
+  await page.locator('#ecran-tournees').waitFor();
+  await fermer();
+
+  for (const [ou, mode, titre, liste] of [['camion', 'chrono', 'Abandonner la série ?', 'chrono'], ['Sans faute', 'sans', 'Abandonner le parcours ?', 'sans']]) {
+    const o = mode === 'chrono' ? await ouvrirCamion() : await ouvrir('#sans', { reducedMotion: 'reduce' });
+    if (mode === 'sans') await o.page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, vus: ['tuto', 'intro-sans', 'intro-chrono'] })));
+    // Depuis l'accueil, comme un joueur : entré par l'adresse, le geste retour n'aurait nulle part où revenir.
+    await o.page.goto(url);
+    const partir = async () => {
+      await aller(o.page, liste);
+      const compris = o.page.locator(`#compris-${mode}`);
+      if (await compris.isVisible()) await compris.click();
+      await o.page.locator(mode === 'chrono' ? '#depart' : '#depart-sans').click();
+      await o.page.locator('#ecran-jeu').waitFor();
+      if (mode === 'chrono') await attendreGo(o.page);
+    };
+    for (const [geste, quitter] of Object.entries(QUITTE)) {
+      await partir();
+      assert.equal(await o.page.locator('#ouvrir-reglages').isVisible(), false, `${ou} : roue en plein jeu`);
+      await quitter(o.page);
+      assert.deepEqual(await fiche(o.page), { titre, boutons: ['Accueil', 'Les séries', 'Reprendre'] }, `${ou}, ${geste}`);
+      await o.page.locator('#question-milieu').click();
+      await o.page.locator(`#ecran-${liste}`).waitFor();
+    }
+    await partir();
+    await o.page.locator('#retour').click();
+    await fiche(o.page);
+    await o.page.locator('#question-non').click();
+    await o.page.locator('#ecran-accueil').waitFor();
+    await o.fermer();
+  }
 });

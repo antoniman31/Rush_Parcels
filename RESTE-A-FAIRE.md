@@ -38,7 +38,7 @@
 - [ ] Rideau à lames : le mouvement est fluide au lancement (à chaque démarrage, pas au retour d’une autre appli), en fin de chapitre et au camion ; un toucher le passe ; le chrono part une fois le petit rideau levé ; Réglages › Animations coupe les trois premiers, bilan alors lisible sur l’écran flouté.
 - [ ] Écran couché, dans un onglet du S26 et sur l’iPhone : fiche sur le rideau, geste retour sans effet même répété ; au camion, chrono arrêté puis 3, 2, 1 une fois redressé.
 - [ ] Camion : plateau caché pendant le 3, 2, 1, caisses jouables une fois le petit rideau levé.
-- [ ] Camion, pause : fiche ouverte, appel, autre appli ou écran éteint, le chrono s’arrête et repart après 3, 2, 1 ; maison, réglages, flèche et geste retour demandent avant d’annuler la série ; « Recommencer » remet le chrono à zéro au premier colis seulement.
+- [ ] Camion, pause : fiche ouverte, appel, autre appli ou écran éteint, le chrono s’arrête et repart après 3, 2, 1 ; flèche, « Abandonner » et geste retour demandent avant d’annuler la série ; « Reprendre » dans la fiche lève la pause ; pas de roue pendant la série ; « Recommencer » remet le chrono à zéro au premier colis seulement.
 - [ ] Camion, Fragile : une caisse fragile mal jouée barre le colis d’une croix rouge, +30 s, chrono arrêté ; « Continuer » relance le 3, 2, 1. Voir le délai entre le coup et la croix.
 - [ ] Camion, arrivée avec un raté : carton terni, « Incomplet », pénalité expliquée ; dans la liste, case pâle à cinq petits colis, qui ne compte nulle part.
 - [ ] Texte du téléphone au plus grand : fiches « Nouveau thème » et « Nouveau mode » lisibles en entier, image au-dessus du texte.
@@ -71,7 +71,7 @@
 - [ ] Colis du jour, camion et sans faute : fiches à étiquette, chiffres, couleurs des tampons dans le calendrier.
 - [ ] Accessibilité : la plus grande taille de police d’Android, et TalkBack sur un changement d’écran et une victoire.
 - [ ] Couleurs : étiquettes blanches dans les huit thèmes, Entrepôt caramel en clair et kraft clair en sombre, barres lisibles.
-- [ ] Geste retour : depuis une partie il mène à l’accueil, avec l’avertissement dès un coup joué et au camion ; « Continuer » garde la partie, et un second geste redemande.
+- [ ] Sortie d’un plateau : flèche, « Quitter » et geste retour ouvrent la même fiche, même sans coup joué ; « Reprendre » garde la partie, et un second geste ferme la fiche.
 - [ ] Victoire : tampon très grand sur le plateau, barre sur deux rangées, bouton du chapitre.
 - [ ] Fiche de déblocage : aperçu habillé du nouvel article, « Équiper » le porte aussitôt, « Collection » ouvre son rayon, « Continuer » ferme sans rien changer.
 
