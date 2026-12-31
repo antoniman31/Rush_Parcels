@@ -3359,16 +3359,39 @@ function remettreAZero() {
   sauver();
 }
 
+// Tout ce qui est nouveau (décidé par Antoni), six par page pour tenir sur un petit téléphone.
 const NOUVEAUTES = [
   ['warehouse', 'Dépôt 2', `400 niveaux de plus, à ${SEUIL_DEPOT} niveaux des Tournées`],
   ['route', 'Niveaux reclassés', 'Chaque chapitre repart en douceur'],
   ['lock_open_right', 'Nouveaux paliers', 'Modes et missions s’ouvrent un par un'],
+  ['lock', 'Chapitres', 'Chacun s’ouvre en finissant ceux d’avant'],
+  ['calendar_today', 'Colis du jour', 'Quatre essais, et des primes à la clé'],
+  ['redeem', 'Primes', 'Indices pour tes jours d’affilée'],
   ['timer', 'Missions des deux dépôts', 'Camion et Sans faute\u00a0: Dépôt 1, Dépôt 2 ou les deux'],
   ['stars', 'Rush', `À ${RUSH_MANQUES} colis sans Express`],
-  ['military_tech', '136 médailles', '80 de niveaux, 30 de missions, 26 de réfs'],
+  ['lightbulb', 'Indices', 'Un tous les 5 Express d’un chapitre'],
   ['diamond', 'Indices spéciaux', `${SPECIAUX_PAR_CHAPITRE} par chapitre fini, l’Express reste possible`],
+  ['military_tech', '136 médailles', '80 de niveaux, 30 de missions, 26 de réfs'],
+  ['bar_chart', 'Statistiques', 'Pages «\u00a0Jour\u00a0» et «\u00a0Détails\u00a0»'],
+  ['settings', 'Réglages', 'Un par ligne, avec de nouveaux choix'],
+  ['animation', 'Animations', 'Chacune se coupe à part'],
+  ['swap_horiz', 'Mode gaucher', 'Les boutons changent de côté'],
+  ['flag', 'Annonces discrètes', 'Un bandeau au lieu d’une fiche'],
+  ['save', 'Rappel de sauvegarde', 'Une fois par mois'],
+  ['palette', 'Fiches en couleur', 'Rouge et rayée pour une erreur'],
 ];
-const direNouveautes = () => demander({ image: 'route', sujet: 'Grande mise à jour', titre: 'Quoi de neuf', texte: '', nouveautes: NOUVEAUTES, oui: 'Compris' });
+const PAR_PAGE = 6;
+// « Suite » avance, « Retour » recule, toucher à côté ferme tout.
+async function direNouveautes() {
+  const pages = Math.ceil(NOUVEAUTES.length / PAR_PAGE);
+  for (let i = 0; i < pages;) {
+    const oui = await demander({
+      image: 'route', sujet: 'Grande mise à jour', note: `${i + 1} / ${pages}`, titre: 'Quoi de neuf', texte: '',
+      nouveautes: NOUVEAUTES.slice(i * PAR_PAGE, (i + 1) * PAR_PAGE), non: i ? 'Retour' : '', oui: i === pages - 1 ? 'Compris' : 'Suite',
+    });
+    if (oui) i += 1; else if ($('question').returnValue === 'non') i -= 1; else return;
+  }
+}
 
 async function direDepart() {
   if (!departADire || $('ecran-accueil').hidden || !peutAnnoncer()) return false;
