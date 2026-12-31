@@ -998,9 +998,9 @@ body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; 
 button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-style: dashed; }
 .depots button.clos { border-bottom-style: solid; }
 .depots .icone { width: 1.125rem; height: 1.125rem; }
-/* À l’accueil : du trait pointillé de la souche au bord droit de la fiche (demande d’Antoni). */
+/* À l’accueil : d’un peu après le trait pointillé de la souche au bord droit de la fiche (demande d’Antoni). */
 .depart-bloc { --souche: 4.125rem; }
-.depart-bloc > .depots { padding: 0 0 0 calc(var(--souche) - 1px); }
+.depart-bloc > .depots { padding: 0 0 0 calc(var(--souche) + 1px + var(--e1)); }
 .depart-bloc > .depots:not([hidden]) + .depart { border-top-right-radius: 0; }
 .dossier { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; }
 /* Trois ou quatre onglets : sur toute la largeur, et un texte qui suit celle de l’écran. */

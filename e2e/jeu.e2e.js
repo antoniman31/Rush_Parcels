@@ -7360,8 +7360,8 @@ test('dossiers : la ligne au pied des onglets est droite d’un bout à l’autr
   await fermer();
 });
 
-// Demande d'Antoni : à l'accueil, les onglets partent du trait pointillé de la souche et vont jusqu'au bord de la fiche.
-test('accueil : les onglets de dépôt vont du trait pointillé au bord droit de la fiche', async () => {
+// Demande d'Antoni : à l'accueil, les onglets partent un peu après le trait pointillé de la souche et vont jusqu'au bord.
+test('accueil : les onglets de dépôt vont d’après le trait pointillé au bord droit de la fiche', async () => {
   for (const [width, height] of [[412, 891], [360, 740], [320, 568]]) {
     const { page, fermer } = await ouvrir('', { viewport: { width, height }, reducedMotion: 'reduce' });
     await page.locator('#depots-accueil button').first().waitFor();
@@ -7369,9 +7369,9 @@ test('accueil : les onglets de dépôt vont du trait pointillé au bord droit de
       const r = (q) => document.querySelector(q).getBoundingClientRect();
       const [premier, dernier] = [r('#depots-accueil button:first-child'), r('#depots-accueil button:last-child')];
       const [fiche, souche] = [r('#fiche-depart'), r('#fiche-depart > .etiquette')];
-      return { gauche: premier.left - (souche.right - 2), droite: dernier.right - fiche.right, coin: getComputedStyle(document.querySelector('#fiche-depart')).borderTopRightRadius };
+      return { gauche: premier.left - souche.right, droite: dernier.right - fiche.right, coin: getComputedStyle(document.querySelector('#fiche-depart')).borderTopRightRadius };
     });
-    assert.deepEqual([Math.abs(m.gauche) <= 1, Math.abs(m.droite) <= 0.5, m.coin], [true, true, '0px'], `${width}×${height} : ${JSON.stringify(m)}`);
+    assert.deepEqual([m.gauche >= 3 && m.gauche <= 6, Math.abs(m.droite) <= 0.5, m.coin], [true, true, '0px'], `${width}×${height} : ${JSON.stringify(m)}`);
     await fermer();
   }
 });

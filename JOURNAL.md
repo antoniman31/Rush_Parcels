@@ -922,4 +922,4 @@ Demande d’Antoni : tout tester depuis un menu, sans jouer. En mode test, les r
 
 ### Coins des onglets de dépôt — 31/12/2026
 
-Signalé par Antoni sur capture : sous les onglets du camion, du Sans faute et des médailles, les coins du haut de la fiche restaient arrondis et laissaient une encoche de chaque côté. Ils sont droits tant que les onglets sont là. Vérifié sur tous les écrans à onglets : au pied des onglets fermés, la ligne brune rejoignait aussi les bords clairs en biseau ; elle est tracée droite. À l’accueil, Antoni les a fait partir du trait pointillé de la souche et aller jusqu’au bord de la fiche, comme les autres.
+Signalé par Antoni sur capture : sous les onglets du camion, du Sans faute et des médailles, les coins du haut de la fiche restaient arrondis et laissaient une encoche de chaque côté. Ils sont droits tant que les onglets sont là. Vérifié sur tous les écrans à onglets : au pied des onglets fermés, la ligne brune rejoignait aussi les bords clairs en biseau ; elle est tracée droite. À l’accueil, Antoni les a fait partir un peu après le trait pointillé de la souche et aller jusqu’au bord de la fiche, comme les autres.
