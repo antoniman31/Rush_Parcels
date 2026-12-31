@@ -947,3 +947,7 @@ Antoni trouvait que le camion s’ouvrait trop tôt et donnait tout d’un coup.
 ### Dépôts en intercalaires sur les pages de chapitres — 31/12/2026
 
 Les pages de chapitres étaient les seules à choisir le dépôt dans la barre du bas. Antoni les veut comme le camion et le Sans faute : un intercalaire par dépôt sur la fiche du chapitre, et la barre ne garde que les cinq chapitres. Le compte « 37 / 100 » par dépôt disparaît avec l’ancien bouton, comme sur la maquette.
+
+### « Quoi de neuf » et atelier à jour — 31/12/2026
+
+La grande mise à jour annonçait tout sauf les ajouts du jour : « Quitter » et « Pause » y prennent la ligne du mode gaucher, qui rejoint le titre de celle des réglages (sur un petit écran seuls les titres se lisent), et la ligne des paliers dit que les missions grandissent par chapitre. L’atelier de test montre les nouvelles fiches (séries fermées, abandon du Sans faute) et le rideau du palier.

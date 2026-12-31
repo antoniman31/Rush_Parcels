@@ -5796,7 +5796,7 @@ test('grande mise à jour : tout repart de zéro sauf les réglages, puis « Quo
       }
       await page.locator('#question-oui').click();
     }
-    for (const mot of [/Dépôt 2/, /reclassés/, /paliers/, /Chapitres/, /Primes/, /136 médailles/, /Indices spéciaux/, /Statistiques/, /Mode gaucher/, /Annonces discrètes/]) assert.match(vu, mot, ou);
+    for (const mot of [/Dépôt 2/, /reclassés/, /paliers/, /Chapitres/, /Primes/, /136 médailles/, /Indices spéciaux/, /Statistiques/, /Mode gaucher/, /Quitter et Pause/, /Annonces discrètes/]) assert.match(vu, mot, ou);
     await titre('Tout le monde repart de zéro');
     await entiere();
     assert.equal(await page.locator('#question-non').isVisible(), false, 'un seul bouton');
@@ -7796,5 +7796,22 @@ test('paliers : le rideau du chapitre fini annonce les séries ouvertes', async 
   for (let k = 0; k < 6 && !(await page.locator('#rideau-titre').innerText()).includes('Séries 5 à 8'); k++) { await page.waitForTimeout(700); await page.locator('#rideau').click(); }
   assert.equal((await page.locator('#rideau-titre').innerText()).trim(), 'Séries 5 à 8');
   assert.match(await page.locator('#rideau-texte').innerText(), /camion[\s\S]*Sans faute/i);
+  await fermer();
+});
+
+// Les fiches et le rideau du 31/12/2026 se voient depuis l'atelier, même à qui a déjà tout fini.
+test('atelier de test : les séries fermées, l’abandon du Sans faute et le rideau du palier se voient', async () => {
+  const { page, fermer } = await enModeTest();
+  await auAtelier(page, 'Annonces');
+  for (const [bouton, titre] of [['Séries fermées', /Séries 5 à 8/], ['Colis fermés', /Colis 21 à 40/], ['Abandonner le Sans faute', /Sans faute/]]) {
+    await choisir(page, bouton);
+    await page.locator('#question[open]').waitFor({ timeout: 5000 });
+    assert.match(await page.locator('#question').innerText(), titre, bouton);
+    await page.keyboard.press('Escape');
+    await page.locator('#question').waitFor({ state: 'hidden' });
+  }
+  await auAtelier(page, 'Anim.');
+  await choisir(page, 'Rideau du palier');
+  await page.locator('#rideau-titre', { hasText: 'Séries 5 à 8' }).waitFor({ timeout: 8000 });
   await fermer();
 });
