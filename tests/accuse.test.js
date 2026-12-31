@@ -7,6 +7,15 @@ import { CATEGORIES } from '../js/habillages.js';
 
 const dire = (l) => l.map(({ titre, sous }) => [titre, sous]);
 
+test('victoire : la jauge du prochain indice, puis le cinquième Express du chapitre', () => {
+  assert.deepEqual(dire(lignesVictoire({ express: true, chapitre: 2 })), [['Prochain indice', 'encore 3 Express']]);
+  assert.equal(lignesVictoire({ express: true, chapitre: 2 })[0].part, 0.4);
+  assert.deepEqual(dire(lignesVictoire({ express: true, chapitre: 7, avant: 5, record: 4 })), [['Indice dans 3 Express', 'Record battu\u00a0: 5 → 4']]);
+  assert.deepEqual(dire(lignesVictoire({ express: true, chapitre: 10, gagne: 1, reserve: 4 })), [['+1 indice', '10 Express dans ce chapitre']]);
+  // Les indices offerts au premier colis d’un mode gardent leurs mots.
+  assert.deepEqual(dire(lignesVictoire({ express: true, chapitre: 1, gagne: 2, reserve: 5 })), [['+2 indices', 'Tu en as 5']]);
+});
+
 test('victoire : un indice gagné, des coups en trop, une aide ou un Express gardé, une seule de ces lignes', () => {
   assert.deepEqual(dire(lignesVictoire({ express: true, gagne: 1, reserve: 4 })), [['+1 indice', 'Tu en as 4']]);
   assert.deepEqual(dire(lignesVictoire({ express: true, gagne: 3, reserve: 6 })), [['+3 indices', 'Tu en as 6']]);

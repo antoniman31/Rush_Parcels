@@ -21,7 +21,7 @@ import { DUREES, lever, baisser, immobiliser } from './rideau.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, teintesExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree, parColis, noterSerie, PENALITE } from './chrono.js';
-import { indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE } from './indice.js';
+import { indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE, indicesAcquis, expressParChapitre, chapitreDe as cleChapitre } from './indice.js';
 import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
@@ -102,6 +102,7 @@ let essaiCompte = false; // colis du jour : cet essai est déjà décompté
 let special = false; // un indice spécial a servi pendant cet essai : l'Express ne rapportera pas d'indice
 let lache = 0; // là où le doigt a laissé la pièce, en pixels : l'animation repart de là
 let gagne = 0; // indices rapportés par la victoire en cours
+let chapitreIndice = null; // Express du chapitre, si la victoire en cours vient d’en ajouter un
 let chapitreFini = false; // la dernière victoire vient d'en terminer un
 let rideauDu = null; // chapitre que la dernière victoire vient de terminer
 let minuteursRideau = [];
@@ -1448,6 +1449,7 @@ function commencer(n) {
   aide = false;
   special = false;
   gagne = 0;
+  chapitreIndice = null;
   let gardee = null;
   try {
     if (mode !== 'course') gardee = reprendre(localStorage.getItem(clePartie()), `${mode}/${n}`, actuel().g);
@@ -1790,7 +1792,7 @@ function dessiner() {
     const tournee = GROUPES[mode] && groupeDe(numero);
     const lignes = lignesVictoire({
       aide, special, express: note.id === 'express', gagne, reserve: resteNormaux(), serie: mode === 'jour' ? rejouer(progression, colis, numero).serie : 0, surprise: mode === 'jour' && surpriseEnAttente().length > 0, deTrop: note.deTrop, avant: recordAvant, record,
-      speciaux: chapitreFini ? SPECIAUX_PAR_CHAPITRE : 0, prochain: modeTest ? null : suivant(compterExpress()), // en mode test tout est ouvert
+      speciaux: chapitreFini ? SPECIAUX_PAR_CHAPITRE : 0, chapitre: chapitreIndice, prochain: modeTest ? null : suivant(compterExpress()), // en mode test tout est ouvert
     });
     montrerLignes('res-lignes', lignes);
     teindreColis();
@@ -1830,7 +1832,8 @@ const compterExpress = (p = progression) =>
 const cleSpeciale = () => `${mode}/${numero}`;
 // Jamais au colis du jour (décidé par Antoni) : les indices normaux seulement.
 const speciauxDuColis = () => (modeTest || mode === 'jour' ? 0 : speciauxIci(progression, cleSpeciale()));
-const resteNormaux = () => (modeTest ? Infinity : normaux(progression, compterExpress()));
+const minimumDe = (champ, n) => Object.values(MODES).find((m) => m.champ === champ).niveau(n)?.m;
+const resteNormaux = () => (modeTest ? Infinity : normaux(progression, minimumDe));
 
 // Un spécial ne sert qu'à garder l'Express : une fois celui-ci perdu, un normal prend sa place, s'il en reste.
 const specialSert = (ici, possible) => ici > 0 && (possible || resteNormaux() === 0);
@@ -1867,7 +1870,7 @@ async function montrerIndice() {
   const fiche = { image: avecSpecial ? 'diamond' : 'lightbulb', sujet: avecSpecial ? 'Indice spécial' : 'Indice', note: modeTest ? '' : `${n} restant${n > 1 ? 's' : ''}` };
   const limite = !modeTest && mode !== 'jour' && !avecSpecial && ici === 0 && speciauxRestants(progression) > 0 ? `Tes ${SPECIAUX_PAR_NIVEAU} spéciaux de ce niveau sont utilisés. ` : '';
   if (!revu && n === 0) {
-    demander({ ...fiche, titre: 'Plus d’indice', texte: `${limite}Décroche un tampon Express pour gagner un indice.`, oui: 'Compris' });
+    demander({ ...fiche, titre: 'Plus d’indice', texte: `${limite}Cinq Express dans un même chapitre en donnent un.`, oui: 'Compris' });
     return;
   }
   // Un normal ferait perdre l'Express que les spéciaux ont laissé : la question revient même coupée dans les réglages.
@@ -1927,8 +1930,10 @@ function tenter(piece, delta) {
   }
   if (mode === 'sans') { sauver(); jouerSans(); return; }
   if (estResolu(pieces)) {
-    const gagnes = () => compterExpress() - progression.aidees.length + INDICES_OFFERTS * progression.cadeaux.length;
+    const gagnes = () => indicesAcquis(progression, minimumDe) + INDICES_OFFERTS * progression.cadeaux.length;
     const avantIndices = gagnes();
+    const duChapitre = () => (GROUPES[mode] ? expressParChapitre(progression, minimumDe).get(cleChapitre(mode, numero)) ?? 0 : 0);
+    const chapitreExpress = duChapitre();
     recordAvant = progression[MODES[mode].champ]?.[numero];
     const chapitreAvant = GROUPES[mode] ? groupeDe(numero) : null;
     const score = scoreRetenu(joues(), actuel().m, aide);
@@ -1941,6 +1946,8 @@ function tenter(piece, delta) {
     progression = offrir(progression, PALIER_DE[mode]);
     sauver();
     gagne = gagnes() - avantIndices;
+    // La jauge ne se montre que si ce colis vient d'ajouter un Express à son chapitre.
+    chapitreIndice = duChapitre() > chapitreExpress ? duChapitre() : null;
     rideauDu = null;
     chapitreFini = false;
     if (chapitreAvant) {

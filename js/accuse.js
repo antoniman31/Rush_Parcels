@@ -1,17 +1,23 @@
 import { duree, PENALITE } from './chrono.js';
+import { EXPRESS_PAR_INDICE } from './indice.js';
 
 // Ce que dit l'étiquette du bas sur le colis géant, sans DOM : jamais plus de deux lignes, et rien qui soit déjà écrit ailleurs sur l'écran.
 const s = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 // Victoire : ce que ce colis a rapporté ou manqué, puis le prochain article à ouvrir.
-export function lignesVictoire({ aide = false, special = false, express, gagne = 0, reserve, deTrop = 0, avant = 0, record, speciaux = 0, prochain = null, serie = 0, surprise = false }) {
+export function lignesVictoire({ aide = false, special = false, express, gagne = 0, reserve, deTrop = 0, avant = 0, record, speciaux = 0, prochain = null, serie = 0, surprise = false, chapitre = null }) {
   const battu = avant && record < avant ? `Record battu\u00a0: ${avant} → ${record}` : '';
   const suite = serie ? `Série de ${s(serie, 'jour')}` : '';
   const lignes = [];
   if (aide) lignes.push({ image: 'lightbulb', titre: 'Pas d’Express', sous: battu || 'Tu as pris un indice' });
-  else if (gagne) lignes.push({ image: 'lightbulb', titre: `+${s(gagne, 'indice')}`, sous: battu || suite || `Tu en as ${reserve}` });
+  // « chapitre » : les Express du chapitre, quand ce colis vient d’en ajouter un ; un indice tous les cinq.
+  else if (gagne) lignes.push({ image: 'lightbulb', titre: `+${s(gagne, 'indice')}`, sous: battu || suite || (gagne === 1 && chapitre && chapitre % EXPRESS_PAR_INDICE === 0 ? `${chapitre} Express dans ce chapitre` : `Tu en as ${reserve}`) });
   else if (surprise) lignes.push({ image: 'inventory_2', titre: 'Une surprise t’attend', sous: battu || suite });
   else if (special && express) lignes.push({ image: 'diamond', titre: 'Express gardé', sous: battu || 'Mais pas d’indice gagné' });
+  else if (chapitre) {
+    const reste = EXPRESS_PAR_INDICE - (chapitre % EXPRESS_PAR_INDICE);
+    lignes.push({ image: 'lightbulb', titre: battu ? `Indice dans ${reste} Express` : 'Prochain indice', sous: battu || `encore ${reste} Express`, part: (chapitre % EXPRESS_PAR_INDICE) / EXPRESS_PAR_INDICE });
+  }
   else if (deTrop) lignes.push({ image: 'bolt', titre: `${s(deTrop, 'coup')} de trop`, sous: battu || suite || 'pour décrocher l’Express' });
   else if (suite) lignes.push({ image: 'local_fire_department', titre: suite, sous: battu });
   // Un chapitre fini ne se reproduit pas : il passe avant l'article, qui sera là au colis suivant.

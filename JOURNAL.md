@@ -887,3 +887,7 @@ Antoni a demandé que les boutons du haut s’inversent comme ceux du bas. Le r�
 ### « Continuer » sur la fiche des articles, et l’enchaînement repris — 31/12/2026
 
 Antoni ne pouvait fermer la fiche qu’en touchant à côté : elle a maintenant « Continuer ». Et une fiche de victoire arrêtait « Enchaîner seul » pour de bon ; il reprend à sa fermeture.
+
+### Un indice tous les cinq Express d’un chapitre — 31/12/2026
+
+Un indice par Express en donnait beaucoup trop : on en gagne désormais un tous les cinq Express d’un même chapitre, avec une jauge sur l’écran de victoire. Antoni sait que le stock affiché baisse.

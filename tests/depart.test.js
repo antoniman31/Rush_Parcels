@@ -29,7 +29,7 @@ test('nouveau départ : tout s’efface, tutoriels compris ; seuls les réglages
 
 test('nouveau départ : 20 indices spéciaux, 3 normaux et la médaille ; rien pour qui n’avait rien fait', () => {
   const q = repartir(joueur());
-  assert.deepEqual([SPECIAUX_DEPART, speciauxRestants(q), normaux(q, 0), speciauxOuverts(q)], [20, 20, 3, true]);
+  assert.deepEqual([SPECIAUX_DEPART, speciauxRestants(q), normaux(q, () => 2), speciauxOuverts(q)], [20, 20, 3, true]);
   const gagnees = (p) => medailles(p, lots, JOUR).filter((m) => m.gagnee).map((m) => m.id);
   assert.deepEqual(gagnees(q), [MEDAILLE_DEPART]);
   assert.ok(IDENTIFIANTS.includes(MEDAILLE_DEPART));

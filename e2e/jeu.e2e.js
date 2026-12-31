@@ -282,8 +282,11 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
   await fermer();
 });
 
-test('indices limités : le compteur baisse, l’Express en rend un, à zéro rien n’est montré', async () => {
+test('indices limités : le compteur baisse, le cinquième Express en rend un, à zéro rien n’est montré', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
+  // Quatre Express déjà dans la tournée : celui du niveau 1 sera le cinquième.
+  await reglage(page, { meilleurs: Object.fromEntries([2, 3, 4, 5].map((n) => [n, niveaux[n - 1].m])) });
+  await page.locator('.piece').first().waitFor();
   const bouton = page.locator('#indice');
   assert.equal(await bouton.textContent(), '3 indices');
   await bouton.click();
@@ -708,7 +711,7 @@ test('victoire : le tampon tombe, le colis géant apparaît, chaque chose dite u
   assert.equal(await page.locator('#victoire').evaluate((e) => getComputedStyle(e).animationName), 'fondu');
   assert.equal(await page.locator('#saute').textContent(), 'Express');
   await page.locator('#victoire.posee').waitFor();
-  assert.match((await page.locator('#res-lignes').innerText()).replace(/\s+/g, ' '), new RegExp(`^\\+1 indice Record battu : 5 → ${niveaux[0].m} Caisses « Courrier » encore 4 Express$`));
+  assert.match((await page.locator('#res-lignes').innerText()).replace(/\s+/g, ' '), new RegExp(`^Indice dans 4 Express Record battu : 5 → ${niveaux[0].m} Caisses « Courrier » encore 4 Express$`));
   assert.deepEqual(await page.locator('#vers-chapitre > span').allTextContents(), ['Tournée 1', '1 livré']);
   assert.equal(await page.locator('#sous-titre').isVisible(), false, 'le bouton du chapitre dit déjà la place');
   // innerText : seulement ce qui se lit à l'écran, en-tête et barre compris.
@@ -716,7 +719,7 @@ test('victoire : le tampon tombe, le colis géant apparaît, chaque chose dite u
   assert.doesNotMatch(vu, /minimum|N°/i);
   assert.equal(vu.match(/tournée/gi).length, 1, vu);
   assert.equal(vu.match(/\bcoups?\b/gi).length, 1, vu);
-  assert.match(await page.locator('#victoire').getAttribute('aria-label'), /^Colis expédié\. .* tampon Express, minimum \d+\. \+1 indice, Record battu/);
+  assert.match(await page.locator('#victoire').getAttribute('aria-label'), /^Colis expédié\. .* tampon Express, minimum \d+\. Indice dans 4 Express, Record battu/);
   await page.locator('#rejouer').click();
   await page.locator('#coups', { hasText: /^0$/ }).waitFor();
   assert.equal(await page.locator('#sous-titre').isVisible(), true, 'il revient avec la partie');
@@ -4012,6 +4015,22 @@ test('réglage « Mode gaucher » : les boutons du haut changent de côté, à l
   await fermer();
 });
 
+test('indices : la jauge après un Express, puis « +1 indice » au cinquième du chapitre', async () => {
+  for (const [avant, attendu] of [[1, /Prochain indice\s+encore 3 Express/], [4, /\+1 indice\s+5 Express dans ce chapitre/]]) {
+    const meilleurs = Object.fromEntries(niveaux.slice(0, avant).map((x, i) => [i + 1, x.m]));
+    const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 } });
+    await reglage(page, { meilleurs });
+    await page.goto(`${url}#jeu/${avant + 1}`);
+    await page.locator('.piece').first().waitFor();
+    let etat = lireNiveau(niveaux[avant].g);
+    for (const coup of resoudre(etat)) { await glisser(page, etat, coup); etat = jouer(etat, coup); }
+    await page.locator('#res-lignes li').first().waitFor();
+    assert.match(await page.locator('#res-lignes').innerText(), attendu);
+    assert.equal(await page.locator('#res-lignes .jauge').count() > 0, true);
+    await fermer();
+  }
+});
+
 test('réglage « Enchaîner seul » : le niveau suivant part après trois secondes, un toucher l’arrête', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   await reglage(page, { enchainer: true });
@@ -4498,7 +4517,7 @@ test('paliers : au huitième colis, l’annonce montre le mode, « Essayer » le
     await page.locator('#plateau .piece').first().waitFor();
     let pieces = lireNiveau(palettes[0].g);
     for (const coup of resoudre(pieces)) { await glisser(page, pieces, coup); pieces = jouer(pieces, coup); }
-    await page.locator('#res-lignes', { hasText: '+3 indices' }).waitFor({ timeout: 6000 }); // 1 pour l’Express, 2 offerts
+    await page.locator('#res-lignes', { hasText: '+2 indices' }).waitFor({ timeout: 6000 }); // les 2 offerts au premier colis du mode
     const p = await page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')));
     assert.deepEqual([p.cadeaux, p.vus.includes('ouvert-palettes')], [['palettes'], true]);
     await page.goto(url);
@@ -5810,8 +5829,9 @@ const demanderIndice = async (page) => {
   return texte;
 };
 
-test('indice spécial : l’Express reste possible, sans indice gagné ; refait seul, il en rapporte un', async () => {
-  const { page, fermer } = await ouvrirSpecial('#jeu/1');
+test('indice spécial : l’Express reste possible, sans indice gagné ; refait seul, il compte pour le chapitre', async () => {
+  // Quatre Express seuls déjà dans la tournée : celui-ci serait le cinquième.
+  const { page, fermer } = await ouvrirSpecial('#jeu/1', { meilleurs: Object.fromEntries([2, 3, 4, 5].map((n) => [n, niveaux[n - 1].m])) });
   assert.match(await page.locator('#indice').innerText(), /20 spéciaux/);
   assert.match(await demanderIndice(page), /Indice spécial\s+20 restants[\s\S]*Express reste possible, sans indice gagné\. Il t’en reste 5 pour ce niveau/i);
   await page.locator('.fantome').waitFor();
