@@ -5362,8 +5362,9 @@ test('déblocage : la fiche sort après la livraison, « Équiper » porte caiss
   assert.equal(await page.locator('#victoire').isVisible(), true);
   assert.match(await page.locator('#question').innerText(), /Collection ouverte[\s\S]*5 Express[\s\S]*Courrier et Enveloppe/i);
   assert.ok(await page.locator('#question-apercu svg').count() > 3, 'l’aperçu montre un plateau');
-  assert.deepEqual(await page.locator('.reponses button:visible').allTextContents(), ['Voir la collection', 'Équiper']);
-  await page.locator('#question-oui').click();
+  assert.deepEqual(await page.locator('#question .reponses button:visible').allTextContents(), ['Collection', 'Équiper', 'Continuer']);
+  for (const b of await page.locator('#question .reponses button').all()) assert.ok((await b.boundingBox()).height >= 48);
+  await page.locator('#question-milieu').click();
   // La réponse n'arrive qu'à la fermeture de la fiche, à l'image suivante.
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).caisse === 'postal');
   assert.deepEqual(await tenueGardee(page), ['postal', 'recommande', 'entrepot']);
@@ -5371,6 +5372,52 @@ test('déblocage : la fiche sort après la livraison, « Équiper » porte caiss
   await page.locator('#apercu svg').first().waitFor();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('#question').isVisible(), false, 'une seule fois');
+  await fermer();
+});
+
+test('déblocage : « Continuer » ferme la fiche sans rien porter', async () => {
+  const { page, fermer } = await ouvrirHabits(10, 4);
+  await page.locator('#question').waitFor();
+  const avant = await tenueGardee(page);
+  await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+  await page.locator('#question').waitFor({ state: 'hidden' });
+  await page.waitForTimeout(200);
+  assert.deepEqual(await tenueGardee(page), avant);
+  await fermer();
+});
+
+// « Enchaîner seul » : la fiche de victoire suspend la suite, sa fermeture la reprend.
+test('enchaîner seul : après une fiche de victoire, « Continuer » passe tout de suite, à côté relance les trois secondes', async () => {
+  for (const geste of ['continuer', 'à côté']) {
+    const { page, fermer } = await ouvrir('#jeu/1', { medailles: true });
+    await reglage(page, { enchainer: true });
+    await page.locator('.piece').first().waitFor();
+    await resoudreNiveau(page, 1);
+    await page.locator('#question[open]').waitFor({ timeout: 6000 });
+    const depuis = Date.now();
+    if (geste === 'continuer') {
+      await page.locator('#question-oui', { hasText: 'Continuer' }).click();
+      await page.waitForFunction(() => location.hash === '#jeu/2', null, { timeout: 1500 });
+    } else {
+      await page.mouse.click(5, 5);
+      await page.locator('#suivant.attend').waitFor({ timeout: 1000 });
+      await page.waitForFunction(() => location.hash === '#jeu/2', null, { timeout: 5000 });
+      assert.ok(Date.now() - depuis >= 2500, 'trois secondes pour revoir le résultat');
+    }
+    await fermer();
+  }
+});
+
+test('enchaîner seul : « Équiper » relance aussi les trois secondes', async () => {
+  const { page, fermer } = await ouvrirHabits(4, 4, {}, '#jeu/5');
+  await page.evaluate(() => localStorage.setItem('rush-parcels', JSON.stringify({ ...JSON.parse(localStorage.getItem('rush-parcels')), enchainer: true })));
+  await page.reload();
+  await page.locator('.piece').first().waitFor();
+  let etat = lireNiveau(niveaux[4].g);
+  for (const coup of resoudre(etat)) { await glisser(page, etat, coup); etat = jouer(etat, coup); }
+  await page.locator('#question[open]').waitFor({ timeout: 6000 });
+  await page.locator('#question .reponses button', { hasText: 'Équiper' }).click();
+  await page.waitForFunction(() => location.hash.endsWith('jeu/6'), null, { timeout: 5000 });
   await fermer();
 });
 
