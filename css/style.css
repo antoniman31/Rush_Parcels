@@ -1229,24 +1229,8 @@ body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: colu
 #guide-chrono .entete { justify-content: flex-start; gap: var(--e2); min-height: 3rem; margin: 0 calc(-1 * var(--e3)) var(--e2); padding: 0 var(--e3); }
 #guide-chrono > button { width: 100%; min-height: var(--tactile); margin: var(--e3) 0 0; border: 1px solid var(--accent-trait); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); font-size: 1rem; }
 
-/* Réglages : chaque section ouverte tient sur la page. */
+/* Réglages : le seul écran qui a le droit de défiler (décidé par Antoni) : on n'y va pas tous les jours, tout s'y lit en entier. */
 body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
-@media (max-height: 780px) {
-  #ecran-reglages details[open] { padding-bottom: 0; }
-  #ecran-reglages .signature p { line-height: 1.15; }
-  #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e1); }
-  #ecran-reglages small:not(#maj-etat), #ecran-reglages .note, #ecran-reglages .maj b { display: none; }
-  #ecran-reglages .ligne-reglage, #ecran-reglages .maj { min-height: var(--tactile); }
-  #ecran-reglages .ligne-reglage b { line-height: 1.2; } /* un libellé sur deux lignes tient dans la hauteur d'un bouton */
-  #ecran-reglages button.ligne-reglage { padding-block: var(--e1); }
-  #ecran-reglages button.ligne-reglage { margin-top: 0; }
-  #ecran-reglages .colonne { margin-top: var(--e1); }
-  /* Logo à gauche, mention et version à sa droite : une rangée au lieu de trois. */
-  #ecran-reglages .signature { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--e2); margin: 0; padding: 0; }
-  #ecran-reglages .signature .am31 { grid-row: 1 / 3; }
-  #ecran-reglages .signature p { margin: var(--e1) 0 0; font-size: 0.8125rem; }
-  #ecran-reglages .signature .version { margin: 0; }
-}
 #voir-rideau, #voir-neuf { font-size: 0.8125rem; line-height: 1.15; }
 
 /* Téléphone couché : les écrans n'y tiennent pas, on demande de le redresser (l'appli installée reste en portrait). */
@@ -1281,37 +1265,6 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-reglages .ligne-reglage, #ecran-reglages .maj { width: calc(100% - 2 * var(--e3)); }
 @media (max-width: 359px) { #ecran-reglages .maj:has(#maj-etat) { flex-wrap: wrap; } #ecran-reglages .maj:has(#maj-etat) > span { flex-basis: 100%; } #ecran-reglages .maj:has(#maj-etat) > button { flex: 1; } } /* l'état de la mise à jour au-dessus de ses boutons, au lieu d'un mot par ligne */
 #ecran-reglages :is(.themes, .grille) button { border: 2px solid var(--accent-trait); font-weight: 800; }
-/* Animations : ses quatre lignes et ses vitesses ne tiennent qu’à 48 px chacune ; plus bas, elles passent deux par deux. */
-#ecran-reglages .deux-colonnes button.ligne-reglage { width: 100%; min-height: var(--tactile); margin-top: 0; }
-#ecran-reglages .deux-colonnes button.ligne-reglage:last-child { border-bottom: 0; }
-@media (max-height: 860px) {
-  #ecran-reglages .deux-colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e3); }
-  #ecran-reglages .deux-colonnes button.ligne-reglage { gap: var(--e1); }
-  #ecran-reglages .deux-colonnes :is(.ligne-reglage > .icone, small) { display: none; }
-  #ecran-reglages .deux-colonnes b { font-size: 0.8125rem; line-height: 1.15; }
-  #ecran-reglages .deux-colonnes .interrupteur { width: 2.75rem; }
-}
-/* Très petit écran : avec le bouton « Installer », « À propos » débordait. Les marges cèdent, pas les boutons. */
-@media (max-height: 640px) {
-  #ecran-reglages .maj { margin-bottom: 2px; padding-bottom: 2px; }
-  #ecran-reglages .signature { row-gap: 0; }
-  #ecran-reglages .signature p { grid-area: 1 / 1 / 2 / 3; margin: 0; }
-  #ecran-reglages .signature :is(.am31, .version) { grid-row: 2; }
-}
-/* Petit écran : les menus l’un sous l’autre ne tiennent pas ; les fermés passent deux par deux, l’ouvert garde la largeur. */
-@media (max-height: 780px) {
-  #ecran-reglages summary.entete { min-height: 3rem; }
-  #ecran-reglages summary > .icone { height: 3rem; padding-block: 0.625rem; }
-}
-@media (max-height: 860px) {
-  #ecran-reglages:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; align-content: start; }
-  #ecran-reglages details[open] { grid-column: 1 / -1; }
-  #ecran-reglages summary > .icone { width: 2.75rem; height: 3rem; min-height: 0; padding: 0.625rem 0.5rem; }
-  #ecran-reglages summary.entete { min-height: 3rem; }
-  #ecran-reglages details:not([open]) > summary.entete { gap: var(--e1); padding-right: 2px; }
-  #ecran-reglages details:not([open]) > summary.entete b { font-size: 0.8125rem; line-height: 1.15; }
-  #ecran-reglages details:not([open]) > summary :is(.chevron, i) { display: none; }
-}
 /* Le trait sous le titre et le bord de la carte ne touchent jamais un bouton ; aucun trait après la dernière ligne. */
 #ecran-reglages details[open] { padding-bottom: var(--e2); }
 #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e2); }

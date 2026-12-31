@@ -50,6 +50,7 @@
 - [ ] Missions et Bureau, au début du jeu : les cartes fermées sont remplies, rien de coupé.
 - [ ] Statistiques : les quatre pages tiennent en entier, les blocs « par dépôt » n’arrivent qu’avec le Dépôt 2, et un glissement change de page.
 - [ ] Statistiques, page Résumé : Express, Standard (rayures) et Différé se distinguent, en clair et en sombre.
+- [ ] Réglages en accordéon : une section ouverte défile au doigt jusqu’en bas, rien ne défile de côté, « Effacer » reste atteignable.
 - [ ] Réglages : volume, animations lentes et rapides, petites animations coupées, double appui coupé, enchaîner seul (un toucher l’arrête), barre pour gaucher.
 - [ ] Thèmes Entrepôt (brun, planches) et Menuiserie (orange, sol uni) échangés, en clair et en sombre.
 - [ ] Double appui sur une caisse : elle file du seul côté libre, tremble sinon ; tutoriels à jour.
