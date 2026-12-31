@@ -11,11 +11,11 @@ import { SPECIAUX_PAR_NIVEAU } from './indice.js';
 import { neufs, lireCompteurs, fusionnerCompteurs } from './compteurs.js';
 
 export const THEMES = ['systeme', 'clair', 'sombre'];
-export const ANIMATIONS = ['normales', 'rapides', 'coupees'];
+export const ANIMATIONS = ['lentes', 'normales', 'rapides'];
 export const VOLUMES = ['bas', 'moyen', 'fort'];
 // Réglages ajoutés après coup : une ancienne sauvegarde prend ces valeurs de départ.
-// double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au premier lancement du jour, à l'ouverture du Dépôt 2 ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
-const REGLAGES = { double: true, confirmerIndice: true, rideau: true, rideauLancement: true, rideauDepot: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
+// double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au démarrage, à l'ouverture du Dépôt 2 ; petites : caisses, quai et tampon ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
+const REGLAGES = { double: true, confirmerIndice: true, rideau: true, rideauLancement: true, rideauDepot: true, petites: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.
@@ -68,6 +68,8 @@ export function lire(texte) {
   const essaiBon = (e) => estObjet(e) && Number.isInteger(e.n) && e.n >= 0 && e.n <= 100 && Number.isInteger(e.t) && e.t >= 0 && e.t <= 8.64e15;
   if (!estObjet(essais) || !Object.entries(essais).every(([id, l]) => CLES_DEFIS.includes(id) && Array.isArray(l) && l.length <= ESSAIS && l.every(essaiBon))) throw refus();
   const reglages = Object.fromEntries(Object.entries(REGLAGES).map(([cle, depart]) => [cle, o[cle] ?? depart]));
+  // « Coupées » a laissé la place à un interrupteur par animation : qui l'avait choisi garde un jeu sans mouvement.
+  if (reglages.animations === 'coupees') Object.assign(reglages, { animations: 'normales', petites: false, rideau: false, rideauLancement: false, rideauDepot: false });
   if (!ANIMATIONS.includes(reglages.animations) || !VOLUMES.includes(reglages.volume)) throw refus();
   if (Object.keys(REGLAGES).some((cle) => typeof reglages[cle] !== typeof REGLAGES[cle])) throw refus();
   const compteurs = lireCompteurs(o.compteurs ?? {});
