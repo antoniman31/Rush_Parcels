@@ -7222,6 +7222,8 @@ test('atelier de test : « Fin de chapitre » se joue en un colis, puis la parti
   await auAtelier(page, 'Jeu');
   await choisir(page, 'Fin de chapitre');
   await page.locator('#bandeau-atelier').waitFor();
+  // La pastille paraît avant le chargement des niveaux : attendre le titre, pas seulement elle.
+  await page.locator('#titre', { hasText: 'Niveau 20' }).waitFor();
   assert.equal(await page.locator('#titre').textContent(), 'Niveau 20');
   assert.notEqual(await sauvegarde(page), avant);
   await resoudreNiveau(page, 20);
