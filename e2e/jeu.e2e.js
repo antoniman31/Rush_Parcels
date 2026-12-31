@@ -7906,3 +7906,17 @@ test('indices : fermés avant le colis du jour ; son annonce les donne avec leur
   assert.equal(await page.locator('#question[open]').count(), 0, 'le tutoriel ne revient pas');
   await fermer();
 });
+
+test('atelier de test : « Avant Colis du jour » montre le cadenas puis la fiche des premiers indices, comme à un joueur neuf', async () => {
+  const { page, fermer } = await enModeTest();
+  await auAtelier(page, 'Jeu');
+  await choisir(page, 'Avant Colis du jour');
+  await page.locator('#bandeau-atelier').waitFor();
+  await page.locator('#titre', { hasText: 'Niveau 2' }).waitFor();
+  assert.equal(await page.locator('#indice').getAttribute('aria-label'), 'Indice, fermé');
+  await resoudreNiveau(page, 2);
+  await page.locator('#question.annonce[open]', { hasText: 'Colis du jour' }).waitFor({ timeout: 8000 });
+  await page.locator('#question-non').click();
+  await page.locator('#question[open]', { hasText: 'Un coup de pouce' }).waitFor({ timeout: 6000 });
+  await fermer();
+});
