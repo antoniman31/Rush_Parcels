@@ -3045,6 +3045,8 @@ test('jour raté : payer garde la série, laisser tomber la remet à zéro, ferm
   await fermer();
   ({ page, fermer, lire } = await ouvrirCalendrier());
   await page.getByRole('button', { name: 'Laisser tomber' }).click();
+  // La réponse s'écrit à la fermeture de la fiche : recharger avant la perdrait.
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).refus);
   assert.equal(await page.locator('#serie').textContent(), '0 jour');
   await page.reload();
   await page.locator('#calendrier button').first().waitFor();
@@ -5382,7 +5384,7 @@ test('déblocage : la fiche sort après la livraison, « Équiper » porte caiss
   assert.match(await page.locator('#question').innerText(), /Collection ouverte[\s\S]*5 Express[\s\S]*Courrier et Enveloppe/i);
   assert.ok(await page.locator('#question-apercu svg').count() > 3, 'l’aperçu montre un plateau');
   assert.deepEqual(await page.locator('#question .reponses button:visible').allTextContents(), ['Collection', 'Équiper', 'Continuer']);
-  for (const b of await page.locator('#question .reponses button').all()) assert.ok((await b.boundingBox()).height >= 48);
+  for (const b of await page.locator('#question .reponses button:visible').all()) assert.ok((await b.boundingBox()).height >= 48);
   await page.locator('#question-milieu').click();
   // La réponse n'arrive qu'à la fermeture de la fiche, à l'image suivante.
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).caisse === 'postal');
