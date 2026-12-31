@@ -14,8 +14,8 @@ export const THEMES = ['systeme', 'clair', 'sombre'];
 export const ANIMATIONS = ['normales', 'rapides', 'coupees'];
 export const VOLUMES = ['bas', 'moyen', 'fort'];
 // Réglages ajoutés après coup : une ancienne sauvegarde prend ces valeurs de départ.
-// double : double appui sur une caisse ; rideau : bilan entre deux chapitres ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
-const REGLAGES = { double: true, confirmerIndice: true, rideau: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
+// double : double appui sur une caisse ; rideau, rideauLancement, rideauDepot : le rideau à lames en fin de chapitre, au premier lancement du jour, à l'ouverture du Dépôt 2 ; enchainer : niveau suivant tout seul ; gaucher : barre du bas inversée.
+const REGLAGES = { double: true, confirmerIndice: true, rideau: true, rideauLancement: true, rideauDepot: true, enchainer: false, gaucher: false, animations: 'normales', volume: 'moyen' };
 // Ce que « Tout effacer » garde : les goûts du joueur, pas ses scores.
 export const GOUTS = ['theme', 'son', 'vibre', 'confirmer', 'veille', 'masquer', 'caisse', 'colis', 'ambiance', 'depuis', ...Object.keys(REGLAGES)];
 // Le tutoriel et les consignes de mode : une fois vus (ou passés), ils ne reviennent pas seuls.

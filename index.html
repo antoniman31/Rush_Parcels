@@ -26,7 +26,7 @@
     </header>
 
     <section id="ecran-accueil" hidden>
-      <p class="marque" aria-hidden="true"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
+      <p class="marque" aria-hidden="true"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><g id="logo-dessin"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></g></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
       <div id="vue-jouer">
       <div class="depart-bloc">
       <div class="depots" id="depots-accueil" role="group" aria-label="Dépôt"></div>
@@ -437,7 +437,7 @@
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="chair"><b>Confort</b><span class="chevron" aria-hidden="true"></span></summary>
         <button type="button" class="ligne-reglage" data-effet="veille" data-icone="wb_sunny"><span><b>Écran toujours allumé</b><small>Pas de veille pendant une partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="warehouse"><span><b>Rideau de chapitre</b><small>Bilan entre deux chapitres</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" id="regler-rideaux" data-icone="warehouse"><span><b>Rideaux</b><small>Quand les montrer</small></span><em class="regler"><b id="rideaux-compte"></b> <span>Régler</span><i class="chevron" aria-hidden="true"></i></em></button>
         <button type="button" class="ligne-reglage" data-effet="enchainer" data-icone="bolt"><span><b>Enchaîner seul</b><small>Colis suivant après 3 secondes</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="gaucher" data-icone="undo"><span><b>Barre pour gaucher</b><small>Inverse les boutons du bas en partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
       </details>
@@ -553,16 +553,23 @@
         <li><span data-icone="ios_share"></span><span>Touche <b>«&nbsp;Partager&nbsp;»</b> dans Safari</span></li>
         <li><span data-icone="add_box"></span><span>Puis <b>«&nbsp;Sur l’écran d’accueil&nbsp;»</b></span></li>
       </ol>
+      <div id="question-rideaux" hidden>
+        <button type="button" class="ligne-reglage" data-effet="rideauLancement" data-icone="warehouse"><span><b>Rideau au lancement</b><small>À chaque démarrage</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="local_shipping"><span><b>Rideau de fin de chapitre</b><small>Coupé&nbsp;: bilan sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="rideauDepot" data-icone="add_home"><span><b>Rideau du Dépôt&nbsp;2</b><small>Coupé&nbsp;: annonce sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+      </div>
       <button type="button" id="question-sauver" data-icone="download" hidden><span>Télécharger une sauvegarde</span></button>
       <div class="reponses"><button type="button" id="question-non"></button><button type="button" id="question-oui"></button></div>
     </div>
   </dialog>
   <div class="rideau ferme-tout" id="paysage" role="alert" aria-labelledby="paysage-titre">
     <div class="fiche"><p class="entete"><span data-icone="mobile_rotate"></span><b>Écran couché</b></p><h1 id="paysage-titre">Redresse ton téléphone</h1><p id="paysage-texte">Le jeu se joue en portrait.</p><p id="pause" hidden><span><span data-icone="pause"><span class="lu">Temps</span></span><b id="pause-temps"></b></span> <b>En pause</b></p></div>
+    <span class="plaque" aria-hidden="true"><span><svg class="logo-jeu" viewBox="0 0 512 512"><use href="#logo-dessin"/></svg><span><em>RUSH</em><strong>PARCELS</strong></span></span></span>
   </div>
   <section class="rideau ferme-tout" id="maintenance" aria-labelledby="maintenance-titre" hidden>
     <div class="fiche"><p class="entete"><span data-icone="warehouse"></span><b>Maintenance</b><i>Quai fermé</i></p><h1 id="maintenance-titre" tabindex="-1">On réorganise l’entrepôt</h1><p>Une grande mise à jour arrive. Le jeu sera de nouveau accessible dès qu’elle sera prête.</p><button type="button" class="principal" id="maintenance-verifier">Vérifier maintenant</button><small id="maintenance-etat" role="status"></small></div>
+    <span class="plaque" aria-hidden="true"><span><svg class="logo-jeu" viewBox="0 0 512 512"><use href="#logo-dessin"/></svg><span><em>RUSH</em><strong>PARCELS</strong></span></span></span>
   </section>
-  <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><span class="entete"><span id="rideau-icone"></span><b id="rideau-sujet"></b><i id="rideau-note"></i></span><strong id="rideau-titre"></strong><span id="rideau-texte"></span><span id="rideau-don" data-icone="diamond" hidden><span></span></span><span id="rideau-explication" hidden>Un indice spécial montre un coup sans faire perdre l’Express&nbsp;: 5 au plus par niveau, jamais au colis du jour.</span><span class="action" id="rideau-compris" hidden>Compris</span></span></button>
+  <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><span class="entete"><span id="rideau-icone"></span><b id="rideau-sujet"></b><i id="rideau-note"></i></span><strong id="rideau-titre"></strong><span id="rideau-cases" aria-hidden="true" hidden></span><span id="rideau-texte"></span><span id="rideau-don" data-icone="diamond" hidden><span></span></span><span id="rideau-explication" hidden>Un indice spécial montre un coup sans faire perdre l’Express&nbsp;: 5 au plus par niveau, jamais au colis du jour.</span><span class="action" id="rideau-compris" hidden>Compris</span></span><span class="plaque" aria-hidden="true"><span><svg class="logo-jeu" viewBox="0 0 512 512"><use href="#logo-dessin"/></svg><span><em>RUSH</em><strong>PARCELS</strong></span></span></span></button>
 </body>
 </html>
