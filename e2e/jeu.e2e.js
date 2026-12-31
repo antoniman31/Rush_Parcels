@@ -4492,7 +4492,7 @@ test('paliers : au huitième colis, l’annonce montre le mode, « Essayer » le
     const larges = await fiche.evaluate((d) => [d.querySelector('.fiche').clientWidth, d.querySelector('.entete').offsetWidth, d.querySelector('#question-cadeau .icone')?.getBoundingClientRect().width ?? 0]);
     assert.ok(Math.abs(larges[0] - larges[1]) <= 1 && larges[2] >= 16, `${ou} : étiquette et ampoule ${larges}`);
     assert.ok(await fiche.evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.getBoundingClientRect().top >= 0), `${ou} : la fiche tient`);
-    for (const b of await page.locator('#question .reponses button').all()) assert.ok((await b.boundingBox()).height >= 48, ou);
+    for (const b of await page.locator('#question .reponses button:visible').all()) assert.ok((await b.boundingBox()).height >= 48, ou);
     await page.locator('#question-oui').click();
     await page.waitForURL(/#pal\/1$/, { timeout: 5000 });
     await page.locator('#plateau .piece').first().waitFor();
@@ -5365,7 +5365,7 @@ test('déblocage : la fiche sort après la livraison, « Équiper » porte caiss
   assert.match(await page.locator('#question').innerText(), /Collection ouverte[\s\S]*5 Express[\s\S]*Courrier et Enveloppe/i);
   assert.ok(await page.locator('#question-apercu svg').count() > 3, 'l’aperçu montre un plateau');
   assert.deepEqual(await page.locator('#question .reponses button:visible').allTextContents(), ['Collection', 'Équiper', 'Continuer']);
-  for (const b of await page.locator('#question .reponses button').all()) assert.ok((await b.boundingBox()).height >= 48);
+  for (const b of await page.locator('#question .reponses button:visible').all()) assert.ok((await b.boundingBox()).height >= 48);
   await page.locator('#question-milieu').click();
   // La réponse n'arrive qu'à la fermeture de la fiche, à l'image suivante.
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).caisse === 'postal');
