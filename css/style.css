@@ -1662,7 +1662,15 @@ div.carte .avancee i { height: 0.625rem; }
 .sous-reglage { margin: var(--e2) 0 var(--e1); font-weight: 800; }
 #ecran-reglages .themes button { padding-inline: var(--e1); font-size: clamp(0.8125rem, 3.8vw, 1rem); }
 
-/* Barre pour gaucher : les gestes de la partie dans l’ordre inverse, sous l’autre pouce. */
+/* Mode gaucher : les boutons du haut en miroir, et les gestes de la partie sous l’autre pouce. */
+.gaucher header { flex-direction: row-reverse; }
+.gaucher header #ouvrir-reglages { margin: 0 auto 0 0; }
+.gaucher:has(#ecran-accueil:not([hidden])) header { right: auto; left: 0; }
+.gaucher #ecran-accueil .marque { padding-right: 0; padding-left: calc(var(--tactile) + var(--e2)); }
+.gaucher .bandeau-test { right: auto; left: calc(var(--tactile) + var(--e2)); }
+.gaucher:has(#ecran-reglages:not([hidden])) .bandeau-test { left: 0; }
+.gaucher:has(#ecran-accueil:not([hidden])) .bandeau-test { left: auto; right: 0; }
+.gaucher.en-test .titre { padding: 0 0 0 calc(var(--tactile) + var(--e2)); }
 .gaucher .barre .actions { flex-direction: row-reverse; }
 .gaucher .barre #relecture { flex-wrap: wrap-reverse; }
 

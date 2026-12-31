@@ -3985,12 +3985,28 @@ test('réglage « Volume » : la force du son suit le choix', async () => {
   await fermer();
 });
 
-test('réglage « Barre pour gaucher » : les gestes dans l’ordre inverse', async () => {
+test('réglage « Mode gaucher » : les gestes dans l’ordre inverse', async () => {
   const { page, fermer } = await ouvrir('#jeu/1');
   const ordre = async () => { await page.locator('.piece').first().waitFor(); return (await page.locator('#annuler').boundingBox()).x < (await page.locator('#recommencer').boundingBox()).x; };
   assert.equal(await ordre(), true);
   await reglage(page, { gaucher: true });
   assert.equal(await ordre(), false);
+  await fermer();
+});
+
+test('réglage « Mode gaucher » : les boutons du haut changent de côté, à l’accueil aussi', async () => {
+  const { page, fermer } = await ouvrir('#jeu/1', { viewport: { width: 320, height: 568 } });
+  await reglage(page, { gaucher: true });
+  await page.locator('.piece').first().waitFor();
+  const x = async (s) => { const b = await page.locator(s).boundingBox(); return { g: b.x, d: b.x + b.width }; };
+  const [roue, titre, maison, retour] = [await x('#ouvrir-reglages'), await x('#titre'), await x('#maison'), await x('#retour')];
+  assert.ok(roue.d <= titre.g && titre.d <= maison.g && maison.d <= retour.g, JSON.stringify({ roue, titre, maison, retour }));
+  await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
+  await page.goto(`${url}?essai`);
+  await page.locator('#ecran-accueil .marque em').waitFor();
+  const [r, m, pastille] = [await x('#ouvrir-reglages'), await x('#ecran-accueil .marque em'), await x('.bandeau-test button')];
+  assert.ok(r.d <= m.g, `la roue à gauche du titre : ${JSON.stringify({ r, m })}`);
+  assert.ok(pastille.g >= r.d && pastille.g >= m.d, `la pastille à droite, sans rien couvrir : ${JSON.stringify({ r, m, pastille })}`);
   await fermer();
 });
 

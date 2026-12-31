@@ -23,6 +23,7 @@
 - [ ] Barres du bas : onglets et boutons faciles à toucher, haut pâle quand il n’y a rien à annuler ou plus d’indice, relecture de la solution sur deux rangées.
 - [ ] Primes du colis du jour : « Voir ma surprise » saute, le colis s’ouvre, les indices pleuvent sans saccade ; animation coupée, une simple fiche.
 - [ ] Colis du jour : quatre essais comptés, « Rejouer » seulement sans Express, jour raté proposé au retour.
+- [ ] Mode gaucher : roue à gauche, maison et flèche à droite, à l’accueil, en partie et dans les listes.
 - [ ] Colis du jour : cases du mois lisibles, jour en cours cerné, « +2 » ou tes coups selon « Masquer le minimum ».
 - [ ] Fin de partie : le colis géant à la couleur du colis porté, le cachet au milieu, rien d’écrit deux fois ; perdu en carton terni ; colis du jour, rush et Sans faute compris.
 - [ ] Camion, arrivée : temps lisible, temps des cinq colis, cachet « Record » ou « Expédié » ; « Repartir », « Série suivante » et « Les séries » mènent au bon endroit ; le geste retour ramène à l’accueil.
