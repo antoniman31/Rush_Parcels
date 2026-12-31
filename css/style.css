@@ -251,18 +251,13 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
   flex: 0 1 min(100cqw + 6px, 100cqh - var(--bandeau) - var(--talon) - var(--sol-min) - var(--sous-barre, 0px)); min-height: 0;
   container-type: size; display: flex; justify-content: center; border-block: 3px solid var(--cadre);
 }
-/* Sans faute : pas de barre, donc du sol jusqu'en bas. Le plateau garde la taille qu'il aura si elle revient, après un raté. */
-body:has(#barre[hidden]):has(#ecran-jeu.sans:not([hidden])) { padding-bottom: env(safe-area-inset-bottom); }
-body:has(#barre[hidden]) #ecran-jeu.sans { --sous-barre: var(--barre); }
-/* Solution : la seconde rangée de boutons prend sur le talon, pas sur la taille du plateau. */
-body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) #ecran-jeu { --sous-barre: calc(-1 * (var(--coupon) + var(--e1))); }
 .sol { position: relative; flex: 1 0 0; min-height: max-content; display: grid; align-content: center; }
 .sol:has(.guide:not([hidden])) { padding: 6px var(--e2); }
 .sol:has(.guide:not([hidden])) .decor { display: none; }
 .decor { position: absolute; inset: 0; container-type: size; }
 .decor svg { display: block; width: 100%; height: 100%; fill: var(--cadre); opacity: 0.28; }
 .route { fill: none; stroke: var(--cadre); stroke-width: 5; stroke-linecap: round; }
-@container (max-height: 3.4rem) { .decor svg { display: none; } }
+@container (max-height: 2.5rem) { .decor svg { display: none; } }
 
 /* Le bandeau, de même hauteur dans tous les états : le chiffre sur l'étiquette, puis la piste où le colis avance. */
 .panneau { flex: none; height: var(--bandeau); display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); background: var(--carte); }
@@ -451,22 +446,50 @@ button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 .barre .actions > * { flex: 1 1 0; }
 /* Boutons égaux tant que ça tient ; avec une police large, seul celui au texte long s'élargit, au lieu de le couper. */
 .barre :is(.actions, .rang) > .coupon { min-width: max-content; }
-.barre #relecture { flex-wrap: wrap; }
-.barre #relecture > * { flex-basis: 30%; }
-.barre #relecture-suite { flex: 1 0 100%; }
-/* Deux rangées dans la barre : le plateau leur laisse la place. */
-body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
-/* Fin gagnée : une seconde rangée, posée au-dessus de la barre. Elle ne prend pas de place au plateau, qui sauterait pendant la sortie du colis. */
-#choix-victoire .rang { display: flex; flex: 1; gap: var(--e1); }
+/* En partie, quatre gestes : deux rangées de deux ; sur un écran court, une seule ligne, sinon les cases passaient sous 48 px
+   (demandes d'Antoni). La barre garde la même hauteur d'un bout à l'autre de la partie : le plateau ne saute pas. */
+.court { display: none; }
+@media (min-height: 640px) {
+  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
+  body:has(#ecran-jeu:not([hidden], .sans)) .barre { min-height: var(--barre); align-items: flex-end; }
+  .barre #actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .barre #relecture:has(#relecture-suite:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; }
+  /* À quatre, les deux flèches ensemble en haut ; à trois (colis du jour), l'ordre habituel reste. */
+  #relecture:has(#relecture-suite:not([hidden])) #piece-precedente { order: -1; }
+  #relecture:has(#relecture-suite:not([hidden])) #relecture-lecture { order: 1; }
+  #relecture:has(#relecture-suite:not([hidden])) #relecture-suite { order: 2; }
+  /* La seconde rangée reste libre quand la place manque au sol : le camion décoratif s'y tient. */
+  .sol { flex-basis: var(--sol-min); }
+  /* La seconde rangée se prend sur le code-barres, décoratif, pas sur les cases : sa place n'est plus réservée d'avance. */
+  .zone-plateau { flex-basis: min(100cqw + 6px, 100cqh - var(--bandeau) - var(--sol-min) - var(--sous-barre, 0px)); }
+}
+/* Sous une consigne (tutoriel, conseil), la place manque : une seule ligne, comme sur un écran court. */
+@media (min-height: 640px) and (max-height: 819.98px) {
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) { --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) .barre #actions { display: flex; }
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) #actions .long { display: none; }
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) #actions .court { display: inline; }
+}
+@media (max-height: 639.98px) {
+  :is(#actions, #relecture) .long { display: none; }
+  :is(#actions, #relecture) .court { display: inline; }
+  /* La barre du plateau n'a qu'une rangée : la fin de partie laisse la sienne en plus sur l'accusé. */
+  body:has(#rang-haut:not([hidden])) #victoire { padding-bottom: calc(var(--coupon) + var(--e1)); }
+  body:has(#choix-victoire #rang-surprise:not([hidden])) #victoire { padding-bottom: calc(5rem + var(--e1)); }
+}
+/* Fin de partie : des rangées empilées dans la barre, qui grandit vers le haut sans toucher au plateau. */
+.barre #choix-victoire { position: relative; flex-direction: column; }
+#choix-victoire .rang { display: flex; gap: var(--e1); }
 #choix-victoire .rang > * { flex: 1 1 0; }
-.barre #choix-victoire { position: relative; }
-#choix-victoire.seule .dessus { display: none; }
-body:has(#choix-victoire.seule) #victoire { padding-bottom: 0; }
+/* La surprise est seule sur sa rangée, assez haute pour que le petit colis saute dedans (demande d'Antoni). */
+.barre #voir-surprise { height: 5rem; }
+#voir-surprise .h { flex: 1; }
+body:has(#rang-surprise:not([hidden])) #victoire { padding-bottom: calc(5rem - var(--coupon)); }
 /* « Voir ma surprise » : un petit colis saute sur le bouton et une onde en part. */
 #voir-surprise { position: relative; overflow: visible; }
 #voir-surprise .h { border-radius: calc(var(--rayon) - 2px) calc(var(--rayon) - 2px) 0 0; }
 #voir-surprise .n { border-radius: 0 0 calc(var(--rayon) - 2px) calc(var(--rayon) - 2px); }
-#voir-surprise .sauteur { position: absolute; z-index: 1; left: calc(50% - 1.5rem); top: -1.25rem; width: 3rem; height: 2.375rem; transform-origin: 50% 100%; animation: sauteur 1.9s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
+#voir-surprise .sauteur { position: absolute; z-index: 1; left: calc(50% - 1.5rem); top: 1.375rem; width: 3rem; height: 2rem; transform-origin: 50% 100%; animation: sauteur 1.9s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
 #voir-surprise:not(.calme) .h .icone { visibility: hidden; }
 #voir-surprise:not(.calme)::before { content: ''; position: absolute; inset: -2px; border-radius: var(--rayon); pointer-events: none; animation: onde 1.9s ease-out infinite; }
 #voir-surprise.calme .sauteur { display: none; }
@@ -475,8 +498,6 @@ body:has(#choix-victoire.seule) #victoire { padding-bottom: 0; }
   0%, 38%, to { transform: none; } 6% { transform: scale(1.12, 0.84); } 18% { transform: translateY(-15px) rotate(-7deg) scale(0.95, 1.07); }
   30% { transform: scale(1.14, 0.85); } 46% { transform: rotate(5deg); } 53% { transform: rotate(-5deg); } 60% { transform: rotate(3deg); }
 }
-#choix-victoire .dessus { position: absolute; left: 50%; bottom: 100%; width: 100vw; box-sizing: border-box; translate: -50%; padding: var(--e2) max(var(--cote), (100vw - var(--largeur)) / 2, env(safe-area-inset-right), env(safe-area-inset-left)) var(--e1); border-top: 2px solid var(--bord); background: var(--carte); }
-#victoire { padding-bottom: calc(var(--coupon) + var(--e1) + 2px); }
 .gaucher #choix-victoire .rang { flex-direction: row-reverse; }
 /* La suite après la fin arrive avec le bordereau, pas avant. */
 .barre #choix-victoire, .barre #choix-defaite { animation: fondu 0.35s ease-out calc(var(--sortie, 0.3s) + 0.8s) backwards; }
@@ -618,8 +639,6 @@ ul.papier .par-colis b { font-size: var(--t-corps); font-variant-numeric: tabula
 /* Pas de tampon qui tombe sur le plateau : l'écran suit la sortie du dernier colis. */
 .arrivee .victoire, body:has(#ecran-jeu.arrivee) .barre #choix-victoire { animation-delay: calc(var(--sortie, 0.3s) + 0.2s); }
 /* Vingtième série : pas de suivante, les deux boutons tiennent sur la rangée du bas. */
-body:has(#ecran-jeu.arrivee) #choix-victoire.derniere .dessus { position: static; width: auto; padding: 0; border: 0; translate: none; }
-body:has(#ecran-jeu.arrivee):has(#choix-victoire.derniere) #victoire { padding-bottom: 0; }
 /* Le bouton du chapitre dit déjà où l'on est. */
 body:has(.victoire.posee:not([hidden])) #sous-titre.place { display: none; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
@@ -1788,7 +1807,8 @@ div.carte .avancee i { height: 0.625rem; }
 .gaucher:has(#ecran-accueil:not([hidden])) .bandeau-test { left: auto; right: 0; }
 .gaucher.en-test .titre { padding: 0 0 0 calc(var(--tactile) + var(--e2)); }
 .gaucher .barre .actions { flex-direction: row-reverse; }
-.gaucher .barre #relecture { flex-wrap: wrap-reverse; }
+.gaucher .barre :is(#actions, #relecture) { direction: rtl; flex-direction: row; }
+.gaucher .barre :is(#actions, #relecture) > * { direction: ltr; }
 
 /* Réglage « Petites animations » coupé : la même chose que le réglage du système. */
 :root[data-petites='non'] *, :root[data-petites='non'] *::before, :root[data-petites='non'] *::after { transition: none !important; animation: none !important; }
@@ -1934,7 +1954,7 @@ div.carte .avancee i { height: 0.625rem; }
   .barre .coupon { min-width: 0 !important; height: auto !important; min-height: var(--tactile); }
   .barre .coupon .h { min-height: 1.25rem; }
   .barre .coupon .n { height: auto; min-height: 1.1rem; font-size: min(0.625rem, 3.5vw); letter-spacing: -0.05em; }
-  .barre #actions .coupon .n { font-size: min(0.5625rem, 3.7vw); }
+  .barre :is(#actions, #choix-rate, #choix-victoire, #choix-defaite, #relecture) .coupon .n { font-size: min(0.5625rem, 3.7vw); }
   .barre .avec-nom { flex-wrap: wrap; font-size: min(0.625rem, 3.7vw); }
   /* Réglages : une section par ligne, le titre passe à la ligne. */
   #ecran-reglages details { grid-column: 1 / -1; }
@@ -1969,6 +1989,11 @@ div.carte .avancee i { height: 0.625rem; }
   .barre :is(#volets, #onglets-atelier) .coupon { flex: 1 0 30%; }
   .barre :is(#volets, #onglets-atelier) .coupon .n { display: block; height: auto; }
   body:has(:is(#ecran-stats, #ecran-atelier):not([hidden])) { padding-bottom: calc(2 * var(--barre)); } /* la barre a deux rangées : le bas de page ne passe pas dessous */
+  /* Quatre boutons ne tiennent plus de front : deux rangées, avec les mots entiers. */
+  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
+  .barre #actions:not([hidden]) { display: grid !important; grid-template-columns: 1fr 1fr; }
+  :is(#actions, #relecture) .long { display: inline !important; }
+  :is(#actions, #relecture) .court { display: none !important; }
 }
 
 /* Petit téléphone : le minimum passe à la ligne plutôt que de sortir de la fiche. */

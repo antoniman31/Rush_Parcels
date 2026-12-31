@@ -1,10 +1,14 @@
 # Reste à faire
 
 - [ ] Accueil large sur PC, par exemple Quai à gauche et Missions à droite (repoussé par Antoni le 29/12/2026).
+- [ ] Très petit écran (320 × 568) : sous la consigne du tutoriel, les cases font 37 px, sous les 48 de la règle.
 - [ ] iPhone : le geste retour depuis Missions ou Bureau ne ramène pas à Quai, Safari ne prévient pas l’appli.
 
 ## À vérifier sur le S26 et l’iPhone 17 Pro Max
 
+- [ ] « Quitter » et « Abandonner » : faciles à toucher, sans gêner les autres boutons ; « Pause » au camion cache bien le plateau.
+- [ ] Sans faute : fermer l’appli termine le parcours ; passer sur une autre appli et revenir ne le termine pas.
+- [ ] Fins de partie (gagné, perdu, colis du jour avec sa surprise, camion, Sans faute) : les boutons tombent bien sous le pouce.
 - Atelier de test (7 touches sur la version, puis Réglages) : chaque onglet tient sans défiler, les sons et vibrations se sentent, « Revenir à ma partie » rend bien ta progression.
 
 - [ ] Le jeu rouvre seul après la maintenance.

@@ -27,13 +27,13 @@ export function lignesVictoire({ aide = false, special = false, express, gagne =
 }
 
 // Défaite : le minimum se tait s'il est masqué. Au « Sans faute », « vies » est donné et compte seul.
-export function lignesDefaite({ minimum, masquer = false, vies = null, livres = 0, record = 0, essais = null, livre = false }) {
+export function lignesDefaite({ minimum, masquer = false, vies = null, record = 0, essais = null, livre = false }) {
   const faisable = masquer ? '' : `Faisable en ${s(minimum, 'coup')}`;
   if (essais !== null) return [{ image: 'inventory_2', titre: essais ? `Il reste ${s(essais, 'essai')}` : 'Plus d’essai aujourd’hui', sous: livre ? 'Ton colis reste livré' : essais ? faisable : 'Reviens demain' }];
   if (vies === null) return faisable ? [{ image: 'bolt', titre: faisable }] : [];
   // Le raté tombe sur le dernier coup permis : « faisable en 2 coups » sous « 2 coups » se lirait comme une réussite.
   if (vies) return [{ image: 'local_fire_department', titre: `Il reste ${s(vies, 'vie')}`, sous: masquer ? '' : `Le colis devait sortir en ${s(minimum, 'coup')}` }];
-  return [{ image: 'trophy', titre: livres ? `${livres} colis livrés`.replace(/^1 colis livrés/, '1 colis livré') : 'Aucun colis livré', sous: `Ton record\u00a0: ${record} colis` }];
+  return [{ image: 'trophy', titre: `Ton record\u00a0: ${record} colis` }]; // les colis passés sont en grand au-dessus
 }
 
 // L'écart se compte sur les secondes affichées, sinon « 0:52 » et « 1:01 » pourraient donner 8 ou 10.
