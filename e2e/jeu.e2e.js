@@ -2989,20 +2989,27 @@ test('primes : le haut et le bas d’un bon prennent toute sa largeur, sans vide
   await fermer();
 });
 
-// « 1 indice tous les 2 jours » n’était pas compris (demande d’Antoni) : un bon de plus, en tête de rangée, à toutes les tailles.
-test('primes : le bon des 2 jours, cinquième de la rangée, à toutes les tailles, ouvre sa fiche', async () => {
-  for (const [width, height] of [[320, 568], [360, 740], [412, 891]]) {
-    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+// « 1 indice tous les 2 jours » n’était pas compris (demande d’Antoni) : un bon de plus, sur toute la largeur quand l’écran
+// est haut, en tête de rangée sinon. Dans les deux cas, le calendrier ne doit pas passer dessous.
+test('primes : le bon des 2 jours, pleine largeur sur écran haut, dans la rangée sinon, sans déborder', async () => {
+  for (const [width, height] of [[320, 568], [360, 740], [412, 800], [360, 844], [412, 859], [320, 860], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: { '2027-05-20': 30 }, depuis: '2027-05-01', ouvertes: [] }, { viewport: { width, height } }, '2027-05-21', 'calendrier');
     const bons = page.locator('#primes-cases button');
-    assert.match(await bons.first().innerText(), /^1[\s\S]*2 jours$/, `${width}×${height}`);
-    const boites = await bons.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width), e.scrollWidth - e.clientWidth]; }));
+    await bons.first().waitFor();
+    const ou = `${width}×${height}`;
+    const boites = await bons.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { haut: Math.round(r.top), h: Math.round(r.height), l: Math.round(r.width), coupe: e.scrollWidth - e.clientWidth }; }));
     assert.equal(boites.length, 5);
-    assert.ok(boites.every(([haut, h, l, coupe]) => haut === boites[0][0] && h >= 48 && l >= 48 && coupe <= 0), JSON.stringify(boites));
-    const barre = await bons.first().locator('.bas').evaluate((e) => parseFloat(getComputedStyle(e, '::before').width) / e.getBoundingClientRect().width);
-    assert.ok(Math.abs(barre - 0.5) < 0.02, `la moitié du chemin : ${barre}`);
-    assert.equal(await page.locator('#primes-paire').count(), 0, 'plus de ligne à part');
+    assert.ok(boites.every((b) => b.h >= 48 && b.l >= 48 && b.coupe <= 0), `${ou} ${JSON.stringify(boites)}`);
+    const [paire, ...quatre] = boites;
+    assert.ok(quatre.every((b) => b.haut === quatre[0].haut), ou);
+    if (height >= 860) assert.ok(paire.haut > quatre[0].haut && paire.l > 3 * quatre[0].l, `${ou} sous les quatre, sur toute la largeur`);
+    else assert.equal(paire.haut, quatre[0].haut, `${ou} dans la rangée`);
+    assert.match(await bons.first().innerText(), height >= 860 ? /^1[\s\S]*2 jours\sd’affilée$/ : /^1[\s\S]*2 jours$/, ou);
+    const debord = await page.evaluate(() => { const c = document.querySelector('#calendrier'); return Math.round(Math.max(...[...c.children].map((e) => e.getBoundingClientRect().bottom)) - c.parentElement.getBoundingClientRect().bottom); });
+    assert.ok(debord <= 0, `${ou} : le calendrier dépasse de ${debord} px`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, ou);
     await bons.first().click();
-    assert.match(await page.locator('#question').innerText(), /Encore 1 jour/);
+    assert.match(await page.locator('#question').innerText(), /2 jours de suite|Encore 1 jour/);
     await fermer();
   }
 });

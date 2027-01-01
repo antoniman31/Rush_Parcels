@@ -581,16 +581,16 @@ function montrerPrimes(vu, aujourdhui, bilan) {
     li.firstChild.addEventListener('click', () => demander(ficheDuBon(b, vu, i)));
     return li;
   });
-  // La règle des 2 jours est un bon de plus, en tête de rangée : il ne coûte aucune hauteur. Un mois fini n'avance plus.
+  // La règle des 2 jours est un bon de plus : sous les quatre sur un écran haut, dans la rangée sinon. Un mois fini n'avance plus.
   if (enCours) bons.unshift(bonPaire(bilan.paire % 2));
   $('primes-cases').classList.toggle('cinq', enCours);
   $('primes-cases').replaceChildren(...bons);
 }
 function bonPaire(faits) {
   const li = document.createElement('li');
-  li.className = 'prochaine';
+  li.className = 'prochaine paire';
   li.style.setProperty('--part', faits / 2);
-  li.innerHTML = `<button type="button"><span class="haut">${icone('lightbulb')}1<span class="lu">\u00a0indice à gagner, </span></span><span class="bas">2 jours</span></button>`;
+  li.innerHTML = `<button type="button"><span class="haut">${icone('lightbulb')}1<span class="lu">\u00a0indice à gagner, </span></span><span class="bas">2 jours<span class="suite">\u00a0d’affilée</span></span></button>`;
   li.firstChild.addEventListener('click', () => demander(fichePrime(fichePaire(faits))));
   return li;
 }
