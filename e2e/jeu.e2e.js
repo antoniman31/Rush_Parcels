@@ -582,7 +582,7 @@ test('victoire, collection, statistiques et réglages en fiches', async () => {
 test('le camion part : une série de cinq colis, temps gardé par série, partie normale intacte', async () => {
   const { page, fermer } = await ouvrir();
   await page.locator('[data-vue=defis]').click();
-  await page.getByRole('button', { name: /Le camion part/ }).click();
+  await page.locator('#lignes-camion button[data-mode=tournees]').click();
   // Au premier passage le guide prend la place des séries : on le ferme d’abord.
   await page.locator('#compris-chrono').click();
   await page.locator('#series button').first().waitFor(); // l’écran se remplit après le changement d’adresse
@@ -2216,7 +2216,7 @@ test('geste retour d’Android : le guetteur mène à l’accueil, et la touche 
 test('geste retour au camion : l’avertissement dit que le temps est perdu', async () => {
   const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
   await page.locator('[data-vue="defis"]').click();
-  await page.locator('#mode-chrono').click();
+  await page.locator('#lignes-camion button[data-mode=tournees]').click();
   await page.locator('#depart').click();
   await page.locator('.piece').first().waitFor();
   await page.goBack();
@@ -3595,7 +3595,7 @@ test('sans faute : parcours fixe, enchaîné tout seul, trois vies, terminé si 
   const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
   const sansDefiler = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= 568);
   await page.locator('[data-vue=defis]').click();
-  await page.locator('#mode-sans').click();
+  await page.locator('#lignes-sans button[data-mode=tournees]').click();
   await page.locator('#ecran-sans').waitFor();
   assert.match(await page.locator('#ecran-sans').innerText(), /Sans Express, tu perds une vie/);
   await page.locator('#depart-sans', { hasText: 'Départ' }).click();
@@ -6240,7 +6240,8 @@ test('« Nouveau » : cadenas ouvert jusqu’à la première visite, partout, pu
     await page.locator(`[data-vue=${vue}]`).click();
     await page.locator(`#${bouton} .nouveau`).waitFor({ timeout: 5000 });
     assert.match(await page.locator(`#${bouton}`).evaluate((b) => b.getAttribute('aria-label') ?? b.textContent), /nouveau/i, bouton);
-    await page.locator(`#${bouton}`).click();
+    // Une mission s'ouvre par un de ses colis : sa carte n'est plus un bouton.
+    await page.locator(bouton === 'mode-chrono' || bouton === 'mode-sans' ? `#${bouton} button[data-mode=tournees]` : `#${bouton}`).click();
     await page.waitForFunction((h) => location.hash === `#${h}`, hash);
     await page.locator('#retour').click();
     await page.locator(`[data-vue=${vue}]`).click();
@@ -7533,7 +7534,7 @@ async function partirEtJouer(options) {
   // Depuis l'accueil, comme un joueur : entré par l'adresse, le geste retour n'aurait nulle part où revenir.
   await o.page.goto(url);
   await o.page.locator('[data-vue="defis"]').click();
-  await o.page.locator('#mode-chrono').click();
+  await o.page.locator('#lignes-camion button[data-mode=tournees]').click();
   await o.page.locator('#depart').click();
   await attendreGo(o.page);
   const plateau = lireNiveau(niveaux[0].g);
@@ -7825,7 +7826,7 @@ test('« Quitter » : la fiche à chaque appui, même sans coup joué', async ()
 test('camion : « Pause » arrête le chrono et cache le plateau, seul « Reprendre » relance, « Abandonner » quitte', async () => {
   const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
   await page.locator('[data-vue="defis"]').click();
-  await page.locator('#mode-chrono').click();
+  await page.locator('#lignes-camion button[data-mode=tournees]').click();
   await page.locator('#depart').click();
   await page.locator('button.piece:enabled').first().waitFor({ timeout: 8000 });
   assert.deepEqual((await boutonsDeBarre(page)).map((b) => b.id), ['annuler', 'recommencer', 'mettre-pause', 'sortir']);
@@ -8886,12 +8887,12 @@ test('missions : camion et sans faute en quatre colis chacun, rien de coupé', a
     await page.locator('[data-vue=defis]').click();
     const ou = `${width}×${height}`;
     for (const id of ['#lignes-camion', '#lignes-sans']) {
-      const m = await page.locator(`${id} > span`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), fond: getComputedStyle(e).backgroundImage, coupe: e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('span, b')].some((x) => x.scrollWidth > x.clientWidth + 1) }; }));
+      const m = await page.locator(`${id} > button`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), fond: getComputedStyle(e).backgroundImage, coupe: e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('span, b')].some((x) => x.scrollWidth > x.clientWidth + 1) }; }));
       assert.equal(m.length, 4, ou);
       assert.deepEqual([new Set(m.map((c) => c.x)).size, new Set(m.map((c) => c.y)).size], [2, 2], `${ou} ${id}`);
       assert.ok(m.every((c) => c.fond.includes('gradient') && !c.coupe), `${ou} ${id} ${JSON.stringify(m)}`);
     }
-    assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > span'), [], ou);
+    assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > button'), [], ou);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
     await fermer();
   }
@@ -8924,7 +8925,7 @@ test('missions : camion et sans faute fermés en quatre colis scellés, rien de 
       assert.deepEqual(m.map((c) => c.nom), ['Tournées', 'Palettes', 'Fragile', 'Double'], ou);
       assert.deepEqual([new Set(m.map((c) => c.x)).size, new Set(m.map((c) => c.y)).size], [2, 2], `${ou} ${id}`);
       assert.ok(m.every((c) => c.trait === 'dashed' && c.cadenas && !c.coupe), `${ou} ${id} ${JSON.stringify(m)}`);
-      assert.match(await page.locator(`#lignes-${id} > .but`).innerText(), /encore \d+ colis/, ou);
+      assert.match(await page.locator(`#but-${id} .but`).innerText(), /encore \d+ colis/, ou);
     }
     assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > span'), [], ou);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
@@ -8957,6 +8958,82 @@ test('colis du jour : chaque fiche arrive emballée, un appui montre le plateau'
       assert.ok(f[0] <= 1 && f[1] <= 1, `${ou} : la fiche défile ${f}`);
       await page.locator('#question-oui').click();
     }
+    await fermer();
+  }
+});
+
+// Demandé par Antoni : chaque colis ouvre son onglet ; plus de « Choisir » ni de « Voir » ; fermée, toute la carte ouvre sa fiche.
+test('missions : toucher un colis ouvre l’onglet de son mode', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.locator('[data-vue=defis]').click();
+    for (const [carte, lignes, adresse] of [['#mode-chrono', '#lignes-camion', '#chrono'], ['#mode-sans', '#lignes-sans', '#sans']]) {
+      assert.equal(await page.locator(`${carte} .action`).count(), 0);
+      const colis = page.locator(`${lignes} button`);
+      assert.equal(await colis.count(), 4, carte);
+      for (const c of await colis.all()) assert.ok(Math.min(...Object.values(await c.boundingBox()).slice(2)) >= 47.5, `${width} ${carte}`);
+      for (const nom of ['Fragile', 'Double']) {
+        await colis.filter({ hasText: nom }).click();
+        await page.waitForURL(new RegExp(`${adresse}$`));
+        await page.locator('#onglets button[aria-pressed=true]:visible', { hasText: nom }).waitFor({ timeout: 5000 });
+        await page.goto(page.url().replace(adresse, '#'));
+        await page.locator('[data-vue=defis]').click();
+      }
+    }
+    await fermer();
+  }
+});
+
+test('missions : carte fermée, un toucher sur un colis scellé ouvre sa fiche', async () => {
+  const { page, fermer } = await ouvrir('', { paliers: true });
+  await page.locator('[data-vue=defis]').click();
+  for (const [carte, titre] of [['#mode-chrono', 'Le camion part'], ['#mode-sans', 'Sans faute']]) {
+    assert.equal(await page.locator(`${carte} .action`).count(), 0);
+    await page.locator(`${carte} .scelle`).nth(1).click({ force: true });
+    await page.locator('#question[open]').waitFor();
+    assert.match(await page.locator('#question').innerText(), new RegExp(titre));
+    await page.locator('#question-non').click();
+  }
+  await fermer();
+});
+
+// Demandé par Antoni : la jauge d'une carte fermée monte sous le titre, et les colis des deux cartes restent alignés dans tous les états.
+test('missions : les colis des deux cartes sont alignés dans tous les états', async () => {
+  const livres = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 30]));
+  const etats = [
+    ['deux fermées', { meilleurs: livres(12) }, 8],
+    ['camion seul ouvert, nouveau', { meilleurs: livres(17) }, 4],
+    ['camion seul ouvert, déjà visité', { meilleurs: livres(17), vus: ['tuto', 'visite-chrono'] }, 4],
+    ['deux ouvertes, nouvelles', { meilleurs: livres(40) }, 0],
+    ['une seule visitée, avec un meilleur temps', { meilleurs: livres(40), vus: ['tuto', 'visite-chrono'], series: { 'tournees-1': 61000 } }, 0],
+  ];
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891], [440, 956], [1280, 720]]) {
+    const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width, height } });
+    for (const [nom, donnees, scelles] of etats) {
+      await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 2, vus: ['tuto'], ...donnees }));
+      await page.reload();
+      // Une sauvegarde fabriquée peut ouvrir des fiches d'annonce en chaîne : on change d'onglet sans passer par elles.
+      await page.evaluate(() => document.querySelector('[data-vue=defis]').click());
+      await page.locator('#lignes-sans > *').first().waitFor();
+      const ou = `${width}×${height} ${nom}`;
+      const bords = (id) => page.locator(`#${id} > :is(button, .scelle)`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }));
+      assert.equal(await page.locator('#vue-defis .scelle').count(), scelles, ou);
+      assert.deepEqual(await bords('lignes-camion'), await bords('lignes-sans'), ou);
+      // Étiquette et colis prennent toute la carte, centrés.
+      for (const id of ['mode-chrono', 'mode-sans']) {
+        const m = await page.locator(`#${id}`).evaluate((c) => { const r = (e) => e.getBoundingClientRect(); const [a, e, l] = [r(c), r(c.querySelector('.etiquette')), r(c.querySelector('.lignes'))]; return [a.width - e.width, (l.left - a.left) - (a.right - l.right)]; });
+        assert.ok(m[0] <= 5 && Math.abs(m[1]) <= 2, `${ou} ${id} : ${m}`);
+      }
+      for (const id of ['camion', 'sans']) {
+        const but = page.locator(`#but-${id} .but`);
+        if (await but.count()) assert.ok((await but.boundingBox()).y < (await bords(`lignes-${id}`))[0][0], `${ou} : la jauge est au-dessus des colis`);
+      }
+      assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > *'), [], ou);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
+    }
+    // Les noms des colis ouverts gardent leur petite étiquette grasse, sous le compte.
+    const m = await page.locator('#lignes-camion button').first().evaluate((b) => { const [n, c] = [b.querySelector('span'), b.querySelector('b')]; return [getComputedStyle(n).fontWeight, n.getBoundingClientRect().top > c.getBoundingClientRect().top]; });
+    assert.deepEqual(m, ['800', true]);
     await fermer();
   }
 });

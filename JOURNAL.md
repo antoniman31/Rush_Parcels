@@ -1096,3 +1096,9 @@ Fermées, les deux cartes montrent leurs quatre modes en colis ternis ; leurs r�
 ### Colis du jour : fiches emballées, un appui pour voir — 01/01/2027
 
 Chaque fiche d’une date arrive avec son plateau emballé ; un appui le montre.
+
+### Missions : un colis, un onglet — 01/01/2027
+
+Toucher un colis du camion ou du Sans faute ouvre directement son mode ; les boutons « Choisir » et « Voir » sont retirés.
+
+Retouche d'Antoni dans la foulée : la jauge d'une carte fermée monte sous le titre, et les colis des deux cartes restent alignés dans tous les états (fermées, une ouverte, deux ouvertes). L'éclair Express des fiches emballées est foncé en sombre.

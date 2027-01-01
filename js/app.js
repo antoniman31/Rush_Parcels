@@ -1173,8 +1173,12 @@ function afficherAccueil() {
     $('attente-mois').innerHTML = montrerSemaineType() + jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil);
   } else for (const id of ['mode-jour', 'mode-mois']) signalerNouveau($(id), 'jour', `Colis du jour, nouveau, ${libelleDate(aujourdhui)}. Ouvrir le calendrier.`);
 
-  const lignes = (id, l) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part]) => {
-    const e = document.createElement('span');
+  // Camion et Sans faute : chaque colis est un bouton, qui ouvre l'onglet de son mode.
+  const lignes = (id, l) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part], i) => {
+    // Dans Bureau, la carte est déjà un bouton : ses lignes restent de simples textes.
+    const mission = id === 'lignes-camion' || id === 'lignes-sans';
+    const e = document.createElement(mission ? 'button' : 'span');
+    if (mission) { e.type = 'button'; e.dataset.mode = ONGLETS[i][0]; }
     e.innerHTML = `${icone(dessin)}<span>${nom}</span><b>${valeur}</b><i class="jauge" style="--part:${part}" aria-hidden="true"></i>`;
     return e;
   }));
@@ -1186,23 +1190,22 @@ function afficherAccueil() {
   $('reste-sans').innerHTML = `<b>${enCours + 1}</b><span>Colis en cours</span>`;
   $('nb-sans').textContent = Math.max(0, ...Object.values(progression.sans));
   lignes('lignes-sans', ONGLETS.map(([id, nom, dessin]) => { const n = recordSans(id); return [dessin, nom, n, n / 100]; }));
-  $('action-camion').textContent = 'Choisir';
-  $('action-sans').textContent = Object.values(parcours).some((p) => p?.n) ? 'Continuer' : 'Choisir';
   for (const [id, cle, detail] of [['chrono', 'camion', `séries sur ${80 * lotsOuverts()}`], ['sans', 'sans', 'record sur 100']]) {
     const [b, ferme, { seuil, icone: dessin }] = [$(`mode-${id}`), !modeOuvert(id), palier(id)];
     b.classList.toggle('ferme', ferme);
     b.querySelector('.etiquette .icone').outerHTML = icone(ferme ? 'lock' : dessin);
-    b.querySelector('.corps > small').textContent = detail;
-    b.querySelector('.corps > small').hidden = ferme;
+    b.querySelector('.corps small').textContent = detail;
+    b.querySelector('.corps small').hidden = ferme;
     $(`reste-${cle}`).hidden = ferme || (id === 'chrono' ? temps === Infinity : !enCours); // jamais un tiret seul
-    b.removeAttribute('aria-label');
+    const tout = b.querySelector('.tout');
+    tout.hidden = !ferme;
+    if (!ferme) $(`but-${cle}`).replaceChildren();
     if (!ferme) { signalerNouveau(b, id); continue; }
     b.querySelector('.nouveau').hidden = true;
-    b.setAttribute('aria-label', `${palier(id).nom}, fermé. S’ouvre à ${seuil} colis livrés, encore ${seuil - toutLivre(progression)}.`);
+    tout.setAttribute('aria-label', `${palier(id).nom}, fermé. S’ouvre à ${seuil} colis livrés, encore ${seuil - toutLivre(progression)}.`);
     $(`nb-${cle}`).textContent = seuil;
-    $(`lignes-${cle}`).innerHTML = ONGLETS.map(([, nom]) => `<span class="scelle"><span aria-hidden="true">${icone('lock')}</span><span>${nom}</span></span>`).join('')
-      + jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil);
-    $(`action-${cle}`).textContent = 'Voir';
+    $(`lignes-${cle}`).innerHTML = ONGLETS.map(([, nom]) => `<span class="scelle"><span aria-hidden="true">${icone('lock')}</span><span>${nom}</span></span>`).join('');
+    $(`but-${cle}`).innerHTML = jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil);
   }
 
   $('nb-semaine').textContent = s.cetteSemaine;
@@ -3487,13 +3490,20 @@ function brancherCommandes() {
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-fragiles').addEventListener('click', () => { location.hash = 'fragiles'; });
   $('mode-doubles').addEventListener('click', () => { location.hash = 'doubles'; });
-  $('mode-chrono').addEventListener('click', () => { location.hash = 'chrono'; });
+  // Ouverte, la carte ne réagit qu'à ses colis ; fermée, le bouton qui la couvre ouvre sa fiche.
+  const surMission = (carte, adresse) => carte.addEventListener('click', (e) => {
+    const colis = e.target.closest('button[data-mode]');
+    if (colis) { onglet = colis.dataset.mode; serieChoisie = null; } else if (!e.target.closest('.tout')) return;
+    if (adresse === 'sans') bilanSans = '';
+    location.hash = adresse;
+  });
+  surMission($('mode-chrono'), 'chrono');
   $('depart').addEventListener('click', partir);
   [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i, volet.n === i && volet.moitie === 1 ? 2 : 1)));
   addEventListener('resize', () => { if (!$('ecran-stats').hidden) montrerVolet(volet.n, volet.moitie); });
   $('mode-collection').addEventListener('click', () => { if (collectionAccessible()) location.hash = 'collection'; else direCollectionFermee(); });
   $('mode-medailles').addEventListener('click', () => { location.hash = 'medailles'; });
-  $('mode-sans').addEventListener('click', () => { bilanSans = ''; location.hash = 'sans'; });
+  surMission($('mode-sans'), 'sans');
   $('depart-sans').addEventListener('click', () => { bilanSans = ''; location.hash = `sans/${onglet}`; });
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });
   $('mode-tournees').addEventListener('click', () => { location.hash = 'tournees'; });

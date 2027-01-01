@@ -66,14 +66,16 @@
         <button type="button" class="feuille" id="apres-mini" aria-label="Mois suivant">›</button>
       </div>
       <div class="deux">
-        <button type="button" class="fiche carte" id="mode-chrono">
+        <div class="fiche carte bouton" id="mode-chrono">
+          <button type="button" class="tout" hidden></button>
           <span class="etiquette" data-icone="timer"><b id="nb-camion"></b></span>
-          <span class="corps"><span class="nom"><b>Le camion part</b><span class="nouveau" hidden>Nouveau</span></span><small>séries sur 80</small><span class="lignes" id="lignes-camion"></span><span class="reste" id="reste-camion"></span><span class="action" aria-hidden="true" id="action-camion"></span></span>
-        </button>
-        <button type="button" class="fiche carte" id="mode-sans">
+          <span class="corps"><span class="tete-mission"><span class="nom"><b>Le camion part</b><span class="nouveau" hidden>Nouveau</span></span><small>séries sur 80</small><span class="reste" id="reste-camion"></span><span id="but-camion"></span></span><span class="lignes" id="lignes-camion"></span></span>
+        </div>
+        <div class="fiche carte bouton" id="mode-sans">
+          <button type="button" class="tout" hidden></button>
           <span class="etiquette" data-icone="local_fire_department"><b id="nb-sans"></b></span>
-          <span class="corps"><span class="nom"><b>Sans faute</b><span class="nouveau" hidden>Nouveau</span></span><small>record sur 100</small><span class="lignes" id="lignes-sans"></span><span class="reste" id="reste-sans"></span><span class="action" aria-hidden="true" id="action-sans"></span></span>
-        </button>
+          <span class="corps"><span class="tete-mission"><span class="nom"><b>Sans faute</b><span class="nouveau" hidden>Nouveau</span></span><small>record sur 100</small><span class="reste" id="reste-sans"></span><span id="but-sans"></span></span><span class="lignes" id="lignes-sans"></span></span>
+        </div>
       </div>
       </div>
       <div id="vue-suivi">
