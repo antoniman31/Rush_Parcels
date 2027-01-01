@@ -1294,7 +1294,7 @@ function boutonNiveau(n, actuel, prefixe, action = null) {
   const mot = note ? note.nom : ouvert ? 'À livrer' : '';
   const marque = note ? `<span class="colis-marque">${tamponJour(note.id)}</span>` : ouvert ? '' : `<span class="cadenas">${icone('lock')}</span>`;
   // Minimum masqué : pas d'écart, le score du joueur au pied du colis.
-  const bas = ecart && `<span class="bas${progression.masquer ? ' score' : ''}">${ecart}<small> ${motCoups(ecart)}</small></span>`;
+  const bas = ecart && `<span class="bas${progression.masquer ? ' score' : ''}">${ecart}<small class="lu"> ${motCoups(ecart)}</small></span>`;
   b.innerHTML = `<span class="milieu"><b>${numeroAffiche(n)}</b></span>${marque}<span class="long lu">${mot}</span>${bas}`;
   b.setAttribute('aria-label', `Niveau ${numeroAffiche(n)}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : ouvert ? 'à livrer' : 'verrouillé'}`);
   if (n === actuel && !note) b.setAttribute('aria-current', 'true');

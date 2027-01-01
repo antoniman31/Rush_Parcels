@@ -1271,7 +1271,6 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 @media (max-height: 759px) { #question-niveaux li { aspect-ratio: auto; height: calc(var(--tactile) + 4px); } #question-niveaux button.colis { height: var(--tactile); min-height: var(--tactile); aspect-ratio: auto; } }
 @media (max-width: 379px) { .niveaux button.colis .bas { top: auto; bottom: 1px; } }
 .niveaux button.colis .bas.score { position: static; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); line-height: 1.15; }
-.niveaux button.colis .bas small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .niveaux button.colis.a-livrer { justify-content: center; }
 .niveaux button.colis.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
 .niveaux button.colis.verrou { justify-content: center; color: var(--texte); }
@@ -2363,4 +2362,7 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
   .bande-chapitre > :is(.ameliorer, .rien) { flex-basis: 100%; }
   .liste-niveaux .groupe-niveaux.fiche { flex: none; }
   .primes-chapitre .primes-cases { flex-wrap: wrap; }
+  /* Le « ? » du camion et du Sans faute passe dans le flux : posé au coin, la fiche le coupait. */
+  :is(#fiche-chrono, #fiche-sans) .corps { padding-right: var(--e2); }
+  :is(#fiche-chrono, #fiche-sans) .aide-chapitre { position: static; align-self: flex-end; }
 }
