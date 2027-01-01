@@ -8873,3 +8873,22 @@ test('missions : les flèches montrent le mois précédent, les étiquettes sont
   assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps'), []);
   await fermer();
 });
+
+// Choisi par Antoni : au camion et au Sans faute, un colis par mode, deux par rangée.
+test('missions : camion et sans faute en quatre colis chacun, rien de coupé', async () => {
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrir('#', { viewport: { width, height } });
+    await page.addStyleTag({ content: '* { letter-spacing: 0.04em !important; }' });
+    await page.locator('[data-vue=defis]').click();
+    const ou = `${width}×${height}`;
+    for (const id of ['#lignes-camion', '#lignes-sans']) {
+      const m = await page.locator(`${id} > span`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), fond: getComputedStyle(e).backgroundImage, coupe: e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('span, b')].some((x) => x.scrollWidth > x.clientWidth + 1) }; }));
+      assert.equal(m.length, 4, ou);
+      assert.deepEqual([new Set(m.map((c) => c.x)).size, new Set(m.map((c) => c.y)).size], [2, 2], `${ou} ${id}`);
+      assert.ok(m.every((c) => c.fond.includes('gradient') && !c.coupe), `${ou} ${id} ${JSON.stringify(m)}`);
+    }
+    assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > span'), [], ou);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
+    await fermer();
+  }
+});
