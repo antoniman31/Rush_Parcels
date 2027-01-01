@@ -1003,12 +1003,15 @@ function montrerSemaineType() {
   return `<span class="regle">Un plateau par jour, de plus en plus dur jusqu’au samedi.</span><span class="prevu">${durs.map((m, i) => `<span><em>${progression.masquer ? '' : `<b>${m}</b>`}<i style="--part:${m / Math.max(...durs)}"></i></em>${'LMMJVSD'[i]}</span>`).join('')}</span>`;
 }
 
+let moisMini = ''; // le mois feuilleté sur Missions ; vide : celui en cours
 function montrerMois(aujourdhui) {
+  const vu = moisMini || aujourdhui;
   const ici = new Set(semaine({}, aujourdhui).map(([d]) => d));
   // La semaine entière sur un écran court, même à cheval sur deux mois.
   const premierFait = Object.keys(progression.jour).sort()[0] ?? aujourdhui;
   const comptes = {};
-  const dates = [...ici].filter((d) => d < aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)).concat(mois(aujourdhui), [...ici].filter((d) => d > aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)));
+  // Un mois passé se montre seul : la semaine à cheval n'a de sens que pour le mois en cours.
+  const dates = moisMini ? mois(vu) : [...ici].filter((d) => d < aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)).concat(mois(aujourdhui), [...ici].filter((d) => d > aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)));
   const lettres = [...'LMMJVSD'].map((l) => { const b = document.createElement('b'); b.textContent = l; return b; });
   $('mode-mois').querySelector('.mois').replaceChildren(...lettres, ...dates.map((d) => {
     const i = document.createElement('i');
@@ -1020,12 +1023,16 @@ function montrerMois(aujourdhui) {
     const etat = fait !== undefined ? tampon(fait, colisDu(colis, d).m).id : paye ? 'paye' : perdu ? 'rate' : d < aujourdhui && d > premierFait ? 'manque' : '';
     i.className = fait !== undefined ? `livre ${etat}` : etat || (d === aujourdhui ? 'suivant' : d > aujourdhui ? 'futur' : '');
     if (ici.has(d)) i.classList.add('semaine-ici');
-    if (d.slice(0, 7) !== aujourdhui.slice(0, 7)) i.classList.add('hors');
+    if (d.slice(0, 7) !== vu.slice(0, 7)) i.classList.add('hors');
     else if (etat) comptes[etat] = (comptes[etat] ?? 0) + 1;
     i.innerHTML = `<b>${Number(d.slice(8))}</b>${etat ? `<span class="colis-marque">${tamponJour(etat)}</span>` : ''}`;
     return i;
   }));
   $('mode-mois').querySelector('.legende-mois').innerHTML = legendeMois(comptes, 'span');
+  $('mode-mois').querySelector('.mois-nom').textContent = libelleMois(vu).toLowerCase();
+  // Comme au calendrier : jamais avant le mois du premier jour de jeu.
+  $('avant-mini').disabled = vu.slice(0, 7) <= [premierFait, progression.depuis || aujourdhui].sort()[0].slice(0, 7);
+  $('apres-mini').disabled = !moisMini;
 }
 
 const legendeMois = (comptes, balise) => [['express', 'Express'], ['standard', 'Standard'], ['differe', 'Différé'], ['rate', 'Raté'], ['paye', 'Payé'], ['manque', 'Manqué']]
@@ -3323,7 +3330,7 @@ function naviguer() {
   else if (vue === 'reglages') { $('ouvrir-atelier').hidden = !(modeTest || atelierActif()); afficherEffets(); $('etat-progression').textContent = ''; for (const b of document.querySelectorAll('[data-revoir]')) b.disabled = !modeOuvert(PALIER_DE[b.dataset.revoir]); $('revoir-rush').disabled = !rushAccessible(); document.querySelector('#ecran-reglages details').open = true; } // les autres se replient seules (même « name »)
   else if (vue === 'stats') afficherStats();
   else if (vue === 'atelier') afficherAtelier();
-  else if (vue === 'accueil') { afficherAccueil(); annoncer(); proposerInstallation(); }
+  else if (vue === 'accueil') { moisMini = ''; afficherAccueil(); annoncer(); proposerInstallation(); }
   montrerSorties(); // en dernier : en partie, elle lit le plateau qui vient d'être posé
   gererVeille();
 }
@@ -3556,6 +3563,12 @@ function brancherCommandes() {
   $('voir-surprise').insertAdjacentHTML('beforeend', '<svg class="sauteur" viewBox="0 0 240 190" aria-hidden="true"><g stroke="#5b3a16" stroke-width="9" stroke-linejoin="round"><path d="M20 58h200v126H20z" fill="#c08a4a"/><path d="M12 24h216v36H12z" fill="#d9ab6b"/><path d="M100 24h40v160h-40z" fill="#e6c48c"/></g></svg>');
   $('voir-surprise').addEventListener('click', () => { location.hash = 'calendrier'; });
   $('aide-jour').addEventListener('click', () => ficheAide());
+  for (const [id, ecart] of [['avant-mini', -1], ['apres-mini', 1]]) $(id).addEventListener('click', () => {
+    const aujourdhui = dateParis(new Date());
+    moisMini = moisVoisin(moisMini || aujourdhui, ecart);
+    if (moisMini.slice(0, 7) === aujourdhui.slice(0, 7)) moisMini = '';
+    montrerMois(aujourdhui);
+  });
   for (const [id, ecart] of [['mois-avant', -1], ['mois-apres', 1]]) $(id).addEventListener('click', () => { moisVu = moisVoisin(moisVu || dateParis(new Date()), ecart); if (moisVu.slice(0, 7) === dateParis(new Date()).slice(0, 7)) moisVu = ''; $('cachet-mois').classList.remove('tombe'); afficherCalendrier(); });
   $('continuer').addEventListener('click', continuerCourse);
   $('suivant').addEventListener('click', () => {

@@ -1680,7 +1680,7 @@ button.carte:not(.large) .nom { justify-content: center; }
 .mois .rate { border: 1px dashed var(--danger); }
 .mois i:has(.colis-marque) { justify-content: space-between; }
 .mois i:has(.colis-marque) > b { padding: 0 2px; border-radius: 3px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); }
-.mois .colis-marque { display: grid; place-items: center; flex: 0 1 auto; width: min(1.25rem, 100%); min-height: 0; margin-bottom: 1px; transform: rotate(-8deg); border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); }
+.mois .colis-marque { display: grid; place-items: center; flex: 0 1 auto; width: min(1.25rem, 100%); min-height: 0; margin-bottom: 1px; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); }
 .mois .colis-marque .icone { width: 0.6875rem; height: 0.6875rem; }
 .mois .express .colis-marque { border-color: var(--encre-accent); }
 .mois :is(.standard, .paye) .colis-marque { border-color: var(--tampon-standard); }
@@ -1688,12 +1688,20 @@ button.carte:not(.large) .nom { justify-content: center; }
 .mois .suivant { border: 2px solid var(--accent-trait); }
 .mois .futur { border-color: transparent; }
 #mode-mois .legende-mois { margin: 0; }
+/* Les flèches tiennent dans la bande blanche : elles sont à côté du grand bouton, pas dedans. */
+.feuille { position: absolute; left: 0.5625rem; z-index: 1; width: 3rem; height: 3rem; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); font-size: 1.5rem; font-weight: 800; }
+#avant-mini { top: var(--e2); }
+#apres-mini { bottom: var(--e2); }
+.feuille:disabled { opacity: 0.3; }
+.mois-nom { text-align: center; font: 800 var(--t-petit) ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.carte-mois.ferme :is(.feuille, .mois-nom) { display: none; }
 .carte-mois.ferme .legende-mois { display: none; }
 #vue-suivi .large .corps { gap: var(--e1); }
 #vue-suivi .large .semaine { flex: 1; min-height: 0; height: auto; margin: 0; }
 @media (max-height: 850px) { #mode-mois .legende-mois { display: none; } :is(#vue-defis, #vue-suivi) .reste { display: none; } #vue-suivi > .large { flex-grow: 0.75; } }
 @media (max-height: 700px) {
   .carte-mois { flex-grow: 0.6; }
+  .carte-mois :is(.feuille, .mois-nom) { display: none; } /* seule la semaine en cours tient */
   .mois > :is(b, i:not(.semaine-ici)) { display: none; }
   .mois > .hors { display: grid; } /* la semaine en cours seulement */
   :is(#mode-mois, .large) > .etiquette { width: 3.5rem !important; font-size: 1.375rem; }

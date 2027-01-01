@@ -1076,3 +1076,7 @@ Le jour manqué a lui aussi son étiquette.
 ### Missions : le mois en colis — 01/01/2027
 
 Le mois de l'onglet Missions reprend les colis et étiquettes du calendrier, avec leur légende ; il distingue désormais raté et manqué.
+
+### Missions : mois précédents, étiquettes droites — 01/01/2027
+
+Deux flèches feuillettent les mois depuis le premier jour de jeu ; les étiquettes du mois ne sont plus inclinées.

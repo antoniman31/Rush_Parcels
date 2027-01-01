@@ -8847,3 +8847,29 @@ test('missions : colis du jour fermé, ni mois ni légende', async () => {
   assert.equal(await page.locator('#mode-mois .legende-mois').isVisible(), false);
   await fermer();
 });
+
+// Demandé par Antoni : revoir les mois précédents depuis Missions, sans remonter avant le premier jour de jeu, étiquettes droites.
+test('missions : les flèches montrent le mois précédent, les étiquettes sont droites', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: { '2026-11-03': 1, '2026-11-04': 30, '2026-12-01': 8 }, depuis: '2026-11-01' }, { viewport: { width: 412, height: 891 } }, '2026-12-10', 'calendrier');
+  await page.locator('#calendrier button').first().waitFor();
+  await page.goto(page.url().replace('#calendrier', '#'));
+  // Une surprise de prime peut s'ouvrir sur l'accueil : ce n'est pas le sujet ici.
+  await page.locator('#surprise, #ecran-accueil').first().waitFor({ state: 'attached' });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
+  await page.locator('[data-vue=defis]').click();
+  const faits = () => page.locator('#mode-mois .mois i.livre:not(.hors)').count();
+  const nom = () => page.locator('#mode-mois .mois-nom').textContent();
+  const [avant, apres] = [page.locator('#avant-mini'), page.locator('#apres-mini')];
+  for (const b of [avant, apres]) assert.ok(Math.min(...Object.values(await b.boundingBox()).slice(2)) >= 47.5);
+  assert.deepEqual([await faits(), await nom(), await apres.isDisabled(), await avant.isDisabled()], [1, 'décembre 2026', true, false]);
+  assert.equal(await page.locator('#mode-mois .colis-marque').first().evaluate((e) => getComputedStyle(e).transform), 'none');
+  await avant.click();
+  assert.deepEqual([await faits(), await nom(), await apres.isDisabled(), await avant.isDisabled()], [2, 'novembre 2026', false, true]);
+  assert.equal(await page.locator('#mode-mois .legende-mois .express b').textContent(), '1');
+  assert.equal(await page.locator('#ecran-accueil').isVisible(), true, 'les flèches n’ouvrent pas le calendrier');
+  await apres.click();
+  assert.equal(await nom(), 'décembre 2026');
+  assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps'), []);
+  await fermer();
+});
