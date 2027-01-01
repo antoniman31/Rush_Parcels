@@ -1051,3 +1051,7 @@ Sous le mois du colis du jour, les trois chiffres tiennent sur un billet à poin
 ### Les primes sur une seule ligne — 01/01/2027
 
 Le bon des 2 jours ne passe plus sous les autres sur écran haut : les cinq tiennent sur une ligne (demande d’Antoni après essai).
+
+### Jour payé en colis bleu, deux indices le même jour — 01/01/2027
+
+Un jour payé est un colis bleu au tampon diamant, compté dans la légende ; le mot « payé » quitte la case. Deux pastilles le même jour se chevauchent ; sous 384 px de large, une seule pastille moitié jaune moitié bleue.

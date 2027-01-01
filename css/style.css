@@ -2118,19 +2118,6 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 .gain.normal { background: var(--indice); }
 .gain.special { background: var(--special); }
 .gain .icone { width: 0.75rem; height: 0.75rem; }
-/* Numéro à gauche, pastilles à droite, dans le colis. Deux pastilles se recouvrent un peu ; écran étroit, elles s'empilent. */
-#calendrier button:has(.gain) .milieu { align-self: flex-start; margin-left: 4px; }
-#calendrier .gain { position: absolute; top: 3px; right: 4px; width: 0.875rem; height: 0.875rem; }
-#calendrier .gain .icone { width: 0.625rem; height: 0.625rem; }
-/* Deux pastilles : l'une sous l'autre, et le tampon descend au pied pour ne rien couvrir. */
-#calendrier .gain.normal ~ .gain.special, #calendrier .gain.special:has(~ .gain.normal) { top: 18px; }
-#calendrier button:has(.gain ~ .gain) .colis-marque { margin-block: auto 0; }
-@media (max-width: 359px) {
-  #calendrier .gain { width: 0.75rem; height: 0.75rem; }
-  #calendrier .gain .icone { width: 0.5rem; height: 0.5rem; }
-  #calendrier .gain.normal ~ .gain.special, #calendrier .gain.special:has(~ .gain.normal) { top: 16px; }
-  #calendrier button:has(.gain ~ .gain) .colis-marque { height: 0.875rem; }
-}
 .legende-mois, .legende-indices { display: flex; flex: none; margin: var(--e1) 0 0; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); list-style: none; text-align: center; font-size: var(--t-mini); font-weight: 800; }
 .legende-mois li, .legende-indices li { flex: 1; min-width: 0; }
 .legende-mois li + li, .legende-indices li + li { border-left: 1px dashed var(--bord); }
@@ -2154,15 +2141,6 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 #calendrier button:has(.bas) :is(.milieu b, .bas) { line-height: 1; }
 #calendrier button:has(.bas) .colis-marque { height: 1.25rem; }
 @media (max-height: 700px) { #calendrier button:has(.bas) .colis-marque { height: 0.875rem; } #calendrier button:has(.bas) .colis-marque .icone { width: 0.75rem; height: 0.75rem; } }
-@media (max-width: 359px) {
-  #calendrier button:has(.gain) .milieu b { padding-inline: 1px; }
-  #calendrier button:has(.gain) .milieu { margin-left: 3px; }
-  #calendrier .gain { width: 0.6875rem; height: 0.6875rem; top: 2px; }
-  #calendrier .gain.normal ~ .gain.special, #calendrier .gain.special:has(~ .gain.normal) { top: 14px; }
-  #calendrier button:has(.gain ~ .gain) .colis-marque { transform: none; }
-}
-#calendrier button:has(.gain ~ .gain) .colis-marque { transform: none; height: 1.375rem; }
-@media (max-width: 359px) { #calendrier button:has(.gain ~ .gain) .colis-marque { height: 0.875rem; } }
 /* Série, record et mois sur un billet : une bande, des pointillés entre les trois, le code-barres au bout. */
 #ecran-calendrier .billet { display: flex; align-items: stretch; gap: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); }
 #ecran-calendrier .billet div { flex: 1; min-width: 0; border: 0; border-right: 2px dashed var(--accent-trait); border-radius: 0; padding: 2px 4px; }
@@ -2173,3 +2151,29 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 @media (max-height: 660px) { #ecran-calendrier .billet div { display: flex; flex-direction: row; justify-content: center; gap: 4px; align-items: baseline; padding: 0 2px; } #ecran-calendrier .billet dd { font-size: 0.875rem; } }
 /* La CI a une police plus large : la légende passe à la ligne plutôt que de couper « Manqué ». */
 .legende-mois { flex-wrap: wrap; } .legende-mois li { min-width: max-content; padding-inline: 1px; }
+/* Jour payé d'un indice spécial : un colis bleu, qui ne se confond pas avec un colis livré (choix d'Antoni). */
+#calendrier button.paye::before { background: light-dark(#bfe1f6, #2a4a61); border-color: var(--tampon-standard); }
+#calendrier button.paye .colis-marque { border-color: var(--tampon-standard); transform: rotate(-8deg); }
+.legende-mois li.paye .haut .icone { color: var(--tampon-standard); }
+/* Pastilles d'indice : en haut à droite du colis, le numéro passant à gauche. Deux le même jour : elles se chevauchent
+   (choix d'Antoni) ; écran étroit, une seule pastille moitié jaune moitié bleue, qui laisse le numéro libre. */
+#calendrier button:has(.gain) .milieu { align-self: flex-start; margin-left: 4px; }
+#calendrier .gain { position: absolute; top: 3px; right: 4px; width: 0.875rem; height: 0.875rem; }
+#calendrier .gain .icone { width: 0.625rem; height: 0.625rem; }
+#calendrier button:has(.gain ~ .gain) .milieu { margin-left: 2px; }
+#calendrier button:has(.gain ~ .gain) .milieu b { padding-inline: 1px; }
+@media (min-width: 384px) {
+  #calendrier button:has(.gain ~ .gain) .gain.normal { right: 11px; }
+  #calendrier button:has(.gain ~ .gain) .gain.special { z-index: 1; }
+}
+@media (max-width: 383px) {
+  #calendrier button:has(.gain ~ .gain) .gain .icone { visibility: hidden; }
+  #calendrier button:has(.gain ~ .gain) .gain.normal { clip-path: inset(0 50% 0 0); }
+  #calendrier button:has(.gain ~ .gain) .gain.special { clip-path: inset(0 0 0 50%); }
+}
+@media (max-width: 359px) {
+  #calendrier button:has(.gain) .milieu { margin-left: 3px; }
+  #calendrier button:has(.gain) .milieu b { padding-inline: 1px; }
+  #calendrier .gain { top: 2px; width: 0.6875rem; height: 0.6875rem; }
+  #calendrier .gain .icone { width: 0.5rem; height: 0.5rem; }
+}

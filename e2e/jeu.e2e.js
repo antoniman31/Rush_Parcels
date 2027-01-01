@@ -4905,7 +4905,7 @@ test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien d
     assert.equal(await texte('#serie'), '4 j');
     assert.equal(await texte('#serie-record'), '4 j');
     assert.equal(await texte('#jours-mois'), '5/31 j');
-    assert.deepEqual(await page.locator('#legende-mois li b').allTextContents(), ['2', '1', '2', '0', '1']);
+    assert.deepEqual(await page.locator('#legende-mois li b').allTextContents(), ['2', '1', '2', '0', '0', '1']);
     assert.deepEqual(await page.locator('#calendrier button').evaluateAll((l) => l.slice(21, 28).map((b) => b.className)), ['standard', 'manque', 'differe', 'express', 'differe', 'express', 'a-livrer']);
     await tient('calendrier', '#calendrier button');
 
@@ -8508,7 +8508,7 @@ test('calendrier : un colis par jour, raté et manqué différenciés, la légen
     assert.match(await cases.nth(24).getAttribute('aria-label'), /manqué$/, ou);
     assert.match(await cases.nth(25).getAttribute('aria-label'), /raté$/, ou);
     const legende = await page.locator('#legende-mois li').evaluateAll((l) => l.map((li) => li.textContent.replace(/\s+/g, ' ').trim()));
-    assert.deepEqual(legende, ['2 Express', '1 Standard', '0 Différé', '1 Raté', '3 Manqué'], ou);
+    assert.deepEqual(legende, ['2 Express', '1 Standard', '0 Différé', '1 Raté', '0 Payé', '3 Manqué'], ou);
     // Demande d’Antoni : le numéro en haut du colis, le tampon à mi-chemin entre lui et le rayon.
     const ecart = await cases.nth(21).evaluate((b) => { const r = (e) => e.getBoundingClientRect(); const c = r(b.querySelector('.milieu b')); const t = r(b.querySelector('.colis-marque')); const haut = r(b).top; return [t.top - c.bottom, r(b).bottom - 4 - t.bottom, c.top - haut]; });
     assert.ok(Math.abs(ecart[0] - ecart[1]) <= 3 && ecart[2] <= 8, `${ou} tampon pas centré : ${ecart}`);
@@ -8573,9 +8573,9 @@ test('fiche d’un jour : minimum masqué absent, pas de solution tant que le jo
   await fermer();
 });
 // Vu sur la capture : deux gains le même jour passaient l’un sous l’autre, le second coupé.
-test('calendrier : deux gains le même jour, deux pastilles qui ne se touchent ni ne couvrent le tampon', async () => {
+test('calendrier : deux gains le même jour, les deux pastilles laissent le numéro et le tampon libres', async () => {
   const ouvertes = [...[2, 4, 6, 8, 10, 12, 14].map((j) => `paire:2026-12-${String(j).padStart(2, '0')}`), 'm7:2026-12', 'm14:2026-12'];
-  for (const [width, height] of [[320, 568], [412, 891]]) {
+  for (const [width, height] of [[320, 568], [360, 740], [384, 832], [412, 891]]) {
     const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(14, 1), ouvertes }, { viewport: { width, height } }, '2026-12-15', 'calendrier');
     const jour = page.locator('#calendrier button').nth(13);
     await jour.waitFor();
@@ -8583,11 +8583,16 @@ test('calendrier : deux gains le même jour, deux pastilles qui ne se touchent n
     assert.equal(m.length, 3);
     const [c, a, z] = m;
     const libres = (x, y) => x.right <= y.left + 0.5 || y.right <= x.left + 0.5 || x.bottom <= y.top + 0.5 || y.bottom <= x.top + 0.5;
-    assert.ok(libres(a, z), `${width}×${height} : elles se chevauchent`);
-    const t = await jour.locator('.colis-marque').evaluate((e) => e.getBoundingClientRect().toJSON());
-    assert.ok(libres(a, t) && libres(z, t), `${width}×${height} : une pastille couvre le tampon`);
-    // Décorative : la case entière se touche. Sur 320 px elle rétrécit à 11 px pour loger à côté d’un numéro à deux chiffres.
-    for (const g of [a, z]) assert.ok(g.left >= c.left - 0.5 && g.right <= c.right + 0.5 && g.width >= 11, `${width}×${height} ${JSON.stringify(g)}`);
+    const ou = `${width}×${height}`;
+    assert.ok(Math.abs(a.top - z.top) < 1, `${ou} : pas sur la même ligne`);
+    if (width >= 384) assert.ok(Math.abs(a.left - z.left) >= a.width / 2 - 1, `${ou} : la pastille du dessous est trop cachée`);
+    else {
+      assert.ok(Math.abs(a.left - z.left) < 1, `${ou} : il faut une seule pastille`);
+      assert.equal(await jour.evaluate((b) => [...b.querySelectorAll('.gain')].filter((g) => getComputedStyle(g).clipPath !== 'none').length), 2, `${ou} : pas en deux moitiés`);
+    }
+    const num = await jour.locator('.milieu b').evaluate((e) => e.getBoundingClientRect().toJSON());
+    const tampon = await jour.locator('.colis-marque').evaluate((e) => e.getBoundingClientRect().toJSON());
+    for (const g of [a, z]) assert.ok(libres(g, num) && libres(g, tampon) && g.left >= c.left && g.right <= c.right, `${ou} : une pastille déborde ou couvre`);
     await fermer();
   }
 });
@@ -8635,4 +8640,18 @@ test('calendrier : la pastille d’indice reste dans son colis, sans couvrir le 
     assert.deepEqual(defauts, [], `${width}×${height}`);
     await fermer();
   }
+});
+
+// Demande d’Antoni : un jour payé est un colis bleu au tampon diamant, compté dans la légende, sans le mot sur la case.
+test('calendrier : un jour payé est un colis bleu au diamant, compté à part', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), payes: ['2026-12-10', '2026-12-11'], ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, {}, '2026-12-12', 'calendrier');
+  const payes = page.locator('#calendrier button.paye');
+  await payes.first().waitFor();
+  assert.equal(await payes.count(), 2);
+  assert.deepEqual([await payes.first().locator('.colis-marque svg').count(), (await payes.first().textContent()).trim()], [1, '10']);
+  assert.match((await page.locator('#legende-mois li.paye').textContent()).replace(/\s+/g, ' ').trim(), /^2 Payé$/);
+  assert.deepEqual(await page.locator('#legende-indices li').evaluateAll((l) => l.map((e) => e.textContent.trim())), ['Indice gagné', 'Spécial gagné']);
+  const [fondPaye, fondLivre] = await page.$$eval('#calendrier button', (l) => [l[10], l[4]].map((b) => getComputedStyle(b, '::before').backgroundColor + getComputedStyle(b, '::before').borderColor));
+  assert.notEqual(fondPaye, fondLivre);
+  await fermer();
 });
