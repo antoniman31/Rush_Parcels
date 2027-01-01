@@ -1688,6 +1688,7 @@ button.carte:not(.large) .nom { justify-content: center; }
 .mois .suivant { border: 2px solid var(--accent-trait); }
 .mois .futur { border-color: transparent; }
 #mode-mois .legende-mois { margin: 0; }
+.carte-mois.ferme .legende-mois { display: none; }
 #vue-suivi .large .corps { gap: var(--e1); }
 #vue-suivi .large .semaine { flex: 1; min-height: 0; height: auto; margin: 0; }
 @media (max-height: 850px) { #mode-mois .legende-mois { display: none; } :is(#vue-defis, #vue-suivi) .reste { display: none; } #vue-suivi > .large { flex-grow: 0.75; } }
