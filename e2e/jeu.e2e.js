@@ -2978,6 +2978,17 @@ test('primes : sept jours, l’explication des indices spéciaux suit la premiè
   await fermer();
 });
 
+// Vu sur PC : le bouton centrait son contenu, les pointillés étaient courts et l’orange ne les touchait pas.
+test('primes : le haut et le bas d’un bon prennent toute sa largeur, sans vide entre les deux', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['m7:2026-12'] }, {}, '2026-12-10', 'calendrier');
+  const ecarts = await page.$$eval('#primes-cases button', (bons) => bons.map((b) => {
+    const [t, h, d] = [b, b.querySelector('.haut'), b.querySelector('.bas')].map((e) => e.getBoundingClientRect());
+    return [t.width - h.width, t.width - d.width, d.top - h.bottom].map((n) => Math.round(Math.abs(n)));
+  }));
+  assert.deepEqual(ecarts, Array(4).fill([0, 0, 0]));
+  await fermer();
+});
+
 test('primes : chaque bon ouvre sa fiche, mystère ou avancée', async () => {
   const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, {}, '2026-12-10', 'calendrier');
   const bons = page.locator('#primes-cases button');
