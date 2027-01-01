@@ -8670,3 +8670,38 @@ test('colis du jour : sans essai restant, le ticket dit raté et 0 essai', async
     await fermer();
   }
 });
+
+// Vu par Antoni : dans le résumé d’un jour, le chiffre chevauchait l’ampoule, sans la couleur des indices.
+test('résumé d’un jour : l’indice gagné est coloré, le chiffre à côté du rond', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, {}, '2026-12-10', 'calendrier');
+  await page.locator('#calendrier button').first().waitFor();
+  await page.locator('#calendrier button:has(.gain.normal)').first().click();
+  const m = await page.locator('#question-resume .gain').first().evaluate((g) => {
+    const rond = g.querySelector('.icone'); const r = rond.getBoundingClientRect();
+    const texte = document.createRange(); texte.selectNodeContents(g.lastChild); const t = texte.getBoundingClientRect();
+    return { ecart: t.left - r.right, fond: getComputedStyle(rond).backgroundColor, cadre: getComputedStyle(g).borderTopWidth };
+  });
+  assert.ok(m.ecart >= 0, JSON.stringify(m));
+  assert.equal(m.cadre, '0px', 'plus de cercle autour du tout');
+  assert.equal(m.fond, 'rgb(255, 217, 102)');
+  await fermer();
+});
+
+// Choisi par Antoni (T3) : le mois est une étiquette au centre, entre les deux flèches.
+test('calendrier : le mois est centré entre les flèches, sur une étiquette', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+    await page.locator('#calendrier button').first().waitFor();
+    const m = await page.evaluate(() => {
+      const r = (id) => document.querySelector(id).getBoundingClientRect();
+      const a = r('#mois-avant'); const b = r('#mois-apres'); const t = r('#mois'); const h = document.querySelector('#mois');
+      return { gauche: t.left - a.right, droite: b.left - t.right, ligne: Math.abs((t.top + t.bottom) / 2 - (a.top + a.bottom) / 2), coupe: h.scrollWidth > h.clientWidth + 1, fond: getComputedStyle(h).backgroundColor };
+    });
+    assert.ok(m.gauche >= 0 && m.droite >= 0, `${width} : ${JSON.stringify(m)}`);
+    assert.ok(Math.abs(m.gauche - m.droite) <= 2, `${width} centré : ${JSON.stringify(m)}`);
+    assert.ok(m.ligne <= 2, `${width} même ligne : ${JSON.stringify(m)}`);
+    assert.ok(!m.coupe, `${width} coupé`);
+    assert.equal(m.fond, 'rgb(255, 250, 240)', 'le blanc des étiquettes');
+    await fermer();
+  }
+});

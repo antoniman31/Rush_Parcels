@@ -564,7 +564,7 @@ function afficherCalendrier() {
   $('jouer-talon').innerHTML = livre ? `${icone('refresh')}<span><span class="lu">Rejouer · </span>${enEssais(reste)}</span>` : `${icone('play_arrow')}<span class="lu">Jouer</span>`;
   couper($('jouer-jour'), icone(livre ? 'refresh' : 'calendar_today'), livre ? `Rejouer · ${enEssais(reste)}` : 'Jouer');
 }
-const pastillesGain = ({ normal, special }) => [['diamond', special], ['lightbulb', normal]].filter(([, n]) => n).map(([dessin, n]) => `<span class="gain">${icone(dessin)}${n}</span>`).join('');
+const pastillesGain = ({ normal, special }) => [['diamond', special], ['lightbulb', normal]].filter(([, n]) => n).map(([dessin, n]) => `<span class="gain ${dessin === 'diamond' ? 'special' : 'normal'}">${icone(dessin)}${n}</span>`).join('');
 const motsGain = ({ normal, special }) => [special && `${special} ${special > 1 ? 'indices spéciaux' : 'indice spécial'}`, normal && `${normal} indice${normal > 1 ? 's' : ''}`].filter(Boolean).join(', ');
 const enEssais = (n) => `${n} essai${n > 1 ? 's' : ''}`;
 

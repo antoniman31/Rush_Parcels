@@ -1342,9 +1342,12 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
   body:has(#ecran-calendrier:not([hidden])) { padding-bottom: env(safe-area-inset-bottom); }
 }
 #ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tete-mois { display: grid; grid-template-columns: 1fr repeat(3, auto); align-items: center; column-gap: var(--e1); }
-.tete-mois h2 { margin: 0; font-size: var(--t-corps); text-transform: capitalize; }
-.tete-mois h2 { grid-area: 1 / 1; }
+/* Le mois est une étiquette au centre, entre les deux flèches (choix d'Antoni). */
+.tete-mois { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: var(--e1); }
+.tete-mois h2 { grid-area: 1 / 2 / 3 / 3; justify-self: center; margin: 0; padding: 4px 8px; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); font-family: ui-monospace, monospace; font-size: var(--t-petit); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+.tete-mois #mois-avant { grid-column: 1; }
+.tete-mois #mois-apres { grid-column: 3; }
+.tete-mois button:last-child { grid-column: 4; }
 .tete-mois p { grid-area: 2 / 1; margin: 0; font-size: 0.8125rem; }
 .tete-mois button { grid-row: 1 / 3; margin: 0; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
 /* Les primes du mois : quatre bons coupés, remplis quand ils sont gagnés, en pointillés tant qu'ils sont loin. */
@@ -1552,7 +1555,10 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-resume ul { display: flex; flex-direction: column; gap: var(--e2); width: 6.5rem; margin: 0; padding: 0; list-style: none; text-align: center; }
 #question-resume li { overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
 #question-resume .haut { display: flex; align-items: center; justify-content: center; gap: var(--e2); padding: 2px; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
-#question-resume .gain { display: inline-flex; align-items: center; gap: 2px; }
+#question-resume .gain { display: inline-flex; align-items: center; gap: 4px; }
+/* La couleur des indices est sur le rond de l'icône : le chiffre reste à côté, lisible dans les deux thèmes. */
+#question-resume .gain .icone { box-sizing: content-box; width: 0.875rem; height: 0.875rem; padding: 3px; border: 1px solid #241a10; border-radius: 50%; background: var(--indice); color: #241a10; }
+#question-resume .gain.special .icone { background: var(--special); }
 #question-resume .haut .icone { width: 1rem; height: 1rem; }
 #question-resume .bas { display: block; padding: 2px; font-size: var(--t-petit); }
 #question-neuf li { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); }
@@ -2049,7 +2055,8 @@ div.carte .avancee i { height: 0.625rem; }
   /* La fiche des gains monte jusqu'au carton : un fond sous le titre, et elle défile s'il y a beaucoup de gains. */
   /* Mois, flèches et aide ne tiennent plus côte à côte : ils passent à la ligne. */
   .tete-mois { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; }
-  .tete-mois h2 { grid-area: 1 / 1 / 2 / -1; }
+  .tete-mois h2 { grid-area: 1 / 1 / 2 / -1; white-space: normal; }
+  .tete-mois #mois-avant, .tete-mois #mois-apres, .tete-mois button:last-child { grid-column: auto; }
   .tete-mois p { grid-area: 2 / 1 / 3 / -1; }
   .tete-mois button { grid-row: 3; }
   /* Quatre bons de front couperaient « encore 7 ». */
@@ -2114,10 +2121,10 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 #calendrier button.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
 #calendrier button:is(.verrou, [class='']):disabled::before { border: 1px dashed var(--bord); border-bottom: 0; background: none; }
 #calendrier button.verrou .milieu b { border-color: transparent; background: none; color: var(--texte); opacity: 0.6; }
-.gain { display: inline-flex; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; border: 1px solid var(--encre); border-radius: 50%; color: var(--encre); }
-.gain.normal { background: var(--indice); }
-.gain.special { background: var(--special); }
-.gain .icone { width: 0.75rem; height: 0.75rem; }
+:is(#calendrier, .legende-indices) .gain { display: inline-flex; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; border: 1px solid var(--encre); border-radius: 50%; color: var(--encre); }
+:is(#calendrier, .legende-indices) .gain.normal { background: var(--indice); }
+:is(#calendrier, .legende-indices) .gain.special { background: var(--special); }
+:is(#calendrier, .legende-indices) .gain .icone { width: 0.75rem; height: 0.75rem; }
 .legende-mois, .legende-indices { display: flex; flex: none; margin: var(--e1) 0 0; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); list-style: none; text-align: center; font-size: var(--t-mini); font-weight: 800; }
 .legende-mois li, .legende-indices li { flex: 1; min-width: 0; }
 .legende-mois li + li, .legende-indices li + li { border-left: 1px dashed var(--bord); }
