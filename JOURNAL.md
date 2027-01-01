@@ -1047,3 +1047,7 @@ Premier lot de la refonte validée sur maquettes : le mois en colis posés sur l
 ### Série, record et mois en billet — 01/01/2027
 
 Sous le mois du colis du jour, les trois chiffres tiennent sur un billet à pointillés avec son code-barres (variante S3 choisie par Antoni), en jours abrégés (« j »).
+
+### Les primes sur une seule ligne — 01/01/2027
+
+Le bon des 2 jours ne passe plus sous les autres sur écran haut : les cinq tiennent sur une ligne (demande d’Antoni après essai).

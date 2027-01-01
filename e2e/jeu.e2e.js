@@ -2995,9 +2995,9 @@ test('primes : le haut et le bas d’un bon prennent toute sa largeur, sans vide
   await fermer();
 });
 
-// « 1 indice tous les 2 jours » n’était pas compris (demande d’Antoni) : un bon de plus, sur toute la largeur quand l’écran
-// est haut, en tête de rangée sinon. Dans les deux cas, le calendrier ne doit pas passer dessous.
-test('primes : le bon des 2 jours, pleine largeur sur écran haut, dans la rangée sinon, sans déborder', async () => {
+// « 1 indice tous les 2 jours » n’était pas compris (demande d’Antoni) : un bon de plus, en tête de la rangée. Les primes
+// tiennent toujours sur une ligne (Antoni), et le calendrier ne doit pas passer dessous.
+test('primes : les cinq bons sur une seule ligne à toutes les tailles, sans déborder', async () => {
   for (const [width, height] of [[320, 568], [360, 661], [412, 739], [360, 740], [412, 800], [320, 860], [412, 891]]) {
     const { page, fermer } = await ouvrirPrimes({ jour: { '2027-05-20': 30 }, depuis: '2027-05-01', ouvertes: [] }, { viewport: { width, height } }, '2027-05-21', 'calendrier');
     const bons = page.locator('#primes-cases button');
@@ -3008,9 +3008,8 @@ test('primes : le bon des 2 jours, pleine largeur sur écran haut, dans la rang�
     assert.ok(boites.every((b) => b.h >= 48 && b.l >= 48 && b.coupe <= 0), `${ou} ${JSON.stringify(boites)}`);
     const [paire, ...quatre] = boites;
     assert.ok(quatre.every((b) => b.haut === quatre[0].haut), ou);
-    if (height >= 740) assert.ok(paire.haut > quatre[0].haut && paire.l > 3 * quatre[0].l, `${ou} sous les quatre, sur toute la largeur`);
-    else assert.equal(paire.haut, quatre[0].haut, `${ou} dans la rangée`);
-    assert.match(await bons.first().innerText(), height >= 740 ? /^1[\s\S]*2 jours\sd’affilée$/ : /^1[\s\S]*2 jours$/, ou);
+    assert.equal(paire.haut, quatre[0].haut, `${ou} dans la rangée`);
+    assert.match(await bons.first().innerText(), /^1[\s\S]*2 jours$/, ou);
     const debord = await page.evaluate(() => { const c = document.querySelector('#calendrier'); return Math.round(Math.max(...[...c.children].map((e) => e.getBoundingClientRect().bottom)) - c.parentElement.getBoundingClientRect().bottom); });
     assert.ok(debord <= 0, `${ou} : le calendrier dépasse de ${debord} px`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, ou);
