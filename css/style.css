@@ -2168,3 +2168,11 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 }
 #calendrier button:has(.gain ~ .gain) .colis-marque { transform: none; height: 1.375rem; }
 @media (max-width: 359px) { #calendrier button:has(.gain ~ .gain) .colis-marque { height: 0.875rem; } }
+/* Série, record et mois sur un billet : une bande, des pointillés entre les trois, le code-barres au bout. */
+#ecran-calendrier .billet { display: flex; align-items: stretch; gap: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); }
+#ecran-calendrier .billet div { flex: 1; min-width: 0; border: 0; border-right: 2px dashed var(--accent-trait); border-radius: 0; padding: 2px 4px; }
+#ecran-calendrier .billet dt { font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; color: var(--encre); }
+#ecran-calendrier .billet dd { order: 0; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
+#ecran-calendrier .billet::after { content: ''; flex: none; width: 3.25rem; margin: 5px 6px; background: repeating-linear-gradient(90deg, var(--encre) 0 2px, transparent 2px 4px, var(--encre) 4px 5px, transparent 5px 8px, var(--encre) 8px 11px, transparent 11px 13px); }
+@media (max-width: 359px) { #ecran-calendrier .billet::after { display: none; } }
+@media (max-height: 660px) { #ecran-calendrier .billet div { display: flex; flex-direction: row; justify-content: center; gap: 4px; align-items: baseline; padding: 0 2px; } #ecran-calendrier .billet dd { font-size: 0.875rem; } }

@@ -1043,3 +1043,7 @@ La barre du bas du colis du jour ne portait qu’un bouton : il passe au pied du
 ### Le colis du jour sur ses étagères — 01/01/2027
 
 Premier lot de la refonte validée sur maquettes : le mois en colis posés sur leurs rayons, raté et manqué différenciés, pastilles jaunes et bleues, légende comptée. Les coups en trop quittent le calendrier. Reste : série, record et primes sous le mois, puis Missions, chapitres, « À améliorer », Sans faute, camion et leurs résumés.
+
+### Série, record et mois en billet — 01/01/2027
+
+Sous le mois du colis du jour, les trois chiffres tiennent sur un billet à pointillés avec son code-barres (variante S3 choisie par Antoni), en jours abrégés (« j »).

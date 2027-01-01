@@ -492,10 +492,10 @@ function afficherCalendrier() {
   const bilan = rejouer(progression, colis, aujourdhui);
   const enJours = (n) => `${n} jour${n > 1 ? 's' : ''}`;
   const cases = mois(vu);
-  $('serie').textContent = enJours(bilan.serie);
-  $('serie-record').textContent = enJours(bilan.record);
+  $('serie').textContent = `${bilan.serie} j`;
+  $('serie-record').textContent = `${bilan.record} j`;
   const notes = Object.entries(progression.jour).filter(([d]) => d.startsWith(ici)).map(([d, c]) => tampon(c, colisDu(colis, d).m).id);
-  $('jours-mois').textContent = `${notes.length} / ${cases.filter(Boolean).length}`;
+  $('jours-mois').textContent = `${notes.length}/${cases.filter(Boolean).length} j`;
   const combien = (id) => notes.filter((n) => n === id).length;
   $('mois').textContent = libelleMois(vu);
   $('mois-avant').disabled = ici <= [premierFait, progression.depuis || aujourdhui].sort()[0].slice(0, 7);

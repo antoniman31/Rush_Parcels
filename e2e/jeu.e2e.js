@@ -351,7 +351,7 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   assert.equal(await page.locator('#suivant').isVisible(), false);
   // Retour mène au calendrier, puis à l'accueil.
   await page.getByRole('button', { name: 'Retour' }).click();
-  await page.locator('#serie', { hasText: '1 jour' }).waitFor({ timeout: 5000 });
+  await page.locator('#serie', { hasText: '1 j' }).waitFor({ timeout: 5000 });
   await page.locator('#retour').click();
   await page.locator('#mode-jour', { hasText: 'série\u00a0: 1' }).waitFor({ timeout: 5000 });
   await fermer();
@@ -3129,14 +3129,14 @@ test('jour raté : payer garde la série, laisser tomber la remet à zéro, ferm
   await page.getByRole('button', { name: 'Payer 2 indices' }).click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).payes?.length === 2);
   assert.deepEqual((await lire()).payes, ['2026-12-10', '2026-12-11']);
-  assert.equal(await page.locator('#serie').textContent(), '11 jours');
+  assert.equal(await page.locator('#serie').textContent(), '11 j');
   assert.equal(await page.locator('#calendrier .paye').count(), 2);
   await fermer();
   ({ page, fermer, lire } = await ouvrirCalendrier());
   await page.getByRole('button', { name: 'Laisser tomber' }).click();
   // La réponse s'écrit à la fermeture de la fiche : recharger avant la perdrait.
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rush-parcels')).refus);
-  assert.equal(await page.locator('#serie').textContent(), '0 jour');
+  assert.equal(await page.locator('#serie').textContent(), '0 j');
   await page.reload();
   await page.locator('#calendrier button').first().waitFor();
   await page.waitForTimeout(300);
@@ -4903,9 +4903,9 @@ test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien d
     await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
     await page.locator('#calendrier button').first().waitFor({ timeout: 5000 });
     assert.match(await texte('#etiquette-jour'), /lun\.\s?28$/); // le mois cède sa place à « Jouer »
-    assert.equal(await texte('#serie'), '4 jours');
-    assert.equal(await texte('#serie-record'), '4 jours');
-    assert.equal(await texte('#jours-mois'), '5 / 31');
+    assert.equal(await texte('#serie'), '4 j');
+    assert.equal(await texte('#serie-record'), '4 j');
+    assert.equal(await texte('#jours-mois'), '5/31 j');
     assert.deepEqual(await page.locator('#legende-mois li b').allTextContents(), ['2', '1', '2', '0', '1']);
     assert.deepEqual(await page.locator('#calendrier button').evaluateAll((l) => l.slice(21, 28).map((b) => b.className)), ['standard', 'manque', 'differe', 'express', 'differe', 'express', 'a-livrer']);
     await tient('calendrier', '#calendrier button');
@@ -5814,7 +5814,7 @@ const ecartsDe = (page) => page.evaluate(() => {
   const cadre = (e) => trait(getComputedStyle(e)) || pose(getComputedStyle(e, '::after'));
   const cartes = [];
   (function marcher(n) { for (const e of n.children) if (vue(e)) (cadre(e) ? cartes.push(e) : marcher(e)); })([...document.querySelectorAll('main > section')].find((s) => !s.hidden));
-  const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .chiffres div'), ...e.getBoundingClientRect().toJSON() }));
+  const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .billet, .chiffres:not(.billet) div'), ...e.getBoundingClientRect().toJSON() }));
   const dixieme = (v) => Math.round(v * 10) / 10;
   const barre = document.querySelector('#barre');
   const sansBarre = !barre.getClientRects().length; // cachée par l'attribut ou par la feuille de style
