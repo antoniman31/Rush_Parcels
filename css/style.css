@@ -2177,3 +2177,5 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
   #calendrier .gain { top: 2px; width: 0.6875rem; height: 0.6875rem; }
   #calendrier .gain .icone { width: 0.5rem; height: 0.5rem; }
 }
+/* Le panneau stop du ticket est celui du calendrier, à la taille du texte. */
+#seuils-jour li span svg:has(.barre-stop) { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.125em; color: var(--encre-danger); }

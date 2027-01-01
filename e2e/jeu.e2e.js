@@ -8655,3 +8655,18 @@ test('calendrier : un jour payé est un colis bleu au diamant, compté à part',
   assert.notEqual(fondPaye, fondLivre);
   await fermer();
 });
+
+// Vu par Antoni : les quatre essais partis, le ticket disait encore « à jouer ».
+test('colis du jour : sans essai restant, le ticket dit raté et 0 essai', async () => {
+  for (const masquer of [true, false]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), tentatives: { '2026-12-10': { n: 4 } }, ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'], masquer }, {}, '2026-12-10', 'calendrier');
+    await page.locator('#calendrier button').first().waitFor();
+    assert.equal(await page.locator('#jour-droite').textContent(), '0 essai', String(masquer));
+    assert.doesNotMatch(await page.locator('#seuils-jour').textContent(), /à jouer/);
+    if (masquer) {
+      assert.match(await page.locator('#seuils-jour li').first().textContent(), /raté/);
+      assert.equal(await page.locator('#seuils-jour li').first().locator('svg').count(), 1, 'le panneau stop du calendrier');
+    }
+    await fermer();
+  }
+});

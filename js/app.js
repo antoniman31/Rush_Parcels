@@ -547,9 +547,12 @@ function afficherCalendrier() {
   const mien = progression.jour[aujourdhui];
   const livre = mien !== undefined;
   $('jour-gauche').textContent = livre ? 'Tampon gagné' : progression.masquer ? libelleMois(aujourdhui).replace(/ \d+$/, '') : `Minimum ${min}`;
-  $('jour-droite').textContent = livre ? `Record ${mien}` : '';
+  // Les quatre essais partis sans livraison : le ticket le dit, comme le calendrier.
+  const rate = jourPerdu(progression, aujourdhui) && !jourOuvert(aujourdhui, aujourdhui);
+  $('jour-droite').textContent = livre ? `Record ${mien}` : rate ? '0 essai' : '';
   $('seuils-jour').setAttribute('aria-label', progression.masquer ? 'Record et minimum' : 'Tampons possibles');
   $('seuils-jour').replaceChildren(...(progression.masquer ? [bon('Ton record', mien ? enCoups(mien) : 'à jouer'), bonMinimum()] : bordereau(mien ?? 0, min, false).map((c) => bon(c.nom, c.texte, c))));
+  if (rate && progression.masquer) $('seuils-jour').firstChild.lastChild.innerHTML = `${PANNEAU}raté`;
   const reste = essaisRestants(progression, aujourdhui);
   const jouable = jourOuvert(aujourdhui, aujourdhui);
   $('jouer-jour').hidden = $('barre').hidden = !jouable;
