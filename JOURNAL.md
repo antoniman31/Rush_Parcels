@@ -1088,3 +1088,7 @@ Chaque mode est un colis kraft, deux par rangée ; le compte remplace la jauge.
 ### Colis du jour : résumé du jour manqué — 01/01/2027
 
 Toucher un jour manqué ouvre la même fiche qu’un jour raté.
+
+### Missions : camion et Sans faute fermés en colis scellés — 01/01/2027
+
+Fermées, les deux cartes montrent leurs quatre modes en colis ternis ; leurs règles restent sous « Voir ».

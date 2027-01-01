@@ -1200,7 +1200,8 @@ function afficherAccueil() {
     b.querySelector('.nouveau').hidden = true;
     b.setAttribute('aria-label', `${palier(id).nom}, fermé. S’ouvre à ${seuil} colis livrés, encore ${seuil - toutLivre(progression)}.`);
     $(`nb-${cle}`).textContent = seuil;
-    $(`lignes-${cle}`).innerHTML = reglesFermees(palier(id).regles, jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil));
+    $(`lignes-${cle}`).innerHTML = ONGLETS.map(([, nom]) => `<span class="scelle"><span aria-hidden="true">${icone('lock')}</span><span>${nom}</span></span>`).join('')
+      + jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil);
     $(`action-${cle}`).textContent = 'Voir';
   }
 

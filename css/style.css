@@ -1749,9 +1749,19 @@ button.carte { flex-direction: column; align-items: stretch; justify-content: fl
 #vue-defis .carte:not(.ferme) .lignes b { order: 1; padding: 0 3px; font-size: var(--t-petit); font-weight: 900; }
 #vue-defis .carte:not(.ferme) .lignes span span { order: 2; padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
 #vue-defis .carte:not(.ferme) .lignes .jauge { display: none; }
+/* Fermés : les mêmes quatre colis, ternis et scellés ; le compte à atteindre reste au pied. */
+#vue-defis .carte.ferme .lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; align-content: stretch; gap: var(--e1); }
+#vue-defis .carte.ferme .lignes > .scelle { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-width: 0; min-height: 0; border: 2px dashed var(--terni-bord); border-bottom: 5px solid var(--terni-bord); border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--terni-bord) 0 58%, transparent 0) var(--terni); line-height: 1.1; }
+#vue-defis .carte.ferme .lignes > .scelle > span { max-width: 100%; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
+#vue-defis .carte.ferme .lignes > .scelle > span:first-child { padding: 1px 3px; }
+#vue-defis .carte.ferme .lignes .scelle .icone { display: block; width: 1rem; height: 1rem; color: var(--encre); }
+#vue-defis .carte.ferme .lignes > .but { grid-column: 1 / -1; }
 /* Téléphone étroit : chaque pixel va au nom du mode. */
 @media (max-width: 340px) {
-  #vue-defis .carte:not(.ferme) > .corps { padding-inline: 3px; }
+  #vue-defis .carte > .corps { padding-inline: 3px; }
+  #vue-defis .carte.ferme .lignes { gap: 2px; }
+  #vue-defis .carte.ferme .lignes > .scelle { border-width: 1px 1px 4px; }
+  #vue-defis .carte.ferme .lignes > .scelle > span:last-child { border: 0; padding: 0; }
   #vue-defis .carte:not(.ferme) .lignes { gap: 2px; }
   #vue-defis .carte:not(.ferme) .lignes > span { border-width: 1px 1px 4px; }
   #vue-defis .carte:not(.ferme) .lignes span span { border: 0; padding: 0; }

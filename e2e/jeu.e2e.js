@@ -8911,3 +8911,23 @@ test('colis du jour : toucher un jour manqué ouvre son résumé', async () => {
     await fermer();
   }
 });
+
+// Choisi par Antoni : fermés, le camion et le Sans faute montrent leurs quatre modes scellés.
+test('missions : camion et sans faute fermés en quatre colis scellés, rien de coupé', async () => {
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrir('#', { paliers: true, viewport: { width, height } });
+    await page.addStyleTag({ content: '* { letter-spacing: 0.04em !important; }' });
+    await page.locator('[data-vue=defis]').click();
+    const ou = `${width}×${height}`;
+    for (const id of ['camion', 'sans']) {
+      const m = await page.locator(`#lignes-${id} > .scelle`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), nom: e.textContent, trait: getComputedStyle(e).borderTopStyle, cadenas: !!e.querySelector('svg'), coupe: e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || [...e.children].some((x) => x.scrollWidth > x.clientWidth + 1) }; }));
+      assert.deepEqual(m.map((c) => c.nom), ['Tournées', 'Palettes', 'Fragile', 'Double'], ou);
+      assert.deepEqual([new Set(m.map((c) => c.x)).size, new Set(m.map((c) => c.y)).size], [2, 2], `${ou} ${id}`);
+      assert.ok(m.every((c) => c.trait === 'dashed' && c.cadenas && !c.coupe), `${ou} ${id} ${JSON.stringify(m)}`);
+      assert.match(await page.locator(`#lignes-${id} > .but`).innerText(), /encore \d+ colis/, ou);
+    }
+    assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > span'), [], ou);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
+    await fermer();
+  }
+});
