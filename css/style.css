@@ -32,6 +32,7 @@
   /* Sur du papier blanc dans les deux thèmes, d'où la même valeur. */
   --encre-danger: light-dark(#b91c1c, #b91c1c);
   --terni: light-dark(#c9b08a, #c9b08a);
+  --kraft: light-dark(#d9b27a, #a8814e);
   --terni-bord: light-dark(#6b5535, #6b5535);
   --encre-accent: light-dark(#b83c0a, #b83c0a);
   --logo-carton: #b98d55;
@@ -2110,11 +2111,14 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 .express .colis-marque { border-color: var(--encre-accent); }
 .standard .colis-marque { border-color: var(--tampon-standard); }
 .rate .icone { color: var(--encre-danger); }
+/* Un colis livré est un carton kraft dans tous les thèmes ; seul son ruban prend la couleur du thème. */
+#calendrier button:is(.express, .standard, .differe)::before { background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
+/* L'orange d'Entrepôt clair se confond avec le kraft : le brun des traits. */
+:root[data-ambiance='entrepot'] #calendrier { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
 #calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
 #calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
-#calendrier .manque .colis-marque { border: 0; background: none; }
 #calendrier .rate .colis-marque { border-color: var(--encre-danger); transform: rotate(-8deg); }
-#calendrier .manque .colis-marque { color: var(--texte); }
+#calendrier .manque .colis-marque { transform: rotate(-8deg); }
 #calendrier button.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
 #calendrier button:is(.verrou, [class='']):disabled::before { border: 1px dashed var(--bord); border-bottom: 0; background: none; }
 #calendrier button.verrou .milieu b { border-color: transparent; background: none; color: var(--texte); opacity: 0.6; }

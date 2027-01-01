@@ -8781,3 +8781,35 @@ test('colis du jour : le « ? » ouvre une fiche du jeu, qui dit le mystère ava
     await fermer();
   }
 });
+
+// Choisi par Antoni : les colis livrés sont des cartons kraft dans tous les thèmes, seul le ruban prend la couleur du thème.
+test('colis du jour : carton kraft dans les huit thèmes, le ruban à la couleur du thème', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), depuis: '2026-12-01' }, {}, '2026-12-10', 'calendrier');
+  await page.locator('#calendrier button:is(.express, .standard, .differe)').first().waitFor();
+  for (const [mode, theme] of ['light', 'dark'].flatMap((mode) => ['entrepot', 'verrerie', 'froid', 'menuiserie', 'port', 'labo', 'tri', 'aero'].map((t) => [mode, t]))) {
+    await page.emulateMedia({ colorScheme: mode });
+    const m = await page.evaluate((theme) => {
+      document.documentElement.dataset.ambiance = theme;
+      const couleur = (v) => { const e = document.body.appendChild(document.createElement('i')); e.style.color = `var(${v})`; const c = getComputedStyle(e).color; e.remove(); return c; };
+      const s = getComputedStyle(document.querySelector('#calendrier button:is(.express, .standard, .differe)'), '::before');
+      return { fond: s.backgroundColor, dessin: s.backgroundImage, kraft: couleur('--kraft'), accent: couleur('--accent'), trait: couleur('--accent-trait') };
+    }, theme);
+    assert.equal(m.fond, m.kraft, `${theme} : fond`);
+    // En Entrepôt clair, l'orange se confondait avec le kraft : le ruban y prend le brun des traits.
+    const ruban = theme === 'entrepot' && mode === 'light' ? m.trait : m.accent;
+    assert.ok(m.dessin.includes(ruban), `${theme} ${mode} : ruban ${m.dessin} sans ${ruban}`);
+  }
+  await fermer();
+});
+
+// Vu par Antoni : le jour manqué était le seul sans étiquette autour de son icône.
+test('colis du jour : le jour manqué porte une étiquette comme les autres tampons', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: { '2026-12-01': 8 }, depuis: '2026-12-01' }, {}, '2026-12-10', 'calendrier');
+  const marque = page.locator('#calendrier button.manque .colis-marque').first();
+  await marque.waitFor();
+  const m = await marque.evaluate((e) => { const s = getComputedStyle(e); return { bord: parseFloat(s.borderTopWidth), fond: s.backgroundColor, tourne: s.transform }; });
+  assert.ok(m.bord > 0, 'bordure');
+  assert.notEqual(m.fond, 'rgba(0, 0, 0, 0)');
+  assert.notEqual(m.tourne, 'none');
+  await fermer();
+});

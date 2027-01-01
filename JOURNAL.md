@@ -1067,3 +1067,8 @@ Le calendrier gardait le premier mois joué après un effacement : on pouvait re
 ### Jour raté ou payé, carton barré, fiche du « ? » — 01/01/2027
 
 Le carton barré remplace le panneau stop. Les jours ratés et payés ouvrent un résumé au plateau emballé. Le ticket d'un jour raté se lit pareil avec ou sans minimum masqué. Le « ? » ouvre une fiche du jeu, en deux versions selon les indices spéciaux.
+
+### Colis du jour en carton kraft — 01/01/2027
+
+Dans les huit thèmes, les colis livrés du calendrier sont des cartons kraft ; le thème se lit sur le ruban et les traits.
+Le jour manqué a lui aussi son étiquette.
