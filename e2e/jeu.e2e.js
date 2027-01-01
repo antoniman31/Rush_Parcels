@@ -4906,8 +4906,8 @@ test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien d
     assert.equal(await texte('#serie'), '4 jours');
     assert.equal(await texte('#serie-record'), '4 jours');
     assert.equal(await texte('#jours-mois'), '5 / 31');
-    assert.equal(await texte('#bilan-mois'), '2 Express · 1 Standard · 2 Différé');
-    assert.deepEqual(await page.locator('#calendrier button').evaluateAll((l) => l.slice(21, 28).map((b) => b.className)), ['standard', 'rate', 'differe', 'express', 'differe', 'express', 'a-livrer']);
+    assert.deepEqual(await page.locator('#legende-mois li b').allTextContents(), ['2', '1', '2', '0', '1']);
+    assert.deepEqual(await page.locator('#calendrier button').evaluateAll((l) => l.slice(21, 28).map((b) => b.className)), ['standard', 'manque', 'differe', 'express', 'differe', 'express', 'a-livrer']);
     await tient('calendrier', '#calendrier button');
 
     await page.goto(`${url}#chrono`);
@@ -5564,7 +5564,7 @@ test('accusé de défaite : panneau stop, et le minimum seulement s’il n’est
   }
 });
 
-test('calendrier : les cases des chapitres et le bandeau des niveaux, sans trahir le minimum masqué', async () => {
+test('calendrier : les colis du mois et le bandeau des niveaux, sans trahir le minimum masqué', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [412, 891]]) {
     for (const masquer of [false, true]) {
       const { page, fermer } = await ouvrir('', { viewport: { width, height } });
@@ -5576,14 +5576,16 @@ test('calendrier : les cases des chapitres et le bandeau des niveaux, sans trahi
       await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
       await page.locator('#calendrier button').first().waitFor({ timeout: 5000 });
       const ou = `${width}×${height}, masqué ${masquer}`;
-      const lire = (n) => page.locator('#calendrier button').nth(n - 1).evaluate((b) => [b.className, b.querySelector('.haut')?.textContent ?? '', b.querySelector('.milieu')?.textContent, b.querySelector('.bas')?.textContent ?? '']);
-      assert.deepEqual(await lire(22), ['express', 'Exp', '22', ''], ou);
-      assert.deepEqual(await lire(23), ['standard', 'Std', '23', masquer ? String(m(23) + 1) : '+1'], ou);
-      assert.deepEqual(await lire(24), ['differe', 'Dif', '24', masquer ? String(m(24) + 30) : '+30'], ou);
-      assert.deepEqual(await lire(26), ['rate', 'raté', '26', ''], ou);
-      assert.deepEqual(await lire(29), ['a-livrer', 'Ici', '29', ''], ou);
-      assert.deepEqual(await lire(30), ['verrou', '', '30', ''], ou);
-      assert.match(await page.locator('#calendrier button').nth(22).getAttribute('aria-label'), masquer ? /tampon Standard, \d+ coups$/ : /tampon Standard, \+1 coup$/);
+      const lire = (n) => page.locator('#calendrier button').nth(n - 1).evaluate((b) => [b.className, b.querySelector('.milieu').textContent, Boolean(b.querySelector('.colis-marque svg')), b.querySelector('.bas')?.textContent ?? '']);
+      // Les coups en trop ne se disent plus ici ; minimum masqué, la case porte le score.
+      const score = (n) => (masquer ? `${n} c` : '');
+      assert.deepEqual(await lire(22), ['express', '22', true, score(m(22))], ou);
+      assert.deepEqual(await lire(23), ['standard', '23', true, score(m(23) + 1)], ou);
+      assert.deepEqual(await lire(24), ['differe', '24', true, score(m(24) + 30)], ou);
+      assert.deepEqual(await lire(26), ['manque', '26', true, ''], ou);
+      assert.deepEqual(await lire(29), ['a-livrer', '29', false, ''], ou);
+      assert.deepEqual(await lire(30), ['verrou', '30', false, ''], ou);
+      assert.match(await page.locator('#calendrier button').nth(22).getAttribute('aria-label'), masquer ? /tampon Standard, \d+ coups$/ : /tampon Standard$/);
       if (masquer) assert.doesNotMatch(await page.locator('#ecran-calendrier').innerHTML(), /\+\d|Minimum \d|\d+ à \d+|et plus/, ou);
       if (height > 660) {
         const fiche = await page.locator('#fiche-jour').innerText();
@@ -8486,23 +8488,48 @@ test('sortie : rush, camion et Sans faute proposent aussi les trois choix', asyn
   }
 });
 
+// Refonte du colis du jour : un colis par jour, sa légende comptée, raté et manqué différenciés.
+test('calendrier : un colis par jour, raté et manqué différenciés, la légende compte le mois', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    await page.clock.setFixedTime(new Date('2026-12-29T12:00:00Z'));
+    const m = (d) => colisDu(colisJour, `2026-12-${d}`).m;
+    const jour = { '2026-12-22': m(22), '2026-12-23': m(23) + 1, '2026-12-27': m(27) };
+    const tentatives = { '2026-12-26': { n: 4 } };
+    await page.evaluate((q) => localStorage.setItem('rush-parcels', q), JSON.stringify({ v: 1, classement: 2, meilleurs: {}, jour, tentatives, vus: ['tuto', 'jour'], depuis: '2026-12-22' }));
+    await page.goto(`${url}?neuf#calendrier`);
+    const cases = page.locator('#calendrier button');
+    await cases.first().waitFor({ timeout: 5000 });
+    const ou = `${width}×${height}`;
+    const lire = (n) => cases.nth(n - 1).evaluate((b) => [b.className, b.querySelector('.milieu').textContent, Boolean(b.querySelector('.colis-marque svg')), b.innerText.replace(/\s+/g, ' ').trim()]);
+    assert.deepEqual(await lire(22), ['express', '22', true, '22'], ou);
+    assert.deepEqual(await lire(23), ['standard', '23', true, '23'], ou);
+    assert.deepEqual(await lire(25), ['manque', '25', true, '25'], ou);
+    assert.deepEqual(await lire(26), ['rate', '26', true, '26'], ou);
+    assert.match(await cases.nth(24).getAttribute('aria-label'), /manqué$/, ou);
+    assert.match(await cases.nth(25).getAttribute('aria-label'), /raté$/, ou);
+    const legende = await page.locator('#legende-mois li').evaluateAll((l) => l.map((li) => li.textContent.replace(/\s+/g, ' ').trim()));
+    assert.deepEqual(legende, ['2 Express', '1 Standard', '0 Différé', '1 Raté', '3 Manqué'], ou);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
+    await fermer();
+  }
+});
+
 // Demande d’Antoni : voir dans le calendrier le jour où chaque indice a été débloqué.
-test('calendrier : le jour d’un gain montre l’indice à la place du nom du tampon', async () => {
+test('calendrier : le jour d’un gain porte une pastille au coin de son colis', async () => {
   const ouvertes = ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'];
   for (const [width, height] of [[320, 568], [412, 891]]) {
     const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
     const cases = page.locator('#calendrier button');
     await cases.first().waitFor();
-    const haut = (n) => cases.nth(n - 1).locator('.haut');
-    assert.equal(await haut(2).locator('.gain').count(), 1);
-    assert.equal((await haut(2).innerText()).trim(), '1');
-    assert.equal((await haut(7).innerText()).trim(), '2', 'la prime des 7 jours');
+    const pastilles = (n) => cases.nth(n - 1).locator('.gain').evaluateAll((l) => l.map((g) => g.className.replace('gain ', '')));
+    assert.deepEqual(await pastilles(2), ['normal']);
+    assert.deepEqual(await pastilles(7), ['special'], 'la prime des 7 jours');
+    assert.deepEqual(await pastilles(3), []);
     assert.match(await cases.nth(1).getAttribute('aria-label'), /gagné\u00a0: 1 indice$/);
     assert.match(await cases.nth(6).getAttribute('aria-label'), /gagné\u00a0: 2 indices spéciaux$/);
-    assert.equal(await haut(3).locator('.gain').count(), 0);
     assert.equal(await cases.nth(1).getAttribute('class'), await cases.nth(2).getAttribute('class'), 'la couleur garde le tampon');
-    const coupe = await page.$$eval('#calendrier .haut', (l) => l.filter((x) => x.scrollWidth > x.clientWidth + 1).length);
-    assert.equal(coupe, 0, `${width}×${height}`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}×${height}`);
     await fermer();
   }
 });
@@ -8544,15 +8571,17 @@ test('fiche d’un jour : minimum masqué absent, pas de solution tant que le jo
   await fermer();
 });
 // Vu sur la capture : deux gains le même jour passaient l’un sous l’autre, le second coupé.
-test('calendrier : deux gains le même jour tiennent côte à côte dans le bandeau', async () => {
+test('calendrier : deux gains le même jour prennent chacun un coin, sans se toucher', async () => {
   const ouvertes = [...[2, 4, 6, 8, 10, 12, 14].map((j) => `paire:2026-12-${String(j).padStart(2, '0')}`), 'm7:2026-12', 'm14:2026-12'];
   for (const [width, height] of [[320, 568], [412, 891]]) {
     const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(14, 1), ouvertes }, { viewport: { width, height } }, '2026-12-15', 'calendrier');
-    const haut = page.locator('#calendrier button').nth(13).locator('.haut');
-    await haut.waitFor();
-    const m = await haut.evaluate((e) => { const h = e.getBoundingClientRect(); return [...e.querySelectorAll('.gain')].map((g) => { const r = g.getBoundingClientRect(); return { haut: Math.round(r.top), dedans: r.left >= h.left - 0.5 && r.right <= h.right + 0.5 && r.bottom <= h.bottom + 0.5 }; }); });
-    assert.equal(m.length, 2);
-    assert.ok(m[0].haut === m[1].haut && m.every((g) => g.dedans), `${width}×${height} ${JSON.stringify(m)}`);
+    const jour = page.locator('#calendrier button').nth(13);
+    await jour.waitFor();
+    const m = await jour.evaluate((b) => [b.getBoundingClientRect().toJSON(), ...[...b.querySelectorAll('.gain')].map((g) => g.getBoundingClientRect().toJSON())]);
+    assert.equal(m.length, 3);
+    const [c, a, z] = m;
+    assert.ok(a.right <= z.left || z.right <= a.left, `${width}×${height} : elles se chevauchent`);
+    for (const g of [a, z]) assert.ok(g.left >= c.left - 0.5 && g.right <= c.right + 0.5 && g.width >= 14, `${width}×${height} ${JSON.stringify(g)}`);
     await fermer();
   }
 });

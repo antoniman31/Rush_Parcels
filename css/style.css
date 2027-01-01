@@ -25,6 +25,10 @@
   --fragile: #d42015;
   --etiquette: light-dark(#fffaf0, #fffaf0);
   --encre: light-dark(#2b2014, #2b2014);
+  /* Les indices ont leur couleur : jaune pour le normal, bleu pour le spécial, les mêmes sous tous les thèmes. */
+  --indice: light-dark(#ffd966, #ffd966);
+  --special: light-dark(#9fd3f5, #9fd3f5);
+  --tampon-standard: light-dark(#2f5f8a, #2f5f8a);
   /* Sur du papier blanc dans les deux thèmes, d'où la même valeur. */
   --encre-danger: light-dark(#b91c1c, #b91c1c);
   --terni: light-dark(#c9b08a, #c9b08a);
@@ -841,7 +845,6 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 .mois { text-align: center; }
 .calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .calendrier > b { font-size: var(--t-petit); }
-.calendrier button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
 
 /* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
 
@@ -1173,33 +1176,21 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .niveaux li::before { content: ''; display: block; padding-top: calc(100% + var(--bandeau)); }
 .niveaux button { position: absolute; inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
 .niveaux span { min-width: 0; }
-:is(.niveaux, .calendrier) .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.niveaux .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .niveaux .court { display: none; }
-:is(.niveaux, .calendrier) .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
-:is(.niveaux, .calendrier) b { font-weight: 800; }
-:is(.niveaux, .calendrier) .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
-:is(.niveaux, .calendrier) .bas small { font-size: var(--t-mini); font-weight: 700; }
-:is(.niveaux, .calendrier) .express .milieu { background: var(--accent); color: var(--sur-accent); }
-:is(.niveaux, .calendrier) .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
-:is(.niveaux, .calendrier) .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
-:is(.niveaux, .calendrier) .differe .milieu { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
-:is(.niveaux, .calendrier) .a-livrer { border-width: 3px; }
-:is(.niveaux, .calendrier) .a-livrer .haut { height: calc(1.125rem - 2px); background: var(--accent); color: var(--sur-accent); border: 0; }
-:is(.niveaux, .calendrier) .verrou { border-style: dashed; border-color: var(--bord); }
-:is(.niveaux, .calendrier) .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
-/* Les mêmes au calendrier, sept par ligne : tout y est plus petit. */
-.calendrier .haut { height: 0.9375rem; }
-.calendrier .a-livrer .haut { height: calc(0.9375rem - 2px); }
-.calendrier .milieu { font-size: var(--t-corps); }
-.calendrier .standard b { padding: 0 0.3em; }
-.calendrier .bas { height: 0.9375rem; font-size: var(--t-petit); }
+.niveaux .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
+.niveaux b { font-weight: 800; }
+.niveaux .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
+.niveaux .bas small { font-size: var(--t-mini); font-weight: 700; }
+.niveaux .express .milieu { background: var(--accent); color: var(--sur-accent); }
+.niveaux .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
+.niveaux .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
+.niveaux .differe .milieu { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+.niveaux .a-livrer { border-width: 3px; }
+.niveaux .a-livrer .haut { height: calc(1.125rem - 2px); background: var(--accent); color: var(--sur-accent); border: 0; }
+.niveaux .verrou { border-style: dashed; border-color: var(--bord); }
+.niveaux .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
 /* Un jour livré ne se rejoue pas, mais il reste à lire : pas de gris. */
-.calendrier button:is(.express, .standard, .differe, .paye):disabled { opacity: 1; }
-.calendrier .paye { border-style: solid; }
-.calendrier .paye .haut { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); text-transform: none; }
-.calendrier .rate { border-style: dashed; }
-.calendrier .rate .haut { background: none; color: var(--texte); border-bottom: 1px dashed var(--accent-trait); text-transform: none; }
-.calendrier button[aria-current='date'] { border-width: 3px; }
 /* Case étroite (petit écran, texte agrandi) : le nom s'abrège au lieu d'être coupé. */
 @container (max-width: 5rem) {
   .niveaux .long, .niveaux .bas small { display: none; }
@@ -1384,13 +1375,6 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
   #primes-cases .paire { order: 0; grid-column: auto; }
   #primes-cases .suite { display: none; }
 }
-/* Les gains d'un jour, dans le bandeau de sa case : deux au plus, côte à côte. */
-#calendrier .gain { display: inline-flex; flex: none; align-items: center; }
-#calendrier .gain + .gain { margin-left: 2px; }
-#calendrier .gain .icone { width: 0.75rem; height: 0.75rem; }
-/* Deux gains : les icônes rétrécissent, la case d'un petit écran ne fait pas quarante pixels. */
-#calendrier .haut:has(.gain + .gain) { display: flex; flex-wrap: nowrap; justify-content: center; letter-spacing: 0; padding-inline: 0; }
-#calendrier .haut:has(.gain + .gain) .icone { width: 0.625rem; height: 0.625rem; }
 /* Tous les jours faits : un cachet en travers du mois. Il se regarde, il ne se touche pas. */
 #ecran-calendrier .serree { position: relative; }
 .cachet-mois { position: absolute; z-index: 2; left: 50%; top: 58%; margin: 0; padding: 0.3em 0.6em; border: 5px solid var(--bande-accent); border-radius: var(--rayon); outline: 2px solid var(--bande-accent); outline-offset: 3px; background: var(--bande); color: var(--bande-accent); font-size: clamp(1.25rem, 8vw, 2.25rem); font-weight: 900; letter-spacing: 0.04em; line-height: 1.1; text-transform: uppercase; white-space: nowrap; pointer-events: none; transform: translate(-50%, -50%) rotate(-9deg); }
@@ -1406,8 +1390,8 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
   /* Écran court : la fiche du jour s'efface, « Jouer » reste dans la barre. */
   #ecran-calendrier > .fiche:first-child { display: none; }
   #ecran-calendrier > .serree { padding: var(--e1) var(--e2); }
-  #ecran-calendrier .calendrier { gap: 3px; }
-  #bilan-mois { display: none; }
+  #ecran-calendrier .calendrier { row-gap: 2px; }
+  #legende-mois .lib, #legende-indices { display: none; }
 }
 
 /* Camion : une page ; les modes sont dans la barre du bas. */
@@ -2012,7 +1996,7 @@ div.carte .avancee i { height: 0.625rem; }
   .groupe-niveaux .niveaux, #question-niveaux:not([hidden]), #liste-collection { display: grid !important; width: 100% !important; height: auto !important; grid-template-columns: 1fr 1fr !important; }
   .groupe-niveaux .niveaux button, #question-niveaux button { width: 100% !important; height: 5.5rem !important; aspect-ratio: auto !important; }
   #question-niveaux li { width: auto !important; }
-  :is(.niveaux, .calendrier) .haut { letter-spacing: -0.03em; }
+  .niveaux .haut { letter-spacing: -0.03em; }
   /* Bandeau du plateau : le talon s'efface et les textes se bornent à la largeur, le plateau a besoin de la place. */
   .entrepot { --bandeau: 6rem !important; --zebre: 0.5rem !important; --talon: 0rem !important; --sol-min: 0rem !important; }
   .souche { display: none !important; }
@@ -2026,7 +2010,6 @@ div.carte .avancee i { height: 0.625rem; }
   .zones b, .note-course { font-size: min(0.75rem, 4.4cqw) !important; }
   .zones li { font-size: min(0.6875rem, 3.9cqw) !important; letter-spacing: -0.02em; }
   .note-course { gap: var(--e1); }
-  .calendrier .milieu { font-size: 0.75rem !important; }
   .bons { grid-auto-flow: row !important; grid-auto-columns: auto !important; grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
   .bons li { display: grid !important; grid-template-columns: 3fr 2fr; }
   .bons :is(b, span) { display: grid; place-items: center; padding: 1px 2px !important; font-size: 0.625rem !important; letter-spacing: 0 !important; }
@@ -2116,3 +2099,45 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
   .atelier-actions { margin-top: var(--e1); }
 }
 #paysage.montre { display: grid; }
+
+/* Le colis du jour sur ses étagères : chaque case est un colis posé sur le rayon de sa semaine. */
+#ecran-calendrier .calendrier { column-gap: 0; row-gap: var(--e1); }
+#calendrier > :not(b) { border-bottom: 4px solid var(--accent-trait); }
+#calendrier button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; min-width: 0; margin: 0; padding: 0 1px 2px; border-width: 0 0 4px; border-style: solid; border-color: var(--accent-trait); border-radius: 0; background: none; color: var(--encre); }
+#calendrier button::before { content: ''; position: absolute; z-index: -1; inset: max(0px, calc(100% - 3.75rem)) 3px 0; border: 2px solid var(--accent-trait); border-bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--ruban) 0 58%, transparent 0) var(--accent); }
+#calendrier .milieu b, #calendrier .bas { display: block; padding: 0 3px; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); font-weight: 800; line-height: 1.15; white-space: nowrap; }
+.colis-marque { display: flex; align-items: center; justify-content: center; width: min(100% - 10px, 1.75rem); height: 1.375rem; border: 1.5px solid var(--encre); border-radius: 5px; background: var(--etiquette); color: var(--encre); }
+#calendrier .colis-marque .icone { width: 1rem; height: 1rem; }
+.express .colis-marque { border-color: var(--encre-accent); }
+.standard .colis-marque { border-color: var(--tampon-standard); }
+.barre-stop { fill: var(--etiquette); }
+.rate .icone { color: var(--encre-danger); }
+#calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
+#calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
+#calendrier :is(.rate, .manque) .colis-marque { border: 0; background: none; }
+#calendrier .manque .colis-marque { color: var(--texte); }
+#calendrier button.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
+#calendrier button:is(.verrou, [class='']):disabled::before { border: 1px dashed var(--bord); border-bottom: 0; background: none; }
+#calendrier button.verrou .milieu b { border-color: transparent; background: none; color: var(--texte); opacity: 0.6; }
+.gain { display: inline-flex; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; border: 1px solid var(--encre); border-radius: 50%; color: var(--encre); }
+.gain.normal { background: var(--indice); }
+.gain.special { background: var(--special); }
+.gain .icone { width: 0.75rem; height: 0.75rem; }
+#calendrier .gain { position: absolute; top: max(-2px, calc(100% - 3.75rem - 4px)); }
+#calendrier .gain.normal { right: 0; }
+#calendrier .gain.special { left: 0; }
+#calendrier .gain:only-of-type.special { left: auto; right: 0; }
+.legende-mois, .legende-indices { display: flex; flex: none; margin: var(--e1) 0 0; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); list-style: none; text-align: center; font-size: var(--t-mini); font-weight: 800; }
+.legende-mois li, .legende-indices li { flex: 1; min-width: 0; }
+.legende-mois li + li, .legende-indices li + li { border-left: 1px dashed var(--bord); }
+.legende-mois .haut { display: flex; align-items: center; justify-content: center; gap: 3px; border-bottom: 1px dashed var(--bord); }
+.legende-mois li:not(:has(.lib)) .haut { border: 0; }
+.legende-mois .icone { width: 0.875rem; height: 0.875rem; }
+.legende-mois .lib { display: block; }
+.legende-indices li { display: flex; align-items: center; justify-content: center; gap: var(--e1); padding: 1px 0; }
+
+/* Un jour fermé reste lisible : raté et manqué se distinguent même sans pouvoir se toucher. */
+#calendrier button:disabled { opacity: 1; }
+#calendrier button[aria-current='date']::before { border-width: 3px 3px 0; }
+#calendrier button.a-livrer { justify-content: center; }
+#calendrier :is(.express, .standard, .differe) .colis-marque { transform: rotate(-8deg); }

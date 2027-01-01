@@ -497,7 +497,6 @@ function afficherCalendrier() {
   const notes = Object.entries(progression.jour).filter(([d]) => d.startsWith(ici)).map(([d, c]) => tampon(c, colisDu(colis, d).m).id);
   $('jours-mois').textContent = `${notes.length} / ${cases.filter(Boolean).length}`;
   const combien = (id) => notes.filter((n) => n === id).length;
-  $('bilan-mois').textContent = notes.length ? insecables([['express', 'Express'], ['standard', 'Standard'], ['differe', 'Différé']].filter(([t]) => combien(t)).map(([t, nom]) => `${combien(t)}\u00a0${nom}`)) : 'Aucun colis livré';
   $('mois').textContent = libelleMois(vu);
   $('mois-avant').disabled = ici <= [premierFait, progression.depuis || aujourdhui].sort()[0].slice(0, 7);
   $('mois-apres').disabled = enCours;
@@ -514,22 +513,31 @@ function afficherCalendrier() {
     const coups = progression.jour[date];
     const note = coups === undefined ? null : tampon(coups, colisDu(colis, date).m);
     const paye = !note && progression.payes.includes(date);
-    const rate = !note && !paye && ((date < aujourdhui && date > premierFait) || jourPerdu(progression, date)) && !(date === aujourdhui && jourOuvert(date, aujourdhui));
+    const passe = !note && !paye && ((date < aujourdhui && date > premierFait) || jourPerdu(progression, date)) && !(date === aujourdhui && jourOuvert(date, aujourdhui));
+    // Raté : les essais sont partis. Manqué : le jour a passé sans qu'on les use.
+    const rate = passe && jourPerdu(progression, date);
+    const manque = passe && !rate;
     const b = document.createElement('button');
     b.type = 'button';
     // Un jour livré se touche toujours : il ouvre son résumé, pas la partie.
     b.disabled = !note && !jourOuvert(date, aujourdhui);
     const livrable = date === aujourdhui && !note && !b.disabled;
-    b.className = note ? note.id : livrable ? 'a-livrer' : paye ? 'paye' : rate ? 'rate' : b.disabled ? 'verrou' : '';
-    const ecart = coupsEnTrop(coups, colisDu(colis, date).m, note);
-    // Un jour qui a débloqué quelque chose le montre à la place du nom du tampon : la couleur de la case le garde.
+    b.className = note ? note.id : livrable ? 'a-livrer' : paye ? 'paye' : rate ? 'rate' : manque ? 'manque' : b.disabled ? 'verrou' : '';
+    // Les coups en trop ne se disent plus ici ; minimum masqué, la case montre le score du joueur.
+    const score = note && progression.masquer ? `${coups} c` : paye ? 'payé' : '';
     const gain = gains[date];
-    b.innerHTML = interieurCase(gain ? pastillesGain(gain) : note ? ABREGES[note.id] : livrable ? 'Ici' : paye ? 'payé' : rate ? 'raté' : '', Number(date.slice(8)), ecart);
+    b.innerHTML = caseJour(note ? note.id : rate ? 'rate' : manque ? 'manque' : '', Number(date.slice(8)), gain, score);
     if (date === aujourdhui) b.setAttribute('aria-current', 'date');
-    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : date > aujourdhui ? 'à venir' : paye ? 'sauvé avec un indice spécial' : rate ? 'raté' : b.disabled ? 'fermé' : 'à jouer'}${gain ? `, gagné\u00a0: ${motsGain(gain)}` : ''}`);
+    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}${progression.masquer ? `, ${coups} ${motCoups(coups)}` : ''}` : date > aujourdhui ? 'à venir' : paye ? 'sauvé avec un indice spécial' : manque ? ', manqué' : rate ? 'raté' : b.disabled ? 'fermé' : 'à jouer'}${gain ? `, gagné\u00a0: ${motsGain(gain)}` : ''}`);
     b.addEventListener('click', () => { if (note) ficheJour(date); else location.hash = `jour/${date}`; });
     return b;
   }));
+  // La légende compte le mois : elle se lit sur les cases, elle ne les refait pas.
+  const marques = (classe) => $('calendrier').querySelectorAll(`button.${classe}`).length;
+  $('legende-mois').innerHTML = [['express', 'Express', combien('express')], ['standard', 'Standard', combien('standard')], ['differe', 'Différé', combien('differe')], ['rate', 'Raté', marques('rate')], ['manque', 'Manqué', marques('manque')]]
+    .map(([id, nom, n]) => `<li class="${id}"><span class="haut">${tamponJour(id)}<b>${n}</b></span> <span class="lib">${nom}</span></li>`).join('');
+  $('legende-indices').innerHTML = [['normal', 'lightbulb', 'Indice'], ['special', 'diamond', 'Spécial']].filter(([cle]) => cle === 'normal' || speciauxOuverts(progression))
+    .map(([cle, dessin, nom]) => `<li><span class="gain ${cle}">${icone(dessin)}</span>${nom}</li>`).join('');
   // Tant que sa surprise est fermée, le cachet n'est pas encore tombé.
   $('cachet-mois').hidden = !moisComplet(progression, vu) || surpriseEnAttente().includes(`mois:${ici}`);
   montrerPrimes(vu, aujourdhui, bilan);
@@ -1227,6 +1235,15 @@ const ABREGES = { express: 'Exp', standard: 'Std', differe: 'Dif' };
 
 // L'intérieur d'une case, le même dans les chapitres et au calendrier : bandeau, numéro, et le bas sous les pointillés.
 const motCoups = (ecart) => (/^\+?1$/.test(ecart) ? 'coup' : 'coups');
+// Les tampons du colis du jour. Le panneau stop est celui de « Non livré » ; le sablier dit qu’un jour a passé sans essai.
+const PANNEAU = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path class="barre-stop" d="M6 10.5h12v3H6z"/></svg>';
+const ICONES_JOUR = { express: 'bolt', standard: 'local_shipping', differe: 'timer', manque: 'hourglass_empty' };
+const tamponJour = (id) => (id === 'rate' ? PANNEAU : icone(ICONES_JOUR[id]));
+function caseJour(etat, jour, gain, score) {
+  const pastilles = gain ? [['normal', 'lightbulb'], ['special', 'diamond']].filter(([cle]) => gain[cle]).map(([cle, dessin]) => `<span class="gain ${cle}">${icone(dessin)}</span>`).join('') : '';
+  const marque = etat === 'rate' || etat in ICONES_JOUR ? `<span class="colis-marque">${tamponJour(etat)}</span>` : '';
+  return `<span class="milieu"><b>${jour}</b></span>${marque}${score ? `<span class="bas">${score}</span>` : ''}${pastilles}`;
+}
 const interieurCase = (haut, milieu, bas) => `${haut && `<span class="haut">${haut}</span>`}<span class="milieu"><b>${milieu}</b></span>${bas && `<span class="bas">${bas}</span>`}`;
 // Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
 const coupsEnTrop = (coups, min, note) => (!note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - min}`);

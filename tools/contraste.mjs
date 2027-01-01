@@ -40,6 +40,9 @@ const PAIRES = [
   ['encre', 'etiquette', 4.5],
   ['encre-accent', 'etiquette', 4.5],
   ['encre', 'bande', 4.5],
+  ['encre', 'indice', 4.5],
+  ['encre', 'special', 4.5],
+  ['tampon-standard', 'etiquette', 3],
   ['bande-accent', 'bande', 4.5],
 ];
 
