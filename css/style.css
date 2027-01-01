@@ -29,6 +29,8 @@
   --indice: light-dark(#ffd966, #ffd966);
   --special: light-dark(#9fd3f5, #9fd3f5);
   --tampon-standard: light-dark(#2f5f8a, #2f5f8a);
+  --tampon-differe: light-dark(#6b4f33, #6b4f33);
+  --sur-tampon: light-dark(#ffffff, #ffffff);
   /* Sur du papier blanc dans les deux thèmes, d'où la même valeur. */
   --encre-danger: light-dark(#b91c1c, #b91c1c);
   --terni: light-dark(#c9b08a, #c9b08a);
@@ -1217,6 +1219,96 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
   .groupe-niveaux.fiche { --total: 0px; }
 }
 
+/* Pages de chapitres en colis, sur le modèle du colis du jour : ticket, bande, étagères, légende, primes. */
+@media (min-width: 18.01em) { .tete-liste.carte > .talon { flex: none; display: flex; flex-direction: column; align-items: stretch; width: var(--souche, 4.125rem); } }
+.tete-liste .talon > .etiquette { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: var(--e1); font-size: var(--t-mini); font-weight: 900; text-transform: uppercase; }
+.tete-liste .talon > .etiquette b { font-size: 1.625rem; }
+.tete-liste .talon > :is(button, .fini) { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; min-height: var(--tactile); margin: 0; padding: 2px; border: 0; border-top: 2px dashed var(--accent-trait); border-radius: 0; background: var(--accent); color: var(--sur-accent); font-size: var(--t-mini); font-weight: 900; line-height: 1.1; }
+.tete-liste .talon .icone { width: 1.75rem; height: 1.75rem; color: var(--sur-accent); }
+.tete-liste .talon > button:focus-visible { outline-offset: -4px; outline-color: var(--sur-accent); }
+.tete-liste.carte > .corps { justify-content: center; }
+.tete-liste .entete { padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); font-family: ui-monospace, monospace; text-transform: uppercase; white-space: nowrap; }
+.mystere { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--e1); margin: 0; font-family: ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.mystere .icone { width: 1.5rem; height: 1.5rem; }
+.tampons b { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.tampons b .icone { flex: none; margin: 0; }
+.tampons .express b { background: var(--accent); color: var(--sur-accent); }
+.tampons .standard b { background: var(--tampon-standard); color: var(--sur-tampon); }
+.tampons .differe b { background: var(--tampon-differe); color: var(--sur-tampon); }
+
+.bande-chapitre { display: flex; flex: none; align-items: stretch; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); text-align: center; touch-action: pan-y; }
+.bande-chapitre > :is(h2, p) { display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; min-width: 0; margin: 0; padding: 2px; border-right: 2px dashed var(--accent-trait); font: inherit; line-height: 1.15; }
+.bande-chapitre small { font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; }
+.bande-chapitre i { font-style: normal; font-weight: 800; white-space: nowrap; }
+.bande-chapitre > :is(.ameliorer, .rien) { display: flex; flex: 2.4 1 0; flex-direction: row; align-items: center; justify-content: center; gap: var(--e1); min-width: 0; min-height: var(--tactile); margin: 3px; padding: 0 2px; border: 2px solid var(--accent-trait); border-radius: var(--rayon); font-size: var(--t-petit); line-height: 1.15; }
+.bande-chapitre > .ameliorer { background: var(--accent); color: var(--sur-accent); }
+.bande-chapitre > :is(.clos, .rien) { border-style: dashed; background: none; color: var(--encre); }
+.bande-chapitre > :is(.ameliorer, .rien) > span { display: flex; flex-direction: column; min-width: 0; }
+.bande-chapitre .icone { flex: none; width: 1.25rem; height: 1.25rem; }
+.aide-chapitre { flex: none; width: var(--tactile); min-width: var(--tactile); min-height: var(--tactile); margin: 0; padding: 0; font-weight: 900; }
+.bande-chapitre > .aide-chapitre { border: 0; border-left: 2px dashed var(--accent-trait); border-radius: 0; background: none; color: var(--encre); font-size: 1.25rem; }
+.bande-chapitre > .aide-chapitre:focus-visible { outline-offset: -4px; }
+:is(#fiche-chrono, #fiche-sans) .corps { position: relative; padding-right: calc(var(--tactile) + var(--e2)); }
+:is(#fiche-chrono, #fiche-sans) .aide-chapitre { position: absolute; top: 2px; right: 2px; }
+.liste-niveaux .regle { flex: none; margin: 0 0 var(--e1); line-height: 1.25; text-align: center; font-size: var(--t-petit); }
+
+/* Les étagères : cinq rangées de quatre colis qui se partagent la hauteur. */
+.liste-niveaux > div { flex: 1; }
+.liste-niveaux .groupe-niveaux.fiche { display: flex; flex: 1 1 0; flex-direction: column; min-height: calc(5 * var(--tactile) + 6 * var(--e1)); container-type: normal; padding: var(--e1); }
+.liste-niveaux .groupe-niveaux .niveaux { flex: 1; min-height: 0; width: 100%; grid-template-rows: repeat(5, minmax(var(--tactile), 1fr)); column-gap: 0; row-gap: var(--e1); align-content: stretch; }
+.liste-niveaux .niveaux li { container-type: normal; display: flex; border-bottom: 4px solid var(--accent-trait); }
+.liste-niveaux .niveaux li::before { content: none; }
+.liste-niveaux .niveaux button.colis { position: relative; inset: auto; }
+.niveaux button.colis { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding: 3px 1px 1px; overflow: visible; border: 0; border-radius: 0; background: none; color: var(--encre); }
+.niveaux button.colis::before { content: ''; position: absolute; z-index: -1; inset: 0 3px; border: 2px solid var(--accent-trait); border-bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
+.niveaux button.colis .milieu { display: block; flex: none; font-size: var(--t-mini); line-height: 1.25; }
+.niveaux button.colis .milieu b { display: block; padding: 0 3px; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); line-height: 1.15; }
+.niveaux button.colis .colis-marque { margin-block: auto; transform: rotate(-8deg); }
+.niveaux button.colis .icone { width: 1rem; height: 1rem; }
+.niveaux button.colis .bas { position: absolute; top: -2px; right: -1px; height: auto; padding: 0 4px; border: 0; border-radius: 8px; background: var(--encre-danger); color: var(--sur-tampon); font-size: var(--t-mini); line-height: 1.35; }
+/* Colis étroit (petit téléphone, fiche « À améliorer ») : la pastille descend pour ne pas cacher le numéro. */
+#question-niveaux button.colis .bas { top: auto; bottom: 1px; }
+@media (max-height: 759px) { #question-niveaux li { aspect-ratio: auto; height: calc(var(--tactile) + 4px); } #question-niveaux button.colis { height: var(--tactile); min-height: var(--tactile); aspect-ratio: auto; } }
+@media (max-width: 379px) { .niveaux button.colis .bas { top: auto; bottom: 1px; } }
+.niveaux button.colis .bas.score { position: static; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); line-height: 1.15; }
+.niveaux button.colis .bas small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.niveaux button.colis.a-livrer { justify-content: center; }
+.niveaux button.colis.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
+.niveaux button.colis.verrou { justify-content: center; color: var(--texte); }
+.niveaux button.colis.verrou::before { border: 1px dashed var(--bord); border-bottom: 0; background: none; }
+.niveaux button.colis.verrou .milieu b { border-color: transparent; background: none; color: var(--texte); }
+.niveaux button.colis:disabled { opacity: 0.65; }
+#question-niveaux li { border-bottom: 4px solid var(--accent-trait); }
+.legende-chapitre .haut { min-height: 1rem; }
+.legende-plus { flex: none; margin: var(--e1) 0 0; border: 2px solid var(--accent-trait); border-radius: var(--rayon); text-align: center; font-size: var(--t-mini); font-weight: 800; }
+.legende-plus i { padding: 0 4px; border-radius: 6px; background: var(--encre-danger); color: var(--sur-tampon); font-style: normal; }
+.primes-chapitre { flex: none; }
+/* La bande du colis du jour : le billet et son « ? », dans un seul cadre comme celle des chapitres.
+   Sur un écran court, le cadre disparaît : le billet garde le sien et le calendrier sa place, au pixel près. */
+.bande-jour[hidden] { display: none; }
+@media (min-height: 701px) {
+  .bande-jour { display: flex; flex: none; align-items: stretch; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); }
+  #ecran-calendrier .bande-jour > .billet { flex: 1; min-width: 0; margin: 0; border: 0; border-radius: 0; }
+  #ecran-calendrier .bande-jour > .billet::after { content: none; }
+  #ecran-calendrier .bande-jour .billet div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+  .bande-jour > .aide-chapitre { border: 0; border-left: 2px dashed var(--accent-trait); border-radius: 0; background: none; color: var(--encre); font-size: 1.25rem; }
+  .bande-jour > .aide-chapitre:focus-visible { outline-offset: -4px; }
+}
+/* Écran court : la ligne des coups en plus, puis la légende, puis les primes s'effacent ; les colis gardent leurs 48 px. */
+@media (max-height: 839px) { .legende-plus { display: none; } }
+@media (min-height: 760px) and (max-height: 819px) { .liste-niveaux .legende-chapitre { display: none; } }
+@media (max-height: 759px) { .primes-chapitre { display: none; } }
+.tete-liste .corps > .bande-chapitre { align-self: stretch; flex-wrap: wrap; border: 0; background: none; color: var(--texte); }
+.tete-liste .corps .bande-chapitre > h2 { flex: 1 0 100%; flex-direction: row; justify-content: center; gap: var(--e1); border: 0; }
+.tete-liste .corps .bande-chapitre > :is(.clos, .rien), .tete-liste .corps .bande-chapitre > .aide-chapitre { color: var(--texte); }
+@media (max-height: 700px) {
+  .liste-niveaux .legende-chapitre, .liste-niveaux .regle { display: none; }
+  .tete-liste .talon > .etiquette { padding: 1px; gap: 0; }
+  .tete-liste .talon > .etiquette b { font-size: 1.125rem; }
+  .tete-liste .entete { display: none; }
+  .tampons b .icone { display: none; }
+}
+
 /* Collection : une page ; les catégories sont dans la barre du bas. */
 body:has(#ecran-collection:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
@@ -1307,8 +1399,6 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
 #liste-medailles .gagnee .ha { background: var(--accent); color: var(--sur-accent); }
 #liste-medailles .cachee button { border-style: dashed; }
 #liste-medailles .cachee :is(.ha, .ba) { background: none; color: var(--texte); border-color: var(--bord); font-weight: 400; }
-.tete-liste .duo button { border: 2px solid var(--accent-trait); }
-@media (max-width: 340px) and (min-width: 18.01em) { .tete-liste .duo .principal { padding-inline: 2px; font-size: 0.875rem; white-space: nowrap; } } /* sinon « Livrer le » reste seul au-dessus du numéro */
 .duo button small { display: block; font-size: var(--t-petit); font-weight: 400; }
 @media (max-width: 380px), (max-height: 640px) {
   #liste-medailles { gap: 4px; padding: var(--e1); }
@@ -1358,22 +1448,22 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
 #primes-gains { display: flex; gap: var(--e2); margin-left: auto; font-style: normal; }
 #primes-gains span:not(.lu) { display: flex; align-items: center; gap: 3px; }
 #primes-gains .icone { width: 1rem; height: 1rem; }
-#primes-cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: var(--e2); padding: 0; list-style: none; text-align: center; }
-#primes-cases button { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 0; min-height: 3rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
-#primes-cases .bas { flex: 1; }
-#primes-cases li { display: flex; flex-direction: column; overflow: hidden; border: 2px dashed var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
-#primes-cases .haut { display: flex; align-items: center; justify-content: center; gap: 3px; height: 1.875rem; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
-#primes-cases .haut .icone { width: 1.125rem; height: 1.125rem; }
-#primes-cases .bas { padding: 2px 0 3px; font-size: var(--t-petit); line-height: 1.2; }
-#primes-cases :is(.gagnee, .prochaine) { border-style: solid; }
-#primes-cases .gagnee .bas { background: var(--accent); color: var(--sur-accent); }
+:is(#primes-cases, .primes-cases) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: var(--e2); padding: 0; list-style: none; text-align: center; }
+:is(#primes-cases, .primes-cases) button { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 0; min-height: 3rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+:is(#primes-cases, .primes-cases) .bas { flex: 1; }
+:is(#primes-cases, .primes-cases) li { display: flex; flex-direction: column; overflow: hidden; border: 2px dashed var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
+:is(#primes-cases, .primes-cases) .haut { display: flex; align-items: center; justify-content: center; gap: 3px; height: 1.875rem; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
+:is(#primes-cases, .primes-cases) .haut .icone { width: 1.125rem; height: 1.125rem; }
+:is(#primes-cases, .primes-cases) .bas { padding: 2px 0 3px; font-size: var(--t-petit); line-height: 1.2; }
+:is(#primes-cases, .primes-cases) :is(.gagnee, .prochaine) { border-style: solid; }
+:is(#primes-cases, .primes-cases) .gagnee .bas { background: var(--accent); color: var(--sur-accent); }
 /* L'avancée est un trait au pied du bon : derrière le texte, elle le rendrait illisible en sombre. */
 /* L'avancée court sur les pointillés : pleine pour une prime gagnée. */
-#primes-cases .bas { position: relative; }
-#primes-cases :is(.gagnee, .prochaine) .bas::before { content: ''; position: absolute; left: 0; top: -3px; width: calc(var(--part, 1) * 100%); height: 4px; background: var(--accent-trait); }
+:is(#primes-cases, .primes-cases) .bas { position: relative; }
+:is(#primes-cases, .primes-cases) :is(.gagnee, .prochaine) .bas::before { content: ''; position: absolute; left: 0; top: -3px; width: calc(var(--part, 1) * 100%); height: 4px; background: var(--accent-trait); }
 /* Les cinq primes tiennent toujours sur une ligne, le bon des 2 jours en tête (choix d’Antoni). */
-#primes-cases.cinq { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-#primes-cases .suite { display: none; }
+:is(#primes-cases, .primes-cases).cinq { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+:is(#primes-cases, .primes-cases) .suite { display: none; }
 /* Tous les jours faits : un cachet en travers du mois. Il se regarde, il ne se touche pas. */
 #ecran-calendrier .serree { position: relative; }
 .cachet-mois { position: absolute; z-index: 2; left: 50%; top: 58%; margin: 0; padding: 0.3em 0.6em; border: 5px solid var(--bande-accent); border-radius: var(--rayon); outline: 2px solid var(--bande-accent); outline-offset: 3px; background: var(--bande); color: var(--bande-accent); font-size: clamp(1.25rem, 8vw, 2.25rem); font-weight: 900; letter-spacing: 0.04em; line-height: 1.1; text-transform: uppercase; white-space: nowrap; pointer-events: none; transform: translate(-50%, -50%) rotate(-9deg); }
@@ -1829,9 +1919,9 @@ div.carte:where(:not(.bouton)) .avancee i { height: 0.625rem; }
   #ecran-calendrier .chiffres div { padding-block: 0; }
   .primes:not([hidden]) { padding: 0; border: 0; background: none; }
   .primes .entete { display: none !important; }
-  #primes-cases { margin: 0; gap: 4px; }
-  #primes-cases .haut { height: auto; flex: 1; min-height: 1.25rem; border-bottom-width: 1px; }
-  #primes-cases .bas { flex: none; padding-block: 0; font-size: var(--t-mini); line-height: 1.4; white-space: nowrap; }
+  :is(#primes-cases, .primes-cases) { margin: 0; gap: 4px; }
+  :is(#primes-cases, .primes-cases) .haut { height: auto; flex: 1; min-height: 1.25rem; border-bottom-width: 1px; }
+  :is(#primes-cases, .primes-cases) .bas { flex: none; padding-block: 0; font-size: var(--t-mini); line-height: 1.4; white-space: nowrap; }
 }
 @media (max-height: 600px) {
   #ecran-calendrier:has(#calendrier.six) .chiffres { display: none; }
@@ -2103,7 +2193,7 @@ div.carte:where(:not(.bouton)) .avancee i { height: 0.625rem; }
   .tete-mois p { grid-area: 2 / 1 / 3 / -1; }
   .tete-mois button { grid-row: 3; }
   /* Quatre bons de front couperaient « encore 7 ». */
-  #primes-cases, #primes-cases.cinq { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#primes-cases, .primes-cases), :is(#primes-cases, .primes-cases).cinq { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .primes:not([hidden]) { flex-wrap: wrap; }
   #question.medaille .fiche > .entete { min-height: 0; padding-top: 3.5rem; }
   #question.medaille .fiche > .entete b { max-width: none; }
@@ -2159,7 +2249,7 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 /* Un colis livré est un carton kraft dans tous les thèmes ; seul son ruban prend la couleur du thème. */
 #calendrier button:is(.express, .standard, .differe)::before { background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
 /* L'orange d'Entrepôt clair se confond avec le kraft : le brun des traits. */
-:root[data-ambiance='entrepot'] :is(#calendrier, .mois, :is(#vue-defis, #vue-suivi) .lignes, #question-resume) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
+:root[data-ambiance='entrepot'] :is(#calendrier, .niveaux, .mois, :is(#vue-defis, #vue-suivi) .lignes, #question-resume) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
 #calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
 #calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
 #calendrier .rate .colis-marque { border-color: var(--encre-danger); transform: rotate(-8deg); }
@@ -2261,3 +2351,16 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #question-aide .rate .icone { color: var(--encre-danger); }
 #question-aide p { margin: var(--e2) 0 0; font-size: var(--t-petit); font-weight: 700; }
 #question-aide p.mode { margin: 0; font-weight: 400; line-height: 1.3; }
+
+/* Texte agrandi : le ticket s'empile et la bande passe à la ligne ; l'écran peut défiler. */
+@media (max-width: 18em) {
+  .dossier .tete-liste.carte > .talon { display: flex; flex-direction: column; align-items: stretch; width: 100%; border-right: 0; }
+  .tete-liste .talon > :is(button, .fini) { flex-direction: row; justify-content: center; }
+  .tete-liste .entete { white-space: normal; }
+  .tampons { flex-direction: column; }
+  .bande-chapitre { flex-wrap: wrap; }
+  .bande-chapitre > :is(h2, p) { flex-basis: 40%; }
+  .bande-chapitre > :is(.ameliorer, .rien) { flex-basis: 100%; }
+  .liste-niveaux .groupe-niveaux.fiche { flex: none; }
+  .primes-chapitre .primes-cases { flex-wrap: wrap; }
+}

@@ -122,6 +122,7 @@
         <span class="etiquette" id="etiquette-chrono" data-icone="timer"><b id="bilan-series"></b><small>sur 20</small></span>
         <div class="corps">
           <b id="mode-series"></b>
+          <button type="button" class="aide-chapitre" id="aide-chrono" aria-label="Comment marche le camion">?</button>
           <span class="avancee" id="avancee-chrono" aria-hidden="true"></span>
           <dl class="mesures" id="temps-chrono">
             <div><dt>Meilleur temps</dt><dd id="chrono-meilleur"></dd></div>
@@ -228,17 +229,19 @@
           <ol class="bons" id="seuils-jour"></ol>
         </div>
       </div>
-      <dl class="chiffres billet">
+      <div class="bande-jour">
+        <dl class="chiffres billet">
         <div><dt>Série</dt><dd id="serie"></dd></div>
         <div><dt>Record</dt><dd id="serie-record"></dd></div>
         <div><dt>Ce mois</dt><dd id="jours-mois"></dd></div>
       </dl>
+        <button type="button" class="aide-chapitre" id="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
+      </div>
       <div class="fiche serree">
         <div class="tete-mois">
           <h2 id="mois"></h2>
           <button type="button" id="mois-avant" data-icone="chevron_left" aria-label="Mois d’avant"></button>
           <button type="button" id="mois-apres" data-icone="chevron_right" aria-label="Mois d’après"></button>
-          <button type="button" id="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
         </div>
         <div class="calendrier" id="calendrier"></div>
         <ul class="legende-mois" id="legende-mois" aria-label="Le mois en tampons"></ul>
@@ -247,7 +250,7 @@
       </div>
       <div class="fiche primes" id="primes">
         <p class="entete" data-icone="inventory_2"><b id="primes-titre"></b><i id="primes-gains"></i></p>
-        <ol id="primes-cases"></ol>
+        <ol class="primes-cases" id="primes-cases"></ol>
       </div>
     </section>
 
@@ -447,6 +450,7 @@
         <span class="etiquette" id="etiquette-sans" data-icone="local_fire_department"><b id="sans-chiffre"></b><small>record</small></span>
         <div class="corps">
           <b id="sans-mode"></b>
+          <button type="button" class="aide-chapitre" id="aide-sans" aria-label="Comment marche le Sans faute">?</button>
         </div>
       </div>
       </div>

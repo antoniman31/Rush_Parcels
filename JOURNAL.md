@@ -1106,3 +1106,7 @@ Retouche d'Antoni dans la foulée : la jauge d'une carte fermée monte sous le t
 ### Bureau en colis — 01/01/2027
 
 Demandé par Antoni d'après sa capture : Collection et Médailles dans le style de Missions. Disposition choisie : Thèmes en large, pour que les colis restent alignés dans tous les états. Retirés à sa demande : jauges, bon du prochain article, dernière médaille et « Voir ».
+
+### Chapitres en colis — 01/01/2027
+
+Demandé par Antoni, sur le modèle du colis du jour, après maquettes : ticket à trois seuils en couleurs, bande avec « Mode Rush » et « ? », vingt colis sur étagères avec légende, primes de chapitre à découvrir comme celles du mois, fiche d’un colis livré. Le « ? » arrive aussi au camion et au Sans faute, et celui du colis du jour rejoint sa bande. Des essais qui décrivaient l’ancienne page ont été réécrits : cases carrées remplacées par « au moins 48 px, rien de coupé », « Livrer » désormais au talon, à gauche pour tout le monde.

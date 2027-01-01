@@ -5,7 +5,11 @@
 - [ ] Mode test à 200 % (206 × 445) : la pastille « TEST » écrase l’en-tête et le plateau tombe à 16 px de haut (vu le 31/12/2026, déjà là avant le bouton « finir »). Un joueur normal n’est pas concerné (141 px).
 - [ ] iPhone : le geste retour depuis Missions ou Bureau ne ramène pas à Quai, Safari ne prévient pas l’appli.
 
+- [ ] Colis du jour à 320 × 568 : la légende mord sur la dernière semaine (déjà là avant la refonte des chapitres).
+
 ## À vérifier sur le S26 et l’iPhone 17 Pro Max
+
+- [ ] Chapitres en colis : ticket, bande, étagères, légende et primes tiennent sans défiler ; le « ? » relance le tutoriel ; un colis livré ouvre sa fiche.
 
 - Atelier de test (7 touches sur la version, puis Réglages) : chaque onglet tient sans défiler, les sons et vibrations se sentent, « Revenir à ma partie » rend bien ta progression.
 

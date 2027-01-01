@@ -216,7 +216,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   // Changer d'écran au même instant montrerait encore l'ancien compte : un doigt ne va pas si vite, l'essai si.
   await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('rush-parcels')).meilleurs).length === 0);
   await page.goto(`${url}#tournees`);
-  await page.locator('#liste .tete-liste .entete i', { hasText: /^0 \/ 20$/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste .bande-chapitre i', { hasText: /^0 \/ 20$/ }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#reglages`);
   await deplier(page, 'Ma progression');
   // Lecture ralentie exprès : sans attendre la fin de l'import, le test échouait une fois de temps en temps.
@@ -228,7 +228,7 @@ test('effacer télécharge d’abord une sauvegarde, que l’import restaure', a
   // Le champ est vidé quand l'import est fini.
   await page.waitForFunction(() => document.querySelector('#fichier').value === '');
   await page.goto(`${url}#tournees`);
-  await page.locator('#liste .tete-liste .entete i', { hasText: /^1 \/ 20$/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste .bande-chapitre i', { hasText: /^1 \/ 20$/ }).waitFor({ timeout: 5000 });
   await fermer();
 });
 
@@ -299,9 +299,9 @@ test('palettes : ouvert dès le départ, progression à part', async () => {
   assert.equal(await page.locator('#tampon').textContent(), 'Express');
   await page.getByRole('button', { name: 'Retour' }).click();
   // La liste se redessine après le changement d'adresse : on attend le texte au lieu de le lire aussitôt.
-  await page.locator('#liste-palettes .tete-liste .entete i', { hasText: /^1 \/ 20$/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste-palettes .bande-chapitre i', { hasText: /^1 \/ 20$/ }).waitFor({ timeout: 5000 });
   await page.goto(`${url}#tournees`);
-  await page.locator('#liste .tete-liste .entete i', { hasText: /^0 \/ 20$/ }).waitFor({ timeout: 5000 });
+  await page.locator('#liste .bande-chapitre i', { hasText: /^0 \/ 20$/ }).waitFor({ timeout: 5000 });
   await fermer();
 });
 
@@ -797,9 +797,9 @@ test('chapitres : palettes, caisses fragiles et doubles livraisons de vingt, nom
     const titres = page.locator(`#liste-${hash} h2`);
     await titres.first().waitFor();
     assert.equal(await page.locator('#chapitres button').count(), 5);
-    assert.match(await titres.first().innerText(), new RegExp(`${nom} 1`, 'i'));
+    assert.match(await titres.first().innerText(), new RegExp(`${nom}\\s+1`, 'i'));
     await page.locator('#chapitres button').nth(1).click();
-    assert.match(await page.locator(`#liste-${hash} .entete`).innerText(), /0 \/ 20/);
+    assert.match(await page.locator(`#liste-${hash} .bande-chapitre`).innerText(), /0 \/ 20/);
     await page.goto(`${url}#${court}/1`);
     await page.locator('.piece').first().waitFor();
     assert.equal(await page.locator('#sous-titre').textContent(), `${nom} 1 · 1/20`);
@@ -1256,18 +1256,19 @@ test('chapitres en pages : on arrive sur celui en cours, un bouton ou un glissem
   await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: m, vus: ['tuto'] })), meilleurs);
   await page.goto(`${url}#tournees`);
   await page.reload();
-  const fiche = page.locator('#liste .tete-liste');
+  const fiche = page.locator('#liste .bande-chapitre');
   await fiche.waitFor({ timeout: 5000 });
-  assert.match(await fiche.locator('.entete').innerText(), /tournée 2\s+7 \/ 20/i);
+  assert.match(await fiche.innerText(), /tournée\s+2\s+livrés\s+7 \/ 20/i);
   await page.locator('#chapitres button').first().click();
-  assert.match(await fiche.locator('.entete').innerText(), /tournée 1\s+parfaite/i);
+  assert.match(await fiche.locator('h2').innerText(), /tournée\s+1/i);
+  assert.match(await page.locator('#liste .tete-liste .talon').innerText(), /parfaite/i);
   // Un glissement vers la gauche passe au chapitre suivant.
-  const boite = await fiche.locator('.entete').boundingBox();
-  await page.mouse.move(boite.x + boite.width - 20, boite.y + 10);
+  const boite = await fiche.locator('h2').boundingBox();
+  await page.mouse.move(boite.x + boite.width + 60, boite.y + 10);
   await page.mouse.down();
-  await page.mouse.move(boite.x + 20, boite.y + 10, { steps: 5 });
+  await page.mouse.move(boite.x, boite.y + 10, { steps: 5 });
   await page.mouse.up();
-  assert.match(await fiche.locator('.entete').innerText(), /tournée 2/i);
+  assert.match(await fiche.locator('h2').innerText(), /tournée\s+2/i);
   await fermer();
 });
 
@@ -1375,7 +1376,7 @@ test('chapitres : « À améliorer » ouvre une fiche avec les mêmes cases, et 
   await page.reload();
   const bouton = page.locator('.ameliorer');
   await bouton.waitFor({ timeout: 5000 });
-  assert.match(await bouton.innerText(), /À améliorer\s+2 sans Express/);
+  assert.match(await bouton.innerText(), /Mode Rush\s+2 à améliorer/i);
   assert.ok((await bouton.boundingBox()).height >= 48);
   const cases = (ou) => page.locator(`${ou} button:is(.standard, .differe)`).evaluateAll((l) => l.map((b) => b.innerHTML));
   const tableau = await cases('#liste .niveaux');
@@ -1455,7 +1456,7 @@ test('rush d’amélioration : les colis sans Express à la suite, réessayer ou
   // Arrêter ramène au chapitre du rush.
   await page.locator('#retour').click();
   await page.locator('#question-milieu').click();
-  await page.locator('#liste .tete-liste .entete', { hasText: 'Tournée 1' }).waitFor({ timeout: 5000 });
+  await page.locator('#liste .bande-chapitre h2', { hasText: 'Tournée 1' }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#question').evaluate((q) => q.open), false);
   await fermer();
 });
@@ -1536,38 +1537,32 @@ test('chapitres : la même page dans les quatre modes, et « Livrer » lance le 
     await page.reload();
     const s = page.locator(`#ecran-${ecran}`);
     await s.locator('.niveaux button').first().waitFor({ timeout: 5000 });
-    forme[ecran] = await s.locator('> div').evaluate((d) => [...d.querySelectorAll('.tete-liste, .etiquette, .etiquette .icone, .entete, .duo button, .groupe-niveaux, .niveaux')].map((e) => e.classList[0]).join());
+    forme[ecran] = await s.locator('> div').evaluate((d) => [...d.querySelectorAll('.tete-liste, .etiquette, .entete, .principal, .bande-chapitre, .ameliorer, .groupe-niveaux, .niveaux')].map((e) => e.classList[0]).join());
   }
   assert.equal(new Set(Object.values(forme)).size, 1, JSON.stringify(forme));
-  assert.match(forme.doubles, /principal,ameliorer/); // sinon quatre pages vides se ressembleraient aussi
+  assert.match(forme.doubles, /principal.*ameliorer/); // sinon quatre pages vides se ressembleraient aussi
   await page.locator('#liste-doubles .principal', { hasText: 'Livrer le 2' }).click();
   await page.waitForURL(/#dou\/2$/, { timeout: 5000 });
   await fermer();
 });
 
-test('chapitres : cases carrées, au moins 48 px, rien de coupé, et la fiche pleine tient sans défiler', async () => {
+test('chapitres : la fiche « À améliorer » pleine tient sans défiler, colis d’au moins 48 px', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 740], [375, 667], [390, 844], [412, 891], [1280, 720]]) {
     const { page, fermer } = await ouvrir('#tournees', { viewport: { width, height } });
     const rates = Object.fromEntries(Array.from({ length: 37 }, (_, i) => [i + 1, niveaux[i].m + 12]));
     await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: m, vus: ['tuto'] })), rates);
     await page.reload();
     await page.locator('.ameliorer').waitFor({ timeout: 5000 });
-    // Police large, comme celle de la CI : un nom de tampon qui tient ici tient aussi sur le téléphone.
+    // Police large, comme celle de la CI : ce qui tient ici tient aussi sur le téléphone.
     await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
     await page.locator('#chapitres button').first().click();
-    const mesurer = (ou) => page.locator(`${ou} li`).evaluateAll((l) => l.map((li) => {
-      const b = li.firstElementChild; const r = b.getBoundingClientRect(); const h = b.querySelector('.haut').getBoundingClientRect();
-      return { l: r.width, h: r.height, sous: r.bottom - h.top - h.height, coupe: [b, ...b.querySelectorAll('.haut, .bas')].some((e) => e.scrollWidth > e.clientWidth + 1) };
+    await page.locator('.ameliorer').click();
+    const cases = await page.locator('#question-niveaux button').evaluateAll((l) => l.map((b) => {
+      const r = b.getBoundingClientRect();
+      return { l: r.width, h: r.height, coupe: [...b.querySelectorAll('.milieu b, .colis-marque, .bas')].some((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().bottom > r.bottom + 1) };
     }));
-    for (const ou of ['#liste .niveaux', '#question-niveaux']) {
-      if (ou !== '#liste .niveaux') await page.locator('.ameliorer').click();
-      const taille = `${ou} ${width}×${height}`;
-      for (const c of await mesurer(ou)) {
-        assert.ok(Math.min(Math.abs(c.l - c.h), Math.abs(c.l - c.sous)) <= 2, `${taille} : pas carrée ${JSON.stringify(c)}`);
-        assert.ok(c.l >= 48 && c.h >= 48 && !c.coupe, `${taille} : ${JSON.stringify(c)}`);
-      }
-    }
-    assert.equal(await page.locator('#question-niveaux button').count(), 20);
+    assert.equal(cases.length, 20);
+    for (const c of cases) assert.ok(c.l >= 47.5 && c.h >= 47.5 && !c.coupe, `${width}×${height} : ${JSON.stringify(c)}`);
     assert.ok(await page.locator('#question').evaluate((q) => q.scrollHeight <= q.clientHeight), `${width}×${height} : la fiche défile`);
     await fermer();
   }
@@ -1583,9 +1578,9 @@ test('tournée parfaite : la mention apparaît quand les vingt colis sont en Exp
   await boutons.first().waitFor();
   assert.equal(await page.locator('#chapitres .parfait').count(), 1);
   await boutons.first().click();
-  assert.match(await page.locator('#liste .entete').innerText(), /parfaite/i);
+  assert.match(await page.locator('#liste .tete-liste .talon').innerText(), /parfaite/i);
   await boutons.nth(1).click();
-  assert.doesNotMatch(await page.locator('#liste .entete').innerText(), /parfaite/i);
+  assert.doesNotMatch(await page.locator('#liste .tete-liste .talon').innerText(), /parfaite/i);
   await fermer();
 });
 
@@ -2469,7 +2464,7 @@ test('listes : la carte du chapitre s’arrête sous le dernier niveau, jamais s
       await carte.waitFor();
       const m = await carte.evaluate((c) => ({
         bas: c.getBoundingClientRect().bottom,
-        dernier: [...c.querySelectorAll('.niveaux button')].at(-1).getBoundingClientRect().bottom,
+        dernier: [...c.children].filter((e) => e.getClientRects().length).at(-1).getBoundingClientRect().bottom, // la légende suit les étagères
         barre: document.querySelector('.barre').getBoundingClientRect().top,
       }));
       const ou = `${liste} ${width}×${height} ${JSON.stringify(m)}`;
@@ -2499,12 +2494,10 @@ test('chapitres : les noms longs ne sont ni coupés ni empilés sur petit écran
     await page.locator(`#liste-${hash} h2`).waitFor();
     await page.locator('#chapitres button').first().click();
     const titre = page.locator(`#liste-${hash} h2`);
-    assert.equal(await page.locator(`#liste-${hash} .entete .tampon`).textContent(), 'Parfaite', hash);
-    const m = await titre.evaluate((h) => {
-      const e = h.closest('.entete'); const r = document.createRange(); r.selectNodeContents(h.firstChild);
-      return { lignes: r.getClientRects().length, large: e.scrollWidth - e.clientWidth, sous: h.getBoundingClientRect().right - e.querySelector('i').getBoundingClientRect().left };
-    });
-    assert.ok(m.lignes === 1 && m.large <= 0 && m.sous <= 0, `${nom} : en-tête serré ${JSON.stringify(m)}`);
+    assert.equal(await page.locator(`#liste-${hash} .tete-liste .fini`).textContent(), 'Parfaite', hash);
+    const coupe = await page.locator(`#liste-${hash} .dossier, #liste-${hash} .bande-chapitre`).evaluateAll((l) => l.flatMap((z) => [...z.querySelectorAll('h2 *, .fini, .bande-chapitre b, .bande-chapitre small')]
+      .filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)));
+    assert.deepEqual(coupe, [], `${nom} : nom ou mention coupés`);
     await page.evaluate((h) => { location.hash = h; }, `${court}/20`);
     await page.locator('#sous-titre', { hasText: `${nom} 1 · 20/20` }).waitFor();
     const s = await page.locator('#sous-titre').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return { coupe: e.scrollWidth - e.clientWidth, lignes: r.getClientRects().length }; });
@@ -4315,8 +4308,9 @@ test('gaucher : le bouton principal des cartes et des fiches passe à gauche, sa
   assert.ok(await x('#jouer') > await x('#hasard'), 'Livrer à droite, « Au hasard » à gauche : en miroir');
   assert.ok(await x('#jouer-aujourdhui') < await x('#mode-jour'), 'Jouer le colis du jour');
   await page.goto(`${url}?gaucher#tournees`);
-  await page.locator('.duo .ameliorer').first().waitFor();
-  assert.ok(await x('.duo .principal') > await x('.duo .ameliorer'), 'page de chapitre');
+  await page.locator('.bande-chapitre .ameliorer').first().waitFor();
+  // « Livrer » est au talon du ticket, à gauche pour tout le monde, comme au colis du jour.
+  assert.ok(await x('.tete-liste .principal') < await x('.bande-chapitre .ameliorer'), 'page de chapitre');
   await page.goto(`${url}?gaucher#jeu/28`);
   await page.locator('#plateau .piece').first().waitFor();
   await page.locator('#indice').click();
@@ -4376,7 +4370,7 @@ test('chapitres fermés : cadenas, la fiche dit quoi finir et combien, et le gli
   await reglage(page, { meilleurs: { ...meilleurs, 41: niveaux[40].m } });
   await page.locator('#chapitres button').nth(2).click();
   assert.equal(await page.locator('#question').isVisible(), false);
-  assert.match(await page.locator('.tete-liste h2').textContent(), /Tournée 3/);
+  assert.match(await page.locator('.bande-chapitre h2').textContent(), /Tournée 3/);
   for (const [adresse, nom] of [['palettes', 'Palette'], ['fragiles', 'Caisse fragile'], ['doubles', 'Double livraison']]) {
     await page.goto(`${url}#${adresse}`);
     await page.locator('#chapitres button[aria-label="' + nom + ' 2, fermée"]').click();
@@ -5817,7 +5811,7 @@ const ecartsDe = (page) => page.evaluate(() => {
   const cadre = (e) => trait(getComputedStyle(e)) || pose(getComputedStyle(e, '::after'));
   const cartes = [];
   (function marcher(n) { for (const e of n.children) if (vue(e)) (cadre(e) ? cartes.push(e) : marcher(e)); })([...document.querySelectorAll('main > section')].find((s) => !s.hidden));
-  const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .billet, .chiffres:not(.billet) div'), ...e.getBoundingClientRect().toJSON() }));
+  const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .billet, .chiffres:not(.billet) div, .bande-chapitre, .bande-jour'), ...e.getBoundingClientRect().toJSON() }));
   const dixieme = (v) => Math.round(v * 10) / 10;
   const barre = document.querySelector('#barre');
   const sansBarre = !barre.getClientRects().length; // cachée par l'attribut ou par la feuille de style
@@ -6376,7 +6370,7 @@ test('dépôts : en intercalaires sur la fiche du chapitre, sans défiler, à to
     const [onglet, tete] = [await visibles.first().boundingBox(), await page.locator('#liste .tete-liste').boundingBox()];
     assert.ok(onglet.y < tete.y && onglet.y + onglet.height <= tete.y + 4, `${ou} : les onglets sont sur la fiche`);
     await visibles.last().click();
-    assert.match(await page.locator('#liste .tete-liste').innerText(), /^0\s+Express[\s\S]*Tournée 1[\s\S]*1 \/ 20/i, ou);
+    assert.match(await page.locator('#liste .bande-chapitre').count() ? await page.locator('#liste .bande-chapitre').innerText() : '', /Tournée\s+1/i, ou);
     assert.equal(await page.locator('#chapitres button').count(), 5);
     assert.equal(await page.locator('.niveaux button').first().getAttribute('aria-label').then((x) => x.startsWith('Niveau 1,')), true);
     await tient('chapitres du Dépôt 2');
@@ -6718,7 +6712,7 @@ test('rush : fermé, sa fiche dit à quoi il sert ; il s’ouvre à quatre colis
   const avant = await ouvrirA(10, [3, 4, 6]);
   await avant.page.goto(`${url}#tournees`);
   const bouton = avant.page.locator('.ameliorer');
-  assert.match(await bouton.innerText(), /À améliorer[\s\S]*S’ouvre à 4 sans Express/);
+  assert.match(await bouton.innerText(), /Mode Rush\s+s’ouvre à 4/i);
   await bouton.click();
   assert.match(await avant.page.locator('#question[open]').innerText(), /3 \/ 4[\s\S]*tous les colis sans Express[\s\S]*premier chapitre fini/);
   await avant.fermer();
@@ -6731,7 +6725,7 @@ test('rush : fermé, sa fiche dit à quoi il sert ; il s’ouvre à quatre colis
     await page.locator('#question[open]').waitFor({ state: 'detached' });
     await page.goto(`${url}#tournees`);
     await page.locator('#chapitres button').first().click();
-    assert.match(await page.locator('.ameliorer').innerText(), new RegExp(`À améliorer\\s+${compte} sans Express`));
+    assert.match(await page.locator('.ameliorer').innerText(), new RegExp(`Mode Rush\\s+${compte} à améliorer`, 'i'));
     await fermer();
   }
 });
@@ -8270,7 +8264,8 @@ test('mode test : « finir le niveau » livre avec le tampon choisi, et n’exis
   assert.equal(await finir(page).count(), 0, 'pas à l’accueil');
   for (const [choix, attendu] of [['Express', 'express'], ['Standard', 'standard'], ['Différé', 'differe'], ['Non livré', 'rate']]) {
     await page.evaluate(() => { location.hash = 'tournees'; });
-    await page.getByRole('button', { name: /^Niveau 3,/ }).click();
+    await page.locator('#liste .niveaux button').first().waitFor();
+    await page.evaluate(() => { location.hash = 'jeu/3'; });
     await finir(page).click({ timeout: 5000 });
     await tamponFinal(page).getByRole('button', { name: choix }).click({ timeout: 5000 });
     const barre = attendu === 'rate' ? '#choix-defaite' : '#choix-victoire';
@@ -8450,7 +8445,7 @@ test('sortie : rush, camion et Sans faute proposent aussi les trois choix', asyn
   await page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify({ v: 1, classement: 2, meilleurs: Object.fromEntries(niveaux.slice(0, 8).map((n, i) => [i + 1, n.m + 3])), vus: CONSIGNES }));
   await page.goto(`${url}?rush#tournees`);
   const lancer = async () => {
-    await page.locator('.duo .ameliorer').click();
+    await page.locator('.bande-chapitre .ameliorer').click();
     const depart = page.getByRole('button', { name: /Lancer le rush/ });
     await depart.click();
     await page.locator('#titre', { hasText: 'Rush' }).waitFor();
@@ -9088,5 +9083,125 @@ test('bureau : toucher un colis ouvre son rayon ou son intercalaire ; fermé, la
   await page.locator('#lignes-collection .scelle').first().click({ force: true });
   await page.locator('#question[open]').waitFor({ timeout: 5000 });
   assert.match(await page.locator('#question').innerText(), /Collection/);
+  await fermer();
+});
+
+// Demandé par Antoni : les pages de chapitres en colis, sur le modèle du colis du jour.
+async function ouvrirChapitre(plus = {}, options = {}) {
+  const o = await ouvrir('#tournees', options);
+  await o.page.evaluate((q) => localStorage.setItem('rush-parcels', q), JSON.stringify({ v: 1, classement: 2, vus: ['tuto'], meilleurs: melange(), ...plus }));
+  await o.page.reload();
+  await o.page.locator('#liste .niveaux button').first().waitFor({ timeout: 5000 });
+  return o;
+}
+
+test('chapitres en colis : le ticket donne les trois seuils, la bande dit où on en est et ouvre le rush', async () => {
+  const { page, fermer } = await ouvrirChapitre();
+  const m = niveaux[37].m;
+  assert.equal(await page.locator('.tete-liste .entete b').first().innerText().then((t) => t.toLowerCase()), `minimum ${m}`);
+  assert.equal(await page.locator('.tete-liste .bons li').count(), 3);
+  assert.equal(await page.locator('.tete-liste .bons li b svg').count(), 3);
+  assert.match(await page.locator('.tete-liste .bons li').first().textContent(), new RegExp(`Express ${m} coups`));
+  assert.equal(await page.locator('.bande-chapitre i').textContent(), '17 / 20');
+  assert.equal(await page.locator('.bande-chapitre .ameliorer').innerText().then((t) => t.toLowerCase().replace(/\s+/g, ' ')), 'mode rush 2 à améliorer');
+  assert.equal(await page.locator('#liste .legende-chapitre li').count(), 5);
+  assert.equal(await page.locator('.primes-chapitre .primes-cases li').count(), 5);
+  await page.locator('.bande-chapitre .aide-chapitre').click();
+  assert.match(await page.locator("#question").innerText(), /Les tampons/i);
+  await page.locator('#question-oui').click();
+  await page.locator('.tete-liste .principal').click();
+  await page.waitForURL(/#jeu\/38$/, { timeout: 5000 });
+  await fermer();
+});
+
+test('chapitres en colis : masqué, le ticket ne dit rien ; fini, il donne le bilan', async () => {
+  const masque = await ouvrirChapitre({ masquer: true });
+  assert.equal(await masque.page.locator('.tete-liste .bons').count(), 0);
+  assert.match(await masque.page.locator('.tete-liste .corps').innerText(), /minimum masqué/i);
+  await masque.fermer();
+  const parfaits = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, niveaux[i].m]));
+  const { page, fermer } = await ouvrirChapitre({ meilleurs: parfaits });
+  await page.locator('#chapitres button').first().click();
+  assert.match(await page.locator('.tete-liste .talon').textContent(), /Parfaite/);
+  assert.match(await page.locator('.tete-liste .bons li').first().textContent(), /20 colis/);
+  assert.equal(await page.locator('.tete-liste .principal').count(), 0);
+  assert.equal(await page.locator('#liste .legende-chapitre li b').count(), 0);
+  await fermer();
+});
+
+test('chapitres en colis : toucher un colis livré ouvre sa fiche, avec Rejouer et Solution', async () => {
+  const { page, fermer } = await ouvrirChapitre();
+  const colis = page.locator('#liste .niveaux button').nth(1); // niveau 22, deux coups de trop
+  assert.equal(await colis.locator('.colis-marque svg').count(), 1);
+  await colis.click();
+  await page.locator('#question[open]').waitFor();
+  assert.match(await page.locator('#question-titre').textContent(), /Niveau 22, Standard/);
+  await page.locator('#question-oui').click();
+  await page.waitForURL(/#jeu\/22$/, { timeout: 5000 });
+  await page.goto(`${url}#tournees`);
+  await page.locator('#liste .niveaux button').nth(1).click();
+  await page.locator('#question-non').click();
+  await page.waitForURL(/#jeu\/22$/, { timeout: 5000 });
+  await page.locator('#fiche-relecture').waitFor({ timeout: 5000 });
+  await page.locator('#retour').click();
+  await page.waitForURL(/#tournees$/, { timeout: 5000 });
+  await fermer();
+});
+
+test('chapitres en colis : sans défiler, colis d’au moins 48 px et alignés, à toutes les tailles', async () => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [375, 667], [390, 844], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrirChapitre({}, { viewport: { width, height } });
+    await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
+    for (const chap of [0, 1]) {
+      await page.locator('#chapitres button').nth(chap).click();
+      const m = await page.evaluate(() => {
+        const r = (e) => e.getBoundingClientRect();
+        const cases = [...document.querySelectorAll('#liste .niveaux button')];
+        const visibles = [...document.querySelectorAll('#ecran-tournees button, #ecran-tournees h2, #ecran-tournees .bons li, #ecran-tournees .primes-cases li')].filter((e) => e.offsetParent);
+        return {
+          defile: document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth,
+          petits: cases.filter((b) => r(b).width < 47.5 || r(b).height < 47.5).length,
+          colonnes: new Set(cases.map((b) => Math.round(r(b).left))).size, hauteurs: new Set(cases.map((b) => Math.round(r(b).height / 2))).size,
+          coupes: visibles.filter((e) => e.scrollWidth > e.clientWidth + 1 || r(e).bottom > r(document.getElementById('barre')).top + 1).map((e) => `${e.className || e.tagName} l${e.scrollWidth}/${e.clientWidth} b${Math.round(r(e).bottom)}/${Math.round(r(document.getElementById('barre')).top)}`),
+        };
+      });
+      assert.deepEqual({ defile: m.defile, petits: m.petits, colonnes: m.colonnes, coupes: m.coupes }, { defile: false, petits: 0, colonnes: 4, coupes: [] }, `${width}×${height}, chapitre ${chap + 1}`);
+      assert.ok(m.hauteurs <= 2, `${width}×${height} : hauteurs inégales`);
+    }
+    await fermer();
+  }
+});
+
+// Demandé par Antoni : la fiche du « ? » mène au tutoriel, elle ne se contente pas de dire où il est.
+test('chapitres en colis : la fiche du « ? » relance le tutoriel du mode', async () => {
+  const { page, fermer } = await ouvrirChapitre();
+  await page.locator('.bande-chapitre .aide-chapitre').click();
+  assert.equal(await page.locator('#question-non').textContent(), 'Revoir le tuto');
+  await page.locator('#question-non').click();
+  await page.waitForURL(/#jeu\/1$/, { timeout: 5000 });
+  await page.locator('#guide', { hasText: 'Étape 1' }).waitFor({ timeout: 5000 });
+  await fermer();
+});
+
+// Demandé par Antoni : les primes d'un chapitre se comportent comme celles du mois.
+const GRAND = { viewport: { width: 412, height: 891 } }; // les primes s’effacent sur un écran court
+test('chapitres en colis : les primes sont en « ? » tant qu’elles n’ont jamais été gagnées, avec fiche et avancée', async () => {
+  const deux = { 1: niveaux[0].m, 2: niveaux[1].m };
+  const neuf = await ouvrirChapitre({ meilleurs: deux }, GRAND);
+  const bons = neuf.page.locator('.primes-chapitre .primes-cases button');
+  assert.deepEqual(await bons.evaluateAll((l) => l.map((b) => b.querySelector('.haut').textContent.trim())), ['?', '?', '?', '?', '?']);
+  assert.equal(await neuf.page.locator('.primes-chapitre .prochaine').first().evaluate((li) => li.style.getPropertyValue('--part')), '0.4');
+  await bons.first().click();
+  assert.match(await neuf.page.locator('#question').innerText(), /Encore un peu de patience[\s\S]*3 Express/);
+  await neuf.page.locator('#question-oui').click();
+  await bons.nth(1).click();
+  assert.match(await neuf.page.locator('#question').innerText(), /découvre d’abord la prime des 5 Express/);
+  await neuf.fermer();
+  const cinq = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i + 1, niveaux[i].m + (i < 20 ? 2 : 0)]));
+  const { page, fermer } = await ouvrirChapitre({ meilleurs: cinq }, GRAND); // cinq Express en tournée 2, tournée 1 finie
+  const hauts = await page.locator('.primes-chapitre .primes-cases button .haut').allTextContents();
+  assert.deepEqual(hauts.map((t) => t.trim()), ['1', '?', '?', '?', '5']);
+  await page.locator('.primes-chapitre .primes-cases button').first().click();
+  assert.match(await page.locator('#question').innerText(), /Gagnée[\s\S]*réserve/);
   await fermer();
 });

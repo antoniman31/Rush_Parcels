@@ -44,6 +44,9 @@ const PAIRES = [
   ['encre', 'special', 4.5],
   ['tampon-standard', 'etiquette', 3],
   ['bande-accent', 'bande', 4.5],
+  ['sur-tampon', 'tampon-standard', 4.5],
+  ['sur-tampon', 'tampon-differe', 4.5],
+  ['sur-tampon', 'encre-danger', 4.5],
 ];
 
 export function verifier(jetons) {

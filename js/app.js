@@ -581,6 +581,20 @@ function ficheDuBon(b, vu, i) {
   const nomDuMois = (d) => libelleMois(d).replace(/ \d+$/, '').toLowerCase();
   return fichePrime(ficheBon(b, i, { mois: nomDuMois(vu), suivant: nomDuMois(moisVoisin(vu, 1)) }));
 }
+// Sur un écran court, une bande de 48 px prendrait au calendrier la place qu'il n'a pas : le billet reprend sa ligne
+// mince hors de la bande, et le « ? » reste près du mois.
+const court = matchMedia('(max-height: 700px)');
+function placerAide() {
+  const b = $('aide-jour');
+  const bande = document.querySelector('.bande-jour');
+  const billet = document.querySelector('#ecran-calendrier .billet');
+  b.classList.toggle('aide-chapitre', !court.matches); // près du mois, il garde l'allure des flèches
+  bande.hidden = court.matches;
+  if (court.matches) { bande.before(billet); document.querySelector('.tete-mois').append(b); }
+  else bande.append(billet, b);
+}
+court.addEventListener('change', placerAide);
+
 function montrerPrimes(vu, aujourdhui, bilan) {
   const b = bandeau(progression, colis, vu, aujourdhui, aSauver(progression, aujourdhui, speciauxRestants(progression)));
   const { enCours } = b;
@@ -1265,8 +1279,9 @@ const interieurCase = (haut, milieu, bas) => `${haut && `<span class="haut">${ha
 // Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
 const coupsEnTrop = (coups, min, note) => (!note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - min}`);
 
-// Une case de niveau : le nom du tampon en bandeau, le numéro, et les coups en trop s'il n'est pas en Express.
-function boutonNiveau(n, actuel, prefixe) {
+// Une case de niveau est un colis : le numéro en étiquette, le tampon en vignette, les coups en trop au coin.
+// « action » remplace le lancement du niveau (la fiche d'un colis livré, sur la page d'un chapitre).
+function boutonNiveau(n, actuel, prefixe, action = null) {
   const { champ, niveau } = MODES[prefixe];
   const coups = progression[champ][n];
   const ouvert = ouvertA(n, champ);
@@ -1274,16 +1289,64 @@ function boutonNiveau(n, actuel, prefixe) {
   const b = document.createElement('button');
   b.type = 'button';
   b.disabled = !ouvert;
-  b.className = note ? note.id : ouvert ? 'a-livrer' : 'verrou';
-  const [long, court] = note ? [note.nom, ABREGES[note.id]] : ouvert ? ['À livrer', 'Ici'] : ['', ''];
+  b.className = `colis ${note ? note.id : ouvert ? 'a-livrer' : 'verrou'}`;
   const ecart = coupsEnTrop(coups, niveau(n).m, note);
-  b.innerHTML = interieurCase(`<span class="long">${long}</span><span class="court">${court}</span>`, ouvert ? numeroAffiche(n) : icone('lock'), ecart && `${ecart}<small> ${motCoups(ecart)}</small>`);
+  const mot = note ? note.nom : ouvert ? 'À livrer' : '';
+  const marque = note ? `<span class="colis-marque">${tamponJour(note.id)}</span>` : ouvert ? '' : `<span class="cadenas">${icone('lock')}</span>`;
+  // Minimum masqué : pas d'écart, le score du joueur au pied du colis.
+  const bas = ecart && `<span class="bas${progression.masquer ? ' score' : ''}">${ecart}<small> ${motCoups(ecart)}</small></span>`;
+  b.innerHTML = `<span class="milieu"><b>${numeroAffiche(n)}</b></span>${marque}<span class="long lu">${mot}</span>${bas}`;
   b.setAttribute('aria-label', `Niveau ${numeroAffiche(n)}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : ouvert ? 'à livrer' : 'verrouillé'}`);
   if (n === actuel && !note) b.setAttribute('aria-current', 'true');
-  b.addEventListener('click', () => { location.hash = `${prefixe}/${n}`; });
+  b.addEventListener('click', () => (action && note ? action(n) : void (location.hash = `${prefixe}/${n}`)));
   const li = document.createElement('li');
   li.append(b);
   return li;
+}
+
+// La fiche d'un colis livré : le même carton emballé que la fiche d'un jour, avec Rejouer et Solution.
+let solutionNiveau = ''; // « jeu/22 » : le niveau dont on vient revoir la solution
+async function ficheNiveau(n, prefixe, coups = progression[MODES[prefixe].champ][n]) {
+  const plateau = MODES[prefixe].niveau(n);
+  const note = tampon(coups, plateau.m);
+  const bons = [[coups, coups > 1 ? 'tes coups' : 'ton coup'], ...(progression.masquer ? [] : [[plateau.m, 'minimum']])];
+  const titre = `Niveau ${numeroAffiche(n)}`;
+  await demander({ image: ICONES_MODES[prefixe], sujet: titre, note: note.nom, titre: `${titre}, ${note.nom}`, texte: '', non: 'Solution', oui: 'Rejouer', resume: { plateau, bons, emballe: note.id } });
+  const choix = $('question').returnValue;
+  if (choix !== 'oui' && choix !== 'non') return;
+  solutionNiveau = choix === 'non' ? `${prefixe}/${n}` : '';
+  location.hash = `${prefixe}/${n}`;
+}
+
+// Des Réglages ou du « ? » d'un chapitre : le niveau 1 repart avec ses consignes.
+function revoirTuto(cle) {
+  revoir = cle;
+  mode = cle;
+  numero = 1;
+  oublierPartie();
+  location.hash = `${cle}/1`;
+}
+
+// Le « ? » d'un écran : ce que fait le mode, ses tampons, ses primes et le chemin vers le tutoriel.
+const AIDES = {
+  jeu: 'Fais sortir le colis express par le quai, en un minimum de coups.',
+  pal: 'Comme les Tournées, avec des palettes en bois qui ne bougent jamais\u00a0: contourne\u2011les.',
+  fra: 'La caisse cerclée de rouge ne bouge qu’une fois, et il faut la bouger pour gagner.',
+  dou: 'Deux colis express, deux quais\u00a0: le premier sorti gagne.',
+  chrono: 'Cinq colis d’affilée, contre la montre. Ni tampon ni indice\u00a0: seul le temps compte.',
+  sans: 'Un parcours de colis de plus en plus durs, tous en Express. Trois vies\u00a0: la troisième perdue ramène au premier.',
+};
+const ligneAide = (id, nom, texte) => `<li class="${id}"><span class="marque" aria-hidden="true">${tamponJour(id)}</span><b>${nom}</b><span>${texte}</span></li>`;
+async function ficheAideMode(cle) {
+  const chapitres = Boolean(GROUPES[cle]);
+  const nom = chapitres ? PLURIELS[cle] : cle === 'chrono' ? 'Le camion part' : 'Sans faute';
+  const tuto = chapitres ? '' : '<p>Pas de tutoriel à revoir\u00a0: les règles sont ici.</p>';
+  const aide = `<p class="mode">${AIDES[cle]}</p>`
+    + (chapitres ? `<h3>Les tampons</h3><ul>${ligneAide('express', 'Express', 'au minimum de coups')}${ligneAide('standard', 'Standard', 'minimum + un quart (2 au moins)')}${ligneAide('differe', 'Différé', 'au-delà')}</ul>`
+      + `<p>Un indice tous les ${EXPRESS_PAR_INDICE} Express d’un même chapitre.</p>` : '')
+    + tuto;
+  await demander({ image: chapitres ? ICONES_MODES[cle] : cle === 'chrono' ? 'timer' : 'local_fire_department', sujet: nom, titre: 'Comment ça marche', texte: '', aide, non: chapitres ? 'Revoir le tuto' : undefined, oui: 'Fermer' });
+  if (chapitres && $('question').returnValue === 'non') revoirTuto(cle);
 }
 
 const PLURIELS = { jeu: 'Tournées', pal: 'Palettes', fra: 'Caisses fragiles', dou: 'Doubles livraisons' };
@@ -1376,26 +1439,31 @@ function afficherGroupes(liste, prefixe) {
   }));
   const t = groupes.find((g) => g.numero === vu);
   const nom = `${GROUPES[prefixe]} ${t.rang}`;
-  const tete = document.createElement('div');
-  tete.className = 'fiche carte large tete-liste';
-  tete.innerHTML = `<div class="etiquette">${icone(ICONES_MODES[prefixe])}<b>${t.express}</b><small>Express<br>sur ${taille(t)}</small></div>`
-    // Tous les colis du chapitre au minimum : la mention remplace le compte, forcément complet.
-    + `<div class="corps"><div class="entete"><h2>${nom}</h2><i>${parfait(t) ? '<span class="tampon express mini">Parfaite</span>' : `${t.livres} / ${taille(t)}`}</i></div><div class="duo"></div>${REGLES[prefixe] ? `<p class="regle">${REGLES[prefixe]}</p>` : ''}</div>`;
-  const duo = tete.querySelector('.duo');
+  const dans = Array.from({ length: taille(t) }, (_, i) => t.debut + i);
+  const fini = t.livres === taille(t);
+  // Le ticket propose le niveau en cours ; sur un autre chapitre, son premier colis ouvert à livrer.
+  const libre = (n) => ouvertA(n, champ) && progression[champ][n] === undefined;
+  const vise = dans.includes(actuel) && libre(actuel) ? actuel : dans.find(libre) ?? actuel;
+  const tete = ticketChapitre(prefixe, t, fini, vise);
+
+  const bande = document.createElement('div');
+  bande.className = 'bande-chapitre';
+  bande.innerHTML = `<h2><small>${GROUPES[prefixe]}</small> <b>${t.rang}</b></h2><p><small>Livrés</small> <i>${t.livres} / ${taille(t)}</i></p>`;
+  const aRefaire = dans.filter((n) => progression[champ][n] > niveau(n).m);
+  const rush = (sous, ferme) => `${icone(ferme ? 'lock' : 'stars')}<span><small>Mode Rush</small> <b>${sous}</b></span>`;
   const ajouter = (classe, contenu, action) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = classe;
     b.innerHTML = contenu;
     b.addEventListener('click', action);
-    duo.append(b);
+    bande.append(b);
+    return b;
   };
-  if (progression[champ][actuel] === undefined) ajouter('principal', `Livrer le ${numeroAffiche(actuel)}`, () => { location.hash = `${prefixe}/${actuel}`; });
-  const aRefaire = Array.from({ length: taille(t) }, (_, i) => t.debut + i).filter((n) => progression[champ][n] > niveau(n).m);
-  // Tant que le rush est fermé, un colis se refait en touchant sa case, et le bouton grisé dit ce qui vient.
-  if (aRefaire.length && !rushAccessible()) ajouter('ameliorer clos', `<span>${icone('lock')} À améliorer <small>S’ouvre à ${RUSH_MANQUES} sans Express</small></span>`, () => direRushFerme(prefixe));
+  // Tant que le rush est fermé, un colis se refait depuis sa fiche, et le bouton en pointillés dit ce qui vient.
+  if (aRefaire.length && !rushAccessible()) ajouter('ameliorer clos', rush(`s’ouvre à ${RUSH_MANQUES}`, true), () => direRushFerme(prefixe));
   else if (aRefaire.length) {
-    ajouter('ameliorer', `<span>À améliorer <small>${aRefaire.length} sans Express</small></span>`, async () => {
+    ajouter('ameliorer', rush(`${aRefaire.length} à améliorer`, false), async () => {
       if (await demander({
         image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush',
         texte: `Sans Express, avec ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
@@ -1403,16 +1471,25 @@ function afficherGroupes(liste, prefixe) {
         suite: 'Lance le rush pour les rejouer à la suite, ou touche une case pour en rejouer un.',
       })) lancerRush(prefixe, t.numero);
     });
+  } else bande.insertAdjacentHTML('beforeend', `<p class="rien">${rush('rien à refaire', false)}</p>`);
+  const aide = ajouter('aide-chapitre', '?', () => ficheAideMode(prefixe));
+  aide.setAttribute('aria-label', `Comment marche ${nom}`);
+
+  if (matchMedia('(max-height: 600px)').matches) {
+    for (const e of bande.querySelectorAll('p:not(.rien)')) e.remove();
+    tete.querySelector('.corps').replaceChildren(bande);
   }
-  duo.hidden = !duo.children.length; // « Parfaite », juste au-dessus, a déjà tout dit
   const fiche = document.createElement('div');
   fiche.className = 'fiche groupe-niveaux';
   const grille = document.createElement('ol');
   grille.className = 'niveaux';
-  grille.append(...Array.from({ length: taille(t) }, (_, i) => boutonNiveau(t.debut + i, actuel, prefixe)));
+  grille.append(...dans.map((n) => boutonNiveau(n, actuel, prefixe, (m) => ficheNiveau(m, prefixe))));
+  if (REGLES[prefixe]) fiche.append(Object.assign(document.createElement('p'), { className: 'regle', textContent: REGLES[prefixe] }));
   fiche.append(grille);
+  fiche.insertAdjacentHTML('beforeend', legendeChapitre(t, fini, dans.map((n) => grille.children[n - t.debut].firstElementChild)));
+  const primes = primesChapitre(prefixe, t, dans);
   let depart = null;
-  for (const f of [tete, fiche]) {
+  for (const f of [tete, bande, fiche]) {
     f.addEventListener('pointerdown', (e) => { depart = [e.clientX, e.clientY]; });
     f.addEventListener('pointerup', (e) => {
       const [dx, dy] = depart ? [e.clientX - depart[0], e.clientY - depart[1]] : [0, 0];
@@ -1425,8 +1502,106 @@ function afficherGroupes(liste, prefixe) {
   dossier.id = `dossier-${prefixe}`;
   dossier.innerHTML = `<div class="depots" id="depots-${prefixe}" role="group" aria-label="Dépôt"></div>`;
   dossier.append(tete);
-  $(liste).replaceChildren(dossier, fiche);
+  $(liste).replaceChildren(dossier, ...(tete.contains(bande) ? [] : [bande]), fiche, primes);
   montrerDepots(prefixe, d, () => afficherGroupes(liste, prefixe));
+}
+
+// La fiche du haut, sur le modèle du colis du jour : le numéro et « Livrer » au talon, les trois seuils à côté.
+// Chapitre fini : la coche, « Livrée » ou « Parfaite », et le compte de chaque tampon.
+function ticketChapitre(prefixe, t, fini, vise) {
+  const tete = document.createElement('div');
+  tete.className = 'fiche carte large tete-liste';
+  const parfait = t.express === t.fin - t.debut + 1;
+  const haut = fini ? `${prefixe === 'jeu' ? 'Tourn.' : GROUPES[prefixe].split(' ')[0].slice(0, 5) + '.'}<b>${t.rang}</b>` : `Niv.<b>${numeroAffiche(vise)}</b>`;
+  tete.innerHTML = `<div class="talon"><span class="etiquette">${haut}</span>${fini ? `<span class="fini">${icone('check')}${parfait ? 'Parfaite' : 'Livrée'}</span>` : ''}</div><div class="corps"></div>`;
+  const corps = tete.querySelector('.corps');
+  if (!fini) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'principal';
+    b.innerHTML = `${icone('play_arrow')}<span class="lu">Livrer le ${numeroAffiche(vise)}</span>`;
+    b.addEventListener('click', () => { location.hash = `${prefixe}/${vise}`; });
+    tete.querySelector('.talon').append(b);
+  }
+  const min = MODES[prefixe].niveau(vise).m;
+  // Minimum masqué : les seuils le diraient.
+  if (!fini && progression.masquer) {
+    corps.innerHTML = `<p class="mystere">${icone('lock')}<b>Minimum masqué</b></p>`;
+    return tete;
+  }
+  corps.innerHTML = `<p class="entete"><b>${fini ? 'Bilan' : `Minimum ${min}`}</b></p><ol class="bons tampons" aria-label="${fini ? 'Les tampons du chapitre' : 'Tampons possibles'}"></ol>`;
+  const cases = bordereau(0, min, false).map((c) => {
+    const li = bon(c.nom, fini ? `${t[c.id]} colis` : c.texte);
+    li.className = c.id;
+    li.firstElementChild.insertAdjacentHTML('afterbegin', tamponJour(c.id));
+    return li;
+  });
+  corps.querySelector('ol').append(...cases);
+  return tete;
+}
+
+// La légende du mois, pour un chapitre : sur un chapitre fini, le ticket a déjà les comptes.
+function legendeChapitre(t, fini, cases) {
+  const combien = (classe) => cases.filter((b) => b.classList.contains(classe)).length;
+  const lignes = [['express', 'Express', tamponJour('express')], ['standard', 'Standard', tamponJour('standard')], ['differe', 'Différé', tamponJour('differe')],
+    ['a-livrer', 'À livrer', icone('inventory_2')], ['verrou', 'Fermé', icone('lock')]];
+  return `<ul class="legende-mois legende-chapitre" aria-label="Le chapitre en tampons">${lignes.map(([id, nom, dessin]) => `<li class="${id}"><span class="haut">${dessin}${fini ? '' : `<b>${combien(id)}</b>`}</span> <span class="lib">${nom}</span></li>`).join('')}</ul>`
+    + (progression.masquer ? '' : '<p class="legende-plus"><i>+n</i> coups en plus</p>');
+}
+
+// Les primes du chapitre se comportent comme celles du mois : « ? » tant que le palier n'a jamais été gagné nulle part,
+// les mystères levés dans l'ordre, l'avancée sur les pointillés et une fiche au toucher.
+const expressSeuls = (prefixe, dans) => dans.filter((n) => progression[MODES[prefixe].champ][n] <= MODES[prefixe].niveau(n).m && !progression.aidees.includes(`${prefixe}/${n}`)).length;
+// Le mieux fait à ce jour, tous modes et dépôts : un palier gagné une fois reste visible.
+function mieuxFait() {
+  let express = 0;
+  let fini = false;
+  for (const prefixe of Object.keys(GROUPES)) {
+    const { champ, niveau, total } = MODES[prefixe];
+    for (const t of tournees(Array.from({ length: total() }, (_, i) => niveau(i + 1)), progression, champ)) {
+      const dans = Array.from({ length: t.fin - t.debut + 1 }, (_, i) => t.debut + i);
+      express = Math.max(express, expressSeuls(prefixe, dans));
+      fini ||= t.livres === dans.length;
+    }
+  }
+  return { express, fini };
+}
+function primesChapitre(prefixe, t, dans) {
+  const seuls = expressSeuls(prefixe, dans);
+  const record = mieuxFait();
+  const paliers = Array.from({ length: Math.floor(dans.length / EXPRESS_PAR_INDICE) }, (_, i) => (i + 1) * EXPRESS_PAR_INDICE);
+  const bons = paliers.map((k) => ({ sujet: `Prime des ${k} Express`, titre: '1 indice', haut: `${icone('lightbulb')}1`, bas: `${k} Exp`, fait: seuls, but: k,
+    gagnee: seuls >= k, connue: record.express >= k, reste: `${k - seuls} Express`, nom: `la prime des ${k} Express` }));
+  bons.push({ sujet: 'Chapitre fini', titre: `${SPECIAUX_PAR_CHAPITRE} indices spéciaux`, haut: `${icone('diamond')}${SPECIAUX_PAR_CHAPITRE}`, bas: `${dans.length} livrés`,
+    fait: t.livres, but: dans.length, gagnee: t.livres === dans.length, connue: record.fini, reste: `${dans.length - t.livres} colis`, nom: 'la prime du chapitre fini' });
+  const fiche = document.createElement('div');
+  fiche.className = 'fiche primes primes-chapitre';
+  fiche.innerHTML = `<p class="entete">${icone('inventory_2')}<b>Primes\u00a0: ${GROUPES[prefixe]} ${t.rang}</b></p><ol class="primes-cases cinq"></ol>`;
+  // L'avancée se voit sur le prochain palier d'Express, et sur le chapitre entier.
+  const prochain = bons.findIndex((x, i) => !x.gagnee && i < paliers.length);
+  fiche.querySelector('ol').append(...bons.map((x, i) => {
+    const li = document.createElement('li');
+    const enCours = !x.gagnee && (i === prochain || i === paliers.length);
+    li.className = x.gagnee ? 'gagnee' : enCours ? 'prochaine' : '';
+    if (enCours) li.style.setProperty('--part', i === paliers.length ? x.fait / x.but : (x.fait - (x.but - EXPRESS_PAR_INDICE)) / EXPRESS_PAR_INDICE);
+    const ouverte = x.gagnee || x.connue;
+    li.innerHTML = `<button type="button"><span class="haut">${ouverte ? x.haut : '?'}</span><span class="bas">${x.gagnee ? 'Gagné' : x.bas}</span></button>`;
+    li.firstChild.setAttribute('aria-label', `${ouverte ? `${x.sujet}\u00a0: ${x.titre}` : `Surprise, ${x.bas}`}${x.gagnee ? ', gagné' : ''}`);
+    li.firstChild.addEventListener('click', () => demander(fichePrime(ficheBonChapitre(bons, i, paliers.length))));
+    return li;
+  }));
+  return fiche;
+}
+function ficheBonChapitre(bons, i, dernier) {
+  const x = bons[i];
+  if (x.gagnee) return { sujet: x.sujet, note: 'Gagnée', titre: x.titre, texte: i === dernier ? 'Ils sont dans ta réserve.' : 'Il est dans ta réserve.', part: 1 };
+  if (!x.connue) {
+    const secret = { sujet: 'Prime', note: '?', titre: 'Encore un peu de patience' };
+    const premier = bons.findIndex((y, j) => j < dernier && !y.gagnee && !y.connue);
+    if (i < dernier && i !== premier) return { ...secret, texte: `Elle attend son tour\u00a0: découvre d’abord ${bons[premier].nom}.` };
+    return { ...secret, texte: `Encore ${x.reste} dans ce chapitre pour découvrir ce qu’elle cache.` };
+  }
+  return { sujet: x.sujet, note: `${x.fait} / ${x.but}`, titre: x.titre, texte: `Encore ${x.reste} dans ce chapitre.`, part: x.fait / x.but };
 }
 
 // Tutoriel pas à pas du niveau 1, et consigne d'un mode au premier passage.
@@ -2554,11 +2729,11 @@ function demander({ medaille = null, aide = '', vers = '', info = false, erreur 
   });
 }
 
-function illustrerJour({ date, bons, emballe }) {
+function illustrerJour({ date, plateau, bons, emballe }) {
   const cadre = $('question-resume').firstElementChild;
   const cible = cadre.firstElementChild;
   cible.dataset.ambiance = actif(progression, 'ambiance', acquis()).id;
-  montrerApercu(1, cible, undefined, undefined, [colisDu(colis, date)]);
+  montrerApercu(1, cible, undefined, undefined, [plateau ?? colisDu(colis, date)]);
   cadre.querySelector('.emballage')?.remove();
   // Le plateau arrive emballé : un appui le découvre, un autre le remballe.
   const dire = (ouvert) => { $('question-voile').textContent = ouvert ? 'Appuie pour remettre le carton' : 'Appuie sur le colis pour voir le plateau'; };
@@ -3241,6 +3416,7 @@ function naviguer() {
   // Une date fermée ou mal écrite dans l'adresse ramène à l'accueil.
   const aujourdhui = dateParis(new Date());
   if (ecran !== 'jour' && ecran !== 'reglages') solutionDe = '';
+  if (solutionNiveau && ecran !== 'reglages' && `${ecran}/${arg}` !== solutionNiveau) solutionNiveau = '';
   const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && (jourOuvert(arg, aujourdhui) || (arg === solutionDe && (progression.jour[arg] !== undefined || progression.payes.includes(arg) || jourPerdu(progression, arg))));
   // Sans course lancée (page rechargée), l'adresse de la course ramène à son écran de départ.
   // Aujourd'hui livré en Express ou sans essai restant : le calendrier, pas l'accueil.
@@ -3318,6 +3494,7 @@ function naviguer() {
   if (enSans) commencerSans();
   else if (jeu) commencer(cible);
   if (jeu && ecran === 'jour' && arg === solutionDe) revoirSolution();
+  if (jeu && solutionNiveau === `${ecran}/${arg}`) { revoirSolution(); $('relecture-suite').hidden = true; montrerSorties(); }
   if (enCourse && course.debut === null) {
     clearTimeout(course.suite);
     decompter();
@@ -3433,10 +3610,19 @@ function brancherCommandes() {
   for (const b of document.querySelectorAll('.sortir')) b.addEventListener('click', quitterPartie);
   $('mettre-pause').addEventListener('click', basculerPause);
   $('regles').addEventListener('click', () => demander(REGLES_SANS));
+  placerAide();
+  $('aide-chrono').addEventListener('click', () => ficheAideMode('chrono'));
+  $('aide-sans').addEventListener('click', () => ficheAideMode('sans'));
   for (const type of ['pointerdown', 'keydown', 'hashchange']) addEventListener(type, () => { if (enchainement) arreterEnchainement(); }, true);
   $('retour').addEventListener('click', () => {
     // Pendant la relecture, le retour ramène à l'accusé de livraison ; venu de la fiche d'un jour, au calendrier.
     if (relecture && solutionDe) { location.hash = 'calendrier'; return; }
+    if (relecture && solutionNiveau) {
+      const [prefixe, n] = solutionNiveau.split('/');
+      chapitreVise = Math.ceil(Number(n) / PAR_TOURNEE);
+      location.hash = { jeu: 'tournees', pal: 'palettes', fra: 'fragiles', dou: 'doubles' }[prefixe];
+      return;
+    }
     if (relecture) {
       arreterRelecture();
       $('ecran-jeu').classList.add('revue'); // déjà fêté : ni tampon ni attente une seconde fois
@@ -3517,7 +3703,7 @@ function brancherCommandes() {
   $('voir-neuf').addEventListener('click', direNouveautes);
   $('revoir-rush').addEventListener('click', () => montrerRush(true));
   for (const b of document.querySelectorAll('[data-revoir]')) {
-    b.addEventListener('click', () => { revoir = b.dataset.revoir; mode = revoir; numero = 1; oublierPartie(); location.hash = `${revoir}/1`; });
+    b.addEventListener('click', () => revoirTuto(b.dataset.revoir));
   }
   if (!navigator.wakeLock) document.querySelector('[data-effet="veille"]').hidden = true;
   $('camion-decor').innerHTML = icone('local_shipping').replace(/<\/?svg[^>]*>/g, ''); // le tracé seul : un SVG imbriqué ignore la taille donnée par la feuille de style
@@ -4551,6 +4737,11 @@ const ATELIER = [
     ['Bon mystère', () => demander(ficheBonEssai(false))],
     ['Bon connu', () => demander(ficheBonEssai(true))],
     ['Bon des 2 jours', () => demander(fichePrime(fichePaire(1)))],
+    ['Chapitres', async () => {
+      await ficheNiveau(1, 'jeu', niveaux[0].m + 2);
+      for (const cle of ['jeu', 'pal', 'fra', 'dou', 'chrono', 'sans']) await ficheAideMode(cle);
+      await demander(fichePrime({ sujet: 'Prime', note: '?', titre: 'Encore un peu de patience', texte: 'Encore 5 Express dans ce chapitre pour découvrir ce qu’elle cache.' }));
+    }, true],
     ['Jour livré', () => ficheJour(voisin(dateParis(new Date()), -1), 9, { normal: 1, special: 0 })],
     // Les deux versions à la suite : l'onglet n'a pas la place pour un bouton chacune.
     ['Aide du jour', async () => { await ficheAide(prog.vide()); await ficheAide({ ...prog.vide(), speciaux: 5 }); }, true],
