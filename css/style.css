@@ -2104,7 +2104,7 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 #ecran-calendrier .calendrier { column-gap: 0; row-gap: var(--e1); }
 #calendrier > :not(b) { border-bottom: 4px solid var(--accent-trait); }
 #calendrier button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; min-width: 0; margin: 0; padding: 0 1px 2px; border-width: 0 0 4px; border-style: solid; border-color: var(--accent-trait); border-radius: 0; background: none; color: var(--encre); }
-#calendrier button::before { content: ''; position: absolute; z-index: -1; inset: max(0px, calc(100% - 3.75rem)) 3px 0; border: 2px solid var(--accent-trait); border-bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--ruban) 0 58%, transparent 0) var(--accent); }
+#calendrier button::before { content: ''; position: absolute; z-index: -1; inset: 0 3px 0; border: 2px solid var(--accent-trait); border-bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--ruban) 0 58%, transparent 0) var(--accent); }
 #calendrier .milieu b, #calendrier .bas { display: block; padding: 0 3px; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); font-weight: 800; line-height: 1.15; white-space: nowrap; }
 .colis-marque { display: flex; align-items: center; justify-content: center; width: min(100% - 10px, 1.75rem); height: 1.375rem; border: 1.5px solid var(--encre); border-radius: 5px; background: var(--etiquette); color: var(--encre); }
 #calendrier .colis-marque .icone { width: 1rem; height: 1rem; }
@@ -2123,7 +2123,7 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 .gain.normal { background: var(--indice); }
 .gain.special { background: var(--special); }
 .gain .icone { width: 0.75rem; height: 0.75rem; }
-#calendrier .gain { position: absolute; top: max(-2px, calc(100% - 3.75rem - 4px)); }
+#calendrier .gain { position: absolute; top: -2px; }
 #calendrier .gain.normal { right: 0; }
 #calendrier .gain.special { left: 0; }
 #calendrier .gain:only-of-type.special { left: auto; right: 0; }
@@ -2141,3 +2141,12 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 #calendrier button[aria-current='date']::before { border-width: 3px 3px 0; }
 #calendrier button.a-livrer { justify-content: center; }
 #calendrier :is(.express, .standard, .differe) .colis-marque { transform: rotate(-8deg); }
+/* Le numéro en haut du colis, la marque à mi-chemin entre lui et le rayon. */
+#calendrier button:is(.express, .standard, .differe, .rate, .manque) { justify-content: flex-start; padding-top: 3px; }
+#calendrier .colis-marque { margin-block: auto; }
+@media (min-height: 761px) { #calendrier .colis-marque { width: min(100% - 12px, 2rem); height: 1.625rem; } }
+/* Minimum masqué : trois étages dans la même case, tout se serre. */
+#calendrier button:has(.bas) { padding-block: 1px 0; gap: 0; }
+#calendrier button:has(.bas) :is(.milieu b, .bas) { line-height: 1; }
+#calendrier button:has(.bas) .colis-marque { height: 1.25rem; }
+@media (max-height: 700px) { #calendrier button:has(.bas) .colis-marque { height: 0.875rem; } #calendrier button:has(.bas) .colis-marque .icone { width: 0.75rem; height: 0.75rem; } }

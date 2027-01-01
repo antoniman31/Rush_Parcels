@@ -8510,6 +8510,9 @@ test('calendrier : un colis par jour, raté et manqué différenciés, la légen
     assert.match(await cases.nth(25).getAttribute('aria-label'), /raté$/, ou);
     const legende = await page.locator('#legende-mois li').evaluateAll((l) => l.map((li) => li.textContent.replace(/\s+/g, ' ').trim()));
     assert.deepEqual(legende, ['2 Express', '1 Standard', '0 Différé', '1 Raté', '3 Manqué'], ou);
+    // Demande d’Antoni : le numéro en haut du colis, le tampon à mi-chemin entre lui et le rayon.
+    const ecart = await cases.nth(21).evaluate((b) => { const r = (e) => e.getBoundingClientRect(); const c = r(b.querySelector('.milieu b')); const t = r(b.querySelector('.colis-marque')); const haut = r(b).top; return [t.top - c.bottom, r(b).bottom - 4 - t.bottom, c.top - haut]; });
+    assert.ok(Math.abs(ecart[0] - ecart[1]) <= 3 && ecart[2] <= 8, `${ou} tampon pas centré : ${ecart}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
     await fermer();
   }
