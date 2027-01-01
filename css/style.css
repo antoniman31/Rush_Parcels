@@ -1671,19 +1671,26 @@ button.carte:not(.large) .nom { justify-content: center; }
 #mode-mois .texte { font-size: var(--t-petit); font-weight: 400; }
 #jouer-mois { position: absolute; top: var(--e2); right: var(--e2); width: auto; min-width: 6rem; min-height: var(--tactile); margin: 0; padding: 0 var(--e2); }
 .mois { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(0, 1.75rem); align-content: center; gap: 3px 5px; min-height: 0; text-align: center; font-size: var(--t-mini); }
-.mois i { display: grid; place-items: center; min-height: 0; border: 1px dashed var(--bord); border-radius: 6px; font-style: normal; }
+.mois i { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; border: 1px dashed var(--bord); border-radius: 6px; font-style: normal; line-height: 1; }
 .mois .vide { visibility: hidden; }
 .mois .hors { display: none; }
-.mois .livre { border: 1px solid var(--accent-trait); background: var(--accent); color: var(--sur-accent); }
-.mois .livre.standard { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, var(--accent-trait) 4px 5px, var(--carte) 5px 9px); }
-.mois .livre.standard b { padding-inline: 2px; border-radius: 4px; background: var(--carte); color: var(--texte); line-height: 1; }
-.mois .livre.differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
+/* Les colis du calendrier en petit : kraft et ruban, posés sur leur étagère ; le numéro au-dessus de l'étiquette. */
+.mois :is(.livre, .paye) { border: 1px solid var(--accent-trait); border-bottom-width: 3px; border-radius: 5px 5px 0 0; background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
+.mois .paye { border-color: var(--tampon-standard); background: var(--special); }
+.mois .rate { border: 1px dashed var(--danger); }
+.mois i:has(.colis-marque) { justify-content: space-between; }
+.mois i:has(.colis-marque) > b { padding: 0 2px; border-radius: 3px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); }
+.mois .colis-marque { display: grid; place-items: center; flex: 0 1 auto; width: min(1.25rem, 100%); min-height: 0; margin-bottom: 1px; transform: rotate(-8deg); border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); }
+.mois .colis-marque .icone { width: 0.6875rem; height: 0.6875rem; }
+.mois .express .colis-marque { border-color: var(--encre-accent); }
+.mois :is(.standard, .paye) .colis-marque { border-color: var(--tampon-standard); }
+.mois .rate .colis-marque { border-color: var(--encre-danger); color: var(--encre-danger); }
 .mois .suivant { border: 2px solid var(--accent-trait); }
-.mois .rate { border-color: var(--accent-trait); opacity: 1; }
 .mois .futur { border-color: transparent; }
+#mode-mois .legende-mois { margin: 0; }
 #vue-suivi .large .corps { gap: var(--e1); }
 #vue-suivi .large .semaine { flex: 1; min-height: 0; height: auto; margin: 0; }
-@media (max-height: 850px) { :is(#vue-defis, #vue-suivi) .reste { display: none; } #vue-suivi > .large { flex-grow: 0.75; } }
+@media (max-height: 850px) { #mode-mois .legende-mois { display: none; } :is(#vue-defis, #vue-suivi) .reste { display: none; } #vue-suivi > .large { flex-grow: 0.75; } }
 @media (max-height: 700px) {
   .carte-mois { flex-grow: 0.6; }
   .mois > :is(b, i:not(.semaine-ici)) { display: none; }
@@ -2114,7 +2121,7 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 /* Un colis livré est un carton kraft dans tous les thèmes ; seul son ruban prend la couleur du thème. */
 #calendrier button:is(.express, .standard, .differe)::before { background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
 /* L'orange d'Entrepôt clair se confond avec le kraft : le brun des traits. */
-:root[data-ambiance='entrepot'] #calendrier { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
+:root[data-ambiance='entrepot'] :is(#calendrier, .mois) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
 #calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
 #calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
 #calendrier .rate .colis-marque { border-color: var(--encre-danger); transform: rotate(-8deg); }
@@ -2127,10 +2134,10 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 :is(#calendrier, .legende-indices) .gain.special { background: var(--special); }
 :is(#calendrier, .legende-indices) .gain .icone { width: 0.75rem; height: 0.75rem; }
 .legende-mois, .legende-indices { display: flex; flex: none; margin: var(--e1) 0 0; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); list-style: none; text-align: center; font-size: var(--t-mini); font-weight: 800; }
-.legende-mois li, .legende-indices li { flex: 1; min-width: 0; }
-.legende-mois li + li, .legende-indices li + li { border-left: 1px dashed var(--bord); }
+.legende-mois > *, .legende-indices li { flex: 1; min-width: 0; }
+.legende-mois > * + *, .legende-indices li + li { border-left: 1px dashed var(--bord); }
 .legende-mois .haut { display: flex; align-items: center; justify-content: center; gap: 3px; border-bottom: 1px dashed var(--bord); }
-.legende-mois li:not(:has(.lib)) .haut { border: 0; }
+.legende-mois > :not(:has(.lib)) .haut { border: 0; }
 .legende-mois .icone { width: 0.875rem; height: 0.875rem; }
 .legende-mois .lib { display: block; }
 .legende-indices li { display: flex; align-items: center; justify-content: center; gap: var(--e1); padding: 1px 0; }
@@ -2158,11 +2165,11 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 @media (max-width: 359px) { #ecran-calendrier .billet::after { display: none; } }
 @media (max-height: 660px) { #ecran-calendrier .billet div { display: flex; flex-direction: row; justify-content: center; gap: 4px; align-items: baseline; padding: 0 2px; } #ecran-calendrier .billet dd { font-size: 0.875rem; } }
 /* La CI a une police plus large : la légende passe à la ligne plutôt que de couper « Manqué ». */
-.legende-mois { flex-wrap: wrap; } .legende-mois li { min-width: max-content; padding-inline: 1px; }
+.legende-mois { flex-wrap: wrap; } .legende-mois > * { min-width: max-content; padding-inline: 1px; }
 /* Jour payé d'un indice spécial : un colis bleu, qui ne se confond pas avec un colis livré (choix d'Antoni). */
 #calendrier button.paye::before { background: light-dark(#bfe1f6, #2a4a61); border-color: var(--tampon-standard); }
 #calendrier button.paye .colis-marque { border-color: var(--tampon-standard); transform: rotate(-8deg); }
-.legende-mois li.paye .haut .icone { color: var(--tampon-standard); }
+.legende-mois > .paye .haut .icone { color: var(--tampon-standard); }
 /* Pastilles d'indice : en haut à droite du colis, le numéro passant à gauche. Deux le même jour : elles se chevauchent
    (choix d'Antoni) ; écran étroit, une seule pastille moitié jaune moitié bleue, qui laisse le numéro libre. */
 #calendrier button:has(.gain) .milieu { align-self: flex-start; margin-left: 4px; }

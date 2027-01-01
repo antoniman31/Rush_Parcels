@@ -1072,3 +1072,7 @@ Le carton barré remplace le panneau stop. Les jours ratés et payés ouvrent un
 
 Dans les huit thèmes, les colis livrés du calendrier sont des cartons kraft ; le thème se lit sur le ruban et les traits.
 Le jour manqué a lui aussi son étiquette.
+
+### Missions : le mois en colis — 01/01/2027
+
+Le mois de l'onglet Missions reprend les colis et étiquettes du calendrier, avec leur légende ; il distingue désormais raté et manqué.

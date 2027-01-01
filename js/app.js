@@ -534,8 +534,7 @@ function afficherCalendrier() {
   }));
   // La légende compte le mois : elle se lit sur les cases, elle ne les refait pas.
   const marques = (classe) => $('calendrier').querySelectorAll(`button.${classe}`).length;
-  $('legende-mois').innerHTML = [['express', 'Express', combien('express')], ['standard', 'Standard', combien('standard')], ['differe', 'Différé', combien('differe')], ['rate', 'Raté', marques('rate')], ['paye', 'Payé', marques('paye')], ['manque', 'Manqué', marques('manque')]]
-    .map(([id, nom, n]) => `<li class="${id}"><span class="haut">${tamponJour(id)}<b>${n}</b></span> <span class="lib">${nom}</span></li>`).join('');
+  $('legende-mois').innerHTML = legendeMois({ express: combien('express'), standard: combien('standard'), differe: combien('differe'), rate: marques('rate'), paye: marques('paye'), manque: marques('manque') }, 'li');
   $('legende-indices').innerHTML = [['normal', 'lightbulb', 'Indice gagné'], ['special', 'diamond', 'Spécial gagné']].filter(([cle]) => cle === 'normal' || speciauxOuverts(progression))
     .map(([cle, dessin, nom]) => `<li><span class="gain ${cle}">${icone(dessin)}</span>${nom}</li>`).join('');
   // Tant que sa surprise est fermée, le cachet n'est pas encore tombé.
@@ -1008,19 +1007,29 @@ function montrerMois(aujourdhui) {
   const ici = new Set(semaine({}, aujourdhui).map(([d]) => d));
   // La semaine entière sur un écran court, même à cheval sur deux mois.
   const premierFait = Object.keys(progression.jour).sort()[0] ?? aujourdhui;
+  const comptes = {};
   const dates = [...ici].filter((d) => d < aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)).concat(mois(aujourdhui), [...ici].filter((d) => d > aujourdhui && d.slice(0, 7) !== aujourdhui.slice(0, 7)));
   const lettres = [...'LMMJVSD'].map((l) => { const b = document.createElement('b'); b.textContent = l; return b; });
   $('mode-mois').querySelector('.mois').replaceChildren(...lettres, ...dates.map((d) => {
     const i = document.createElement('i');
     if (!d) { i.className = 'vide'; return i; }
     const fait = progression.jour[d];
-    i.className = fait !== undefined ? `livre ${tampon(fait, colisDu(colis, d).m).id}` : d === aujourdhui ? 'suivant' : d > aujourdhui ? 'futur' : progression.payes.includes(d) ? 'paye' : d > premierFait ? 'rate' : '';
+    // Les mêmes états que le calendrier : raté quand les essais sont partis, manqué quand le jour a passé.
+    const paye = fait === undefined && progression.payes.includes(d);
+    const perdu = fait === undefined && !paye && jourPerdu(progression, d) && !(d === aujourdhui && jourOuvert(d, aujourdhui));
+    const etat = fait !== undefined ? tampon(fait, colisDu(colis, d).m).id : paye ? 'paye' : perdu ? 'rate' : d < aujourdhui && d > premierFait ? 'manque' : '';
+    i.className = fait !== undefined ? `livre ${etat}` : etat || (d === aujourdhui ? 'suivant' : d > aujourdhui ? 'futur' : '');
     if (ici.has(d)) i.classList.add('semaine-ici');
     if (d.slice(0, 7) !== aujourdhui.slice(0, 7)) i.classList.add('hors');
-    i.innerHTML = `<b>${Number(d.slice(8))}</b>`;
+    else if (etat) comptes[etat] = (comptes[etat] ?? 0) + 1;
+    i.innerHTML = `<b>${Number(d.slice(8))}</b>${etat ? `<span class="colis-marque">${tamponJour(etat)}</span>` : ''}`;
     return i;
   }));
+  $('mode-mois').querySelector('.legende-mois').innerHTML = legendeMois(comptes, 'span');
 }
+
+const legendeMois = (comptes, balise) => [['express', 'Express'], ['standard', 'Standard'], ['differe', 'Différé'], ['rate', 'Raté'], ['paye', 'Payé'], ['manque', 'Manqué']]
+  .map(([id, nom]) => `<${balise} class="${id}"><span class="haut">${tamponJour(id)}<b>${comptes[id] ?? 0}</b></span> <span class="lib">${nom}</span></${balise}>`).join('');
 
 async function choisirDepot(d) {
   if (!depotAccessible(d)) { await direDepotFerme(d); return false; }

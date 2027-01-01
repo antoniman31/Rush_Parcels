@@ -8813,3 +8813,28 @@ test('colis du jour : le jour manqué porte une étiquette comme les autres tamp
   assert.notEqual(m.tourne, 'none');
   await fermer();
 });
+
+// Refonte validée par Antoni : le mois de Missions montre les mêmes colis et étiquettes que le calendrier, avec leur légende.
+test('missions : le mois en colis étiquetés, légende dessous, rien de coupé', async () => {
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: { '2026-12-01': 8, '2026-12-02': 30, '2026-12-08': 8 }, tentatives: { '2026-12-05': 4 }, payes: ['2026-12-07'], depuis: '2026-12-01' }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+    await page.locator('#calendrier button').first().waitFor();
+    await page.goto(page.url().replace('#calendrier', '#'));
+    await page.locator('[data-vue=defis]').click();
+    const ou = `${width}×${height}`;
+    const m = await page.evaluate(() => {
+      const cases = [...document.querySelectorAll('#mode-mois .mois i:not(.vide, .hors)')].filter((i) => i.offsetParent);
+      const visibles = cases.filter((i) => i.matches('.livre, .rate, .paye, .manque'));
+      const legende = document.querySelector('#mode-mois .legende-mois');
+      return {
+        etiquettes: visibles.filter((i) => !i.querySelector('.colis-marque')).map((i) => i.textContent),
+        coupees: visibles.filter((i) => i.scrollHeight > i.clientHeight + 1 || i.scrollWidth > i.clientWidth + 1).map((i) => i.textContent),
+        legende: legende.offsetParent ? legende.innerText.replace(/\s+/g, ' ') : null,
+        defile: document.documentElement.scrollHeight > innerHeight,
+      };
+    });
+    assert.deepEqual([m.etiquettes, m.coupees, m.defile], [[], [], false], ou);
+    if (height >= 850) assert.match(m.legende ?? '', /Express.*Standard.*Différé.*Raté.*Payé.*Manqué/, ou);
+    await fermer();
+  }
+});
