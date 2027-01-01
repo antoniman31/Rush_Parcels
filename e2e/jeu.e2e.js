@@ -8574,7 +8574,7 @@ test('fiche d’un jour : minimum masqué absent, pas de solution tant que le jo
   await fermer();
 });
 // Vu sur la capture : deux gains le même jour passaient l’un sous l’autre, le second coupé.
-test('calendrier : deux gains le même jour prennent chacun un coin, sans se toucher', async () => {
+test('calendrier : deux gains le même jour, deux pastilles qui ne se touchent ni ne couvrent le tampon', async () => {
   const ouvertes = [...[2, 4, 6, 8, 10, 12, 14].map((j) => `paire:2026-12-${String(j).padStart(2, '0')}`), 'm7:2026-12', 'm14:2026-12'];
   for (const [width, height] of [[320, 568], [412, 891]]) {
     const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(14, 1), ouvertes }, { viewport: { width, height } }, '2026-12-15', 'calendrier');
@@ -8583,8 +8583,12 @@ test('calendrier : deux gains le même jour prennent chacun un coin, sans se tou
     const m = await jour.evaluate((b) => [b.getBoundingClientRect().toJSON(), ...[...b.querySelectorAll('.gain')].map((g) => g.getBoundingClientRect().toJSON())]);
     assert.equal(m.length, 3);
     const [c, a, z] = m;
-    assert.ok(a.right <= z.left || z.right <= a.left, `${width}×${height} : elles se chevauchent`);
-    for (const g of [a, z]) assert.ok(g.left >= c.left - 0.5 && g.right <= c.right + 0.5 && g.width >= 14, `${width}×${height} ${JSON.stringify(g)}`);
+    const libres = (x, y) => x.right <= y.left + 0.5 || y.right <= x.left + 0.5 || x.bottom <= y.top + 0.5 || y.bottom <= x.top + 0.5;
+    assert.ok(libres(a, z), `${width}×${height} : elles se chevauchent`);
+    const t = await jour.locator('.colis-marque').evaluate((e) => e.getBoundingClientRect().toJSON());
+    assert.ok(libres(a, t) && libres(z, t), `${width}×${height} : une pastille couvre le tampon`);
+    // Décorative : la case entière se touche. Sur 320 px elle rétrécit à 11 px pour loger à côté d’un numéro à deux chiffres.
+    for (const g of [a, z]) assert.ok(g.left >= c.left - 0.5 && g.right <= c.right + 0.5 && g.width >= 11, `${width}×${height} ${JSON.stringify(g)}`);
     await fermer();
   }
 });
@@ -8614,5 +8618,22 @@ test('calendrier : « Jouer » est dans le ticket du jour, en bas seulement quan
       if (attendu) { await bouton.click(); await page.waitForURL(new RegExp(`#jour/${date}$`)); }
       await fermer();
     }
+  }
+});
+
+// Vu par Antoni : la pastille d’indice chevauchait le colis. Numéro à gauche, pastilles à droite, rien l’un sur l’autre.
+test('calendrier : la pastille d’indice reste dans son colis, sans couvrir le numéro', async () => {
+  const ouvertes = [...[2, 4, 6, 8, 10, 12, 14].map((j) => `paire:2026-12-${String(j).padStart(2, '0')}`), 'm7:2026-12', 'm14:2026-12'];
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(14, 1), ouvertes }, { viewport: { width, height } }, '2026-12-15', 'calendrier');
+    await page.locator('#calendrier .gain').first().waitFor();
+    const defauts = await page.$$eval('#calendrier button:has(.gain)', (l) => l.flatMap((b) => {
+      const r = (e) => e.getBoundingClientRect();
+      const c = r(b), n = r(b.querySelector('.milieu b'));
+      const coupe = (x, y) => x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5;
+      return [...b.querySelectorAll('.gain')].filter((g) => { const a = r(g); return a.left < c.left + 4 || a.right > c.right - 4 || a.top < c.top || coupe(a, n); }).map(() => b.querySelector('.milieu').textContent);
+    }));
+    assert.deepEqual(defauts, [], `${width}×${height}`);
+    await fermer();
   }
 });

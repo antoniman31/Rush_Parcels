@@ -2123,10 +2123,19 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 .gain.normal { background: var(--indice); }
 .gain.special { background: var(--special); }
 .gain .icone { width: 0.75rem; height: 0.75rem; }
-#calendrier .gain { position: absolute; top: -2px; }
-#calendrier .gain.normal { right: 0; }
-#calendrier .gain.special { left: 0; }
-#calendrier .gain:only-of-type.special { left: auto; right: 0; }
+/* Numéro à gauche, pastilles à droite, dans le colis. Deux pastilles se recouvrent un peu ; écran étroit, elles s'empilent. */
+#calendrier button:has(.gain) .milieu { align-self: flex-start; margin-left: 4px; }
+#calendrier .gain { position: absolute; top: 3px; right: 4px; width: 0.875rem; height: 0.875rem; }
+#calendrier .gain .icone { width: 0.625rem; height: 0.625rem; }
+/* Deux pastilles : l'une sous l'autre, et le tampon descend au pied pour ne rien couvrir. */
+#calendrier .gain.normal ~ .gain.special, #calendrier .gain.special:has(~ .gain.normal) { top: 18px; }
+#calendrier button:has(.gain ~ .gain) .colis-marque { margin-block: auto 0; }
+@media (max-width: 359px) {
+  #calendrier .gain { width: 0.75rem; height: 0.75rem; }
+  #calendrier .gain .icone { width: 0.5rem; height: 0.5rem; }
+  #calendrier .gain.normal ~ .gain.special, #calendrier .gain.special:has(~ .gain.normal) { top: 16px; }
+  #calendrier button:has(.gain ~ .gain) .colis-marque { height: 0.875rem; }
+}
 .legende-mois, .legende-indices { display: flex; flex: none; margin: var(--e1) 0 0; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); list-style: none; text-align: center; font-size: var(--t-mini); font-weight: 800; }
 .legende-mois li, .legende-indices li { flex: 1; min-width: 0; }
 .legende-mois li + li, .legende-indices li + li { border-left: 1px dashed var(--bord); }
@@ -2150,3 +2159,12 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 #calendrier button:has(.bas) :is(.milieu b, .bas) { line-height: 1; }
 #calendrier button:has(.bas) .colis-marque { height: 1.25rem; }
 @media (max-height: 700px) { #calendrier button:has(.bas) .colis-marque { height: 0.875rem; } #calendrier button:has(.bas) .colis-marque .icone { width: 0.75rem; height: 0.75rem; } }
+@media (max-width: 359px) {
+  #calendrier button:has(.gain) .milieu b { padding-inline: 1px; }
+  #calendrier button:has(.gain) .milieu { margin-left: 3px; }
+  #calendrier .gain { width: 0.6875rem; height: 0.6875rem; top: 2px; }
+  #calendrier .gain.normal ~ .gain.special, #calendrier .gain.special:has(~ .gain.normal) { top: 14px; }
+  #calendrier button:has(.gain ~ .gain) .colis-marque { transform: none; }
+}
+#calendrier button:has(.gain ~ .gain) .colis-marque { transform: none; height: 1.375rem; }
+@media (max-width: 359px) { #calendrier button:has(.gain ~ .gain) .colis-marque { height: 0.875rem; } }
