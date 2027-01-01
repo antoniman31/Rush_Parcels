@@ -1064,8 +1064,13 @@ test('calendrier : le mode test ouvre les jours passés, et les mois d’avant s
   await avant.click();
   assert.equal(await page.locator('#mois').textContent(), 'Novembre 2026');
   assert.match(await page.locator('#primes-titre').textContent(), /novembre/);
-  assert.equal(await page.locator('#calendrier button:not(:disabled)').count(), 0, 'on regarde, on ne rejoue pas');
+  // On regarde, on ne rejoue pas : seul le jour livré se touche, et il ouvre sa fiche, pas la partie.
+  assert.deepEqual(await page.locator('#calendrier button:not(:disabled) .milieu').allTextContents(), ['24']);
   assert.deepEqual([await avant.isDisabled(), await apres.isDisabled()], [true, false], 'rien avant le premier colis');
+  await page.locator('#calendrier button:not(:disabled)').click();
+  assert.match(await page.locator('#question[open]').innerText(), /24 novembre[\s\S]*tes coups/);
+  assert.equal(await page.evaluate(() => location.hash), '#calendrier');
+  await page.getByRole('button', { name: 'Fermer' }).click();
   await page.evaluate(() => localStorage.setItem('rush-parcels-test', '1'));
   await page.reload();
   await page.locator('#calendrier button').first().waitFor();
