@@ -8491,3 +8491,40 @@ test('calendrier : le jour d’un gain montre l’indice à la place du nom du t
     await fermer();
   }
 });
+
+// Demande d’Antoni : toucher un jour livré en donne le résumé, plateau compris.
+test('calendrier : un jour livré ouvre sa fiche, avec le plateau, les coups, les gains et la solution', async () => {
+  const ouvertes = ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'];
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+    const cases = page.locator('#calendrier button');
+    await cases.first().waitFor();
+    await cases.nth(1).click();
+    const fiche = page.locator('#question[open]');
+    const min = colisDu(colisJour, '2026-12-02').m;
+    assert.match(await fiche.innerText(), new RegExp(`2 décembre[\\s\\S]*Standard[\\s\\S]*${min + 1}\\s+tes coups[\\s\\S]*${min}\\s+minimum[\\s\\S]*1\\s+gagné[\\s\\S]*Solution[\\s\\S]*Fermer`));
+    assert.ok(await fiche.locator('.apercu > span').count() > 1, 'le plateau du jour');
+    const boite = await fiche.evaluate((d) => ({ defile: d.scrollHeight - d.clientHeight, large: d.scrollWidth - d.clientWidth }));
+    assert.deepEqual(boite, { defile: 0, large: 0 }, `${width}×${height}`);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    assert.equal(await page.evaluate(() => location.hash), '#calendrier');
+    await cases.nth(1).click();
+    await page.getByRole('button', { name: 'Solution' }).click();
+    await page.locator('#fiche-relecture:visible').waitFor();
+    await page.locator('#retour').click();
+    await cases.first().waitFor();
+    assert.equal(await page.evaluate(() => location.hash), '#calendrier');
+    await fermer();
+  }
+});
+
+test('fiche d’un jour : minimum masqué absent, pas de solution tant que le jour se rejoue', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(10, 1), masquer: true, ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'paire:2026-12-10', 'm7:2026-12'] }, {}, '2026-12-10', 'calendrier');
+  const cases = page.locator('#calendrier button');
+  await cases.first().waitFor();
+  await cases.nth(9).click();
+  const texte = await page.locator('#question[open]').innerText();
+  assert.match(texte, /tes coups/);
+  assert.doesNotMatch(texte, /minimum|Solution/); // aujourd’hui sans Express : il se rejoue encore
+  await fermer();
+});

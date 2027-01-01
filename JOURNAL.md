@@ -1031,3 +1031,7 @@ Antoni ne comprenait pas la ligne « 1 indice tous les 2 jours » et ses deux ca
 ### Les gains dans le calendrier — 01/01/2027
 
 Le jour qui débloque des indices le montre dans sa case, à la place du nom du tampon. Les gains pas encore ouverts restent cachés. Les paliers du mois ne gardent que le mois dans la sauvegarde : leur jour est recalculé.
+
+### La fiche d’un jour livré — 01/01/2027
+
+Toucher un jour livré du calendrier montre son plateau, le score, le minimum, les gains et la solution. Le plateau est celui du départ : la sauvegarde ne garde que le meilleur score.

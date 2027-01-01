@@ -1542,6 +1542,16 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 /* « Quoi de neuf » : des bons coupés, deux par ligne, le dernier sur toute la largeur s'il est seul. */
 #question-neuf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: var(--e2) 0 0; padding: 0; list-style: none; text-align: center; }
 #question-neuf[hidden], #question-texte:empty { display: none; }
+/* Le résumé d'un jour : le plateau et ses bons côte à côte, centrés. */
+#question-resume { display: flex; justify-content: center; align-items: center; gap: var(--e3); margin-block: var(--e2); }
+#question-resume[hidden], #question.resume .enonce { display: none; }
+#question-resume .apercu { --case: clamp(1.1rem, 6.5vw, 1.75rem); }
+#question-resume ul { display: flex; flex-direction: column; gap: var(--e2); width: 6.5rem; margin: 0; padding: 0; list-style: none; text-align: center; }
+#question-resume li { overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
+#question-resume .haut { display: flex; align-items: center; justify-content: center; gap: var(--e2); padding: 2px; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
+#question-resume .gain { display: inline-flex; align-items: center; gap: 2px; }
+#question-resume .haut .icone { width: 1rem; height: 1rem; }
+#question-resume .bas { display: block; padding: 2px; font-size: var(--t-petit); }
 #question-neuf li { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); }
 #question-neuf li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 #question-neuf .haut { display: grid; place-items: center; padding: 3px; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); }

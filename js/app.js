@@ -517,7 +517,8 @@ function afficherCalendrier() {
     const rate = !note && !paye && ((date < aujourdhui && date > premierFait) || jourPerdu(progression, date)) && !(date === aujourdhui && jourOuvert(date, aujourdhui));
     const b = document.createElement('button');
     b.type = 'button';
-    b.disabled = !jourOuvert(date, aujourdhui);
+    // Un jour livré se touche toujours : il ouvre son résumé, pas la partie.
+    b.disabled = !note && !jourOuvert(date, aujourdhui);
     const livrable = date === aujourdhui && !note && !b.disabled;
     b.className = note ? note.id : livrable ? 'a-livrer' : paye ? 'paye' : rate ? 'rate' : b.disabled ? 'verrou' : '';
     const ecart = coupsEnTrop(coups, colisDu(colis, date).m, note);
@@ -526,7 +527,7 @@ function afficherCalendrier() {
     b.innerHTML = interieurCase(gain ? pastillesGain(gain) : note ? ABREGES[note.id] : livrable ? 'Ici' : paye ? 'payé' : rate ? 'raté' : '', Number(date.slice(8)), ecart);
     if (date === aujourdhui) b.setAttribute('aria-current', 'date');
     b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : date > aujourdhui ? 'à venir' : paye ? 'sauvé avec un indice spécial' : rate ? 'raté' : b.disabled ? 'fermé' : 'à jouer'}${gain ? `, gagné\u00a0: ${motsGain(gain)}` : ''}`);
-    b.addEventListener('click', () => { location.hash = `jour/${date}`; });
+    b.addEventListener('click', () => { if (note) ficheJour(date); else location.hash = `jour/${date}`; });
     return b;
   }));
   // Tant que sa surprise est fermée, le cachet n'est pas encore tombé.
@@ -2433,7 +2434,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ medaille = null, vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, cartes = [], etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], dessinCadeau = 'lightbulb' }) {
+function demander({ medaille = null, vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, cartes = [], etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], resume = null, dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -2441,6 +2442,11 @@ function demander({ medaille = null, vers = '', info = false, erreur = false, im
   $('question-note').textContent = note; // le chiffre utile, à droite de l'étiquette
   if (dessinNote) $('question-note').insertAdjacentHTML('beforeend', icone(dessinNote));
   $('question-titre').textContent = titre;
+  // Le résumé d'un jour : la date est déjà sur l'étiquette, le titre ne reste que pour le lecteur d'écran.
+  $('question-titre').classList.toggle('lu', Boolean(resume));
+  d.classList.toggle('resume', Boolean(resume));
+  $('question-resume').hidden = !resume;
+  if (resume) illustrerJour(resume);
   $('question-texte').textContent = texte;
   $('question-non').textContent = non ?? '';
   $('question-non').hidden = !non; // simple message : un seul bouton
@@ -2504,6 +2510,33 @@ function demander({ medaille = null, vers = '', info = false, erreur = false, im
     d.addEventListener('close', fermee);
   });
 }
+
+function illustrerJour({ date, bons }) {
+  const cible = $('question-resume').firstElementChild;
+  cible.dataset.ambiance = actif(progression, 'ambiance', acquis()).id;
+  montrerApercu(1, cible, undefined, undefined, [colisDu(colis, date)]);
+  $('question-resume').lastElementChild.innerHTML = bons.map(([valeur, nom]) => `<li><span class="haut">${valeur}</span><span class="bas">${nom}</span></li>`).join('');
+}
+
+// La fiche d'un jour livré. Seul le meilleur score est gardé, pas les coups joués : le plateau montré est celui du départ.
+async function ficheJour(date, coups = progression.jour[date], gain = gainsParJour(progression, colis, dateParis(new Date()))[date]) {
+  const min = colisDu(colis, date).m;
+  // « Vendredi 8 janvier » : le mois en toutes lettres, comme la maquette choisie.
+  const sujet = `${libelleDate(date).split(' ')[0]} ${Number(date.slice(8))} ${libelleMois(date).split(' ')[0].toLowerCase()}`;
+  const note = tampon(coups, min).nom;
+  const bons = [
+    [coups, coups > 1 ? 'tes coups' : 'ton coup'],
+    ...(progression.masquer ? [] : [[min, 'minimum']]),
+    ...(gain ? [[pastillesGain(gain), `gagné<span class="lu">\u00a0: ${motsGain(gain)}</span>`]] : []),
+  ];
+  // La solution donnerait l'Express d'un jour qui se rejoue encore.
+  const solution = !jourOuvert(date, dateParis(new Date()));
+  await demander({ image: 'calendar_today', sujet, note, titre: `${sujet}, ${note}`, texte: '', non: solution ? 'Solution' : undefined, oui: 'Fermer', resume: { date, bons } });
+  if ($('question').returnValue !== 'non' || !solution) return;
+  solutionDe = date;
+  location.hash = `jour/${date}`;
+}
+let solutionDe = ''; // le jour dont on vient revoir la solution : il s'ouvre même fermé au jeu
 
 // Le premier plateau du mode ; les défis reprennent des plateaux connus, leur icône en dit plus.
 function illustrer(id) {
@@ -3129,7 +3162,8 @@ function naviguer() {
     && ouvertA(n, MODES[ecran].champ);
   // Une date fermée ou mal écrite dans l'adresse ramène à l'accueil.
   const aujourdhui = dateParis(new Date());
-  const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && jourOuvert(arg, aujourdhui);
+  if (ecran !== 'jour' && ecran !== 'reglages') solutionDe = '';
+  const dateOuverte = ecran === 'jour' && /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && (jourOuvert(arg, aujourdhui) || (arg === solutionDe && progression.jour[arg] !== undefined));
   // Sans course lancée (page rechargée), l'adresse de la course ramène à son écran de départ.
   // Aujourd'hui livré en Express ou sans essai restant : le calendrier, pas l'accueil.
   if (ecran === 'jour' && arg === aujourdhui && !dateOuverte) { history.replaceState(history.state, '', '#calendrier'); naviguer(); return; }
@@ -3205,6 +3239,7 @@ function naviguer() {
   }
   if (enSans) commencerSans();
   else if (jeu) commencer(cible);
+  if (jeu && ecran === 'jour' && arg === solutionDe) revoirSolution();
   if (enCourse && course.debut === null) {
     clearTimeout(course.suite);
     decompter();
@@ -3322,7 +3357,8 @@ function brancherCommandes() {
   $('regles').addEventListener('click', () => demander(REGLES_SANS));
   for (const type of ['pointerdown', 'keydown', 'hashchange']) addEventListener(type, () => { if (enchainement) arreterEnchainement(); }, true);
   $('retour').addEventListener('click', () => {
-    // Pendant la relecture, le retour ramène à l'accusé de livraison.
+    // Pendant la relecture, le retour ramène à l'accusé de livraison ; venu de la fiche d'un jour, au calendrier.
+    if (relecture && solutionDe) { location.hash = 'calendrier'; return; }
     if (relecture) {
       arreterRelecture();
       $('ecran-jeu').classList.add('revue'); // déjà fêté : ni tampon ni attente une seconde fois
@@ -4414,6 +4450,7 @@ const ATELIER = [
     ['Bon mystère', () => demander(ficheBonEssai(false))],
     ['Bon connu', () => demander(ficheBonEssai(true))],
     ['Bon des 2 jours', () => demander(fichePrime(fichePaire(1)))],
+    ['Jour livré', () => ficheJour(voisin(dateParis(new Date()), -1), 9, { normal: 1, special: 0 })],
     ['Choix, colis du jour', () => demander(ficheChoix({ normaux: 10, speciaux: 5, ici: 0, possible: true, jour: true }))],
     ['Maintenance', () => voirFermeture('maintenance')],
     ['Téléphone couché', () => voirFermeture('paysage')],
