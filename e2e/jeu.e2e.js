@@ -8841,7 +8841,7 @@ test('missions : le mois en colis étiquetés, légende dessous, rien de coupé'
 
 // La légende s'affichait, à zéro, sur la carte encore fermée.
 test('missions : colis du jour fermé, ni mois ni légende', async () => {
-  const { page, fermer } = await ouvrir('#', { viewport: { width: 412, height: 891 } });
+  const { page, fermer } = await ouvrir('#', { paliers: true, viewport: { width: 412, height: 891 } });
   await page.locator('[data-vue=defis]').click();
   await page.locator('#carte-mois.ferme').waitFor();
   assert.equal(await page.locator('#mode-mois .legende-mois').isVisible(), false);
