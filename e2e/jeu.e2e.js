@@ -6881,7 +6881,7 @@ test('statistiques : au doigt, on passe d’une moitié à l’autre puis à l�
   await fermer();
 });
 
-test('cartes fermées : la règle en images, la jauge au pied, rien de vide ni de coupé', async () => {
+test('cartes fermées : modes scellés ou règle en images, la jauge au pied, rien de vide ni de coupé', async () => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 740], [412, 891], [440, 956]]) {
     const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width, height } });
     await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, vus: ['tuto'], meilleurs: { 1: m } })), niveaux[0].m);
@@ -6892,13 +6892,13 @@ test('cartes fermées : la règle en images, la jauge au pied, rien de vide ni d
       const barres = [...c.querySelectorAll('.prevu i')].map((e) => e.getBoundingClientRect().height);
       const minimums = [...c.querySelectorAll('.prevu b')].map((e) => Number(e.textContent));
       return c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1
-        && [...c.querySelectorAll('.regles > span, .but, .prevu')].every((e) => e.getBoundingClientRect().bottom <= bas)
+        && [...c.querySelectorAll('.regles > span, .scelle, .but, .prevu')].every((e) => e.getBoundingClientRect().bottom <= bas)
         && barres.every((h, i) => !i || Math.sign(h - barres[i - 1]) === Math.sign(minimums[i] - minimums[i - 1])); // une barre écrasée ne montrerait plus rien
     });
     await page.locator('#onglets-accueil [data-vue=defis]').click();
-    await page.locator('#mode-sans .regles').waitFor({ timeout: 5000 });
+    await page.locator('#mode-sans .scelle').first().waitFor({ timeout: 5000 });
     for (const [id, seuil] of [['mode-chrono', 16], ['mode-sans', 19]]) {
-      assert.equal(await page.locator(`#${id} .regles > span:visible`).count(), 3, `${ou} ${id}`);
+      assert.equal(await page.locator(`#${id} .scelle:visible`).count(), 4, `${ou} ${id}`);
       assert.match((await page.locator(`#${id} .but`).innerText()).replace(/\s+/g, ' '), new RegExp(`^encore ${seuil - 1} colis$`));
       assert.ok(await entier(id), `${ou} ${id} coupé`);
     }
