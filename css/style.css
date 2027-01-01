@@ -2155,7 +2155,7 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 /* Un colis livré est un carton kraft dans tous les thèmes ; seul son ruban prend la couleur du thème. */
 #calendrier button:is(.express, .standard, .differe)::before { background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
 /* L'orange d'Entrepôt clair se confond avec le kraft : le brun des traits. */
-:root[data-ambiance='entrepot'] :is(#calendrier, .mois, #vue-defis .lignes) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
+:root[data-ambiance='entrepot'] :is(#calendrier, .mois, #vue-defis .lignes, #question-resume) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
 #calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
 #calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
 #calendrier .rate .colis-marque { border-color: var(--encre-danger); transform: rotate(-8deg); }
@@ -2229,13 +2229,20 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 /* « Non livré » : le carton barré, au trait. */
 svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #seuils-jour li span svg.colis-barre { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.125em; color: var(--encre-danger); }
-/* Raté, manqué ou payé : le plateau du résumé est emballé, carton terni ou colis bleu. */
-#question-resume .apercu { position: relative; }
-.emballage { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border: 3px solid var(--trait); border-radius: inherit; background: linear-gradient(90deg, transparent 43%, var(--ruban-emballage) 43% 57%, transparent 57%), var(--fond-emballage); }
+/* Résumé d'un jour : le plateau arrive emballé, carton kraft, terni ou bleu, et un appui le découvre. */
+#question-resume .cadre { position: relative; flex: none; }
+#question-voile { margin: 0 0 var(--e2); text-align: center; font-size: var(--t-petit); font-weight: 700; }
+.emballage { width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; color: var(--texte); cursor: pointer; position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border: 3px solid var(--trait); border-radius: var(--rayon); background: linear-gradient(90deg, transparent 43%, var(--ruban-emballage) 43% 57%, transparent 57%), var(--fond-emballage); }
+.emballage:is(.express, .standard, .differe) { --fond-emballage: var(--kraft); --ruban-emballage: var(--ruban-colis, var(--accent)); }
+.emballage.express { --trait: var(--accent-trait); }
+.emballage.standard { --trait: var(--tampon-standard); }
+.emballage.differe { --trait: var(--encre); }
 .emballage.rate { --trait: var(--encre-danger); --fond-emballage: color-mix(in srgb, var(--terni) 75%, var(--terni-bord)); --ruban-emballage: color-mix(in srgb, var(--terni) 55%, var(--terni-bord)); border-style: dashed; }
 .emballage.manque { --trait: var(--encre); --fond-emballage: color-mix(in srgb, var(--kraft) 45%, var(--terni)); --ruban-emballage: var(--terni-bord); border-style: dashed; }
 .emballage.paye { --trait: var(--tampon-standard); --fond-emballage: color-mix(in srgb, var(--special) 70%, var(--etiquette)); --ruban-emballage: var(--special); }
-.emballage > div { display: grid; justify-items: center; gap: 4px; padding: var(--e2) var(--e3); transform: rotate(-8deg); border: 2px solid var(--trait); border-radius: 8px; background: var(--etiquette); color: var(--encre); font: 900 1.125rem ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.emballage.ouvert { border-color: transparent; background: none; }
+.emballage.ouvert > span { visibility: hidden; }
+.emballage > span { display: grid; justify-items: center; gap: 4px; padding: var(--e2) var(--e3); transform: rotate(-8deg); border: 2px solid var(--trait); border-radius: 8px; background: var(--etiquette); color: var(--encre); font: 900 1.125rem ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
 .emballage .icone { width: 2rem; height: 2rem; color: var(--trait); }
 /* La fiche du « ? » : une ligne par tampon. */
 #question-aide { text-align: left; }

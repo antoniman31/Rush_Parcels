@@ -1092,3 +1092,7 @@ Toucher un jour manqué ouvre la même fiche qu’un jour raté.
 ### Missions : camion et Sans faute fermés en colis scellés — 01/01/2027
 
 Fermées, les deux cartes montrent leurs quatre modes en colis ternis ; leurs règles restent sous « Voir ».
+
+### Colis du jour : fiches emballées, un appui pour voir — 01/01/2027
+
+Chaque fiche d’une date arrive avec son plateau emballé ; un appui le montre.

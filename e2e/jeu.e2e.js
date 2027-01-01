@@ -8742,10 +8742,10 @@ test('résumé d’un jour raté ou payé : plateau emballé, sans minimum ni so
       assert.equal(await page.locator('#question-non').isVisible(), !masquer);
       await page.locator('#question-oui').click();
     }
-    // Le résumé d'un jour réussi n'hérite pas de l'emballage.
+    // Un jour réussi a son propre carton, sans hériter de celui d'avant.
     await page.locator('#calendrier button:is(.express, .standard, .differe)').first().click();
     await page.locator('#question[open]').waitFor();
-    assert.equal(await page.locator('#question-resume .emballage').count(), 0);
+    assert.equal(await page.locator('#question-resume .emballage:is(.express, .standard, .differe)').count(), 1);
     await page.locator('#question-oui').click();
     if (!masquer) {
       await page.locator('#calendrier button.rate').first().click();
@@ -8928,6 +8928,35 @@ test('missions : camion et sans faute fermés en quatre colis scellés, rien de 
     }
     assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > span'), [], ou);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
+    await fermer();
+  }
+});
+
+// Demandé par Antoni : les six fiches d'une date arrivent emballées ; un appui découvre le plateau, un autre le remballe.
+test('colis du jour : chaque fiche arrive emballée, un appui montre le plateau', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: { '2026-12-01': 1 }, tentatives: { '2026-12-07': { n: 4 } }, payes: ['2026-12-05'], depuis: '2026-12-01' }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+    await page.locator('#calendrier button').first().waitFor();
+    for (const [classe, mot] of [['express', 'EXPRESS'], ['rate', 'RATÉ'], ['manque', 'MANQUÉ'], ['paye', 'PAYÉ']]) {
+      const ou = `${width}×${height} ${classe}`;
+      const jour = page.locator(`#calendrier button.${classe}`);
+      await jour.first().click();
+      await page.locator('#question[open]').waitFor();
+      const colis = page.locator('#question-resume .emballage');
+      const dit = page.locator('#question-voile');
+      const voile = () => colis.evaluate((e) => [e.getAttribute('aria-pressed'), getComputedStyle(e.firstElementChild).visibility]);
+      assert.equal((await colis.innerText()).trim(), mot, ou);
+      assert.match(await dit.innerText(), /Appuie sur le colis pour voir le plateau/, ou);
+      assert.ok(Math.min(...Object.values(await colis.boundingBox()).slice(2)) >= 47.5, ou);
+      await colis.click();
+      assert.deepEqual(await voile(), ['true', 'hidden'], ou);
+      assert.match(await dit.innerText(), /Appuie pour remettre le carton/, ou);
+      await colis.click();
+      assert.deepEqual(await voile(), ['false', 'visible'], ou);
+      const f = await page.locator('#question').evaluate((d) => [d.scrollHeight - d.clientHeight, d.scrollWidth - d.clientWidth]);
+      assert.ok(f[0] <= 1 && f[1] <= 1, `${ou} : la fiche défile ${f}`);
+      await page.locator('#question-oui').click();
+    }
     await fermer();
   }
 });

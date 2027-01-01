@@ -2490,6 +2490,7 @@ function demander({ medaille = null, aide = '', vers = '', info = false, erreur 
   $('question-aide').hidden = !aide;
   $('question-aide').innerHTML = aide;
   d.classList.toggle('resume', Boolean(resume));
+  $('question-voile').hidden = !resume;
   $('question-resume').hidden = !resume;
   if (resume) illustrerJour(resume);
   $('question-texte').textContent = texte;
@@ -2557,12 +2558,16 @@ function demander({ medaille = null, aide = '', vers = '', info = false, erreur 
 }
 
 function illustrerJour({ date, bons, emballe }) {
-  const cible = $('question-resume').firstElementChild;
+  const cadre = $('question-resume').firstElementChild;
+  const cible = cadre.firstElementChild;
   cible.dataset.ambiance = actif(progression, 'ambiance', acquis()).id;
   montrerApercu(1, cible, undefined, undefined, [colisDu(colis, date)]);
-  cible.querySelector('.emballage')?.remove();
-  // Raté ou payé : le plateau est emballé, le colis n'est pas parti.
-  if (emballe) cible.insertAdjacentHTML('beforeend', `<div class="emballage ${emballe}"><div>${tamponJour(emballe)}<b>${MOTS_PERDU[emballe]}</b></div></div>`);
+  cadre.querySelector('.emballage')?.remove();
+  // Le plateau arrive emballé : un appui le découvre, un autre le remballe.
+  const dire = (ouvert) => { $('question-voile').textContent = ouvert ? 'Appuie pour remettre le carton' : 'Appuie sur le colis pour voir le plateau'; };
+  cadre.insertAdjacentHTML('beforeend', `<button type="button" class="emballage ${emballe}" aria-pressed="false" aria-label="Voir le plateau"><span>${tamponJour(emballe)}<b>${MOTS_JOUR[emballe]}</b></span></button>`);
+  cadre.lastElementChild.addEventListener('click', (e) => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.classList.toggle('ouvert'))); dire(b.classList.contains('ouvert')); });
+  dire(false);
   $('question-resume').lastElementChild.innerHTML = bons.map(([valeur, nom]) => `<li><span class="haut">${valeur}</span><span class="bas">${nom}</span></li>`).join('');
 }
 
@@ -2579,17 +2584,17 @@ async function ficheJour(date, coups = progression.jour[date], gain = gainsParJo
   ];
   // La solution donnerait l'Express d'un jour qui se rejoue encore.
   const solution = !jourOuvert(date, dateParis(new Date()));
-  await demander({ image: 'calendar_today', sujet, note, titre: `${sujet}, ${note}`, texte: '', non: solution ? 'Solution' : undefined, oui: 'Fermer', resume: { date, bons } });
+  await demander({ image: 'calendar_today', sujet, note, titre: `${sujet}, ${note}`, texte: '', non: solution ? 'Solution' : undefined, oui: 'Fermer', resume: { date, bons, emballe: tampon(coups, min).id } });
   if ($('question').returnValue !== 'non' || !solution) return;
   solutionDe = date;
   location.hash = `jour/${date}`;
 }
-const MOTS_PERDU = { rate: 'Raté', manque: 'Manqué', paye: 'Payé' };
+const MOTS_JOUR = { express: 'Express', standard: 'Standard', differe: 'Différé', rate: 'Raté', manque: 'Manqué', paye: 'Payé' };
 // La fiche d'un jour sans tampon. Minimum masqué : ni minimum, ni solution qui le donnerait.
 async function fichePerdu(date, paye = progression.payes.includes(date)) {
   const sujet = `${libelleDate(date).split(' ')[0]} ${Number(date.slice(8))} ${libelleMois(date).split(' ')[0].toLowerCase()}`;
   const etat = paye ? 'paye' : jourPerdu(progression, date) ? 'rate' : 'manque';
-  const mot = MOTS_PERDU[etat];
+  const mot = MOTS_JOUR[etat];
   const bons = [
     paye ? ['1', 'spécial payé'] : [`${essaisFaits(progression, date)} / ${ESSAIS_PAR_JOUR}`, 'essais'],
     ...(progression.masquer ? [] : [[colisDu(colis, date).m, 'minimum']]),
