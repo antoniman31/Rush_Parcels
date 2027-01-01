@@ -1110,7 +1110,8 @@ test('accueil : compteurs, onglets, colis du jour en un toucher et prochain déb
   assert.deepEqual([await visible('#jouer'), await visible('#carte-jour'), await visible('#carte-mois'), await visible('#mode-chrono'), await visible('#mode-stats')], [false, false, true, true, false]);
   await page.getByRole('button', { name: 'Bureau' }).click();
   assert.deepEqual([await visible('#carte-jour'), await visible('#mode-chrono'), await visible('#mode-stats')], [false, false, true]);
-  assert.match(await page.locator('#deblocage').textContent(), /1 Express/);
+  // Bureau en colis : plus de bon « encore N Express avant… », demandé par Antoni.
+  assert.equal(await page.locator('#lignes-collection button').count(), 3);
   // La maison ramène à l'onglet quitté.
   await page.locator('#mode-stats').click();
   await page.locator('#retour').click();
@@ -3704,7 +3705,7 @@ test('médailles : une carte dans Suivi, quatre intercalaires, dix médailles pa
     await page.getByRole('button', { name: 'Bureau' }).click();
     assert.match(await page.locator('#mode-medailles').innerText(), /^4\s+Médailles\s+gagnées sur 136/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}×${height} : Suivi défile`);
-    await page.locator('#mode-medailles').click();
+    await page.locator('#lignes-medailles button').first().click();
     await page.locator('#ecran-medailles').waitFor();
     await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
     assert.equal(await page.locator('#titre').textContent(), 'Médailles');
@@ -6240,8 +6241,8 @@ test('« Nouveau » : cadenas ouvert jusqu’à la première visite, partout, pu
     await page.locator(`[data-vue=${vue}]`).click();
     await page.locator(`#${bouton} .nouveau`).waitFor({ timeout: 5000 });
     assert.match(await page.locator(`#${bouton}`).evaluate((b) => b.getAttribute('aria-label') ?? b.textContent), /nouveau/i, bouton);
-    // Une mission s'ouvre par un de ses colis : sa carte n'est plus un bouton.
-    await page.locator(bouton === 'mode-chrono' || bouton === 'mode-sans' ? `#${bouton} button[data-mode=tournees]` : `#${bouton}`).click();
+    // Missions et Bureau s'ouvrent par un colis : leur carte n'est plus un bouton.
+    await page.locator(vue === 'jouer' ? `#${bouton}` : `#${bouton} .lignes button`).first().click();
     await page.waitForFunction((h) => location.hash === `#${h}`, hash);
     await page.locator('#retour').click();
     await page.locator(`[data-vue=${vue}]`).click();
@@ -6893,7 +6894,7 @@ test('cartes fermées : modes scellés ou règle en images, la jauge au pied, ri
       const barres = [...c.querySelectorAll('.prevu i')].map((e) => e.getBoundingClientRect().height);
       const minimums = [...c.querySelectorAll('.prevu b')].map((e) => Number(e.textContent));
       return c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1
-        && [...c.querySelectorAll('.regles > span, .scelle, .but, .prevu')].every((e) => e.getBoundingClientRect().bottom <= bas)
+        && [...c.querySelectorAll('.scelle, .but, .prevu')].every((e) => e.getBoundingClientRect().bottom <= bas)
         && barres.every((h, i) => !i || Math.sign(h - barres[i - 1]) === Math.sign(minimums[i] - minimums[i - 1])); // une barre écrasée ne montrerait plus rien
     });
     await page.locator('#onglets-accueil [data-vue=defis]').click();
@@ -6908,7 +6909,7 @@ test('cartes fermées : modes scellés ou règle en images, la jauge au pied, ri
     assert.equal(await page.locator('#mode-mois .mois').isVisible(), false);
     assert.ok(await entier('mode-mois'), `${ou} mois coupé`);
     await page.locator('#onglets-accueil [data-vue=suivi]').click();
-    assert.equal(await page.locator('#mode-collection .regles > span:visible').count(), 3, ou);
+    assert.equal(await page.locator('#mode-collection .scelle:visible').count(), 3, ou);
     assert.ok(await entier('mode-collection'), `${ou} collection coupée`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile`);
     // Ouvert : tout redevient normal.
@@ -9036,4 +9037,56 @@ test('missions : les colis des deux cartes sont alignés dans tous les états', 
     assert.deepEqual(m, ['800', true]);
     await fermer();
   }
+});
+
+// Demandé par Antoni : Bureau en colis, comme Missions, alignés dans tous les états ; un toucher ouvre l'onglet.
+test('bureau : collection et médailles en colis alignés, sans jauge ni « Voir »', async () => {
+  const etats = [
+    ['collection fermée', 2, 3],
+    ['collection entamée', 30, 0],
+    ['collection complète', 100, 0],
+  ];
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891], [1280, 720]]) {
+    const { page, fermer } = await ouvrir('', { paliers: true, viewport: { width, height } });
+    for (const [nom, n, scelles] of etats) {
+      const meilleurs = Object.fromEntries(niveaux.slice(0, n).map((x, i) => [i + 1, x.m]));
+      await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 2, vus: CONSIGNES, meilleurs }));
+      await page.reload();
+      await page.evaluate(() => document.querySelector('[data-vue=suivi]').click());
+      await page.locator('#lignes-medailles > button').first().waitFor();
+      const ou = `${width}×${height} ${nom}`;
+      const bords = (id) => page.locator(`#${id} > :is(button, .scelle)`).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }));
+      const [c, m] = [await bords('lignes-collection'), await bords('lignes-medailles')];
+      assert.deepEqual([c.length, m.length], [3, 4], ou);
+      assert.deepEqual([c[0], c[1], c[2]], [m[0], m[1], m[2]], `${ou} : colis alignés`);
+      assert.equal(await page.locator('#lignes-collection .scelle').count(), scelles, ou);
+      assert.equal(await page.locator('#vue-suivi .deux').locator('.lignes .jauge:visible, .action:visible').count(), 0, ou);
+      assert.deepEqual(await coupes(page, '#vue-suivi .deux .corps, #vue-suivi .deux .lignes > *, #vue-suivi .deux .lignes > * > *'), [], ou);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
+    }
+    await fermer();
+  }
+});
+
+test('bureau : toucher un colis ouvre son rayon ou son intercalaire ; fermé, la fiche', async () => {
+  const { page, fermer } = await ouvrir('', { paliers: true });
+  const poser = async (n) => {
+    const meilleurs = Object.fromEntries(niveaux.slice(0, n).map((x, i) => [i + 1, x.m]));
+    await page.goto(page.url().split('#')[0]);
+    await page.evaluate((p) => localStorage.setItem('rush-parcels', p), JSON.stringify({ v: 1, classement: 2, vus: CONSIGNES, meilleurs }));
+    await page.reload();
+    await page.evaluate(() => document.querySelector('[data-vue=suivi]').click());
+    await page.locator('#lignes-medailles > button').first().waitFor();
+  };
+  await poser(30);
+  await page.locator('#lignes-collection button').nth(2).click();
+  await page.locator('#rayons [aria-pressed=true]').filter({ hasText: 'Thèmes' }).waitFor({ timeout: 5000 });
+  await poser(30);
+  await page.locator('#lignes-medailles button').nth(1).click();
+  await page.locator('#pages-medailles [aria-pressed=true]:visible, #ecran-medailles [aria-pressed=true]:visible').filter({ hasText: 'Dépôt 2' }).first().waitFor({ timeout: 5000 });
+  await poser(2);
+  await page.locator('#lignes-collection .scelle').first().click({ force: true });
+  await page.locator('#question[open]').waitFor({ timeout: 5000 });
+  assert.match(await page.locator('#question').innerText(), /Collection/);
+  await fermer();
 });

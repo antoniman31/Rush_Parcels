@@ -996,7 +996,6 @@ function signalerNouveau(b, id, nom) {
 // Le mois du colis du jour, aux couleurs des tampons ; sur un écran court, la semaine en cours seulement (css).
 // Une carte fermée dit ce qui attend le joueur, puis où il en est : vide, elle ne donnait envie de rien.
 const jaugeBut = (reste, fait, seuil) => `<span class="but"><b>${reste}</b><i class="jauge" aria-hidden="true" style="--part:${fait / seuil}"></i></span>`;
-const reglesFermees = (l, but) => `<span class="regles">${l.map(([dessin, texte]) => `<span>${icone(dessin)}${texte}</span>`).join('')}</span>${but}`;
 // Le colis du jour fermé montre sa semaine type ; sans les chiffres si le minimum est masqué.
 function montrerSemaineType() {
   const durs = colis.map((l) => l[0].m);
@@ -1173,13 +1172,13 @@ function afficherAccueil() {
     $('attente-mois').innerHTML = montrerSemaineType() + jaugeBut(`encore ${seuil - toutLivre(progression)} colis`, toutLivre(progression), seuil);
   } else for (const id of ['mode-jour', 'mode-mois']) signalerNouveau($(id), 'jour', `Colis du jour, nouveau, ${libelleDate(aujourdhui)}. Ouvrir le calendrier.`);
 
-  // Camion et Sans faute : chaque colis est un bouton, qui ouvre l'onglet de son mode.
-  const lignes = (id, l) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part], i) => {
-    // Dans Bureau, la carte est déjà un bouton : ses lignes restent de simples textes.
-    const mission = id === 'lignes-camion' || id === 'lignes-sans';
-    const e = document.createElement(mission ? 'button' : 'span');
-    if (mission) { e.type = 'button'; e.dataset.mode = ONGLETS[i][0]; }
-    e.innerHTML = `${icone(dessin)}<span>${nom}</span><b>${valeur}</b><i class="jauge" style="--part:${part}" aria-hidden="true"></i>`;
+  // Missions et Bureau : chaque colis est un bouton, qui ouvre son onglet.
+  const lignes = (id, l, cles = ONGLETS.map(([c]) => c)) => $(id).replaceChildren(...l.map(([dessin, nom, valeur, part], i) => {
+    const e = document.createElement('button');
+    e.type = 'button';
+    e.dataset.mode = cles[i];
+    // Dans Bureau, pas de jauge (demande d'Antoni) : l'avancée se lit dans l'onglet.
+    e.innerHTML = `${icone(dessin)}<span>${nom}</span><b>${valeur}</b>${part === undefined ? '' : `<i class="jauge" style="--part:${part}" aria-hidden="true"></i>`}`;
     return e;
   }));
   $('nb-camion').textContent = courues();
@@ -1215,36 +1214,31 @@ function afficherAccueil() {
   const somme = (l, k) => l.reduce((n, x) => n + x[k], 0);
   $('nb-collection').textContent = somme(rayons, 2);
   $('total-collection').textContent = `ouverts sur ${somme(rayons, 3)}`;
-  const p = s.prochain;
-  lignes('lignes-collection', rayons.map(([d, nom, a, b]) => [d, nom, p ? `${a}/${b}` : '', a / b])); // tout ouvert : le total le dit déjà
+  lignes('lignes-collection', rayons.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`]), RAYONS.map((c) => c.cle));
   const collection = $('mode-collection');
   const fermee = !collectionAccessible();
   collection.classList.toggle('ferme', fermee);
-  collection.removeAttribute('aria-label');
   $('total-collection').hidden = fermee;
   collection.querySelector('.etiquette .icone').outerHTML = icone(fermee ? 'lock' : 'inventory_2');
-  collection.querySelector('.action').innerHTML = 'Voir';
+  const tout = collection.querySelector('.tout');
+  tout.hidden = !fermee;
+  $('but-collection').replaceChildren();
   if (fermee) {
     $('nb-collection').textContent = SEUIL_COLLECTION;
-    collection.setAttribute('aria-label', `Collection, fermée. S’ouvre à ${SEUIL_COLLECTION} Express, encore ${SEUIL_COLLECTION - s.express}.`);
-    $('lignes-collection').innerHTML = reglesFermees([['inventory_2', 'Caisses et colis'], ['palette', 'Thèmes clairs et sombres'], ['bolt', 'Gagnés par tes Express']], jaugeBut(`encore ${SEUIL_COLLECTION - s.express} Express`, s.express, SEUIL_COLLECTION));
+    tout.setAttribute('aria-label', `Collection, fermée. S’ouvre à ${SEUIL_COLLECTION} Express, encore ${SEUIL_COLLECTION - s.express}.`);
+    $('lignes-collection').innerHTML = rayons.map(([, nom]) => `<span class="scelle"><span aria-hidden="true">${icone('lock')}</span><span>${nom}</span></span>`).join('');
+    $('but-collection').innerHTML = jaugeBut(`encore ${SEUIL_COLLECTION - s.express} Express`, s.express, SEUIL_COLLECTION);
   }
   $('hasard').classList.toggle('clos', !hasardOuvert());
   $('hasard').innerHTML = `${hasardOuvert() ? '' : icone('lock')}<span>Au hasard</span>`;
   $('hasard').setAttribute('aria-label', `Un niveau au hasard${hasardOuvert() ? '' : ', fermé'}`);
   collection.querySelector('.nouveau').hidden = true;
   if (!fermee) signalerNouveau(collection, 'collection');
-  $('deblocage').hidden = fermee;
-  $('deblocage').innerHTML = p ? `<b>${p.seuil - s.express} Express</b><span>avant «\u00a0${p.nom}\u00a0»</span>` : '<b>Tout</b><span>est débloqué</span>';
   const toutes = mesMedailles();
   const pages = COTES.map((c) => { const ici = duCote(sansCadeau(toutes), c); return [c.icone, c.nom, ici.filter((m) => m.gagnee).length, ici.length]; });
   $('total-medailles').textContent = `gagnées sur ${sansCadeau(toutes).length}`;
   $('nb-medailles').textContent = somme(pages, 2);
-  lignes('lignes-medailles', pages.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`, a / b]));
-  // « annoncees » suit l'ordre où elles ont été gagnées.
-  const derniere = annoncees.map((id) => toutes.find((m) => m.id === id)).filter((m) => m?.gagnee).at(-1);
-  $('reste-medailles').hidden = !derniere;
-  $('reste-medailles').innerHTML = derniere ? `<b>${icone(derniere.icone)}</b><span>${derniere.nom}</span>` : '';
+  lignes('lignes-medailles', pages.map(([d, nom, a, b]) => [d, nom, `${a}/${b}`]), COTES.map((c) => c.pages[0].id));
   montrerVue();
 }
 
@@ -3501,8 +3495,14 @@ function brancherCommandes() {
   $('depart').addEventListener('click', partir);
   [...$('volets').children].forEach((b, i) => b.addEventListener('click', () => montrerVolet(i, volet.n === i && volet.moitie === 1 ? 2 : 1)));
   addEventListener('resize', () => { if (!$('ecran-stats').hidden) montrerVolet(volet.n, volet.moitie); });
-  $('mode-collection').addEventListener('click', () => { if (collectionAccessible()) location.hash = 'collection'; else direCollectionFermee(); });
-  $('mode-medailles').addEventListener('click', () => { location.hash = 'medailles'; });
+  $('mode-collection').addEventListener('click', (e) => {
+    const colis = e.target.closest('button[data-mode]');
+    if (colis) { rayon = colis.dataset.mode; location.hash = 'collection'; } else if (e.target.closest('.tout')) direCollectionFermee();
+  });
+  $('mode-medailles').addEventListener('click', (e) => {
+    const colis = e.target.closest('button[data-mode]');
+    if (colis) { pageMedailles = colis.dataset.mode; location.hash = 'medailles'; }
+  });
   surMission($('mode-sans'), 'sans');
   $('depart-sans').addEventListener('click', () => { bilanSans = ''; location.hash = `sans/${onglet}`; });
   $('mode-stats').addEventListener('click', () => { location.hash = 'stats'; });

@@ -85,14 +85,15 @@
           <span class="corps"><span class="tete"><span><b>Statistiques</b><small id="texte-semaine"></small></span><span class="action" aria-hidden="true">Voir</span></span><span class="semaine" id="semaine-accueil" aria-hidden="true"></span></span>
         </button>
         <div class="deux">
-          <button type="button" class="fiche carte" id="mode-collection">
+          <div class="fiche carte bouton" id="mode-collection">
+            <button type="button" class="tout" hidden></button>
             <span class="etiquette" data-icone="inventory_2"><b id="nb-collection"></b></span>
-            <span class="corps"><span class="nom"><b>Collection</b><span class="nouveau" hidden>Nouveau</span></span><small id="total-collection"></small><span class="lignes" id="lignes-collection"></span><span class="reste" id="deblocage"></span><span class="action" aria-hidden="true">Voir</span></span>
-          </button>
-          <button type="button" class="fiche carte" id="mode-medailles">
+            <span class="corps"><span class="tete-mission"><span class="nom"><b>Collection</b><span class="nouveau" hidden>Nouveau</span></span><small id="total-collection"></small><span id="but-collection"></span></span><span class="lignes" id="lignes-collection"></span></span>
+          </div>
+          <div class="fiche carte bouton" id="mode-medailles">
             <span class="etiquette" data-icone="trophy"><b id="nb-medailles"></b></span>
-            <span class="corps"><b>Médailles</b><small id="total-medailles"></small><span class="lignes" id="lignes-medailles"></span><span class="reste" id="reste-medailles"></span><span class="action" aria-hidden="true">Voir</span></span>
-          </button>
+            <span class="corps"><span class="tete-mission"><span class="nom"><b>Médailles</b></span><small id="total-medailles"></small></span><span class="lignes" id="lignes-medailles"></span></span>
+          </div>
         </div>
       </div>
     </section>

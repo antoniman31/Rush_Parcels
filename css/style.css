@@ -1717,11 +1717,6 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 .carte small { font-size: var(--t-petit); font-weight: 400; }
 .carte .lignes { display: grid; gap: var(--e1); margin: var(--e1) 0 var(--e2); font-size: 0.8125rem; font-weight: 400; text-align: left; }
 /* Cartes fermées : la règle en images, puis la jauge au pied. */
-.lignes:has(> .regles) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.lignes > .regles { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; gap: 2px; min-height: 0; }
-.regles > span { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e2); font-size: 0.8125rem; line-height: 1.15; text-align: left; }
-.lignes .regles .icone { box-sizing: border-box; width: 2rem; height: 2rem; padding: 5px; border-radius: 6px; background: var(--sol); color: var(--texte); }
-.lignes > .but { margin-bottom: 0; }
 .but { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 3px var(--e1); font-size: var(--t-petit); }
 .but .jauge { grid-column: 1 / -1; height: 0.5rem; }
 #mode-mois.ferme .mois { display: none; }
@@ -1731,49 +1726,49 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 .regle { font-size: 0.8125rem; font-weight: 400; }
 @media (max-height: 700px) {
   .regle { display: none; } /* les barres le disent déjà */
-  .lignes .regles .icone { width: 1.5rem; height: 1.5rem; padding: 3px; }
-  .regles > span { font-size: var(--t-petit); }
 }
 .prevu { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; min-height: 0; font-size: var(--t-mini); line-height: 1.2; text-align: center; }
 .prevu > span { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
 .prevu em { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; font-style: normal; }
 .prevu i { flex: none; height: calc(var(--part) * (100% - 1.3em)); /* la place du chiffre, sinon les plus hautes se valent */ min-height: 2px; border: 1px dashed var(--accent-trait); border-bottom: 0; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 30%, var(--carte)); }
-.lignes > span:not(.regles, .but) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
+.lignes > span:not(.but) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
 .lignes .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
 .lignes .jauge { grid-column: 1 / -1; height: 0.4375rem; }
 /* Camion et Sans faute ouverts : un colis par mode, deux par rangée ; le compte remplace la jauge. */
-#vue-defis .carte:not(.ferme) .lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: var(--e1); }
-#vue-defis .carte:not(.ferme) .lignes > button { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-width: 0; min-height: 0; border: 2px solid var(--accent-trait); border-bottom-width: 5px; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--ruban-colis, var(--accent)) 0 58%, transparent 0) var(--kraft); line-height: 1.1; }
-#vue-defis .carte:not(.ferme) .lignes > button > * { max-width: 100%; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); }
-#vue-defis .carte:not(.ferme) .lignes .icone { box-sizing: content-box; width: 1rem; height: 1rem; padding: 1px 3px; }
-#vue-defis .carte:not(.ferme) .lignes b { order: 1; padding: 0 3px; font-size: var(--t-petit); font-weight: 900; }
-#vue-defis .carte:not(.ferme) .lignes button > span { order: 2; padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
-#vue-defis .carte:not(.ferme) .lignes .jauge { display: none; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: var(--e1); }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes > button { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-width: 0; min-height: 0; border: 2px solid var(--accent-trait); border-bottom-width: 5px; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--ruban-colis, var(--accent)) 0 58%, transparent 0) var(--kraft); line-height: 1.1; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes > button > * { max-width: 100%; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes .icone { box-sizing: content-box; width: 1rem; height: 1rem; padding: 1px 3px; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes b { order: 1; padding: 0 3px; font-size: var(--t-petit); font-weight: 900; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes button > span { order: 2; padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes .jauge { display: none; }
 div.carte.bouton { position: relative; cursor: default; }
 .carte > .tout { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; min-height: 0; margin: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
-#vue-defis .lignes > button { min-height: var(--tactile); margin: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+:is(#vue-defis, #vue-suivi) .lignes > button { min-height: var(--tactile); margin: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 /* Fermés : les mêmes quatre colis, ternis et scellés ; le compte à atteindre reste au pied. */
-#vue-defis .carte.ferme .lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; gap: var(--e1); }
-#vue-defis .carte.ferme .lignes > .scelle { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-width: 0; min-height: 0; border: 2px dashed var(--terni-bord); border-bottom: 5px solid var(--terni-bord); border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--terni-bord) 0 58%, transparent 0) var(--terni); line-height: 1.1; }
-#vue-defis .carte.ferme .lignes > .scelle > span { max-width: 100%; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
-#vue-defis .carte.ferme .lignes > .scelle > span:first-child { padding: 1px 3px; }
-#vue-defis .carte.ferme .lignes .scelle .icone { display: block; width: 1rem; height: 1rem; color: var(--encre); }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; gap: var(--e1); }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-width: 0; min-height: 0; border: 2px dashed var(--terni-bord); border-bottom: 5px solid var(--terni-bord); border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--terni-bord) 0 58%, transparent 0) var(--terni); line-height: 1.1; }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle > span { max-width: 100%; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle > span:first-child { padding: 1px 3px; }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes .scelle .icone { display: block; width: 1rem; height: 1rem; color: var(--encre); }
+/* Trois rubriques de Collection face aux quatre de Médailles : la dernière prend toute la largeur. */
+#vue-suivi #lignes-collection > :nth-child(3) { grid-column: 1 / -1; }
 /* Les deux cartes partagent leurs rangées : étiquette, en-tête, colis. La plus haute fixe la hauteur de chacune. */
-#vue-defis > .deux { grid-template-rows: auto auto minmax(0, 1fr); row-gap: 0; }
-#vue-defis > .deux > .carte { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
-#vue-defis > .deux > .carte > .corps { display: grid; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+:is(#vue-defis, #vue-suivi) > .deux { grid-template-rows: auto auto minmax(0, 1fr); row-gap: 0; }
+:is(#vue-defis, #vue-suivi) > .deux > .carte { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+:is(#vue-defis, #vue-suivi) > .deux > .carte > .corps { display: grid; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
 .tete-mission { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .tete-mission > [id^='but-'] { align-self: stretch; text-align: left; }
 .tete-mission .but { margin: var(--e1) 0 0; }
 /* Téléphone étroit : chaque pixel va au nom du mode. */
 @media (max-width: 340px) {
-  #vue-defis .carte > .corps { padding-inline: 3px; }
-  #vue-defis .carte.ferme .lignes { gap: 2px; }
-  #vue-defis .carte.ferme .lignes > .scelle { border-width: 1px 1px 4px; }
-  #vue-defis .carte.ferme .lignes > .scelle > span:last-child { border: 0; padding: 0; }
-  #vue-defis .carte:not(.ferme) .lignes { gap: 2px; }
-  #vue-defis .carte:not(.ferme) .lignes > button { border-width: 1px 1px 4px; }
-  #vue-defis .carte:not(.ferme) .lignes button > span { border: 0; padding: 0; }
+  :is(#vue-defis, #vue-suivi) .carte > .corps { padding-inline: 3px; }
+  :is(#vue-defis, #vue-suivi) .carte.ferme .lignes { gap: 2px; }
+  :is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle { border-width: 1px 1px 4px; }
+  :is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle > span:last-child { border: 0; padding: 0; }
+  :is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes { gap: 2px; }
+  :is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes > button { border-width: 1px 1px 4px; }
+  :is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes button > span { border: 0; padding: 0; }
 }
 .carte .action { display: grid; place-content: center; min-height: var(--tactile); margin-top: auto; padding: 0 var(--e3); }
 button.carte.large { flex-direction: row; text-align: left; }
@@ -2164,7 +2159,7 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 /* Un colis livré est un carton kraft dans tous les thèmes ; seul son ruban prend la couleur du thème. */
 #calendrier button:is(.express, .standard, .differe)::before { background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
 /* L'orange d'Entrepôt clair se confond avec le kraft : le brun des traits. */
-:root[data-ambiance='entrepot'] :is(#calendrier, .mois, #vue-defis .lignes, #question-resume) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
+:root[data-ambiance='entrepot'] :is(#calendrier, .mois, :is(#vue-defis, #vue-suivi) .lignes, #question-resume) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
 #calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
 #calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
 #calendrier .rate .colis-marque { border-color: var(--encre-danger); transform: rotate(-8deg); }

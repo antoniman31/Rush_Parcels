@@ -1102,3 +1102,7 @@ Chaque fiche d’une date arrive avec son plateau emballé ; un appui le montre.
 Toucher un colis du camion ou du Sans faute ouvre directement son mode ; les boutons « Choisir » et « Voir » sont retirés.
 
 Retouche d'Antoni dans la foulée : la jauge d'une carte fermée monte sous le titre, et les colis des deux cartes restent alignés dans tous les états (fermées, une ouverte, deux ouvertes). L'éclair Express des fiches emballées est foncé en sombre.
+
+### Bureau en colis — 01/01/2027
+
+Demandé par Antoni d'après sa capture : Collection et Médailles dans le style de Missions. Disposition choisie : Thèmes en large, pour que les colis restent alignés dans tous les états. Retirés à sa demande : jauges, bon du prochain article, dernière médaille et « Voir ».
