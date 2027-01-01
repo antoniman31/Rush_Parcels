@@ -1084,3 +1084,7 @@ Deux flèches feuillettent les mois depuis le premier jour de jeu ; les étiquet
 ### Missions : camion et Sans faute en colis — 01/01/2027
 
 Chaque mode est un colis kraft, deux par rangée ; le compte remplace la jauge.
+
+### Colis du jour : résumé du jour manqué — 01/01/2027
+
+Toucher un jour manqué ouvre la même fiche qu’un jour raté.

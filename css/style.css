@@ -2219,10 +2219,11 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 /* « Non livré » : le carton barré, au trait. */
 svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #seuils-jour li span svg.colis-barre { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.125em; color: var(--encre-danger); }
-/* Raté ou payé : le plateau du résumé est emballé, carton terni ou colis bleu. */
+/* Raté, manqué ou payé : le plateau du résumé est emballé, carton terni ou colis bleu. */
 #question-resume .apercu { position: relative; }
 .emballage { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border: 3px solid var(--trait); border-radius: inherit; background: linear-gradient(90deg, transparent 43%, var(--ruban-emballage) 43% 57%, transparent 57%), var(--fond-emballage); }
 .emballage.rate { --trait: var(--encre-danger); --fond-emballage: color-mix(in srgb, var(--terni) 75%, var(--terni-bord)); --ruban-emballage: color-mix(in srgb, var(--terni) 55%, var(--terni-bord)); border-style: dashed; }
+.emballage.manque { --trait: var(--encre); --fond-emballage: color-mix(in srgb, var(--kraft) 45%, var(--terni)); --ruban-emballage: var(--terni-bord); border-style: dashed; }
 .emballage.paye { --trait: var(--tampon-standard); --fond-emballage: color-mix(in srgb, var(--special) 70%, var(--etiquette)); --ruban-emballage: var(--special); }
 .emballage > div { display: grid; justify-items: center; gap: 4px; padding: var(--e2) var(--e3); transform: rotate(-8deg); border: 2px solid var(--trait); border-radius: 8px; background: var(--etiquette); color: var(--encre); font: 900 1.125rem ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
 .emballage .icone { width: 2rem; height: 2rem; color: var(--trait); }

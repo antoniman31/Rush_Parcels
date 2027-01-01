@@ -1059,15 +1059,19 @@ test('calendrier : le mode test ouvre les jours passés, et les mois d’avant s
   await page.locator('#calendrier button').first().waitFor();
   const jour = (nom) => page.getByRole('button', { name: new RegExp(`^${nom}`) });
   const [avant, apres] = [page.getByRole('button', { name: 'Mois d’avant' }), page.getByRole('button', { name: 'Mois d’après' })];
-  assert.equal(await jour('Mercredi 23/12').isDisabled(), true);
+  assert.equal(await page.locator('#calendrier button', { hasText: /^23/ }).getAttribute('class'), 'manque');
   assert.deepEqual([await avant.isDisabled(), await apres.isDisabled()], [false, true]);
   await avant.click();
   assert.equal(await page.locator('#mois').textContent(), 'Novembre 2026');
   assert.match(await page.locator('#primes-titre').textContent(), /novembre/);
-  // On regarde, on ne rejoue pas : seul le jour livré se touche, et il ouvre sa fiche, pas la partie.
-  assert.deepEqual(await page.locator('#calendrier button:not(:disabled) .milieu').allTextContents(), ['24']);
+  // On regarde, on ne rejoue pas : le jour livré et les manqués d'après se touchent, et ouvrent leur fiche, pas la partie.
+  assert.deepEqual(await page.locator('#calendrier button:not(:disabled) .milieu').allTextContents(), ['24', '25', '26', '27', '28', '29', '30']);
+  await page.locator('#calendrier button.manque').first().click();
+  assert.match(await page.locator('#question[open]').innerText(), /25 novembre[\s\S]*minimum/);
+  assert.equal(await page.evaluate(() => location.hash), '#calendrier');
+  await page.getByRole('button', { name: 'Fermer' }).click();
   assert.deepEqual([await avant.isDisabled(), await apres.isDisabled()], [true, false], 'rien avant le premier colis');
-  await page.locator('#calendrier button:not(:disabled)').click();
+  await page.locator('#calendrier button.differe').click();
   assert.match(await page.locator('#question[open]').innerText(), /24 novembre[\s\S]*tes coups/);
   assert.equal(await page.evaluate(() => location.hash), '#calendrier');
   await page.getByRole('button', { name: 'Fermer' }).click();
@@ -8889,6 +8893,21 @@ test('missions : camion et sans faute en quatre colis chacun, rien de coupé', a
     }
     assert.deepEqual(await coupes(page, '#vue-defis button, #vue-defis .corps, #vue-defis .lignes > span'), [], ou);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false, ou);
+    await fermer();
+  }
+});
+
+// Vu par Antoni : le jour manqué était le seul sans résumé.
+test('colis du jour : toucher un jour manqué ouvre son résumé', async () => {
+  for (const masquer of [false, true]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: { '2026-12-01': 8 }, depuis: '2026-12-01', masquer }, {}, '2026-12-10', 'calendrier');
+    await page.locator('#calendrier button.manque').first().click();
+    await page.locator('#question[open]').waitFor();
+    assert.equal(await page.locator('#question-note').textContent(), 'Manqué');
+    assert.equal(await page.locator('#question-resume .emballage.manque').innerText(), 'MANQUÉ');
+    assert.equal(/minimum/.test(await page.locator('#question-resume ul').innerText()), !masquer);
+    assert.equal(await page.locator('#question-non').isVisible(), !masquer);
+    await page.locator('#question-oui').click();
     await fermer();
   }
 });

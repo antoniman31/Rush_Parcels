@@ -520,7 +520,7 @@ function afficherCalendrier() {
     b.type = 'button';
     // Un jour livré se touche toujours : il ouvre son résumé, pas la partie.
     const ouvert = jourOuvert(date, aujourdhui);
-    b.disabled = !note && !paye && !rate && !ouvert;
+    b.disabled = !note && !paye && !passe && !ouvert;
     const livrable = date === aujourdhui && !note && ouvert;
     b.className = note ? note.id : livrable ? 'a-livrer' : paye ? 'paye' : rate ? 'rate' : manque ? 'manque' : b.disabled ? 'verrou' : '';
     // Les coups en trop ne se disent plus ici ; minimum masqué, la case montre le score du joueur.
@@ -529,7 +529,7 @@ function afficherCalendrier() {
     b.innerHTML = caseJour(note ? note.id : paye ? 'paye' : rate ? 'rate' : manque ? 'manque' : '', Number(date.slice(8)), gain, score);
     if (date === aujourdhui) b.setAttribute('aria-current', 'date');
     b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}${progression.masquer ? `, ${coups} ${motCoups(coups)}` : ''}` : date > aujourdhui ? 'à venir' : paye ? 'sauvé avec un indice spécial' : manque ? ', manqué' : rate ? 'raté' : b.disabled ? 'fermé' : 'à jouer'}${gain ? `, gagné\u00a0: ${motsGain(gain)}` : ''}`);
-    b.addEventListener('click', () => { if (note) ficheJour(date); else if ((paye || rate) && !ouvert) fichePerdu(date); else location.hash = `jour/${date}`; });
+    b.addEventListener('click', () => { if (note) ficheJour(date); else if ((paye || passe) && !ouvert) fichePerdu(date); else location.hash = `jour/${date}`; });
     return b;
   }));
   // La légende compte le mois : elle se lit sur les cases, elle ne les refait pas.
@@ -2561,7 +2561,7 @@ function illustrerJour({ date, bons, emballe }) {
   montrerApercu(1, cible, undefined, undefined, [colisDu(colis, date)]);
   cible.querySelector('.emballage')?.remove();
   // Raté ou payé : le plateau est emballé, le colis n'est pas parti.
-  if (emballe) cible.insertAdjacentHTML('beforeend', `<div class="emballage ${emballe}"><div>${emballe === 'paye' ? icone('diamond') : COLIS_BARRE}<b>${emballe === 'paye' ? 'Payé' : 'Raté'}</b></div></div>`);
+  if (emballe) cible.insertAdjacentHTML('beforeend', `<div class="emballage ${emballe}"><div>${tamponJour(emballe)}<b>${MOTS_PERDU[emballe]}</b></div></div>`);
   $('question-resume').lastElementChild.innerHTML = bons.map(([valeur, nom]) => `<li><span class="haut">${valeur}</span><span class="bas">${nom}</span></li>`).join('');
 }
 
@@ -2583,16 +2583,18 @@ async function ficheJour(date, coups = progression.jour[date], gain = gainsParJo
   solutionDe = date;
   location.hash = `jour/${date}`;
 }
+const MOTS_PERDU = { rate: 'Raté', manque: 'Manqué', paye: 'Payé' };
 // La fiche d'un jour sans tampon. Minimum masqué : ni minimum, ni solution qui le donnerait.
 async function fichePerdu(date, paye = progression.payes.includes(date)) {
   const sujet = `${libelleDate(date).split(' ')[0]} ${Number(date.slice(8))} ${libelleMois(date).split(' ')[0].toLowerCase()}`;
-  const mot = paye ? 'Payé' : 'Raté';
+  const etat = paye ? 'paye' : jourPerdu(progression, date) ? 'rate' : 'manque';
+  const mot = MOTS_PERDU[etat];
   const bons = [
     paye ? ['1', 'spécial payé'] : [`${essaisFaits(progression, date)} / ${ESSAIS_PAR_JOUR}`, 'essais'],
     ...(progression.masquer ? [] : [[colisDu(colis, date).m, 'minimum']]),
   ];
   const solution = !progression.masquer && !jourOuvert(date, dateParis(new Date()));
-  await demander({ image: 'calendar_today', sujet, note: mot, titre: `${sujet}, ${mot}`, texte: '', non: solution ? 'Solution' : undefined, oui: 'Fermer', resume: { date, bons, emballe: paye ? 'paye' : 'rate' } });
+  await demander({ image: 'calendar_today', sujet, note: mot, titre: `${sujet}, ${mot}`, texte: '', non: solution ? 'Solution' : undefined, oui: 'Fermer', resume: { date, bons, emballe: etat } });
   if ($('question').returnValue !== 'non' || !solution) return;
   solutionDe = date;
   location.hash = `jour/${date}`;
@@ -4536,7 +4538,7 @@ const ATELIER = [
     ['Jour livré', () => ficheJour(voisin(dateParis(new Date()), -1), 9, { normal: 1, special: 0 })],
     // Les deux versions à la suite : l'onglet n'a pas la place pour un bouton chacune.
     ['Aide du jour', async () => { await ficheAide(prog.vide()); await ficheAide({ ...prog.vide(), speciaux: 5 }); }, true],
-    ['Raté, payé', async () => { await fichePerdu(dateParis(new Date()), false); await fichePerdu(dateParis(new Date()), true); }, true],
+    ['Raté, manqué, payé', async () => { await fichePerdu(dateParis(new Date()), false); await fichePerdu(voisin(dateParis(new Date()), -40), false); await fichePerdu(dateParis(new Date()), true); }, true],
     ['Choix, colis du jour', () => demander(ficheChoix({ normaux: 10, speciaux: 5, ici: 0, possible: true, jour: true }))],
     ['Maintenance', () => voirFermeture('maintenance')],
     ['Téléphone couché', () => voirFermeture('paysage')],
