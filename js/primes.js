@@ -120,6 +120,17 @@ export function bandeau(p, colis, date, aujourdhui, sauvables = []) {
   };
 }
 
+// Le bon des 2 jours : « faits » vaut 0 ou 1 jour livré vers le prochain indice.
+export function fichePaire(faits) {
+  return {
+    sujet: 'Prime des 2 jours',
+    note: `${faits} / 2`,
+    titre: '1 indice',
+    texte: `${faits ? 'Encore 1 jour d’affilée.' : 'Livre le colis du jour 2 jours de suite.'} Un jour raté, sans rattrapage, repart de zéro.`,
+    part: faits / 2,
+  };
+}
+
 // La fiche d'un bon. « noms » : le mois affiché et le suivant, en toutes lettres.
 export function ficheBon(b, i, { mois: nom, suivant }) {
   const c = b.cases[i];

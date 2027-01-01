@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rejouer, moisComplet, aOuvrir, ouvrir, aSauver, payer, refuser, normauxGagnes, speciauxGagnes, entamer, essaisRestants, livrerJour, jourPerdu, rejouable, bandeau, ficheBon, gainValable, lignesSurprise, jetons } from '../js/primes.js';
+import { rejouer, moisComplet, aOuvrir, ouvrir, aSauver, payer, refuser, normauxGagnes, speciauxGagnes, entamer, essaisRestants, livrerJour, jourPerdu, rejouable, bandeau, ficheBon, gainValable, lignesSurprise, jetons, fichePaire } from '../js/primes.js';
 import { voisin } from '../js/jour.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 import { speciauxRestants, speciauxOuverts, normaux } from '../js/indice.js';
@@ -167,4 +167,10 @@ test('sauvegarde : essais, jours payés et primes relus, validés et réunis à 
   const c = fusionner(a, b);
   assert.deepEqual([c.tentatives['2027-01-05'], c.payes, c.refus, c.ouvertes], [{ n: 3, r: 1 }, ['2027-01-03', '2027-01-04'], '2027-01-02', ['paire:2027-01-05', 'm7:2027-01']]);
   for (const mauvais of ['"tentatives":{"2027-01-05":{"n":5}}', '"tentatives":{"hier":{"n":1}}', '"payes":["hier"]', '"refus":"hier"', '"ouvertes":["m8:2027-01"]', '"ouvertes":[7]']) assert.throws(() => lire(`{"v":1,"meilleurs":{},${mauvais}}`), /sauvegarde/i, mauvais);
+});
+
+test('primes : la fiche des 2 jours dit ce qui reste', () => {
+  assert.match(fichePaire(0).texte, /2 jours de suite/);
+  assert.match(fichePaire(1).texte, /Encore 1 jour/);
+  assert.equal(fichePaire(1).part, 0.5);
 });

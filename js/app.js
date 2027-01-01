@@ -4,7 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, libelleDate, mois, libelleMois, voisin, jourCourt, moisVoisin, duMois, simulerDate } from './jour.js';
 import { fabriquer, GROUPE_JOUR, GROUPE_JEU } from './situations.js';
-import { ESSAIS_PAR_JOUR, sansLimite, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, ficheBon, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
+import { ESSAIS_PAR_JOUR, sansLimite, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, ficheBon, fichePaire, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
 import { image as imageSurprise, DUREES_SURPRISE, SCENE } from './surprise.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif, ouvert, nouveautes, suivant, assortir } from './habillages.js';
@@ -564,7 +564,7 @@ function montrerPrimes(vu, aujourdhui, bilan) {
   $('primes-titre').textContent = `Primes ${duMois(vu)}`;
   $('aide-rattrapage').hidden = !speciauxOuverts(progression); // pas de rattrapage, ni son mot, avant de connaître les spéciaux
   $('primes-gains').innerHTML = `<span class="lu">Gagné\u00a0: ${b.special || speciauxOuverts(progression) ? `${b.special} spéciaux, ` : ''}${b.normal} indices</span>${b.special || speciauxOuverts(progression) ? `<span aria-hidden="true">${icone('diamond')}${b.special}</span>` : ''}<span aria-hidden="true">${icone('lightbulb')}${b.normal}</span>`;
-  $('primes-cases').replaceChildren(...b.cases.map(({ jours, gagnee, reste, connue }, i) => {
+  const bons = b.cases.map(({ jours, gagnee, reste, connue }, i) => {
     const li = document.createElement('li');
     li.className = gagnee ? 'gagnee' : reste ? 'prochaine' : '';
     if (reste) li.style.setProperty('--part', Math.max(0, 1 - reste / 7));
@@ -574,11 +574,19 @@ function montrerPrimes(vu, aujourdhui, bilan) {
     li.innerHTML = `<button type="button"><span class="haut">${haut}</span><span class="bas">${reste ? `encore ${reste}` : jours ? `${jours} jours` : 'le mois'}</span></button>`;
     li.firstChild.addEventListener('click', () => demander(ficheDuBon(b, vu, i)));
     return li;
-  }));
-  $('primes-paire').hidden = !enCours;
-  const faits = bilan.paire % 2;
-  $('primes-paire').querySelector('.pas').replaceChildren(...[0, 1].map((i) => { const e = document.createElement('i'); e.className = i < faits ? 'fait' : ''; return e; }));
-  $('primes-paire').querySelector('.lu').textContent = `${faits} jour sur 2`;
+  });
+  // La règle des 2 jours est un bon de plus, en tête de rangée : il ne coûte aucune hauteur. Un mois fini n'avance plus.
+  if (enCours) bons.unshift(bonPaire(bilan.paire % 2));
+  $('primes-cases').classList.toggle('cinq', enCours);
+  $('primes-cases').replaceChildren(...bons);
+}
+function bonPaire(faits) {
+  const li = document.createElement('li');
+  li.className = 'prochaine';
+  li.style.setProperty('--part', faits / 2);
+  li.innerHTML = `<button type="button"><span class="haut">${icone('lightbulb')}1<span class="lu">\u00a0indice à gagner, </span></span><span class="bas">2 jours</span></button>`;
+  li.firstChild.addEventListener('click', () => demander(fichePrime(fichePaire(faits))));
+  return li;
 }
 
 // La surprise attend d'être ouverte : ses indices n'arrivent qu'à ce moment-là.
@@ -4400,6 +4408,7 @@ const ATELIER = [
     ['Sans pop-up d’indice', () => demander(ficheSansPopup(true))],
     ['Bon mystère', () => demander(ficheBonEssai(false))],
     ['Bon connu', () => demander(ficheBonEssai(true))],
+    ['Bon des 2 jours', () => demander(fichePrime(fichePaire(1)))],
     ['Choix, colis du jour', () => demander(ficheChoix({ normaux: 10, speciaux: 5, ici: 0, possible: true, jour: true }))],
     ['Maintenance', () => voirFermeture('maintenance')],
     ['Téléphone couché', () => voirFermeture('paysage')],

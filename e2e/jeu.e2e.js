@@ -2985,8 +2985,26 @@ test('primes : le haut et le bas d’un bon prennent toute sa largeur, sans vide
     const [t, h, d] = [b, b.querySelector('.haut'), b.querySelector('.bas')].map((e) => e.getBoundingClientRect());
     return [t.width - h.width, t.width - d.width, d.top - h.bottom].map((n) => Math.round(Math.abs(n)));
   }));
-  assert.deepEqual(ecarts, Array(4).fill([0, 0, 0]));
+  assert.deepEqual(ecarts, Array(5).fill([0, 0, 0]));
   await fermer();
+});
+
+// « 1 indice tous les 2 jours » n’était pas compris (demande d’Antoni) : un bon de plus, en tête de rangée, à toutes les tailles.
+test('primes : le bon des 2 jours, cinquième de la rangée, à toutes les tailles, ouvre sa fiche', async () => {
+  for (const [width, height] of [[320, 568], [360, 740], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+    const bons = page.locator('#primes-cases button');
+    assert.match(await bons.first().innerText(), /^1[\s\S]*2 jours$/, `${width}×${height}`);
+    const boites = await bons.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width), e.scrollWidth - e.clientWidth]; }));
+    assert.equal(boites.length, 5);
+    assert.ok(boites.every(([haut, h, l, coupe]) => haut === boites[0][0] && h >= 48 && l >= 48 && coupe <= 0), JSON.stringify(boites));
+    const barre = await bons.first().locator('.bas').evaluate((e) => parseFloat(getComputedStyle(e, '::before').width) / e.getBoundingClientRect().width);
+    assert.ok(Math.abs(barre - 0.5) < 0.02, `la moitié du chemin : ${barre}`);
+    assert.equal(await page.locator('#primes-paire').count(), 0, 'plus de ligne à part');
+    await bons.first().click();
+    assert.match(await page.locator('#question').innerText(), /Encore 1 jour/);
+    await fermer();
+  }
 });
 
 test('primes : chaque bon ouvre sa fiche, mystère ou avancée', async () => {
@@ -2999,10 +3017,10 @@ test('primes : chaque bon ouvre sa fiche, mystère ou avancée', async () => {
     await page.locator('#question[open]').waitFor({ state: 'detached' }).catch(() => {});
     return texte;
   };
-  assert.match(await lire(0), /Prime des 7 jours[\s\S]*Gagnée[\s\S]*2 indices spéciaux/);
-  assert.match(await lire(1), /Encore un peu de patience[\s\S]*5 colis du jour de plus/);
-  assert.match(await lire(2), /découvre d’abord la prime des 14 jours/);
+  assert.match(await lire(1), /Prime des 7 jours[\s\S]*Gagnée[\s\S]*2 indices spéciaux/);
+  assert.match(await lire(2), /Encore un peu de patience[\s\S]*5 colis du jour de plus/);
   assert.match(await lire(3), /découvre d’abord la prime des 14 jours/);
+  assert.match(await lire(4), /découvre d’abord la prime des 14 jours/);
   assert.equal(await page.locator('#question-jauge').isVisible(), false);
   await fermer();
 });
@@ -4534,7 +4552,7 @@ const barre = (boite) => boite.evaluate((e) => {
 test('barre sur les pointillés : les bons des primes, pleine s’il est gagné, en cours sinon', async () => {
   const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, {}, '2026-12-10', 'calendrier');
   const bas = page.locator('#primes-cases .bas');
-  const [gagne, prochain] = [await barre(bas.nth(0)), await barre(bas.nth(1))];
+  const [gagne, prochain] = [await barre(bas.nth(1)), await barre(bas.nth(2))]; // le premier est le bon des 2 jours
   assert.ok(gagne.haut < 0 && gagne.part > 0.98, JSON.stringify(gagne));
   assert.ok(prochain.haut < 0 && Math.abs(prochain.part - 2 / 7) < 0.02 && prochain.dessous === 'none', JSON.stringify(prochain));
   await fermer();
