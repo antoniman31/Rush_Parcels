@@ -233,7 +233,7 @@
           <h2 id="mois"></h2>
           <button type="button" id="mois-avant" data-icone="chevron_left" aria-label="Mois d’avant"></button>
           <button type="button" id="mois-apres" data-icone="chevron_right" aria-label="Mois d’après"></button>
-          <button type="button" popovertarget="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
+          <button type="button" id="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
         </div>
         <div class="calendrier" id="calendrier"></div>
         <ul class="legende-mois" id="legende-mois" aria-label="Le mois en tampons"></ul>
@@ -244,7 +244,6 @@
         <p class="entete" data-icone="inventory_2"><b id="primes-titre"></b><i id="primes-gains"></i></p>
         <ol id="primes-cases"></ol>
       </div>
-      <p class="fiche" id="aide-jour" popover>Quatre essais par jour, et n’importe quel tampon compte. <span id="aide-rattrapage" hidden>Un jour raté se rattrape avec un indice spécial, deux jours au plus. </span>Continue chaque jour&nbsp;: des surprises t’attendent.</p>
     </section>
 
     <section id="ecran-stats" hidden>
@@ -663,6 +662,7 @@
         <div>
           <h2 id="question-titre"></h2>
           <p id="question-texte"></p>
+          <div id="question-aide" hidden></div>
         </div>
       </div>
       <div id="question-resume" hidden><div class="apercu porte ambiance" aria-hidden="true"></div><ul></ul></div>

@@ -1979,15 +1979,14 @@ test('calendrier : tout sur une page, même un mois de six semaines avec le band
     const primes = await page.locator('#primes').boundingBox();
     assert.ok(dernier.height >= 48 && dernier.y + dernier.height <= primes.y && primes.y + primes.height <= barre, `${ou} dernier jour : ${JSON.stringify(dernier)}, primes ${JSON.stringify(primes)}, barre ${barre}`);
     assert.ok((await page.locator('#jouer-jour:visible, #jouer-talon:visible').boundingBox()).height >= 48, ou);
-    // L’explication s’ouvre au toucher, par-dessus, et se referme.
-    assert.equal(await page.locator('#aide-jour').isVisible(), false);
+    // L’explication s’ouvre au toucher, en fiche du jeu, sans défiler, et se referme.
+    assert.equal(await page.locator('#question[open]').count(), 0);
     const aide = page.getByRole('button', { name: 'Comment marchent la série et les primes' });
     assert.ok((await aide.boundingBox()).width >= 48, ou);
     await aide.click();
-    assert.match(await page.locator('#aide-jour').innerText(), /Quatre essais.*surprises/);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} aide ouverte`);
-    await page.mouse.click(5, height - 100);
-    assert.equal(await page.locator('#aide-jour').isVisible(), false);
+    assert.match(await page.locator('#question-aide').innerText(), /Express.*Raté.*Manqué/s);
+    assert.ok(await page.locator('#question').evaluate((d) => d.scrollHeight <= d.clientHeight + 1), `${ou} aide ouverte`);
+    await page.locator('#question-oui').click();
     await fermer();
   }
 });
@@ -5540,7 +5539,7 @@ test('accusé : les quatre cachets, tous différents, le même sur le plateau, s
   }
 });
 
-test('accusé de défaite : panneau stop, et le minimum seulement s’il n’est pas masqué', async () => {
+test('accusé de défaite : carton barré, et le minimum seulement s’il n’est pas masqué', async () => {
   for (const masquer of [false, true]) {
     const { page, fermer } = await ouvrir('', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
     await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: {}, masquer: m, vus: ['tuto'] })), masquer);
@@ -5555,7 +5554,7 @@ test('accusé de défaite : panneau stop, et le minimum seulement s’il n’est
       pieces = jouer(pieces, c);
     }
     await page.locator('#defaite').waitFor({ timeout: 5000 });
-    assert.equal(await page.locator('#def-tampon polygon').count(), 2);
+    assert.equal(await page.locator('#def-tampon svg.colis-barre').count(), 1);
     assert.deepEqual(await page.locator('#def-lignes li').allInnerTexts(), masquer ? [] : [`Faisable en ${niveaux[0].m} coups`]);
     assert.equal(await page.locator('#def-lignes').isVisible(), !masquer);
     await verifierAccuse(page, '#defaite .accuse', `défaite, masqué ${masquer}`);
@@ -8665,7 +8664,7 @@ test('colis du jour : sans essai restant, le ticket dit raté et 0 essai', async
     assert.doesNotMatch(await page.locator('#seuils-jour').textContent(), /à jouer/);
     if (masquer) {
       assert.match(await page.locator('#seuils-jour li').first().textContent(), /raté/);
-      assert.equal(await page.locator('#seuils-jour li').first().locator('svg').count(), 1, 'le panneau stop du calendrier');
+      assert.equal(await page.locator('#seuils-jour li').first().locator('svg').count(), 1, 'le carton barré du calendrier');
     }
     await fermer();
   }
@@ -8719,4 +8718,66 @@ test('« Tout effacer » : le calendrier repart du mois en cours', async () => {
   await page.locator('#calendrier button').first().waitFor();
   assert.equal(await page.locator('#mois-avant').isDisabled(), true);
   await fermer();
+});
+
+// Choisi par Antoni : raté et payé ont leur résumé, plateau emballé ; le raté a son carton barré à la place du panneau stop.
+const PERDUS = { jour: { ...livresJusqua(9, 1), '2026-12-05': undefined, '2026-12-07': undefined }, payes: ['2026-12-05'], tentatives: { '2026-12-07': { n: 4 }, '2026-12-10': { n: 4 } }, ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-09', 'm7:2026-12'] };
+
+test('résumé d’un jour raté ou payé : plateau emballé, sans minimum ni solution quand il est masqué', async () => {
+  for (const masquer of [false, true]) {
+    const { page, fermer } = await ouvrirPrimes({ ...PERDUS, masquer }, {}, '2026-12-10', 'calendrier');
+    await page.locator('#calendrier button').first().waitFor();
+    for (const [classe, mot, bon] of [['rate', 'Raté', /4 \/ 4/], ['paye', 'Payé', /spécial payé/]]) {
+      await page.locator(`#calendrier button.${classe}`).first().click();
+      await page.locator('#question[open]').waitFor();
+      assert.equal(await page.locator('#question-note').textContent(), mot);
+      assert.equal(await page.locator('#question-resume .emballage').innerText(), mot.toUpperCase());
+      const bons = await page.locator('#question-resume ul').innerText();
+      assert.match(bons, bon);
+      assert.equal(/minimum/.test(bons), !masquer, bons);
+      assert.equal(await page.locator('#question-non').isVisible(), !masquer);
+      await page.locator('#question-oui').click();
+    }
+    // Le résumé d'un jour réussi n'hérite pas de l'emballage.
+    await page.locator('#calendrier button:is(.express, .standard, .differe)').first().click();
+    await page.locator('#question[open]').waitFor();
+    assert.equal(await page.locator('#question-resume .emballage').count(), 0);
+    await page.locator('#question-oui').click();
+    if (!masquer) {
+      await page.locator('#calendrier button.rate').first().click();
+      await page.locator('#question-non').click();
+      await page.waitForURL(/#jour\/2026-12-07$/);
+      await page.locator('.piece').first().waitFor();
+    }
+    await fermer();
+  }
+});
+
+test('colis du jour raté : le ticket dit raté avec le minimum, et le carton barré remplace le panneau stop', async () => {
+  const { page, fermer } = await ouvrirPrimes(PERDUS, {}, '2026-12-10', 'calendrier');
+  await page.locator('#calendrier button').first().waitFor();
+  assert.deepEqual(await page.locator('#seuils-jour li b').allTextContents(), ['Ton record', 'Minimum']);
+  assert.match(await page.locator('#seuils-jour li').nth(1).textContent(), /\d+ coups/);
+  for (const sel of ['#seuils-jour', '#calendrier button.rate .colis-marque', '#legende-mois li.rate']) assert.ok(await page.locator(`${sel} svg.colis-barre`).count() >= 1, sel);
+  const cadre = await page.locator('#calendrier button.rate .colis-marque').first().evaluate((e) => getComputedStyle(e).borderTopWidth);
+  assert.notEqual(cadre, '0px', 'le raté a son étiquette, comme les autres tampons');
+  await fermer();
+});
+
+test('colis du jour : le « ? » ouvre une fiche du jeu, qui dit le mystère avant les indices spéciaux et le révèle après', async () => {
+  for (const speciaux of [0, 5]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), speciaux, ouvertes: ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'] }, {}, '2026-12-10', 'calendrier');
+    await page.locator('#calendrier button').first().waitFor();
+    await page.getByRole('button', { name: 'Comment marchent la série et les primes' }).click();
+    await page.locator('#question[open]').waitFor();
+    const texte = await page.locator('#question-aide').innerText();
+    // Des spéciaux reçus en primes suffisent à les ouvrir : le texte suit ce que le jeu en sait.
+    const ouverts = await page.locator('#legende-indices .special').count() === 1;
+    assert.equal(/Payé/.test(texte), ouverts, texte);
+    assert.match(texte, /Un nouveau colis chaque jour/);
+    assert.match(texte, ouverts ? /Le mystère, c’était l’indice spécial/ : /truc mystère/);
+    assert.equal(await page.locator('#question-oui').textContent(), 'Fermer');
+    await page.locator('#question-oui').click();
+    await fermer();
+  }
 });

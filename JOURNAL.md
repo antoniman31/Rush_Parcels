@@ -1063,3 +1063,7 @@ Le titre du mois est une étiquette au centre, entre les flèches. Dans le résu
 ### « Tout effacer » repart du jour même — 01/01/2027
 
 Le calendrier gardait le premier mois joué après un effacement : on pouvait revoir des mois vides. Il repart maintenant du jour de l’effacement.
+
+### Jour raté ou payé, carton barré, fiche du « ? » — 01/01/2027
+
+Le carton barré remplace le panneau stop. Les jours ratés et payés ouvrent un résumé au plateau emballé. Le ticket d'un jour raté se lit pareil avec ou sans minimum masqué. Le « ? » ouvre une fiche du jeu, en deux versions selon les indices spéciaux.

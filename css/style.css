@@ -1325,7 +1325,7 @@ body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: 
 #ecran-calendrier:not([hidden]) { flex: 1; min-height: 0; }
 /* Plus rien à jouer aujourd'hui : la barre s'en va, le mois prend sa place. */
 body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: env(safe-area-inset-bottom); }
-#ecran-calendrier > .fiche:not(#aide-jour) { flex: none; }
+#ecran-calendrier > .fiche { flex: none; }
 .barre .jouer-barre { flex: 1; max-width: var(--largeur); }
 /* Le talon de la date porte « Jouer » : la date en haut, le bouton plein au pied. */
 #fiche-jour > .talon { flex: none; display: flex; flex-direction: column; width: 4.125rem; border-right: 2px dashed var(--bande-accent); }
@@ -1341,7 +1341,7 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
   body:has(#ecran-calendrier:not([hidden])) #barre { display: none; }
   body:has(#ecran-calendrier:not([hidden])) { padding-bottom: env(safe-area-inset-bottom); }
 }
-#ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#ecran-calendrier > .fiche.serree { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* Le mois est une étiquette au centre, entre les deux flèches (choix d'Antoni). */
 .tete-mois { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: var(--e1); }
 .tete-mois h2 { grid-area: 1 / 2 / 3 / 3; justify-self: center; margin: 0; padding: 4px 8px; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); font-family: ui-monospace, monospace; font-size: var(--t-petit); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
@@ -1381,9 +1381,6 @@ body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: 
 @keyframes cachet-tombe { from { opacity: 0; transform: translate(-50%, -50%) rotate(-22deg) scale(2.4); } 70% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(0.94); } }
 /* Le mois prend toute la hauteur qui reste : ses semaines se la partagent, 48 px au moins chacune. */
 #ecran-calendrier .calendrier { flex: 1; min-height: 0; margin: 0; grid-template-rows: auto; grid-auto-rows: minmax(var(--tactile), 1fr); }
-#ecran-calendrier > #aide-jour { position: fixed; inset: 0; margin: auto; width: min(20rem, calc(100vw - 2rem)); height: fit-content; color: var(--texte); }
-#ecran-calendrier > #aide-jour:not(:popover-open) { display: none; }
-#aide-jour::backdrop { background: rgb(0 0 0 / 0.5); }
 @media (max-height: 660px) {
   /* Écran court : la fiche du jour s'efface, « Jouer » reste dans la barre. */
   #ecran-calendrier > .fiche:first-child { display: none; }
@@ -2112,11 +2109,11 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 #calendrier .colis-marque .icone { width: 1rem; height: 1rem; }
 .express .colis-marque { border-color: var(--encre-accent); }
 .standard .colis-marque { border-color: var(--tampon-standard); }
-.barre-stop { fill: var(--etiquette); }
 .rate .icone { color: var(--encre-danger); }
 #calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
 #calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
-#calendrier :is(.rate, .manque) .colis-marque { border: 0; background: none; }
+#calendrier .manque .colis-marque { border: 0; background: none; }
+#calendrier .rate .colis-marque { border-color: var(--encre-danger); transform: rotate(-8deg); }
 #calendrier .manque .colis-marque { color: var(--texte); }
 #calendrier button.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
 #calendrier button:is(.verrou, [class='']):disabled::before { border: 1px dashed var(--bord); border-bottom: 0; background: none; }
@@ -2184,5 +2181,26 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
   #calendrier .gain { top: 2px; width: 0.6875rem; height: 0.6875rem; }
   #calendrier .gain .icone { width: 0.5rem; height: 0.5rem; }
 }
-/* Le panneau stop du ticket est celui du calendrier, à la taille du texte. */
-#seuils-jour li span svg:has(.barre-stop) { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.125em; color: var(--encre-danger); }
+/* « Non livré » : le carton barré, au trait. */
+svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#seuils-jour li span svg.colis-barre { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.125em; color: var(--encre-danger); }
+/* Raté ou payé : le plateau du résumé est emballé, carton terni ou colis bleu. */
+#question-resume .apercu { position: relative; }
+.emballage { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border: 3px solid var(--trait); border-radius: inherit; background: linear-gradient(90deg, transparent 43%, var(--ruban-emballage) 43% 57%, transparent 57%), var(--fond-emballage); }
+.emballage.rate { --trait: var(--encre-danger); --fond-emballage: color-mix(in srgb, var(--terni) 75%, var(--terni-bord)); --ruban-emballage: color-mix(in srgb, var(--terni) 55%, var(--terni-bord)); border-style: dashed; }
+.emballage.paye { --trait: var(--tampon-standard); --fond-emballage: color-mix(in srgb, var(--special) 70%, var(--etiquette)); --ruban-emballage: var(--special); }
+.emballage > div { display: grid; justify-items: center; gap: 4px; padding: var(--e2) var(--e3); transform: rotate(-8deg); border: 2px solid var(--trait); border-radius: 8px; background: var(--etiquette); color: var(--encre); font: 900 1.125rem ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.emballage .icone { width: 2rem; height: 2rem; color: var(--trait); }
+/* La fiche du « ? » : une ligne par tampon. */
+#question-aide { text-align: left; }
+#question-aide h3 { margin: var(--e2) 0 var(--e1); border-bottom: 2px dashed var(--bande-accent); font: 900 var(--t-petit) ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+#question-aide ul { margin: 0; padding: 0; list-style: none; }
+#question-aide li { display: grid; grid-template-columns: 2rem 5rem minmax(0, 1fr); align-items: center; gap: var(--e2); margin-block: var(--e1); font-size: var(--t-petit); line-height: 1.2; }
+#question-aide .marque { display: grid; place-items: center; height: 1.5rem; transform: rotate(-8deg); border: 2px solid var(--bord-marque, var(--encre)); border-radius: 5px; background: var(--etiquette); color: var(--encre); }
+#question-aide .marque .icone { width: 1rem; height: 1rem; }
+#question-aide .express { --bord-marque: var(--encre-accent); }
+#question-aide :is(.standard, .paye) { --bord-marque: var(--tampon-standard); }
+#question-aide .rate { --bord-marque: var(--encre-danger); }
+#question-aide .rate .icone { color: var(--encre-danger); }
+#question-aide p { margin: var(--e2) 0 0; font-size: var(--t-petit); font-weight: 700; }
+#question-aide p.mode { margin: 0; font-weight: 400; line-height: 1.3; }
