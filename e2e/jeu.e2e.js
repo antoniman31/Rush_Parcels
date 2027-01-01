@@ -8528,3 +8528,16 @@ test('fiche d’un jour : minimum masqué absent, pas de solution tant que le jo
   assert.doesNotMatch(texte, /minimum|Solution/); // aujourd’hui sans Express : il se rejoue encore
   await fermer();
 });
+// Vu sur la capture : deux gains le même jour passaient l’un sous l’autre, le second coupé.
+test('calendrier : deux gains le même jour tiennent côte à côte dans le bandeau', async () => {
+  const ouvertes = [...[2, 4, 6, 8, 10, 12, 14].map((j) => `paire:2026-12-${String(j).padStart(2, '0')}`), 'm7:2026-12', 'm14:2026-12'];
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(14, 1), ouvertes }, { viewport: { width, height } }, '2026-12-15', 'calendrier');
+    const haut = page.locator('#calendrier button').nth(13).locator('.haut');
+    await haut.waitFor();
+    const m = await haut.evaluate((e) => { const h = e.getBoundingClientRect(); return [...e.querySelectorAll('.gain')].map((g) => { const r = g.getBoundingClientRect(); return { haut: Math.round(r.top), dedans: r.left >= h.left - 0.5 && r.right <= h.right + 0.5 && r.bottom <= h.bottom + 0.5 }; }); });
+    assert.equal(m.length, 2);
+    assert.ok(m[0].haut === m[1].haut && m.every((g) => g.dedans), `${width}×${height} ${JSON.stringify(m)}`);
+    await fermer();
+  }
+});
