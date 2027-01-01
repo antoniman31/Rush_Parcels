@@ -2176,3 +2176,5 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 #ecran-calendrier .billet::after { content: ''; flex: none; width: 3.25rem; margin: 5px 6px; background: repeating-linear-gradient(90deg, var(--encre) 0 2px, transparent 2px 4px, var(--encre) 4px 5px, transparent 5px 8px, var(--encre) 8px 11px, transparent 11px 13px); }
 @media (max-width: 359px) { #ecran-calendrier .billet::after { display: none; } }
 @media (max-height: 660px) { #ecran-calendrier .billet div { display: flex; flex-direction: row; justify-content: center; gap: 4px; align-items: baseline; padding: 0 2px; } #ecran-calendrier .billet dd { font-size: 0.875rem; } }
+/* La CI a une police plus large : la légende passe à la ligne plutôt que de couper « Manqué ». */
+.legende-mois { flex-wrap: wrap; } .legende-mois li { min-width: max-content; padding-inline: 1px; }
