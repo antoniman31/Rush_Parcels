@@ -2168,3 +2168,5 @@ body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
 }
 #calendrier button:has(.gain ~ .gain) .colis-marque { transform: none; height: 1.375rem; }
 @media (max-width: 359px) { #calendrier button:has(.gain ~ .gain) .colis-marque { height: 0.875rem; } }
+/* La CI a une police plus large : la légende passe à la ligne plutôt que de couper « Manqué ». */
+.legende-mois { flex-wrap: wrap; } .legende-mois li { min-width: max-content; padding-inline: 1px; }
