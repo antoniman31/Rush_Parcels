@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rejouer, moisComplet, aOuvrir, ouvrir, aSauver, payer, refuser, normauxGagnes, speciauxGagnes, entamer, essaisRestants, livrerJour, jourPerdu, rejouable, bandeau, ficheBon, gainValable, lignesSurprise, jetons, fichePaire } from '../js/primes.js';
+import { rejouer, moisComplet, aOuvrir, ouvrir, aSauver, payer, refuser, normauxGagnes, speciauxGagnes, entamer, essaisRestants, livrerJour, jourPerdu, rejouable, bandeau, ficheBon, gainValable, lignesSurprise, jetons, fichePaire, gainsParJour } from '../js/primes.js';
 import { voisin } from '../js/jour.js';
 import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 import { speciauxRestants, speciauxOuverts, normaux } from '../js/indice.js';
@@ -173,4 +173,15 @@ test('primes : la fiche des 2 jours dit ce qui reste', () => {
   assert.match(fichePaire(0).texte, /2 jours de suite/);
   assert.match(fichePaire(1).texte, /Encore 1 jour/);
   assert.equal(fichePaire(1).part, 0.5);
+});
+
+test('gains du calendrier : chaque jour porte ce qu’il a débloqué, une fois la surprise ouverte', () => {
+  const p = neuf(suite('2027-01-01', 14));
+  const dus = aOuvrir(p, colis, '2027-01-14');
+  assert.deepEqual(gainsParJour(p, colis, '2027-01-14'), {}, 'rien d’ouvert : la case ne dévoile pas la surprise');
+  const jours = gainsParJour(ouvrir(p, dus), colis, '2027-01-14');
+  assert.deepEqual(jours['2027-01-02'], { normal: 1, special: 0 });
+  assert.deepEqual(jours['2027-01-07'], { normal: 0, special: 2 }, 'la prime des 7 jours tombe le septième');
+  assert.deepEqual(jours['2027-01-14'], { normal: 1, special: 2 }, 'les deux le même jour');
+  assert.equal(jours['2027-01-01'], undefined);
 });

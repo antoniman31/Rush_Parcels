@@ -8470,3 +8470,24 @@ test('sortie : rush, camion et Sans faute proposent aussi les trois choix', asyn
     await o.fermer();
   }
 });
+
+// Demande d’Antoni : voir dans le calendrier le jour où chaque indice a été débloqué.
+test('calendrier : le jour d’un gain montre l’indice à la place du nom du tampon', async () => {
+  const ouvertes = ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'];
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+    const cases = page.locator('#calendrier button');
+    await cases.first().waitFor();
+    const haut = (n) => cases.nth(n - 1).locator('.haut');
+    assert.equal(await haut(2).locator('.gain').count(), 1);
+    assert.equal((await haut(2).innerText()).trim(), '1');
+    assert.equal((await haut(7).innerText()).trim(), '2', 'la prime des 7 jours');
+    assert.match(await cases.nth(1).getAttribute('aria-label'), /gagné\u00a0: 1 indice$/);
+    assert.match(await cases.nth(6).getAttribute('aria-label'), /gagné\u00a0: 2 indices spéciaux$/);
+    assert.equal(await haut(3).locator('.gain').count(), 0);
+    assert.equal(await cases.nth(1).getAttribute('class'), await cases.nth(2).getAttribute('class'), 'la couleur garde le tampon');
+    const coupe = await page.$$eval('#calendrier .haut', (l) => l.filter((x) => x.scrollWidth > x.clientWidth + 1).length);
+    assert.equal(coupe, 0, `${width}×${height}`);
+    await fermer();
+  }
+});

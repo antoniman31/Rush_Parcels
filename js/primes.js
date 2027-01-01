@@ -20,11 +20,13 @@ export function rejouer(p, colis, aujourdhui) {
   const dates = Object.keys(p.jour).filter((d) => d <= aujourdhui).sort();
   const gains = [];
   let [serie, record, paire, express, compte] = [0, 0, 0, 0, 0];
-  if (!dates.length) return { serie, record, paire, express, compte, gains };
+  const jourDe = {}; // le jour où chaque gain est tombé, pour le calendrier : les paliers du mois ne portent que le mois
+  if (!dates.length) return { serie, record, paire, express, compte, gains, jourDe };
   for (let date = dates[0]; date <= aujourdhui; date = voisin(date, 1)) {
     const m = date.slice(0, 7);
     if (date.endsWith('-01')) compte = 0; // chaque mois repart de zéro, la série continue
     const coups = p.jour[date];
+    const avant = gains.length;
     if (coups !== undefined) {
       serie += 1;
       paire += 1;
@@ -46,12 +48,25 @@ export function rejouer(p, colis, aujourdhui) {
     }
     record = Math.max(record, serie);
     if (voisin(date, 1).endsWith('-01') && moisComplet(p, date)) gains.push(`mois:${m}`);
+    for (const id of gains.slice(avant)) jourDe[id] ??= date;
   }
-  return { serie, record, paire, express, compte, gains: [...new Set(gains)] };
+  return { serie, record, paire, express, compte, gains: [...new Set(gains)], jourDe };
 }
 
 // Tous les jours du mois livrés ou payés.
 export const moisComplet = (p, date) => mois(date).every((d) => !d || p.jour[d] !== undefined || p.payes.includes(d));
+
+// Ce que chaque jour a débloqué. Seuls les gains ouverts : la case ne doit pas dévoiler une surprise en attente.
+export function gainsParJour(p, colis, aujourdhui) {
+  const { gains, jourDe } = rejouer(p, colis, aujourdhui);
+  const jours = {};
+  for (const id of gains.filter((g) => p.ouvertes.includes(g))) {
+    const j = (jours[jourDe[id]] ??= { normal: 0, special: 0 });
+    j.normal += valeur(id).normal ?? 0;
+    j.special += valeur(id).special ?? 0;
+  }
+  return jours;
+}
 
 export const aOuvrir = (p, colis, aujourdhui) => rejouer(p, colis, aujourdhui).gains.filter((id) => !p.ouvertes.includes(id));
 export const ouvrir = (p, ids) => ({ ...p, ouvertes: [...new Set([...p.ouvertes, ...ids])] });

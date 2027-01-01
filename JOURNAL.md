@@ -1027,3 +1027,7 @@ Demande d’Antoni : la barre d’avancée des bons des primes et le compte à r
 ### Le bon des 2 jours — 01/01/2027
 
 Antoni ne comprenait pas la ligne « 1 indice tous les 2 jours » et ses deux cases : c’est devenu un bon comme les quatre autres, en tête de rangée, qui ouvre une fiche et se voit à toutes les tailles.
+
+### Les gains dans le calendrier — 01/01/2027
+
+Le jour qui débloque des indices le montre dans sa case, à la place du nom du tampon. Les gains pas encore ouverts restent cachés. Les paliers du mois ne gardent que le mois dans la sauvegarde : leur jour est recalculé.

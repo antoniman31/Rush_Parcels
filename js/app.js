@@ -4,7 +4,7 @@ import { versTexte } from './engine.js';
 import * as prog from './progression.js';
 import { dateParis, colisDu, libelleDate, mois, libelleMois, voisin, jourCourt, moisVoisin, duMois, simulerDate } from './jour.js';
 import { fabriquer, GROUPE_JOUR, GROUPE_JEU } from './situations.js';
-import { ESSAIS_PAR_JOUR, sansLimite, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, ficheBon, fichePaire, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
+import { ESSAIS_PAR_JOUR, sansLimite, rejouer, moisComplet, aOuvrir, ouvrir as ouvrirPrimes, aSauver, payer, refuser, essaisFaits, essaisRestants, entamer, ficheBon, fichePaire, gainsParJour, livrerJour, jourPerdu, rejouable, bandeau, lignesSurprise, jetons } from './primes.js';
 import { image as imageSurprise, DUREES_SURPRISE, SCENE } from './surprise.js';
 import { effet } from './effets.js';
 import { CATEGORIES, actif, ouvert, nouveautes, suivant, assortir } from './habillages.js';
@@ -507,6 +507,7 @@ function afficherCalendrier() {
     b.setAttribute('aria-hidden', 'true');
     return b;
   });
+  const gains = gainsParJour(progression, colis, aujourdhui);
   $('calendrier').classList.toggle('six', cases.length > 35); // six semaines : le plus petit écran cède les chiffres
   $('calendrier').replaceChildren(...entetes, ...cases.map((date) => {
     if (!date) return document.createElement('span');
@@ -520,9 +521,11 @@ function afficherCalendrier() {
     const livrable = date === aujourdhui && !note && !b.disabled;
     b.className = note ? note.id : livrable ? 'a-livrer' : paye ? 'paye' : rate ? 'rate' : b.disabled ? 'verrou' : '';
     const ecart = coupsEnTrop(coups, colisDu(colis, date).m, note);
-    b.innerHTML = interieurCase(note ? ABREGES[note.id] : livrable ? 'Ici' : paye ? 'payé' : rate ? 'raté' : '', Number(date.slice(8)), ecart);
+    // Un jour qui a débloqué quelque chose le montre à la place du nom du tampon : la couleur de la case le garde.
+    const gain = gains[date];
+    b.innerHTML = interieurCase(gain ? pastillesGain(gain) : note ? ABREGES[note.id] : livrable ? 'Ici' : paye ? 'payé' : rate ? 'raté' : '', Number(date.slice(8)), ecart);
     if (date === aujourdhui) b.setAttribute('aria-current', 'date');
-    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : date > aujourdhui ? 'à venir' : paye ? 'sauvé avec un indice spécial' : rate ? 'raté' : b.disabled ? 'fermé' : 'à jouer'}`);
+    b.setAttribute('aria-label', `${libelleDate(date)}, ${note ? `livré, tampon ${note.nom}${ecart && `, ${ecart} ${motCoups(ecart)}`}` : date > aujourdhui ? 'à venir' : paye ? 'sauvé avec un indice spécial' : rate ? 'raté' : b.disabled ? 'fermé' : 'à jouer'}${gain ? `, gagné\u00a0: ${motsGain(gain)}` : ''}`);
     b.addEventListener('click', () => { location.hash = `jour/${date}`; });
     return b;
   }));
@@ -543,6 +546,8 @@ function afficherCalendrier() {
   $('jouer-jour').hidden = $('barre').hidden = !jourOuvert(aujourdhui, aujourdhui);
   couper($('jouer-jour'), icone(livre ? 'refresh' : 'calendar_today'), livre ? `Rejouer · ${enEssais(reste)}` : 'Jouer');
 }
+const pastillesGain = ({ normal, special }) => [['diamond', special], ['lightbulb', normal]].filter(([, n]) => n).map(([dessin, n]) => `<span class="gain">${icone(dessin)}${n}</span>`).join('');
+const motsGain = ({ normal, special }) => [special && `${special} ${special > 1 ? 'indices spéciaux' : 'indice spécial'}`, normal && `${normal} indice${normal > 1 ? 's' : ''}`].filter(Boolean).join(', ');
 const enEssais = (n) => `${n} essai${n > 1 ? 's' : ''}`;
 
 // Les primes du mois affiché : gagnées, puis la prochaine et ce qui lui manque. Une prime jamais gagnée garde son contenu secret ;
