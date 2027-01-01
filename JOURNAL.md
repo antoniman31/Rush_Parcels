@@ -1059,3 +1059,7 @@ Un jour payé est un colis bleu au tampon diamant, compté dans la légende ; le
 ### Mois en étiquette, indice coloré dans le résumé — 01/01/2027
 
 Le titre du mois est une étiquette au centre, entre les flèches. Dans le résumé d’un jour, le chiffre de l’indice gagné ne chevauche plus son icône, qui reprend sa couleur : la pastille du calendrier s’appliquait à tout le jeu.
+
+### « Tout effacer » repart du jour même — 01/01/2027
+
+Le calendrier gardait le premier mois joué après un effacement : on pouvait revoir des mois vides. Il repart maintenant du jour de l’effacement.

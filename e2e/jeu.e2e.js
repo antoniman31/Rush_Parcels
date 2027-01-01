@@ -8705,3 +8705,18 @@ test('calendrier : le mois est centré entre les flèches, sur une étiquette', 
     await fermer();
   }
 });
+
+// Demandé par Antoni : tout effacer, c'est recommencer le jeu ; les mois d'avant ne se revoient pas.
+test('« Tout effacer » : le calendrier repart du mois en cours', async () => {
+  const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), depuis: '2026-10-05' }, {}, '2026-12-10', 'calendrier');
+  await page.goto(`${url}#reglages`);
+  await deplier(page, 'Ma progression');
+  await page.getByRole('button', { name: 'Tout effacer' }).click();
+  await page.locator('#question-oui').click();
+  await page.waitForFunction(() => !Object.keys(JSON.parse(localStorage.getItem('rush-parcels')).jour).length);
+  assert.equal((await sauvee(page)).depuis, '2026-12-10');
+  await page.goto(`${url}#calendrier`);
+  await page.locator('#calendrier button').first().waitFor();
+  assert.equal(await page.locator('#mois-avant').isDisabled(), true);
+  await fermer();
+});

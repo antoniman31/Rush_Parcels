@@ -3587,6 +3587,9 @@ function brancherCommandes() {
     noterHabits(0);
     vueAccueil = 'jouer';
     progression = { ...prog.vide(), acquises, ...Object.fromEntries(prog.GOUTS.map((cle) => [cle, progression[cle]])), vus: tutosVus(progression) };
+    // « depuis » n'est pas un goût : recommencer, c'est repartir d'aujourd'hui, sans revoir les mois d'avant (demande d'Antoni).
+    progression.depuis = dateParis(new Date());
+    moisVu = '';
     afficherEffets();
     appliquerAmbiance();
     sauver();
