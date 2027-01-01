@@ -1026,4 +1026,4 @@ Demande d’Antoni : la barre d’avancée des bons des primes et le compte à r
 
 ### Le bon des 2 jours — 01/01/2027
 
-Antoni ne comprenait pas la ligne « 1 indice tous les 2 jours » et ses deux cases : c’est devenu un bon comme les quatre autres, en tête de rangée, qui ouvre une fiche et se voit à toutes les tailles.
+Antoni ne comprenait pas la ligne « 1 indice tous les 2 jours » et ses deux cases : c’est devenu un bon comme les quatre autres, qui ouvre une fiche : sur toute la largeur sous les quatre quand l’écran est haut, en tête de rangée sinon.
