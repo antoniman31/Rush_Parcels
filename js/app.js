@@ -535,7 +535,6 @@ function afficherCalendrier() {
   montrerPrimes(vu, aujourdhui, bilan);
   const min = colisDu(colis, aujourdhui).m;
   $('date-jour').textContent = libelleDate(aujourdhui).toLowerCase();
-  $('etiquette-jour').innerHTML = etiquetteJour(aujourdhui, true);
   // Le bandeau des niveaux, dans ses deux versions : minimum masqué, ni seuil ni écart.
   const mien = progression.jour[aujourdhui];
   const livre = mien !== undefined;
@@ -544,7 +543,14 @@ function afficherCalendrier() {
   $('seuils-jour').setAttribute('aria-label', progression.masquer ? 'Record et minimum' : 'Tampons possibles');
   $('seuils-jour').replaceChildren(...(progression.masquer ? [bon('Ton record', mien ? enCoups(mien) : 'à jouer'), bonMinimum()] : bordereau(mien ?? 0, min, false).map((c) => bon(c.nom, c.texte, c))));
   const reste = essaisRestants(progression, aujourdhui);
-  $('jouer-jour').hidden = $('barre').hidden = !jourOuvert(aujourdhui, aujourdhui);
+  const jouable = jourOuvert(aujourdhui, aujourdhui);
+  $('jouer-jour').hidden = $('barre').hidden = !jouable;
+  // « Jouer » est au pied du talon de la date : la barre du bas prenait trop de hauteur pour un seul bouton. Elle ne reste que là où
+  // le ticket s'efface (écran court, réglé en CSS).
+  $('jouer-talon').hidden = !jouable;
+  // Sans bouton, le mois reprend la place.
+  $('etiquette-jour').innerHTML = etiquetteJour(aujourdhui, !jouable);
+  $('jouer-talon').innerHTML = livre ? `${icone('refresh')}<span><span class="lu">Rejouer · </span>${enEssais(reste)}</span>` : `${icone('play_arrow')}<span class="lu">Jouer</span>`;
   couper($('jouer-jour'), icone(livre ? 'refresh' : 'calendar_today'), livre ? `Rejouer · ${enEssais(reste)}` : 'Jouer');
 }
 const pastillesGain = ({ normal, special }) => [['diamond', special], ['lightbulb', normal]].filter(([, n]) => n).map(([dessin, n]) => `<span class="gain">${icone(dessin)}${n}</span>`).join('');
@@ -3402,7 +3408,7 @@ function brancherCommandes() {
     const n = suivantDe('jeu');
     if (await demander({ image: 'lock', sujet: 'Indices spéciaux', note: 'fermé', titre: 'Tu verras plus tard', texte: 'Continue à livrer\u00a0: tu découvriras bientôt à quoi ils servent.', non: 'Fermer', oui: `Livrer le niveau ${numeroAffiche(n)}` })) location.hash = `jeu/${n}`;
   });
-  $('jouer-jour').addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
+  for (const id of ['jouer-jour', 'jouer-talon']) $(id).addEventListener('click', () => { location.hash = `jour/${dateParis(new Date())}`; });
   $('mode-palettes').addEventListener('click', () => { location.hash = 'palettes'; });
   $('mode-fragiles').addEventListener('click', () => { location.hash = 'fragiles'; });
   $('mode-doubles').addEventListener('click', () => { location.hash = 'doubles'; });

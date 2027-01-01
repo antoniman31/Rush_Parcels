@@ -1035,3 +1035,7 @@ Le jour qui débloque des indices le montre dans sa case, à la place du nom du 
 ### La fiche d’un jour livré — 01/01/2027
 
 Toucher un jour livré du calendrier montre son plateau, le score, le minimum, les gains et la solution. Le plateau est celui du départ : la sauvegarde ne garde que le meilleur score.
+
+### « Jouer » dans le ticket du jour — 01/01/2027
+
+La barre du bas du colis du jour ne portait qu’un bouton : il passe au pied du talon de la date (variante choisie par Antoni : date en haut, bouton en bas). La hauteur rendue fait tenir le bon des 2 jours sur toute la largeur dès 740 px de haut (mesuré ; il en fallait 860). Sous 661 px, le ticket s’efface comme avant et le bouton reste en bas.

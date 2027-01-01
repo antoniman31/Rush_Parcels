@@ -340,7 +340,7 @@ test('colis du jour : depuis l’accueil, à la date de Paris, avec série', asy
   const { page, fermer } = await ouvrir();
   const n = colisDu(colis, dateParis(new Date()));
   await page.getByRole('button', { name: /Colis du jour/ }).click();
-  await page.locator('#jouer-jour').click();
+  await page.locator('#jouer-jour:visible, #jouer-talon:visible').click();
   await page.locator('#plateau .piece').first().waitFor();
   let pieces = lireNiveau(n.g);
   for (const coup of resoudre(pieces)) {
@@ -1689,12 +1689,12 @@ test('flèche à gauche partout sauf à l’accueil, la maison à côté quand e
       assert.ok(retour.width >= 48 && retour.height >= 48 && retour.x <= 24, `${ou} : flèche`);
       assert.equal(await page.locator('#maison').isVisible(), false, `${ou} : maison`);
       const enJeu = /^(jeu|pal|fra|dou|jour|hasard)\//.test(ecran);
-      assert.equal(await page.locator('.barre').isVisible(), ecran !== 'reglages', ou);
+      assert.equal(await page.locator('.barre').isVisible(), ecran !== 'reglages' && !(ecran === 'calendrier' && height >= 661), ou);
       assert.equal(await page.locator('.barre #retour').count(), 0, ou);
       if (ecran !== 'reglages') {
         const roue = await page.locator('#ouvrir-reglages').boundingBox();
         assert.ok(roue.x + roue.width >= width - 24 && roue.x + roue.width <= width && retour.x + retour.width <= roue.x, `${ou} : roue`);
-        assert.ok(await page.locator('.barre button:visible').count() > 0, `${ou} : barre vide`);
+        assert.ok(!await page.locator('.barre').isVisible() || await page.locator('.barre button:visible').count() > 0, `${ou} : barre vide`);
       }
       // La page coupe ce qui dépasse : un bouton sur le bord serait rogné sans que sa taille le dise.
       const rogne = await page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return [...document.querySelectorAll('header button')].filter((b) => b.offsetWidth).filter((b) => { const r = b.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; }).map((b) => b.id); });
@@ -1974,11 +1974,11 @@ test('calendrier : tout sur une page, même un mois de six semaines avec le band
     }
     const ou = `${width}×${height}`;
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${ou} défile : ${await page.evaluate(() => document.documentElement.scrollHeight)}`);
-    const barre = (await page.locator('.barre').boundingBox()).y;
+    const barre = (await page.locator('.barre').boundingBox())?.y ?? height; // sans barre : le bas de l'écran
     const dernier = await page.locator('#calendrier button').last().boundingBox();
     const primes = await page.locator('#primes').boundingBox();
     assert.ok(dernier.height >= 48 && dernier.y + dernier.height <= primes.y && primes.y + primes.height <= barre, `${ou} dernier jour : ${JSON.stringify(dernier)}, primes ${JSON.stringify(primes)}, barre ${barre}`);
-    assert.ok((await page.locator('#jouer-jour').boundingBox()).height >= 48, ou);
+    assert.ok((await page.locator('#jouer-jour:visible, #jouer-talon:visible').boundingBox()).height >= 48, ou);
     // L’explication s’ouvre au toucher, par-dessus, et se referme.
     assert.equal(await page.locator('#aide-jour').isVisible(), false);
     const aide = page.getByRole('button', { name: 'Comment marchent la série et les primes' });
@@ -2997,7 +2997,7 @@ test('primes : le haut et le bas d’un bon prennent toute sa largeur, sans vide
 // « 1 indice tous les 2 jours » n’était pas compris (demande d’Antoni) : un bon de plus, sur toute la largeur quand l’écran
 // est haut, en tête de rangée sinon. Dans les deux cas, le calendrier ne doit pas passer dessous.
 test('primes : le bon des 2 jours, pleine largeur sur écran haut, dans la rangée sinon, sans déborder', async () => {
-  for (const [width, height] of [[320, 568], [360, 740], [412, 800], [360, 844], [412, 859], [320, 860], [412, 891]]) {
+  for (const [width, height] of [[320, 568], [360, 661], [412, 739], [360, 740], [412, 800], [320, 860], [412, 891]]) {
     const { page, fermer } = await ouvrirPrimes({ jour: { '2027-05-20': 30 }, depuis: '2027-05-01', ouvertes: [] }, { viewport: { width, height } }, '2027-05-21', 'calendrier');
     const bons = page.locator('#primes-cases button');
     await bons.first().waitFor();
@@ -3007,9 +3007,9 @@ test('primes : le bon des 2 jours, pleine largeur sur écran haut, dans la rang�
     assert.ok(boites.every((b) => b.h >= 48 && b.l >= 48 && b.coupe <= 0), `${ou} ${JSON.stringify(boites)}`);
     const [paire, ...quatre] = boites;
     assert.ok(quatre.every((b) => b.haut === quatre[0].haut), ou);
-    if (height >= 860) assert.ok(paire.haut > quatre[0].haut && paire.l > 3 * quatre[0].l, `${ou} sous les quatre, sur toute la largeur`);
+    if (height >= 740) assert.ok(paire.haut > quatre[0].haut && paire.l > 3 * quatre[0].l, `${ou} sous les quatre, sur toute la largeur`);
     else assert.equal(paire.haut, quatre[0].haut, `${ou} dans la rangée`);
-    assert.match(await bons.first().innerText(), height >= 860 ? /^1[\s\S]*2 jours\sd’affilée$/ : /^1[\s\S]*2 jours$/, ou);
+    assert.match(await bons.first().innerText(), height >= 740 ? /^1[\s\S]*2 jours\sd’affilée$/ : /^1[\s\S]*2 jours$/, ou);
     const debord = await page.evaluate(() => { const c = document.querySelector('#calendrier'); return Math.round(Math.max(...[...c.children].map((e) => e.getBoundingClientRect().bottom)) - c.parentElement.getBoundingClientRect().bottom); });
     assert.ok(debord <= 0, `${ou} : le calendrier dépasse de ${debord} px`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, ou);
@@ -4889,7 +4889,8 @@ test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien d
     const tient = async (ecran, dernier) => {
       assert.deepEqual(await coupes(page, `#ecran-${ecran} .fiche, #ecran-${ecran} .etiquette, #ecran-${ecran} dd, #ecran-${ecran} dt, #ecran-${ecran} .corps`), [], `${ou} ${ecran}`);
       const [bas, barre] = [await page.locator(dernier).last().boundingBox(), await page.locator('#barre').boundingBox()];
-      assert.ok(bas.y + bas.height <= barre.y, `${ou} ${ecran} : sous la barre, ${bas.y + bas.height} > ${barre.y}`);
+      const plancher = barre?.y ?? height; // le colis du jour n'a plus de barre sur un écran haut
+      assert.ok(bas.y + bas.height <= plancher, `${ou} ${ecran} : sous la barre, ${bas.y + bas.height} > ${plancher}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} ${ecran} : défile`);
       const [fiche, roue] = [await page.locator(`#ecran-${ecran} .fiche:visible`).first().boundingBox(), await page.locator('#ouvrir-reglages').boundingBox()];
       assert.ok(fiche.y >= roue.y + roue.height + 4, `${ou} ${ecran} : collé à l'en-tête`);
@@ -4900,7 +4901,7 @@ test('colis du jour, camion et sans faute : étiquette, chiffres du mode, rien d
     await page.reload();
     await page.addStyleTag({ content: '* { letter-spacing: 0.03em !important; }' });
     await page.locator('#calendrier button').first().waitFor({ timeout: 5000 });
-    assert.match(await texte('#etiquette-jour'), /lun\.\s?28\s?déc\./);
+    assert.match(await texte('#etiquette-jour'), /lun\.\s?28$/); // le mois cède sa place à « Jouer »
     assert.equal(await texte('#serie'), '4 jours');
     assert.equal(await texte('#serie-record'), '4 jours');
     assert.equal(await texte('#jours-mois'), '5 / 31');
@@ -5591,7 +5592,7 @@ test('calendrier : les cases des chapitres et le bandeau des niveaux, sans trahi
         coupe: [...document.querySelectorAll('#calendrier button span, #calendrier button, #fiche-jour .corps, #fiche-jour li, #fiche-jour li *')].filter((x) => x.clientWidth && (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2)).map((x) => x.textContent),
         petits: [...document.querySelectorAll('#calendrier button')].filter((b) => b.getBoundingClientRect().height < 48).length,
         defile: document.documentElement.scrollHeight > innerHeight,
-        dessous: document.querySelector('#calendrier button:last-child').getBoundingClientRect().bottom > document.querySelector('#barre').getBoundingClientRect().top,
+        dessous: document.querySelector('#calendrier button:last-child').getBoundingClientRect().bottom > (document.querySelector('#barre').getBoundingClientRect().top || innerHeight),
       }));
       assert.deepEqual(defauts, { coupe: [], petits: 0, defile: false, dessous: false }, ou);
       await fermer();
@@ -5813,14 +5814,15 @@ const ecartsDe = (page) => page.evaluate(() => {
   const r = cartes.map((e) => ({ nom: e.id || String(e.className), carte: e.matches('.fiche, .modes button, #liste-medailles, .coupon, .chiffres div'), ...e.getBoundingClientRect().toJSON() }));
   const dixieme = (v) => Math.round(v * 10) / 10;
   const barre = document.querySelector('#barre');
+  const sansBarre = !barre.getClientRects().length; // cachée par l'attribut ou par la feuille de style
   const dessous = r.filter((a) => a.carte).flatMap((a) => {
     const b = r.filter((o) => o !== a && o.carte && o.top >= a.bottom - 1 && o.left < a.right - 2 && a.left < o.right - 2).sort((x, y) => x.top - y.top)[0];
     return b ? [[`${a.nom} > ${b.nom}`, dixieme(b.top - a.bottom)]] : [];
   });
   return {
     ecran: innerHeight, dessous, titre: dixieme(Math.min(...[...document.querySelectorAll('main > section:not([hidden]) > *')].filter(vue).map((x) => x.getBoundingClientRect().top)) - document.querySelector('header').getBoundingClientRect().bottom),
-    barre: barre.hidden ? null : dixieme(barre.getBoundingClientRect().top - Math.max(...r.map((x) => x.bottom))),
-    cote: dixieme(Math.min(...r.map((x) => x.left))), boutons: barre.hidden ? null : dixieme(Math.min(...[...barre.querySelectorAll('button')].filter(vue).map((b) => b.getBoundingClientRect().left))),
+    barre: sansBarre ? null : dixieme(barre.getBoundingClientRect().top - Math.max(...r.map((x) => x.bottom))),
+    cote: dixieme(Math.min(...r.map((x) => x.left))), boutons: sansBarre ? null : dixieme(Math.min(...[...barre.querySelectorAll('button')].filter(vue).map((b) => b.getBoundingClientRect().left))),
   };
 });
 
@@ -8551,5 +8553,33 @@ test('calendrier : deux gains le même jour tiennent côte à côte dans le band
     assert.equal(m.length, 2);
     assert.ok(m[0].haut === m[1].haut && m.every((g) => g.dedans), `${width}×${height} ${JSON.stringify(m)}`);
     await fermer();
+  }
+});
+
+test('calendrier : « Jouer » est dans le ticket du jour, en bas seulement quand le ticket n’a pas la place', async () => {
+  const date = '2027-05-21';
+  const min = colisDu(colisJour, date).m;
+  for (const [width, height, court] of [[320, 568, true], [360, 661, false], [412, 802, false]]) {
+    for (const [jour, attendu] of [[{}, /^Jouer$/], [{ [date]: min + 2 }, /^Rejouer · \d essais?$/], [{ [date]: min }, null]]) {
+      const ou = `${width}×${height} ${attendu}`;
+      const { page, fermer } = await ouvrirPrimes({ jour, depuis: '2027-05-01', ouvertes: [] }, { viewport: { width, height } }, date, 'calendrier');
+      await page.locator('#primes-cases button').first().waitFor();
+      await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+      const bouton = page.locator(court ? '#barre #jouer-jour' : '#fiche-jour #jouer-talon');
+      assert.equal(await page.locator('#barre').isVisible(), court && !!attendu, ou);
+      if (attendu) {
+        assert.match((await bouton.textContent()).trim(), attendu, ou);
+        const boite = await bouton.boundingBox();
+        assert.ok(boite.height >= 48 && boite.width >= 48, `${ou} : ${boite.width}×${boite.height}`);
+      } else {
+        assert.equal(await page.locator('#jouer-talon').isVisible(), false, ou);
+        if (!court) assert.match(await page.locator('#etiquette-jour').textContent(), /mai/, ou);
+      }
+      const debord = await page.evaluate(() => { const c = document.querySelector('#calendrier'); return Math.max(...[...c.children].map((e) => e.getBoundingClientRect().bottom)) - c.parentElement.getBoundingClientRect().bottom; });
+      assert.ok(debord <= 0.5, `${ou} : le calendrier déborde de ${debord} px`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${ou} : défile`);
+      if (attendu) { await bouton.click(); await page.waitForURL(new RegExp(`#jour/${date}$`)); }
+      await fermer();
+    }
   }
 });
