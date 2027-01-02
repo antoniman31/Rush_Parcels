@@ -2357,7 +2357,7 @@ test('réglage « Masquer le minimum » : ni le score à viser ni les seuils ava
   const interdit = /minimum|\d+ coups\b|\d+ à \d+|\d+ max|et plus/i;
   await page.goto(`${url}#`);
   await page.locator('#apercu svg').first().waitFor();
-  assert.doesNotMatch(await vu(), interdit, 'accueil');
+  assert.doesNotMatch((await vu()).replace(/minimum\s+masqué/i, ''), interdit, 'accueil');
   assert.doesNotMatch(await page.locator('#jouer').getAttribute('aria-label'), /minimum/);
   await page.goto(`${url}#jeu/1`);
   await page.locator('.piece').first().waitFor();
@@ -2366,7 +2366,7 @@ test('réglage « Masquer le minimum » : ni le score à viser ni les seuils ava
   assert.doesNotMatch(await vu(), interdit, 'jeu');
   assert.match(await vu(), /premier essai/i);
   await page.goto(`${url}#calendrier`);
-  await page.locator('#seuils-jour li').first().waitFor({ state: 'attached' });
+  await page.locator('#jour-mystere b').waitFor({ state: 'attached' });
   assert.doesNotMatch((await vu()).replace(/minimum\s+masqué/i, ''), interdit, 'colis du jour');
   // Coupé à nouveau : le minimum revient.
   await page.goto(`${url}#reglages`);
@@ -5586,7 +5586,7 @@ test('calendrier : les colis du mois et le bandeau des niveaux, sans trahir le m
       if (masquer) assert.doesNotMatch(await page.locator('#ecran-calendrier').innerHTML(), /\+\d|Minimum \d|\d+ à \d+|et plus/, ou);
       if (height > 660) {
         const fiche = await page.locator('#fiche-jour').innerText();
-        assert.match(fiche, masquer ? /décembre\s+ton record\s+à jouer\s+minimum\s+masqué/i : /minimum \d+\s+express\s+\d+ coups\s+standard/i, ou);
+        assert.match(fiche, masquer ? /29\s+jouer[\s\S]*minimum\s+masqué/i : /minimum \d+\s+express\s+\d+ coups\s+standard/i, ou);
       }
       const defauts = await page.evaluate(() => ({
         coupe: [...document.querySelectorAll('#calendrier button span, #calendrier button, #fiche-jour .corps, #fiche-jour li, #fiche-jour li *')].filter((x) => x.clientWidth && (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2)).map((x) => x.textContent),
@@ -9204,4 +9204,35 @@ test('chapitres en colis : les primes sont en « ? » tant qu’elles n’ont ja
   await page.locator('.primes-chapitre .primes-cases button').first().click();
   assert.match(await page.locator('#question').innerText(), /Gagnée[\s\S]*réserve/);
   await fermer();
+});
+
+// Demandé par Antoni : le ticket « Minimum masqué » des chapitres, aussi à l'accueil et au colis du jour.
+test('minimum masqué : l’accueil le dit, le colis du jour montre le cadenas jusqu’à la livraison, puis le record', async () => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 412, height: 891 }]) {
+    const { page, fermer } = await ouvrir('', { viewport, reducedMotion: 'reduce' });
+    const poser = async (plus) => {
+      await page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify({ v: 1, classement: 2, masquer: true, meilleurs: { 1: niveaux[0].m }, vus: CONSIGNES, ...plus }));
+      await page.reload();
+      await page.waitForFunction(() => document.querySelector('main > section:not([hidden])'));
+      await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
+    };
+    const ou = `${viewport.width}×${viewport.height}`;
+    await poser({});
+    const visee = page.locator('#fiche-depart .visee');
+    assert.ok(await visee.isVisible(), ou);
+    assert.match(await visee.innerText(), /^\s*minimum masqué\s*$/i, ou);
+    assert.equal(await visee.evaluate((e) => e.scrollWidth > e.clientWidth + 1), false, ou);
+    await page.evaluate(() => { location.hash = 'calendrier'; });
+    await page.locator('#ecran-calendrier').waitFor();
+    assert.equal(await page.locator('#seuils-jour li').count(), 0, ou);
+    if (viewport.height > 660) {
+      assert.match(await page.locator('#fiche-jour .corps .mystere').innerText(), /minimum masqué/i, ou);
+      assert.equal(await page.locator('#fiche-jour .entete').isVisible(), false, ou);
+    }
+    const jour = await page.evaluate(async () => (await import('./js/jour.js')).dateParis(new Date()));
+    await poser({ jour: { [jour]: 15 } });
+    assert.match(await page.locator('#seuils-jour li').first().textContent(), /Ton record/, ou);
+    assert.equal(await page.locator('#fiche-jour .mystere').isVisible(), false, ou);
+    await fermer();
+  }
 });

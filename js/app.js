@@ -553,6 +553,12 @@ function afficherCalendrier() {
   if (rate) $('seuils-jour').setAttribute('aria-label', 'Record et minimum');
   $('seuils-jour').replaceChildren(...(progression.masquer || rate ? [bon('Ton record', mien ? enCoups(mien) : rate ? 'raté' : 'à jouer'), rate && !progression.masquer ? bon('Minimum', enCoups(min)) : bonMinimum()] : bordereau(mien ?? 0, min, false).map((c) => bon(c.nom, c.texte, c))));
   if (rate) $('seuils-jour').firstChild.lastChild.innerHTML = `${COLIS_BARRE}raté`;
+  // Minimum masqué, rien de joué : « Ton record » n'aurait rien à dire.
+  const mystere = progression.masquer && !livre && !rate;
+  if (mystere) $('seuils-jour').replaceChildren();
+  $('seuils-jour').hidden = $('seuils-jour').previousElementSibling.hidden = mystere;
+  $('jour-mystere').hidden = !mystere;
+  $('jour-mystere').innerHTML = mystere ? `${icone('lock')}<b>Minimum masqué</b>` : '';
   const reste = essaisRestants(progression, aujourdhui);
   const jouable = jourOuvert(aujourdhui, aujourdhui);
   $('jouer-jour').hidden = $('barre').hidden = !jouable;
@@ -1108,7 +1114,7 @@ function afficherAccueil() {
   $('reprise').textContent = numeroAffiche(n);
   // Masqué : le cadenas garde la place, la fiche ne change pas de forme.
   $('icone-minimum').innerHTML = icone(progression.masquer ? 'lock' : 'swipe');
-  $('minimum-reprise').innerHTML = progression.masquer ? 'minimum <br>masqué' : `<b>${niveau(n).m}</b> coup${niveau(n).m > 1 ? 's' : ''} <br>au minimum`;
+  $('minimum-reprise').innerHTML = progression.masquer ? 'Minimum masqué' : `<b>${niveau(n).m}</b> coup${niveau(n).m > 1 ? 's' : ''} <br>au minimum`;
   $('numero-bordereau').textContent = `Bordereau n° ${String(numeroAffiche(n)).padStart(4, '0')} / ${nomDepot(progression.depot, nbDepots())}`;
   const tournee = tournees(lot, progression, champ)[Math.ceil(n / PAR_TOURNEE) - 1];
   const taille = tournee.fin - tournee.debut + 1;

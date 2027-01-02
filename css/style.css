@@ -1560,9 +1560,8 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 
 /* Onglets : l’icône au-dessus du nom, partout pareil. */
 
-/* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
-/* Prioritaire partout : un écran qui remontrerait le minimum trahirait le réglage. */
-.sans-minimum .visee { display: none !important; }
+/* Colis du jour, minimum masqué et pas encore livré : le cadenas prend la place du titre et des bons. */
+#fiche-jour :is(.entete, .bons, .mystere)[hidden] { display: none; }
 
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
 @media (max-width: 340px) {

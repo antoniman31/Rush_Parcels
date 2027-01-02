@@ -1110,3 +1110,7 @@ Demandé par Antoni d'après sa capture : Collection et Médailles dans le style
 ### Chapitres en colis — 01/01/2027
 
 Demandé par Antoni, sur le modèle du colis du jour, après maquettes : ticket à trois seuils en couleurs, bande avec « Mode Rush » et « ? », vingt colis sur étagères avec légende, primes de chapitre à découvrir comme celles du mois, fiche d’un colis livré. Le « ? » arrive aussi au camion et au Sans faute, et celui du colis du jour rejoint sa bande. Des essais qui décrivaient l’ancienne page ont été réécrits : cases carrées remplacées par « au moins 48 px, rien de coupé », « Livrer » désormais au talon, à gauche pour tout le monde.
+
+### Ticket « Minimum masqué » — 02/01/2027
+
+Le cadenas « Minimum masqué » des chapitres arrive à l’accueil (le bordereau ne disait plus rien) et au colis du jour, où « Ton record : à jouer » le remplaçait mal. Le record revient une fois le colis joué.

@@ -85,3 +85,5 @@
 ## À vérifier sur un iPhone, si l’occasion se présente
 
 - [ ] Fiche « Installer le jeu » et ses étapes ; barre de notification au fond du jeu.
+
+- [ ] S26 : réglage « Masquer le minimum », voir le bordereau et le colis du jour avant puis après livraison.

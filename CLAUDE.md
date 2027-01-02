@@ -157,6 +157,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Textes du jeu (décidé le 29/12/2026) : courts, une à deux phrases ; un chiffre ou une règle ne se dit qu’une fois ; la même règle a les mêmes mots partout. Les libellés pour lecteur d’écran et les messages d’erreur restent complets.
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet. Les réf citent des mots, jamais un logo.
+- Minimum masqué à l’accueil et au colis du jour (décidé le 02/01/2027), comme au ticket des chapitres : le bordereau dit « Minimum masqué » avec le cadenas sous le chapitre ; le ticket du colis du jour ne montre que le cadenas tant qu’il n’est ni livré ni raté, ensuite « Ton record » revient.
 
 ### Commandes
 
