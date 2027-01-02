@@ -1303,13 +1303,89 @@ const interieurCase = (haut, milieu, bas) => `${haut && `<span class="haut">${ha
 // Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
 const coupsEnTrop = (coups, min, note) => (!note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - min}`);
 
-// L'en-tête de la fiche du rush : un bon par tampon à rattraper, et le total des coups en trop sauf minimum masqué.
-function bonsRush(colis, prefixe) {
+// Les colis d'un rush : le chapitre ouvert ou tous ceux du dépôt, un tampon seul, les plus faciles à rattraper d'abord.
+function colisRush(prefixe, chapitre, { toutes, filtre, facile }) {
   const { champ, niveau } = MODES[prefixe];
-  const notes = colis.map((n) => tampon(progression[champ][n], niveau(n).m).id);
-  const trop = colis.reduce((s, n) => s + progression[champ][n] - niveau(n).m, 0);
-  const bon = (classe, haut, bas) => `<li class="${classe}"><b>${haut}</b><span>${bas}</span></li>`;
-  return `<ul class="rush-bons">${['standard', 'differe'].map((id) => bon(id, `${tamponJour(id)}${MOTS_JOUR[id]}`, `${notes.filter((x) => x === id).length} colis`)).join('')}${progression.masquer ? '' : bon('trop', 'En trop', `+${trop} coups`)}</ul>`;
+  const ecart = (n) => progression[champ][n] - niveau(n).m;
+  const colis = sansExpress(prefixe, toutes ? bornes(progression.depot) : chapitreDe(prefixe, chapitre)).filter((n) => !filtre || tampon(progression[champ][n], niveau(n).m).id === filtre);
+  return facile && !progression.masquer ? colis.sort((a, b) => ecart(a) - ecart(b) || a - b) : colis;
+}
+
+const RUSH_COURT = 5;
+const chapitreDuNiveau = (n) => Math.ceil(n / PAR_TOURNEE);
+const rangChapitre = (c) => ((c - 1) % TOURNEES_DEPOT) + 1;
+
+// La fiche du rush, redessinée à chaque choix : bons des tampons (touchables), petits colis, portée ou options, puis « Lancer ».
+function dessinerRush(prefixe, chapitre, choix, vue = { page: chapitre, options: false }) {
+  const { champ, niveau } = MODES[prefixe];
+  const redessiner = (garde) => { dessinerRush(prefixe, chapitre, choix, vue); $('question').querySelector(garde)?.focus(); };
+  const portee = colisRush(prefixe, chapitre, { ...choix, filtre: '' });
+  const colis = colisRush(prefixe, chapitre, choix);
+  const pages = [...new Set(sansExpress(prefixe, bornes(progression.depot)).map(chapitreDuNiveau))];
+  if (!pages.includes(vue.page)) vue.page = pages[0];
+  const montres = colis.filter((n) => !choix.toutes || chapitreDuNiveau(n) === vue.page);
+  const combien = choix.court ? Math.min(RUSH_COURT, colis.length) : colis.length;
+
+  $('question-sujet').textContent = choix.toutes ? 'Toutes' : `${GROUPES[prefixe]} ${rangChapitre(chapitre)}`;
+  $('question-note').textContent = `${portee.length} colis`;
+
+  const bons = $('question').querySelector('.rush-bons');
+  bons.replaceChildren(...['standard', 'differe'].map((id) => {
+    const n = portee.filter((x) => tampon(progression[champ][x], niveau(x).m).id === id).length;
+    const li = document.createElement('li');
+    li.className = id;
+    li.innerHTML = `<button type="button" data-filtre="${id}" aria-pressed="${choix.filtre === id}"${n ? '' : ' disabled'}><b>${tamponJour(id)}${MOTS_JOUR[id]}</b><span>${n} colis</span></button>`;
+    li.firstChild.addEventListener('click', () => { choix.filtre = choix.filtre === id ? '' : id; redessiner(`[data-filtre="${id}"]`); });
+    return li;
+  }));
+  if (!progression.masquer) bons.insertAdjacentHTML('beforeend', `<li class="trop"><div><b>En trop</b><span>+${portee.reduce((s, x) => s + progression[champ][x] - niveau(x).m, 0)} coups</span></div></li>`);
+
+  $('question-niveaux').hidden = vue.options;
+  $('question-niveaux').replaceChildren(...montres.map((n) => boutonNiveau(n, 0, prefixe)));
+
+  const bouton = (haut, bas, presse, action, nom) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    couper(b, haut, bas);
+    if (presse !== null) b.setAttribute('aria-pressed', String(presse));
+    if (nom) b.setAttribute('aria-label', nom);
+    b.addEventListener('click', action);
+    return b;
+  };
+  const rang = (...boutons) => { const r = document.createElement('div'); r.className = 'rang-rush'; r.append(...boutons); return r; };
+  const zone = $('question-portee');
+  if (vue.options) {
+    const regle = (cle, valeur, haut, bas) => bouton(haut, bas, choix[cle] === valeur, () => { choix[cle] = valeur; redessiner(`[data-regle="${cle}-${valeur}"]`); });
+    const marque = (b, cle, valeur) => { b.dataset.regle = `${cle}-${valeur}`; return b; };
+    zone.replaceChildren(
+      // Minimum masqué : ranger par écart dirait lequel est le plus loin du minimum.
+      ...(progression.masquer ? [] : [rang(marque(regle('facile', false, '1, 2, 3', 'Dans l’ordre'), 'facile', false), marque(regle('facile', true, '+1', 'Faciles d’abord'), 'facile', true))]),
+      rang(marque(regle('court', false, String(colis.length), 'Tous'), 'court', false), marque(regle('court', true, String(Math.min(RUSH_COURT, colis.length)), '5 au hasard'), 'court', true)),
+    );
+  } else {
+    // Rien à choisir quand tout ce qui reste est déjà dans le chapitre ouvert.
+    const ailleurs = pages.some((p) => p !== chapitre);
+    const total = sansExpress(prefixe, bornes(progression.depot)).length;
+    const voisin = (pas, fleche, mot, nom) => { const i = pages.indexOf(vue.page) + pas; const b = bouton(fleche, mot, null, () => { vue.page = pages[i]; redessiner(`[data-pas="${pas}"]:not(:disabled), .milieu-rush`); }, nom); b.dataset.pas = pas; b.disabled = !pages[i]; b.classList.add('fleche'); return b; };
+    const seul = bouton(`${GROUPES[prefixe]} ${rangChapitre(choix.toutes ? vue.page : chapitre)}`, `${montres.length} colis`, !choix.toutes, () => {
+      // Depuis « Toutes », toucher le chapitre montré le choisit.
+      const voulu = choix.toutes ? vue.page : chapitre;
+      choix.toutes = false;
+      dessinerRush(prefixe, (choix.chapitre = voulu), choix, { page: voulu, options: false });
+    });
+    seul.classList.add('milieu-rush');
+    const toutes = bouton('Toutes', `${total} colis`, choix.toutes, () => { choix.toutes = true; redessiner('.toutes-rush'); });
+    toutes.classList.add('toutes-rush');
+    zone.replaceChildren(...(ailleurs ? [rang(...(choix.toutes ? [voisin(-1, '‹', 'Avant', 'Tournée d’avant'), seul, toutes, voisin(1, '›', 'Après', 'Tournée suivante')] : [seul, toutes]))] : []));
+  }
+
+  const options = bouton(icone('tune'), 'Options', vue.options, () => { vue.options = !vue.options; redessiner('#question-options'); });
+  options.id = 'question-options';
+  $('question-options')?.remove();
+  $('question-non').after(options);
+  couper($('question-oui'), icone('play_arrow'), `Lancer · ${combien}`);
+  $('question-oui').setAttribute('aria-label', `Lancer le rush, ${combien} colis`);
+  $('question-oui').disabled = !combien;
 }
 
 // Une case de niveau est un colis : le numéro en étiquette, le tampon en vignette, les coups en trop au coin.
@@ -1506,11 +1582,10 @@ function afficherGroupes(liste, prefixe) {
   if (aRefaire.length && !rushAccessible()) ajouter('ameliorer clos', rush(`s’ouvre à ${RUSH_MANQUES}`, true), () => direRushFerme(prefixe));
   else if (aRefaire.length) {
     ajouter('ameliorer', rush(`${aRefaire.length} à améliorer`, false), async () => {
-      if (await demander({
-        image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush', rush: true,
-        texte: '', aide: bonsRush(aRefaire, prefixe),
-        cases: aRefaire.map((n) => boutonNiveau(n, 0, prefixe)),
-      })) lancerRush(prefixe, t.numero);
+      const choix = { toutes: false, filtre: '', facile: false, court: false };
+      const reponse = demander({ image: 'stars', sujet: nom, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush', rush: true, texte: '', aide: '<ul class="rush-bons"></ul>' });
+      dessinerRush(prefixe, t.numero, choix);
+      if (await reponse) lancerRush(prefixe, t.numero, choix);
     });
   } else bande.insertAdjacentHTML('beforeend', `<p class="rien">${rush('rien à refaire', false)}</p>`);
   const aide = ajouter('aide-chapitre', '?', () => ficheAideMode(prefixe));
@@ -2770,14 +2845,16 @@ function demander({ medaille = null, aide = '', vers = '', info = false, erreur 
   $('question-cartes').innerHTML = cartes.map((c) => `<button type="button" value="${c.id}"${c.conseille ? ' class="conseille"' : ''}${c.possible ? '' : ' disabled'}>${icone(c.image)}<b>${c.nom}</b><span>${c.reste}</span><small>${c.effet}</small></button>`).join('');
   $('question-oui').className = danger ? 'efface' : 'principal';
   $('question-non').classList.remove('coupon');
+  $('question-options')?.remove(); // le rush l'ajoute à sa fiche (dessinerRush)
+  $('question-oui').disabled = false; // le rush le grise quand le filtre ne laisse aucun colis
   $('question-oui').removeAttribute('aria-label');
   // La fiche du rush a ses deux gestes en bons coupés, comme les barres du jeu.
   d.classList.toggle('rush', rush);
   if (rush) {
     couper($('question-non'), icone('close'), non);
-    couper($('question-oui'), icone('play_arrow'), `Lancer · ${bons.length}`);
-    $('question-oui').setAttribute('aria-label', `${oui}, ${bons.length} colis`);
   }
+  // La fiche du rush remplit elle-même sa liste, ses choix et ses boutons (dessinerRush).
+  $('question-portee').hidden = !rush;
   $('question-app').hidden = !app;
   $('question-etapes').hidden = !etapes;
   d.classList.toggle('erreur', erreur);
@@ -3371,10 +3448,16 @@ function chapitreDe(prefixe, chapitreVoulu) {
   return { debut, fin: Math.min(debut + PAR_TOURNEE - 1, MODES[prefixe].total()) };
 }
 
-function lancerRush(prefixe, numeroChapitre) {
-  const colis = sansExpress(prefixe, chapitreDe(prefixe, numeroChapitre));
+function lancerRush(prefixe, numeroChapitre, choix = { toutes: false, filtre: '', facile: false, court: false }) {
+  const chapitre = choix.chapitre ?? numeroChapitre;
+  let colis = colisRush(prefixe, chapitre, choix);
+  if (choix.court && colis.length > RUSH_COURT) {
+    // Tirage au lancement, remis dans l'ordre choisi.
+    const tires = new Set([...colis].map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).slice(0, RUSH_COURT).map(([, n]) => n));
+    colis = colis.filter((n) => tires.has(n));
+  }
   const scores = progression[MODES[prefixe].champ];
-  rush = { prefixe, chapitre: numeroChapitre, colis, rang: 0, avant: Object.fromEntries(colis.map((n) => [n, scores[n]])) };
+  rush = { prefixe, chapitre, choix, colis, rang: 0, avant: Object.fromEntries(colis.map((n) => [n, scores[n]])) };
   oublierPartie(); // un colis commencé ailleurs fausserait le départ
   location.hash = `rush/${prefixe}/${colis[0]}`;
 }
@@ -3396,22 +3479,22 @@ function quitterRush() {
 }
 
 async function direBilanRush() {
-  const { prefixe, chapitre: voulu, colis } = bilanRush;
+  const { prefixe, chapitre: voulu, colis, choix } = bilanRush;
   bilanRush = null;
   const gagnes = colis.filter((n) => progression[MODES[prefixe].champ][n] <= MODES[prefixe].niveau(n).m).length;
-  const t = chapitreDe(prefixe, voulu);
+  const t = choix.toutes ? bornes(progression.depot) : chapitreDe(prefixe, voulu);
   const taille = t.fin - t.debut + 1;
-  const reste = sansExpress(prefixe, t).length;
+  const reste = colisRush(prefixe, voulu, choix).length;
   const express = Object.entries(progression[MODES[prefixe].champ]).filter(([n, c]) => n >= t.debut && n <= t.fin && c <= MODES[prefixe].niveau(Number(n)).m).length;
   compter((c) => ajouter(ajouter(c, 'rushs'), 'rushExpress', gagnes));
   sauver();
   const refaire = await demander({
     image: 'stars', sujet: 'Rush terminé', jauge: express / taille,
     titre: `${gagnes || 'Aucun'} Express gagné${gagnes > 1 ? 's' : ''} sur ${colis.length}`,
-    texte: `${GROUPES[prefixe]} ${((voulu - 1) % TOURNEES_DEPOT) + 1}\u00a0: ${express} Express sur ${taille}.`,
+    texte: `${choix.toutes ? `Dépôt ${progression.depot}` : `${GROUPES[prefixe]} ${rangChapitre(voulu)}`}\u00a0: ${express} Express sur ${taille}.`,
     ...(reste ? { non: 'Fermer', oui: 'Refaire le rush' } : { oui: 'Fermer' }),
   });
-  if (refaire && reste) lancerRush(prefixe, voulu);
+  if (refaire && reste) lancerRush(prefixe, voulu, choix);
 }
 
 const enPartie = () => !$('ecran-jeu').hidden;

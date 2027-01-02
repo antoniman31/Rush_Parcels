@@ -1725,11 +1725,23 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question.rush #question-niveaux li { flex: 0 0 calc((100% - 16px) / 5); height: auto; aspect-ratio: auto; }
 @media (min-width: 360px) { #question.rush #question-niveaux li { flex-basis: calc((100% - 20px) / 6); } }
 #question-aide .rush-bons li { align-items: stretch; }
+#question-aide .rush-bons :is(button, div) { display: flex; flex: 1; flex-direction: column; align-items: stretch; justify-content: center; gap: 0; width: 100%; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--encre); }
+/* Un tampon choisi : les autres bons perdent leur couleur, pas leur contraste. */
+.rush-bons:has([aria-pressed='true']) li:not(:has([aria-pressed='true'])) b { background: var(--bande); color: var(--encre); }
+#question-aide .rush-bons li:has([aria-pressed='true']) { border-width: 3px; border-color: var(--encre); }
+#question-portee { display: flex; flex-direction: column; gap: var(--e1); margin-top: var(--e2); }
+#question-portee[hidden] { display: none; }
+.rang-rush { display: flex; gap: var(--e1); }
+#question .rang-rush .coupon { flex: 1 1 0; min-width: var(--tactile); overflow: hidden; border-color: var(--bord); }
+#question .rang-rush .coupon.fleche { flex: 0 0 var(--tactile); }
+#question .coupon[aria-pressed='true'] { border-color: var(--accent-trait); }
+#question .coupon[aria-pressed='true'] .h { background: var(--accent); color: var(--sur-accent); }
+#question .coupon[aria-pressed='true'] .n { background: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
 #question.rush #question-niveaux button.colis { position: relative; inset: auto; width: 100%; height: 3.375rem; min-height: var(--tactile); aspect-ratio: auto; justify-content: space-between; }
 #question.rush #question-niveaux button.colis .colis-marque { width: 1.5rem; height: 1.5rem; margin-block: auto; border-radius: 50%; }
 #question.rush #question-niveaux button.colis .bas { top: -5px; right: 0; bottom: auto; }
 #question.rush #question-niveaux button.colis .bas.score { position: absolute; }
-#question.rush .reponses { display: grid; grid-template-columns: 1fr 2fr; }
+#question.rush .reponses { display: grid; grid-template-columns: 1fr 1fr 2fr; }
 #question.rush .reponses .coupon { padding: 0; overflow: hidden; border-color: var(--accent-trait); }
 #question.rush #question-oui.coupon .h { background: var(--accent); color: var(--sur-accent); }
 #question.rush #question-oui.coupon .n { background: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
@@ -2409,6 +2421,9 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
   :is(#fiche-chrono, #fiche-sans) .aide-chapitre { position: static; align-self: flex-end; }
   #question-aide .rush-bons { flex-direction: column; }
   #question-aide .rush-bons li { flex: none; }
+  #question.rush .rang-rush { flex-wrap: wrap; }
+  #question.rush .rang-rush .coupon { flex: 1 1 100%; height: auto; min-height: var(--coupon); }
+  #question.rush .rang-rush .coupon :is(.h, .n) { height: auto; min-height: 1.5rem; white-space: normal; }
   #question.rush .rush-bons :is(b, span) { white-space: normal; flex-wrap: wrap; }
   #question.rush #question-niveaux li { flex-basis: calc((100% - 4px) / 2); }
   #question.rush #question-niveaux button.colis { height: 5.5rem !important; }
@@ -2477,3 +2492,6 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 .icone.de-differe { color: light-dark(var(--tampon-differe), color-mix(in srgb, var(--tampon-differe) 45%, var(--texte))); }
 :is(.tampons b, .cachet, .entete, .milieu, .colis-marque, .ligne-reglage, button.principal) .icone:is([data-nom='bolt'], .de-express, .de-standard, .de-differe) { color: inherit; }
 #question-aide .differe { --bord-marque: var(--tampon-differe); }
+/* Quatre choix sur un petit téléphone : le nom du chapitre tient sur une ligne. */
+#question .rang-rush .coupon .h { white-space: nowrap; font-size: 0.9375rem; }
+@media (max-width: 360px) { #question .rang-rush .coupon .h { font-size: 0.75rem; } .rush-bons .icone { display: none; } }
