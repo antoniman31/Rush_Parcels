@@ -9344,3 +9344,51 @@ test('couleurs des tampons : barres de l’accueil et cachets de fin', async () 
   }
   await fermer();
 });
+
+// Choisi par Antoni : la fiche d'un colis dit les indices de l'essai du record, en « utilisé », et les indices sont jaunes ou bleus.
+test('indices : la fiche d’un colis dit ceux du record, et les pastilles sont en couleur', async () => {
+  const jaune = 'rgb(255, 217, 102)', bleu = 'rgb(159, 211, 245)';
+  const { page, fermer } = await ouvrirChapitre({ speciaux: 5, usages: { 'jeu/22': [1, 2], 'jeu/23': [0, 0] } }, { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  const cases = () => page.locator('#question-resume li').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' ').trim()));
+  const ouvrirFiche = async (n) => { await page.locator('#liste .niveaux button', { has: page.locator(`text="${n}"`) }).first().click(); await page.locator('#question[open]').waitFor(); };
+  await ouvrirFiche(22);
+  assert.equal((await cases()).filter((t) => t.includes('utilisé')).length, 1);
+  assert.equal(await page.locator('#question-resume .gain.normal').innerText(), '1');
+  assert.equal(await page.locator('#question-resume .gain.special').innerText(), '2');
+  // Le colis emballé est écarté : son étiquette penchée dépasse du carton exprès, mot lisible en entier.
+  assert.deepEqual(await page.locator('#question').evaluate((d) => [...d.querySelectorAll('li, button:not(.emballage), .entete')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !(r.top >= 0 && r.bottom <= innerHeight + 0.5 && e.scrollWidth <= e.clientWidth + 1); }).map((e) => `${e.tagName} ${e.textContent.trim().slice(0, 30)} ${e.scrollWidth}/${e.clientWidth}`)), []);
+  await page.locator('#question-oui').click();
+  await page.goto(`${url}?b#tournees`);
+  await ouvrirFiche(23);
+  assert.ok((await cases()).some((t) => t.startsWith('aucun utilisé')));
+  await page.locator('#question-oui').click();
+  await page.goto(`${url}?c#tournees`);
+  // Avant la mise à jour, le jeu ne sait pas : pas de case plutôt qu'un « aucun » faux.
+  await ouvrirFiche(21);
+  assert.equal((await cases()).filter((t) => t.includes('utilisé')).length, 0);
+  // Les pastilles, sur l'accueil et sur le bouton en partie.
+  await page.goto(`${url}?d`);
+  await page.locator('#avancee i').first().waitFor();
+  const fond = (q) => page.locator(q).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  assert.equal(await fond('#reserve-speciaux svg[data-nom="diamond"]'), bleu);
+  assert.equal(await fond('.reserves svg[data-nom="lightbulb"]'), jaune);
+  // Un record fait avec un indice se note, et un meilleur essai sans indice l'efface.
+  // Un niveau pas encore livré : sur un record déjà fait sans aide, un essai aidé ne noterait rien.
+  await page.goto(`${url}?e#jeu/38`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await fond('#indice svg[data-nom="lightbulb"]'), jaune);
+  await page.locator('#indice').click();
+  await page.locator('#question[open]').waitFor();
+  await page.locator('#question-cartes button[value="normal"]').click();
+  await page.locator('#question-oui:visible').click({ timeout: 1500 }).catch(() => {});
+  await page.locator('.fantome').waitFor();
+  await resoudreNiveau(page, 38);
+  await page.locator('#suivant').waitFor();
+  const usage = () => page.evaluate(() => JSON.parse(localStorage.getItem('rush-parcels')).usages['jeu/38']);
+  assert.deepEqual(await usage(), [1, 0]);
+  await page.locator('#rejouer').click();
+  await resoudreNiveau(page, 38);
+  await page.locator('#suivant').waitFor();
+  assert.deepEqual(await usage(), [0, 0]);
+  await fermer();
+});

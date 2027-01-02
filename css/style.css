@@ -2400,3 +2400,8 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 .tampon.cachet:is(.standard, .differe) b { color: var(--sur-tampon); }
 .tampon.cachet.standard b { background: var(--tampon-standard); }
 .tampon.cachet.differe b { background: var(--tampon-differe); }
+
+/* Les indices ont partout la même pastille : jaune le normal, bleu le spécial. */
+:is(.reserves, #indice, #question-cartes, .primes) .icone:is([data-nom='lightbulb'], [data-nom='diamond']) { box-sizing: content-box; padding: 2px; border: 1px solid #241a10; border-radius: 50%; color: #241a10; }
+:is(.reserves, #indice, #question-cartes, .primes) .icone[data-nom='lightbulb'] { background: var(--indice); }
+:is(.reserves, #indice, #question-cartes, .primes) .icone[data-nom='diamond'] { background: var(--special); }

@@ -76,3 +76,12 @@ export const indicesAcquis = (p, min) => indicesDesChapitres([...expressParChapi
 export const NORMAUX_DU_JOUR = 2;
 export const normauxOuverts = (p) => atteint(p, 'jour');
 export const normaux = (p, min) => (normauxOuverts(p) ? stock(p.utilises, indicesAcquis(p, min) + normauxGagnes(p) + NORMAUX_DU_JOUR, p.cadeaux.length) : 0);
+
+// « usages » : indices [normaux, spéciaux] de l'essai qui a donné le record. Absent : record d'avant qu'on le note, donc inconnu.
+export function noterUsage(p, cle, avant, score, usage) {
+  const total = ([n, s]) => n + s;
+  const connu = p.usages[cle];
+  // À score égal, l'essai le moins aidé fait foi.
+  if (avant !== undefined && (score > avant || (score === avant && connu && total(usage) >= total(connu)))) return p;
+  return { ...p, usages: { ...p.usages, [cle]: [...usage] } };
+}

@@ -79,4 +79,4 @@ const TRACES = {
 };
 
 export const icone = (nom) =>
-  `<svg class="icone" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="${TRACES[nom]}"/></svg>`;
+  `<svg class="icone" data-nom="${nom}" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="${TRACES[nom]}"/></svg>`;

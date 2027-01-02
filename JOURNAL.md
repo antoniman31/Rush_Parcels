@@ -1134,3 +1134,7 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 34a7f4
 ### Barres et cachets aux couleurs des tampons — 02/01/2027
 
 Les barres de l’accueil, leur légende et les cachets de fin prennent les couleurs des bons des chapitres ; les rayures disparaissent de l’accueil (les statistiques les gardent).
+
+### Indices du record et pastilles en couleur — 02/01/2027
+
+Les fiches disent les indices de l’essai du record ; l’indice normal est jaune et le spécial bleu partout où leur compte se lit en jeu.

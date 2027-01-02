@@ -42,7 +42,7 @@ export const CONSIGNES = ['tuto', 'tuto-pal', 'tuto-fra', 'tuto-dou', 'pal', 'fr
 
 // La numérotation des niveaux, notée dans la sauvegarde : 2 depuis la grande mise à jour. Une plus petite ne se reprend pas (depart.js).
 export const CLASSEMENT = 2;
-export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), tentatives: {}, payes: [], refus: '', ouvertes: [], chrono: 0, series: {}, ratees: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
+export const vide = () => ({ v: 1, meilleurs: {}, palettes: {}, fragiles: {}, doubles: {}, theme: 'systeme', usages: {}, utilises: 0, jour: {}, son: true, vibre: true, confirmer: true, veille: false, masquer: false, ...REGLAGES, compteurs: neufs(), ...defauts(), tentatives: {}, payes: [], refus: '', ouvertes: [], chrono: 0, series: {}, ratees: {}, sans: {}, essais: {}, vus: [], depuis: '', cadeaux: [], refs: [], revelees: [], classement: CLASSEMENT, acquises: [], speciaux: 0, speciales: {}, aidees: [], depot: 1, lotChrono: 1, lotSans: 1 });
 
 const CHAMP_DE = { jeu: 'meilleurs', pal: 'palettes', fra: 'fragiles', dou: 'doubles', jour: 'jour' };
 const cleNiveau = (cle) => /^((jeu|pal|fra|dou)\/[1-9]\d{0,3}|jour\/\d{4}-\d{2}-\d{2})$/.test(cle);
@@ -109,6 +109,9 @@ export function lire(texte) {
   const aidees = o.aidees ?? [];
   if (!Number.isInteger(speciaux) || speciaux < 0 || !estObjet(speciales) || !Array.isArray(aidees) || !aidees.every(cleNiveau)) throw refus();
   if (!Object.entries(speciales).every(([cle, n]) => cleNiveau(cle) && Number.isInteger(n) && n >= 1 && n <= SPECIAUX_PAR_NIVEAU)) throw refus();
+  const usages = o.usages ?? {};
+  const compte = (u) => Array.isArray(u) && u.length === 2 && u.every((n) => Number.isInteger(n) && n >= 0);
+  if (!estObjet(usages) || !Object.entries(usages).every(([cle, u]) => cleNiveau(cle) && compte(u))) throw refus();
   const depot = o.depot ?? 1; // celui choisi à l'accueil
   if (!Number.isInteger(depot) || depot < 1 || depot > 99) throw refus();
   // Le dépôt choisi au camion et au Sans faute, chacun le sien.
@@ -141,7 +144,7 @@ export function lire(texte) {
   if (!Number.isInteger(utilises) || utilises < 0) throw refus();
   const dates = estObjet(jour) && Object.entries(jour).every(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(c) && c > 0);
   if (!dates || typeof son !== 'boolean' || typeof vibre !== 'boolean' || typeof confirmer !== 'boolean' || typeof veille !== 'boolean' || typeof masquer !== 'boolean') throw refus();
-  return { v: 1, classement, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, tentatives: { ...tentatives }, payes: [...new Set(payes)].sort(), refus: abandon, ouvertes: [...new Set(ouvertes)], chrono, series: { ...series }, ratees: Object.fromEntries(Object.entries(ratees).map(([k, { t, r }]) => [k, { t, r: [...r] }])), sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
+  return { v: 1, classement, usages: { ...usages }, speciaux, speciales: { ...speciales }, aidees: [...new Set(aidees)], depot, lotChrono, lotSans, acquises, meilleurs: { ...o.meilleurs }, palettes: { ...palettes }, fragiles: { ...fragiles }, doubles: { ...doubles }, theme, utilises, jour: { ...jour }, son, vibre, confirmer, veille, masquer, ...reglages, compteurs, ...habits, tentatives: { ...tentatives }, payes: [...new Set(payes)].sort(), refus: abandon, ouvertes: [...new Set(ouvertes)], chrono, series: { ...series }, ratees: Object.fromEntries(Object.entries(ratees).map(([k, { t, r }]) => [k, { t, r: [...r] }])), sans: { ...sans }, essais: Object.fromEntries(Object.entries(essais).map(([id, l]) => [id, l.map(({ n, t }) => ({ n, t }))])), vus: [...vus], depuis, cadeaux: [...cadeaux], refs: [...new Set(refs)], revelees: [...new Set(revelees)] };
 }
 
 const ESSAIS = 5;
@@ -182,6 +185,13 @@ const aideesCommunes = (a, b) => {
   return [...new Set([...a.aidees, ...b.aidees])].filter((cle) => !seul(a, b, cle) && !seul(b, a, cle));
 };
 
+// L'indice suit le record gardé ; à égalité, l'essai le moins aidé.
+const usagesCommuns = (a, b) => Object.fromEntries([...new Set([...Object.keys(a.usages), ...Object.keys(b.usages)])].flatMap((cle) => {
+  const [x, y] = [a, b].map((p) => ({ score: scoreDe(p, cle) ?? Infinity, u: p.usages[cle] }));
+  const u = x.score < y.score ? x.u : y.score < x.score ? y.u : [x.u, y.u].filter(Boolean).sort((m, n) => m[0] + m[1] - n[0] - n[1])[0];
+  return u ? [[cle, u]] : [];
+}));
+
 // Mêmes règles qu'à l'arrivée : une série sans raté passe toujours avant.
 function seriesCommunes(ici, fichier) {
   const p = [...Object.entries(fichier.series).map(([k, t]) => [k, t, []]), ...Object.entries(fichier.ratees).map(([k, { t, r }]) => [k, t, r])]
@@ -211,6 +221,7 @@ const assembler = (ici, fichier) =>
       speciaux: Math.max(ici.speciaux, fichier.speciaux),
       speciales: Object.entries(fichier.speciales).reduce((s, [cle, n]) => ({ ...s, [cle]: Math.max(s[cle] ?? 0, n) }), { ...ici.speciales }),
       aidees: aideesCommunes(ici, fichier),
+      usages: usagesCommuns(ici, fichier),
       refs: [...new Set([...ici.refs, ...fichier.refs])],
       revelees: [...new Set([...ici.revelees, ...fichier.revelees])],
       depuis: [ici.depuis, fichier.depuis].filter(Boolean).sort()[0] ?? '',
