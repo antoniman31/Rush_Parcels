@@ -4607,18 +4607,18 @@ test('réglage « Enchaîner seul » : le niveau suivant part après trois secon
   await fermer();
 });
 
-test('réglage « Rideau de fin de chapitre » : coupé, le bilan se pose sur l’écran flouté, un toucher le passe', async () => {
+test('réglage « Rideau de fin de chapitre » : coupé, le bilan se pose sur l’écran passé en noir et blanc, un toucher le passe', async () => {
   for (const passe of [false, true]) {
     const { page, fermer } = await ouvrir('#jeu/20');
     await reglage(page, { rideau: false, vus: ['tuto', 'tuto-speciaux'], meilleurs: Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 1, 99])) });
     await page.locator('.piece').first().waitFor();
     await resoudreNiveau(page, 20);
     await page.locator('#suivant').click();
-    await page.waitForURL(/#jeu\/21$/, { timeout: 1500 }); // le niveau change derrière le flou
+    await page.waitForURL(/#jeu\/21$/, { timeout: 1500 }); // le niveau change derrière le voile
     const rideau = page.locator('#rideau');
     assert.match(await rideau.innerText(), /chapitre livré\s+tournée 1/i);
     const etat = await rideau.evaluate((e) => ({ flou: getComputedStyle(e).backdropFilter, voile: getComputedStyle(e).backgroundColor, decor: getComputedStyle(e, '::before').display, plaque: getComputedStyle(e.querySelector(':scope > .plaque')).display, lames: e.querySelectorAll('.lame').length }));
-    assert.deepEqual([etat.flou, etat.decor, etat.plaque, etat.lames], ['blur(7px)', 'none', 'none', 0]);
+    assert.deepEqual([etat.flou, etat.decor, etat.plaque, etat.lames], ['grayscale(1)', 'none', 'none', 0]);
     assert.doesNotMatch(etat.voile, /^rgb\(/, 'on devine le jeu derrière');
     if (passe) { await rideau.click(); assert.equal(await rideau.isVisible(), false); }
     else { await page.locator('#rideau', { hasText: 'Niveaux 21 à 40' }).waitFor({ timeout: 5000 }); await rideau.waitFor({ state: 'hidden', timeout: 4000 }); }
@@ -9274,5 +9274,20 @@ test('solution : fermée sans Express, ouverte avec, et au dernier coup la fiche
   await page.locator('#question-titre', { hasText: 'Colis sorti' }).waitFor();
   await page.locator('#question-oui').click();
   await page.locator('#liste').waitFor();
+  await fermer();
+});
+
+// Choisi par Antoni : derrière une fiche, le jeu passe en noir et blanc, sans flou.
+test('fond des fiches : noir et blanc sans flou, surprise et bilan sans rideau compris', async () => {
+  const { page, fermer } = await ouvrir('');
+  const fonds = await page.evaluate(() => {
+    const voile = (e, p) => { const s = getComputedStyle(e, p); return [s.backdropFilter, s.backgroundColor]; };
+    const rideau = document.createElement('div');
+    rideau.className = 'rideau flou';
+    document.body.append(rideau);
+    return { fiche: voile(document.querySelector('#question'), '::backdrop'), surprise: voile(document.querySelector('#surprise'), '::backdrop'), rideau: voile(rideau) };
+  });
+  for (const [nom, [filtre]] of Object.entries(fonds)) assert.equal(filtre, 'grayscale(1)', nom);
+  assert.deepEqual(fonds.fiche, fonds.surprise);
   await fermer();
 });

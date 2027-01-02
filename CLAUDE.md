@@ -158,6 +158,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - HTML, CSS et JS sans librairie, hors ligne, GitHub Pages. Seule dépendance admise : Playwright, en développement.
 - Jeu original : nom, habillage et niveaux propres au projet. Les réf citent des mots, jamais un logo.
 - Minimum masqué à l’accueil et au colis du jour (décidé le 02/01/2027), comme au ticket des chapitres : le bordereau dit « Minimum masqué » avec le cadenas sous le chapitre ; le ticket du colis du jour ne montre que le cadenas tant qu’il n’est ni livré ni raté, ensuite « Ton record » revient.
+- Fond des fiches (décidé le 02/01/2027) : derrière toute fiche, la surprise et le bilan sans rideau compris, le jeu passe en noir et blanc sous un voile sombre (`--voile`), sans flou. Les bandeaux « Annonces discrètes » ne sont pas des fiches.
 
 ### Commandes
 

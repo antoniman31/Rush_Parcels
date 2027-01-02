@@ -967,7 +967,7 @@ body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y
 .enseigne .plaque > span { zoom: 1.25; }
 @container (max-width: 370px) { .enseigne .plaque > span { zoom: 1; } }
 /* Coupé dans les réglages : la fiche se pose sur l'écran flouté. */
-.rideau.flou { padding: var(--e3); border: 0; background: color-mix(in srgb, var(--fond), transparent 55%); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+.rideau.flou { padding: var(--e3); border: 0; background: var(--voile); backdrop-filter: grayscale(1); -webkit-backdrop-filter: grayscale(1); }
 .rideau.flou::before, .rideau.flou::after, .rideau.flou > .plaque { display: none; }
 /* Les vingt colis du chapitre, avec leur tampon : le même dessin que la barre de l'accueil. */
 #rideau-cases { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
@@ -1578,7 +1578,7 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 /* Question du jeu (recommencer, effacer, quitter le test) : une fiche en bas de l’écran, sous le pouce. */
 /* La surprise : tout l'écran, le calendrier flouté derrière. Le dessin suit l'écran, les gains restent du texte. */
 #surprise { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #fff; text-align: center; }
-#surprise::backdrop { background: rgb(0 0 0 / 0.62); backdrop-filter: blur(7px); }
+#surprise::backdrop { background: var(--voile); backdrop-filter: grayscale(1); -webkit-backdrop-filter: grayscale(1); }
 #surprise .rayons { position: absolute; left: 50%; top: var(--centre); width: 200vmax; height: 200vmax; margin: -100vmax; background: repeating-conic-gradient(var(--accent) 0 9deg, transparent 9deg 18deg); mask: radial-gradient(circle, #000 5%, transparent 32%); opacity: calc(var(--rayons) * 0.42); rotate: var(--tour); pointer-events: none; }
 #surprise-dessin { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #surprise .cri { position: absolute; inset: calc(12% + env(safe-area-inset-top)) var(--e3) auto; margin: 0; font-size: 2rem; font-weight: 900; line-height: 1.1; opacity: var(--cri); }
@@ -1598,7 +1598,9 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question { inset: auto 0 calc(var(--e3) + env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--e3)); max-width: var(--largeur); max-height: calc(100dvh - 2 * var(--e3)); margin: 0 auto; overflow: auto; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); }
 /* Le focus y va pour le lecteur d'écran seulement : un cadre autour d'un texte ferait croire à un bouton. */
 :is(dialog, h1[tabindex='-1']):focus-visible { outline: none; }
-#question::backdrop { background: rgb(0 0 0 / 0.55); }
+/* Choisi par Antoni : derrière une fiche, le jeu perd ses couleurs, sans flou ; la fiche seule reste en couleur. */
+:root, ::backdrop { --voile: rgb(0 0 0 / 0.55); }
+#question::backdrop { background: var(--voile); backdrop-filter: grayscale(1); -webkit-backdrop-filter: grayscale(1); }
 #question .fiche { margin: 0; border: 2px solid var(--accent-trait); }
 #question h2 { font-size: 1.125rem; margin: 0 0 var(--e1); }
 #question .enonce { display: flex; align-items: center; gap: var(--e3); }
