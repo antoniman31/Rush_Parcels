@@ -9469,13 +9469,13 @@ test('fiche du rush : bons des tampons en tête, colis serrés, « Fermer » et 
     await page.locator('#chapitres button').first().click();
     await page.locator('#liste .ameliorer').click();
     await page.locator('#question-niveaux button').first().waitFor();
-    assert.deepEqual((await page.locator('#question .rush-bons li').evaluateAll((l) => l.map((e) => [...e.children].map((x) => x.textContent).join(' ')))).map((t) => t.replace(/\s+/g, ' ').trim()), ['Standard 3 colis', 'Différé 2 colis', 'En trop +27 coups']);
-    assert.deepEqual(await page.locator('#question .reponses button').evaluateAll((l) => l.filter((b) => b.offsetParent).map((b) => [b.classList.contains('coupon'), b.querySelector('.n')?.textContent])), [[true, 'Fermer'], [true, 'Lancer · 5']]);
+    assert.deepEqual((await page.locator('#question .rush-bons li').evaluateAll((l) => l.map((e) => [...e.firstElementChild.children].map((x) => x.textContent).join(' ')))).map((t) => t.replace(/\s+/g, ' ').trim()), ['Standard 3 colis', 'Différé 2 colis', 'En trop +27 coups']);
+    assert.deepEqual(await page.locator('#question .reponses button').evaluateAll((l) => l.filter((b) => b.offsetParent).map((b) => [b.classList.contains('coupon'), b.querySelector('.n')?.textContent])), [[true, 'Fermer'], [true, 'Options'], [true, 'Lancer · 5']]);
     const cases = await page.locator('#question-niveaux button').evaluateAll((l) => l.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height, Math.round(r.top)]; }));
     for (const [l, h] of cases) assert.ok(l >= 47.5 && h >= 47.5 && h <= 64, `${width} : case ${l}×${h}`);
     assert.equal(new Set(cases.map((c) => c[2])).size, 1, `${width} : cinq colis sur une ligne`);
     // Rien ne se chevauche : colis sous les bons, boutons sous les colis ; les bons colorés sur toute leur largeur.
-    const boite = await page.evaluate(() => { const r = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()); return { bons: Math.max(...r('#question .rush-bons li').map((x) => x.bottom)), haut: Math.min(...r('#question-niveaux button').map((x) => x.top)), bas: Math.max(...r('#question-niveaux button').map((x) => x.bottom)), gestes: Math.min(...r('#question .reponses button').filter((x) => x.height).map((x) => x.top)), ecart: Math.max(...[...document.querySelectorAll('#question .rush-bons li')].map((li) => li.clientWidth - li.firstElementChild.getBoundingClientRect().width)) }; });
+    const boite = await page.evaluate(() => { const r = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()); return { bons: Math.max(...r('#question .rush-bons li').map((x) => x.bottom)), haut: Math.min(...r('#question-niveaux button').map((x) => x.top)), bas: Math.max(...r('#question-niveaux button').map((x) => x.bottom)), gestes: Math.min(...r('#question .reponses button').filter((x) => x.height).map((x) => x.top)), ecart: Math.max(...[...document.querySelectorAll('#question .rush-bons li')].map((li) => li.clientWidth - li.querySelector('b').getBoundingClientRect().width)) }; });
     assert.ok(boite.haut >= boite.bons && boite.gestes >= boite.bas && boite.ecart < 1, `${width} : ${JSON.stringify(boite)}`);
     assert.ok(await page.locator('#question').evaluate((q) => q.scrollHeight <= q.clientHeight + 1), `${width} : la fiche défile`);
     // Les autres fiches gardent leurs boutons ordinaires.
@@ -9485,4 +9485,84 @@ test('fiche du rush : bons des tampons en tête, colis serrés, « Fermer » et 
     assert.equal(await page.locator('#question .reponses .coupon').count(), 0);
     await fermer();
   }
+});
+
+// Chapitre 1 livré avec trois Standard et un Différé, chapitre 2 avec deux Différé.
+const RATES_RUSH = { 1: 1, 2: 1, 3: 1, 4: 12, 22: 12, 25: 14 };
+const ouvrirRush = async (viewport = { width: 412, height: 891 }, extra = {}) => {
+  const o = await ouvrir('', { viewport, reducedMotion: 'reduce' });
+  const meilleurs = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, niveaux[i].m + (RATES_RUSH[i + 1] ?? 0)]));
+  await o.page.evaluate((s) => localStorage.setItem('rush-parcels', JSON.stringify(s)), { v: 1, classement: 2, meilleurs, vus: ['tuto', 'tuto-rush'], ...extra });
+  await o.page.goto(`${url}?neuf#tournees`);
+  await o.page.locator('#chapitres button').first().click();
+  await o.page.locator('#liste .ameliorer').click();
+  await o.page.locator('#question-niveaux button').first().waitFor();
+  return o;
+};
+const numerosRush = (page) => page.locator('#question-niveaux .milieu').allTextContents();
+
+test('rush : toutes les tournées, filtre par tampon, ordre et cinq au hasard', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrirRush({ width, height });
+    const tient = async (quoi) => {
+      assert.ok(await page.locator('#question').evaluate((q) => q.scrollHeight <= q.clientHeight + 1), `${width} ${quoi} : la fiche défile`);
+      for (const b of await page.locator('#question button:visible').evaluateAll((l) => l.map((e) => [e.textContent.trim(), e.getBoundingClientRect().width, e.getBoundingClientRect().height, e.scrollWidth - e.clientWidth]))) assert.ok(b[1] >= 47.5 && b[2] >= 47.5 && b[3] <= 1, `${width} ${quoi} : ${b}`);
+    };
+    const lancer = page.locator('#question-oui .n');
+    assert.deepEqual(await numerosRush(page), ['1', '2', '3', '4']);
+    await tient('une tournée');
+    // Toutes : le total change, la liste montre une tournée à la fois, les flèches passent à la suivante.
+    await page.locator('#question-portee button', { hasText: 'Toutes' }).click();
+    assert.equal(await lancer.textContent(), 'Lancer · 6');
+    assert.equal(await page.locator('#question-note').textContent(), '6 colis');
+    await page.getByRole('button', { name: 'Tournée suivante' }).click();
+    assert.deepEqual(await numerosRush(page), ['22', '25']);
+    await tient('toutes');
+    // Toucher « Différé » ne garde que les Différé ; retoucher rend tout.
+    const differe = page.locator('#question .rush-bons button', { hasText: 'Différé' });
+    await differe.click();
+    assert.equal(await lancer.textContent(), 'Lancer · 3');
+    assert.equal(await differe.getAttribute('aria-pressed'), 'true');
+    await differe.click();
+    assert.equal(await lancer.textContent(), 'Lancer · 6');
+    // Options : faciles d'abord, puis cinq au hasard.
+    await page.locator('#question-options').click();
+    await tient('options');
+    await page.locator('#question-portee button', { hasText: 'Faciles d’abord' }).click();
+    await page.locator('#question-portee button', { hasText: '5 au hasard' }).click();
+    assert.equal(await lancer.textContent(), 'Lancer · 5');
+    await page.locator('#question-oui').click();
+    await page.locator('#sous-titre', { hasText: 'Colis 1 sur 5' }).waitFor({ timeout: 5000 });
+    assert.ok([1, 2, 3].some((n) => page.url().endsWith(`#rush/jeu/${n}`)), `le plus facile d’abord : ${page.url()}`);
+    await fermer();
+  }
+});
+
+test('rush : minimum masqué, ni total en trop ni ordre ; les autres fiches n’ont pas ces gestes', async () => {
+  const { page, fermer } = await ouvrirRush(undefined, { masquer: true });
+  assert.equal(await page.locator('#question .rush-bons .trop').count(), 0);
+  await page.locator('#question-options').click();
+  assert.equal(await page.locator('#question-portee button', { hasText: 'Faciles' }).count(), 0);
+  await page.locator('#question-non').click();
+  await page.locator('#liste .aide-chapitre').click();
+  await page.locator('#question-oui').waitFor();
+  assert.equal(await page.locator('#question-portee button:visible, #question-options:visible').count(), 0);
+  await fermer();
+});
+
+test('rush « Toutes » : il traverse les tournées et le bilan compte le dépôt', async () => {
+  const { page, fermer } = await ouvrirRush();
+  await page.locator('#question-portee button', { hasText: 'Toutes' }).click();
+  await page.locator('#question .rush-bons button', { hasText: 'Différé' }).click();
+  await page.locator('#question-oui').click();
+  for (const [rang, n] of [[1, 4], [2, 22], [3, 25]]) {
+    await page.locator('#sous-titre', { hasText: `Niveau ${n} · colis ${rang} sur 3` }).waitFor({ timeout: 5000 });
+    await resoudreNiveau(page, n);
+    await page.locator('#res-titre', { hasText: 'Express décroché' }).waitFor();
+    await page.locator('#suivant').click();
+  }
+  await page.locator('#question[open]', { hasText: 'Rush terminé' }).waitFor({ timeout: 5000 });
+  assert.match(await page.locator('#question-texte').textContent(), /^Dépôt 1\u00a0: 37 Express sur 100\.$/);
+  assert.equal(await page.locator('#question-portee button:visible, #question-options:visible').count(), 0);
+  await fermer();
 });

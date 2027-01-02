@@ -1154,3 +1154,7 @@ L’écran de victoire, les statistiques et les fiches avaient été oubliés : 
 ### Fiche du rush en petits colis — 02/01/2027
 
 Fiche « À améliorer » refaite sur maquette validée : bons des tampons en tête, colis serrés comme le calendrier, gestes en bons coupés en bas. La phrase d’explication disparaît. Première partie de la tâche « rush sur toutes les tournées ».
+
+### Rush sur toutes les tournées — 02/01/2027
+
+Choix « tournée ouverte » ou « Toutes » sur la fiche du rush, filtre en touchant un bon, options (faciles d’abord, 5 au hasard). Le bouton du rush reste celui du chapitre : sans colis à reprendre dans le chapitre ouvert, « Toutes » n’est pas proposé.
