@@ -1015,3 +1015,114 @@ Tâche Notion d’Antoni. Le bouton dépensait les indices spéciaux d’abord, 
 ### Indice « Auto » — 31/12/2026
 
 Demande d’Antoni : pouvoir choisir un indice qui bouge la caisse tout seul. Nouveau réglage « L’indice », « Manuel » ou « Auto ». En « Auto », les pointillés restent une seconde puis le coup se joue. J’avais proposé plutôt de toucher les pointillés pour jouer le coup ; Antoni a préféré le réglage.
+
+### Bons des primes à toucher — 31/12/2026
+
+Demande d’Antoni : chaque bon des primes ouvre une fiche, mystère tant qu’il n’est pas découvert, avancée ensuite. Il a aussi voulu les bons visibles à toutes les hauteurs : le bandeau sur une ligne disparaît.
+
+### Barre sur les pointillés — 31/12/2026
+
+Demande d’Antoni : la barre d’avancée des bons des primes et le compte à rebours d’« Enchaîner seul » passent sur les pointillés.
+
+### Le bon des 2 jours — 01/01/2027
+
+Antoni ne comprenait pas la ligne « 1 indice tous les 2 jours » et ses deux cases : c’est devenu un bon comme les quatre autres, qui ouvre une fiche : sur toute la largeur sous les quatre quand l’écran est haut, en tête de rangée sinon.
+
+### Les gains dans le calendrier — 01/01/2027
+
+Le jour qui débloque des indices le montre dans sa case, à la place du nom du tampon. Les gains pas encore ouverts restent cachés. Les paliers du mois ne gardent que le mois dans la sauvegarde : leur jour est recalculé.
+
+### La fiche d’un jour livré — 01/01/2027
+
+Toucher un jour livré du calendrier montre son plateau, le score, le minimum, les gains et la solution. Le plateau est celui du départ : la sauvegarde ne garde que le meilleur score.
+
+### « Jouer » dans le ticket du jour — 01/01/2027
+
+La barre du bas du colis du jour ne portait qu’un bouton : il passe au pied du talon de la date (variante choisie par Antoni : date en haut, bouton en bas). La hauteur rendue fait tenir le bon des 2 jours sur toute la largeur dès 740 px de haut (mesuré ; il en fallait 860). Sous 661 px, le ticket s’efface comme avant et le bouton reste en bas.
+
+### Le colis du jour sur ses étagères — 01/01/2027
+
+Premier lot de la refonte validée sur maquettes : le mois en colis posés sur leurs rayons, raté et manqué différenciés, pastilles jaunes et bleues, légende comptée. Les coups en trop quittent le calendrier. Reste : série, record et primes sous le mois, puis Missions, chapitres, « À améliorer », Sans faute, camion et leurs résumés.
+
+### Série, record et mois en billet — 01/01/2027
+
+Sous le mois du colis du jour, les trois chiffres tiennent sur un billet à pointillés avec son code-barres (variante S3 choisie par Antoni), en jours abrégés (« j »).
+
+### Les primes sur une seule ligne — 01/01/2027
+
+Le bon des 2 jours ne passe plus sous les autres sur écran haut : les cinq tiennent sur une ligne (demande d’Antoni après essai).
+
+### Jour payé en colis bleu, deux indices le même jour — 01/01/2027
+
+Un jour payé est un colis bleu au tampon diamant, compté dans la légende ; le mot « payé » quitte la case. Deux pastilles le même jour se chevauchent ; sous 384 px de large, une seule pastille moitié jaune moitié bleue.
+
+### Mois en étiquette, indice coloré dans le résumé — 01/01/2027
+
+Le titre du mois est une étiquette au centre, entre les flèches. Dans le résumé d’un jour, le chiffre de l’indice gagné ne chevauche plus son icône, qui reprend sa couleur : la pastille du calendrier s’appliquait à tout le jeu.
+
+### « Tout effacer » repart du jour même — 01/01/2027
+
+Le calendrier gardait le premier mois joué après un effacement : on pouvait revoir des mois vides. Il repart maintenant du jour de l’effacement.
+
+### Jour raté ou payé, carton barré, fiche du « ? » — 01/01/2027
+
+Le carton barré remplace le panneau stop. Les jours ratés et payés ouvrent un résumé au plateau emballé. Le ticket d'un jour raté se lit pareil avec ou sans minimum masqué. Le « ? » ouvre une fiche du jeu, en deux versions selon les indices spéciaux.
+
+### Colis du jour en carton kraft — 01/01/2027
+
+Dans les huit thèmes, les colis livrés du calendrier sont des cartons kraft ; le thème se lit sur le ruban et les traits.
+Le jour manqué a lui aussi son étiquette.
+
+### Missions : le mois en colis — 01/01/2027
+
+Le mois de l'onglet Missions reprend les colis et étiquettes du calendrier, avec leur légende ; il distingue désormais raté et manqué.
+
+### Missions : mois précédents, étiquettes droites — 01/01/2027
+
+Deux flèches feuillettent les mois depuis le premier jour de jeu ; les étiquettes du mois ne sont plus inclinées.
+
+### Missions : camion et Sans faute en colis — 01/01/2027
+
+Chaque mode est un colis kraft, deux par rangée ; le compte remplace la jauge.
+
+### Colis du jour : résumé du jour manqué — 01/01/2027
+
+Toucher un jour manqué ouvre la même fiche qu’un jour raté.
+
+### Missions : camion et Sans faute fermés en colis scellés — 01/01/2027
+
+Fermées, les deux cartes montrent leurs quatre modes en colis ternis ; leurs règles restent sous « Voir ».
+
+### Colis du jour : fiches emballées, un appui pour voir — 01/01/2027
+
+Chaque fiche d’une date arrive avec son plateau emballé ; un appui le montre.
+
+### Missions : un colis, un onglet — 01/01/2027
+
+Toucher un colis du camion ou du Sans faute ouvre directement son mode ; les boutons « Choisir » et « Voir » sont retirés.
+
+Retouche d'Antoni dans la foulée : la jauge d'une carte fermée monte sous le titre, et les colis des deux cartes restent alignés dans tous les états (fermées, une ouverte, deux ouvertes). L'éclair Express des fiches emballées est foncé en sombre.
+
+### Bureau en colis — 01/01/2027
+
+Demandé par Antoni d'après sa capture : Collection et Médailles dans le style de Missions. Disposition choisie : Thèmes en large, pour que les colis restent alignés dans tous les états. Retirés à sa demande : jauges, bon du prochain article, dernière médaille et « Voir ».
+
+### Chapitres en colis — 01/01/2027
+
+Demandé par Antoni, sur le modèle du colis du jour, après maquettes : ticket à trois seuils en couleurs, bande avec « Mode Rush » et « ? », vingt colis sur étagères avec légende, primes de chapitre à découvrir comme celles du mois, fiche d’un colis livré. Le « ? » arrive aussi au camion et au Sans faute, et celui du colis du jour rejoint sa bande. Des essais qui décrivaient l’ancienne page ont été réécrits : cases carrées remplacées par « au moins 48 px, rien de coupé », « Livrer » désormais au talon, à gauche pour tout le monde.
+
+### Ticket « Minimum masqué » — 02/01/2027
+
+Le cadenas « Minimum masqué » des chapitres arrive à l’accueil (le bordereau ne disait plus rien) et au colis du jour, où « Ton record : à jouer » le remplaçait mal. Le record revient une fois le colis joué.
+
+### Solution réservée aux Express — 02/01/2027
+
+La solution donnait le minimum et les coups à qui n’avait pas l’Express : Antoni l’a fermée partout, avec un cadenas à la place. Au dernier coup, une fiche propose de la revoir ou de quitter.
+
+### Fond en noir et blanc — 02/01/2027
+
+Antoni voulait un fond flouté derrière les fiches, puis, maquettes à l’appui, a choisi le noir et blanc sans flou, voile foncé.
+
+### Couleurs des tampons — 02/01/2027
+
+Les couleurs des bons des chapitres gagnent le colis du jour, la piste de la partie (motifs gardés) et le haut des fiches d’un colis.

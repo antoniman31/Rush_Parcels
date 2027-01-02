@@ -60,18 +60,22 @@
       </div>
       <div id="vue-defis">
       <div class="fiche carte-mois" id="carte-mois">
-        <button type="button" id="mode-mois"><span class="etiquette"></span><span class="corps"><span class="tete"><span class="nom"><b>Colis du jour</b><span class="nouveau" hidden>Nouveau</span></span><small class="texte"></small></span><span class="mois" aria-hidden="true"></span><span id="attente-mois"></span></span></button>
+        <button type="button" id="mode-mois"><span class="etiquette"></span><span class="corps"><span class="tete"><span class="nom"><b>Colis du jour</b><span class="nouveau" hidden>Nouveau</span></span><small class="texte"></small></span><span class="mois-nom"></span><span class="mois" aria-hidden="true"></span><span class="legende-mois" aria-hidden="true"></span><span id="attente-mois"></span></span></button>
         <button type="button" class="principal" id="jouer-mois"></button>
+        <button type="button" class="feuille" id="avant-mini" aria-label="Mois précédent">‹</button>
+        <button type="button" class="feuille" id="apres-mini" aria-label="Mois suivant">›</button>
       </div>
       <div class="deux">
-        <button type="button" class="fiche carte" id="mode-chrono">
+        <div class="fiche carte bouton" id="mode-chrono">
+          <button type="button" class="tout" hidden></button>
           <span class="etiquette" data-icone="timer"><b id="nb-camion"></b></span>
-          <span class="corps"><span class="nom"><b>Le camion part</b><span class="nouveau" hidden>Nouveau</span></span><small>séries sur 80</small><span class="lignes" id="lignes-camion"></span><span class="reste" id="reste-camion"></span><span class="action" aria-hidden="true" id="action-camion"></span></span>
-        </button>
-        <button type="button" class="fiche carte" id="mode-sans">
+          <span class="corps"><span class="tete-mission"><span class="nom"><b>Le camion part</b><span class="nouveau" hidden>Nouveau</span></span><small>séries sur 80</small><span class="reste" id="reste-camion"></span><span id="but-camion"></span></span><span class="lignes" id="lignes-camion"></span></span>
+        </div>
+        <div class="fiche carte bouton" id="mode-sans">
+          <button type="button" class="tout" hidden></button>
           <span class="etiquette" data-icone="local_fire_department"><b id="nb-sans"></b></span>
-          <span class="corps"><span class="nom"><b>Sans faute</b><span class="nouveau" hidden>Nouveau</span></span><small>record sur 100</small><span class="lignes" id="lignes-sans"></span><span class="reste" id="reste-sans"></span><span class="action" aria-hidden="true" id="action-sans"></span></span>
-        </button>
+          <span class="corps"><span class="tete-mission"><span class="nom"><b>Sans faute</b><span class="nouveau" hidden>Nouveau</span></span><small>record sur 100</small><span class="reste" id="reste-sans"></span><span id="but-sans"></span></span><span class="lignes" id="lignes-sans"></span></span>
+        </div>
       </div>
       </div>
       <div id="vue-suivi">
@@ -81,14 +85,15 @@
           <span class="corps"><span class="tete"><span><b>Statistiques</b><small id="texte-semaine"></small></span><span class="action" aria-hidden="true">Voir</span></span><span class="semaine" id="semaine-accueil" aria-hidden="true"></span></span>
         </button>
         <div class="deux">
-          <button type="button" class="fiche carte" id="mode-collection">
+          <div class="fiche carte bouton" id="mode-collection">
+            <button type="button" class="tout" hidden></button>
             <span class="etiquette" data-icone="inventory_2"><b id="nb-collection"></b></span>
-            <span class="corps"><span class="nom"><b>Collection</b><span class="nouveau" hidden>Nouveau</span></span><small id="total-collection"></small><span class="lignes" id="lignes-collection"></span><span class="reste" id="deblocage"></span><span class="action" aria-hidden="true">Voir</span></span>
-          </button>
-          <button type="button" class="fiche carte" id="mode-medailles">
+            <span class="corps"><span class="tete-mission"><span class="nom"><b>Collection</b><span class="nouveau" hidden>Nouveau</span></span><small id="total-collection"></small><span id="but-collection"></span></span><span class="lignes" id="lignes-collection"></span></span>
+          </div>
+          <div class="fiche carte bouton" id="mode-medailles">
             <span class="etiquette" data-icone="trophy"><b id="nb-medailles"></b></span>
-            <span class="corps"><b>Médailles</b><small id="total-medailles"></small><span class="lignes" id="lignes-medailles"></span><span class="reste" id="reste-medailles"></span><span class="action" aria-hidden="true">Voir</span></span>
-          </button>
+            <span class="corps"><span class="tete-mission"><span class="nom"><b>Médailles</b></span><small id="total-medailles"></small></span><span class="lignes" id="lignes-medailles"></span></span>
+          </div>
         </div>
       </div>
     </section>
@@ -117,6 +122,7 @@
         <span class="etiquette" id="etiquette-chrono" data-icone="timer"><b id="bilan-series"></b><small>sur 20</small></span>
         <div class="corps">
           <b id="mode-series"></b>
+          <button type="button" class="aide-chapitre" id="aide-chrono" aria-label="Comment marche le camion">?</button>
           <span class="avancee" id="avancee-chrono" aria-hidden="true"></span>
           <dl class="mesures" id="temps-chrono">
             <div><dt>Meilleur temps</dt><dd id="chrono-meilleur"></dd></div>
@@ -213,36 +219,40 @@
 
     <section id="ecran-calendrier" hidden>
       <div class="fiche carte large" id="fiche-jour">
-        <span class="etiquette" id="etiquette-jour" aria-hidden="true"></span>
+        <div class="talon">
+          <span class="etiquette" id="etiquette-jour" aria-hidden="true"></span>
+          <button type="button" id="jouer-talon" hidden></button>
+        </div>
         <div class="corps">
           <b class="lu">Le colis du <span id="date-jour"></span></b>
           <p class="entete"><b id="jour-gauche"></b><i id="jour-droite"></i></p>
           <ol class="bons" id="seuils-jour"></ol>
+          <p class="mystere" id="jour-mystere" hidden></p>
         </div>
       </div>
-      <dl class="chiffres">
-        <div><dd id="serie"></dd><dt>série en cours</dt></div>
-        <div><dd id="serie-record"></dd><dt>meilleure série</dt></div>
-        <div><dd id="jours-mois"></dd><dt>jours ce mois</dt></div>
+      <div class="bande-jour">
+        <dl class="chiffres billet">
+        <div><dt>Série</dt><dd id="serie"></dd></div>
+        <div><dt>Record</dt><dd id="serie-record"></dd></div>
+        <div><dt>Ce mois</dt><dd id="jours-mois"></dd></div>
       </dl>
+        <button type="button" class="aide-chapitre" id="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
+      </div>
       <div class="fiche serree">
         <div class="tete-mois">
           <h2 id="mois"></h2>
-          <p id="bilan-mois"></p>
           <button type="button" id="mois-avant" data-icone="chevron_left" aria-label="Mois d’avant"></button>
           <button type="button" id="mois-apres" data-icone="chevron_right" aria-label="Mois d’après"></button>
-          <button type="button" popovertarget="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
         </div>
         <div class="calendrier" id="calendrier"></div>
+        <ul class="legende-mois" id="legende-mois" aria-label="Le mois en tampons"></ul>
+        <ul class="legende-indices" id="legende-indices" aria-label="Pastilles d’indices"></ul>
         <p class="cachet-mois" id="cachet-mois" hidden>Mois complet</p>
       </div>
       <div class="fiche primes" id="primes">
         <p class="entete" data-icone="inventory_2"><b id="primes-titre"></b><i id="primes-gains"></i></p>
-        <p id="primes-courte"></p>
-        <ol id="primes-cases"></ol>
-        <p id="primes-paire" data-icone="lightbulb"><span>1 indice tous les 2 jours</span><span class="lu"></span><span class="pas" aria-hidden="true"></span></p>
+        <ol class="primes-cases" id="primes-cases"></ol>
       </div>
-      <p class="fiche" id="aide-jour" popover>Quatre essais par jour, et n’importe quel tampon compte. <span id="aide-rattrapage" hidden>Un jour raté se rattrape avec un indice spécial, deux jours au plus. </span>Continue chaque jour&nbsp;: des surprises t’attendent.</p>
     </section>
 
     <section id="ecran-stats" hidden>
@@ -441,6 +451,7 @@
         <span class="etiquette" id="etiquette-sans" data-icone="local_fire_department"><b id="sans-chiffre"></b><small>record</small></span>
         <div class="corps">
           <b id="sans-mode"></b>
+          <button type="button" class="aide-chapitre" id="aide-sans" aria-label="Comment marche le Sans faute">?</button>
         </div>
       </div>
       </div>
@@ -661,8 +672,11 @@
         <div>
           <h2 id="question-titre"></h2>
           <p id="question-texte"></p>
+          <div id="question-aide" hidden></div>
         </div>
       </div>
+      <div id="question-resume" hidden><div class="cadre"><div class="apercu porte ambiance" aria-hidden="true"></div></div><ul></ul></div>
+      <p id="question-voile" aria-live="polite" hidden></p>
       <div id="question-scene" aria-hidden="true" inert hidden><ol class="niveaux" id="scene-cases"></ol><p id="scene-texte"></p><p id="scene-pas"><i></i><i></i><i></i></p></div>
       <div id="question-cartes" hidden></div>
       <ul id="question-neuf" hidden></ul>

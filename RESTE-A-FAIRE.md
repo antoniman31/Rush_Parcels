@@ -1,10 +1,15 @@
 # Reste à faire
 
+- [ ] Primes : sur le S26, les quatre bons se touchent bien sous le pouce et les textes des fiches se lisent d’un coup.
 - [ ] Très petit écran (320 × 568) : sous la consigne du tutoriel, les cases font 37 px, sous les 48 de la règle.
 - [ ] Mode test à 200 % (206 × 445) : la pastille « TEST » écrase l’en-tête et le plateau tombe à 16 px de haut (vu le 31/12/2026, déjà là avant le bouton « finir »). Un joueur normal n’est pas concerné (141 px).
 - [ ] iPhone : le geste retour depuis Missions ou Bureau ne ramène pas à Quai, Safari ne prévient pas l’appli.
 
+- [ ] Colis du jour à 320 × 568 : la légende mord sur la dernière semaine (déjà là avant la refonte des chapitres).
+
 ## À vérifier sur le S26 et l’iPhone 17 Pro Max
+
+- [ ] Chapitres en colis : ticket, bande, étagères, légende et primes tiennent sans défiler ; le « ? » relance le tutoriel ; un colis livré ouvre sa fiche.
 
 - Atelier de test (7 touches sur la version, puis Réglages) : chaque onglet tient sans défiler, les sons et vibrations se sentent, « Revenir à ma partie » rend bien ta progression.
 
@@ -80,3 +85,11 @@
 ## À vérifier sur un iPhone, si l’occasion se présente
 
 - [ ] Fiche « Installer le jeu » et ses étapes ; barre de notification au fond du jeu.
+
+- [ ] S26 : réglage « Masquer le minimum », voir le bordereau et le colis du jour avant puis après livraison.
+
+- [ ] S26 : « Solution » avec cadenas sur un colis sans Express, ouverte en Express ; fiche « Colis sorti ! » au dernier coup.
+
+- [ ] S26 : ouvrir une fiche, la surprise : fond noir et blanc, net.
+
+- [ ] S26 : couleurs des tampons en partie, au colis du jour et sur la fiche d’un colis, thèmes clair et sombre.
