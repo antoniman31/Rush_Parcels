@@ -1712,6 +1712,32 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 @media (max-height: 760px) { #question.avec-suite #question-texte { display: none; } }
 @media (min-height: 760.02px) { #question.avec-suite #question-niveaux { width: min(100%, (100dvh - 20rem - 5 * var(--bandeau)) * 0.8 + 15px); } }
 #question.avec-bons .reponses { margin-top: var(--e2); }
+/* Fiche du rush : bons des tampons, petits colis serrés comme les cases du calendrier ; cinq par ligne, six dès 360 px, dernière ligne centrée. */
+#question-aide .rush-bons { display: flex; gap: var(--e1); }
+#question-aide .rush-bons li { display: flex; flex: 1 1 0; flex-direction: column; gap: 0; min-width: 0; margin: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); text-align: center; }
+.rush-bons b { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 3px 1px; color: var(--sur-tampon); font-size: var(--t-mini); text-transform: uppercase; white-space: nowrap; }
+.rush-bons .standard b { background: var(--tampon-standard); }
+.rush-bons .differe b { background: var(--tampon-differe); }
+.rush-bons .trop b { background: var(--encre-danger); }
+.rush-bons span { padding: 2px 1px; border-top: 2px dashed var(--accent-trait); font-size: var(--t-petit); font-weight: 800; white-space: nowrap; }
+#question-aide .rush-bons .icone { width: 0.875rem; height: 0.875rem; color: inherit; }
+#question.rush #question-niveaux:not([hidden]) { gap: var(--e2) 4px; width: 100%; margin: var(--e2) 0 0; }
+#question.rush #question-niveaux li { flex: 0 0 calc((100% - 16px) / 5); height: auto; aspect-ratio: auto; }
+@media (min-width: 360px) { #question.rush #question-niveaux li { flex-basis: calc((100% - 20px) / 6); } }
+#question-aide .rush-bons li { align-items: stretch; }
+#question.rush #question-niveaux button.colis { position: relative; inset: auto; width: 100%; height: 3.375rem; min-height: var(--tactile); aspect-ratio: auto; justify-content: space-between; }
+#question.rush #question-niveaux button.colis .colis-marque { width: 1.5rem; height: 1.5rem; margin-block: auto; border-radius: 50%; }
+#question.rush #question-niveaux button.colis .bas { top: -5px; right: 0; bottom: auto; }
+#question.rush #question-niveaux button.colis .bas.score { position: absolute; }
+#question.rush .reponses { display: grid; grid-template-columns: 1fr 2fr; }
+#question.rush .reponses .coupon { padding: 0; overflow: hidden; border-color: var(--accent-trait); }
+#question.rush #question-oui.coupon .h { background: var(--accent); color: var(--sur-accent); }
+#question.rush #question-oui.coupon .n { background: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
+#question.rush .enonce > div { flex: 1; min-width: 0; }
+/* La cale carrée des grilles de niveaux laisserait un trait d'étagère loin sous le colis. */
+#question.rush #question-niveaux li { display: flex; }
+#question.rush #question-niveaux li::before { content: none; }
+
 #question-jauge { display: block; margin-top: var(--e3); }
 #question-jauge[hidden] { display: none; }
 #question .efface { background: var(--danger); color: var(--carte); border-color: var(--danger); }
@@ -2381,6 +2407,16 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
   /* Le « ? » du camion et du Sans faute passe dans le flux : posé au coin, la fiche le coupait. */
   :is(#fiche-chrono, #fiche-sans) .corps { padding-right: var(--e2); }
   :is(#fiche-chrono, #fiche-sans) .aide-chapitre { position: static; align-self: flex-end; }
+  #question-aide .rush-bons { flex-direction: column; }
+  #question-aide .rush-bons li { flex: none; }
+  #question.rush .rush-bons :is(b, span) { white-space: normal; flex-wrap: wrap; }
+  #question.rush #question-niveaux li { flex-basis: calc((100% - 4px) / 2); }
+  #question.rush #question-niveaux button.colis { height: 5.5rem !important; }
+  #question.rush .reponses .coupon { height: auto; min-height: var(--coupon); }
+  #question.rush .reponses .coupon .h { min-height: 1.75rem; }
+  #question.rush .reponses .coupon .n { height: auto; white-space: normal; }
+  #question.rush .reponses { grid-template-columns: 1fr; }
+  #question.rush #question-niveaux button.colis .bas { top: 0; right: 0; }
 }
 
 /* Solution fermée : le cadenas devant le mot, le bouton reste à sa place. */

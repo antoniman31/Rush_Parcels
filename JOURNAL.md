@@ -1150,3 +1150,7 @@ Express a la même couleur dans les huit thèmes ; les statistiques reprennent l
 ### Couleurs des indices et des tampons partout — 02/01/2027
 
 L’écran de victoire, les statistiques et les fiches avaient été oubliés : la couleur est désormais posée par une règle commune à toutes les icônes.
+
+### Fiche du rush en petits colis — 02/01/2027
+
+Fiche « À améliorer » refaite sur maquette validée : bons des tampons en tête, colis serrés comme le calendrier, gestes en bons coupés en bas. La phrase d’explication disparaît. Première partie de la tâche « rush sur toutes les tournées ».

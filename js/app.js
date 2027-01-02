@@ -1303,6 +1303,15 @@ const interieurCase = (haut, milieu, bas) => `${haut && `<span class="haut">${ha
 // Minimum masqué : l'écart le donnerait, seul le score du joueur est montré.
 const coupsEnTrop = (coups, min, note) => (!note || note.id === 'express' ? '' : progression.masquer ? String(coups) : `+${coups - min}`);
 
+// L'en-tête de la fiche du rush : un bon par tampon à rattraper, et le total des coups en trop sauf minimum masqué.
+function bonsRush(colis, prefixe) {
+  const { champ, niveau } = MODES[prefixe];
+  const notes = colis.map((n) => tampon(progression[champ][n], niveau(n).m).id);
+  const trop = colis.reduce((s, n) => s + progression[champ][n] - niveau(n).m, 0);
+  const bon = (classe, haut, bas) => `<li class="${classe}"><b>${haut}</b><span>${bas}</span></li>`;
+  return `<ul class="rush-bons">${['standard', 'differe'].map((id) => bon(id, `${tamponJour(id)}${MOTS_JOUR[id]}`, `${notes.filter((x) => x === id).length} colis`)).join('')}${progression.masquer ? '' : bon('trop', 'En trop', `+${trop} coups`)}</ul>`;
+}
+
 // Une case de niveau est un colis : le numéro en étiquette, le tampon en vignette, les coups en trop au coin.
 // « action » remplace le lancement du niveau (la fiche d'un colis livré, sur la page d'un chapitre).
 function boutonNiveau(n, actuel, prefixe, action = null) {
@@ -1498,10 +1507,9 @@ function afficherGroupes(liste, prefixe) {
   else if (aRefaire.length) {
     ajouter('ameliorer', rush(`${aRefaire.length} à améliorer`, false), async () => {
       if (await demander({
-        image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush',
-        texte: `Sans Express, avec ${progression.masquer ? 'tes coups' : 'les coups en trop'}.`,
+        image: 'stars', sujet: nom, note: `${aRefaire.length} colis`, titre: 'À améliorer', non: 'Fermer', oui: 'Lancer le rush', rush: true,
+        texte: '', aide: bonsRush(aRefaire, prefixe),
         cases: aRefaire.map((n) => boutonNiveau(n, 0, prefixe)),
-        suite: 'Lance le rush pour les rejouer à la suite, ou touche une case pour en rejouer un.',
       })) lancerRush(prefixe, t.numero);
     });
   } else bande.insertAdjacentHTML('beforeend', `<p class="rien">${rush('rien à refaire', false)}</p>`);
@@ -2728,7 +2736,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ medaille = null, aide = '', vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, ferme = false, app = false, cartes = [], etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], resume = null, dessinCadeau = 'lightbulb' }) {
+function demander({ medaille = null, aide = '', vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, ferme = false, app = false, cartes = [], etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], resume = null, dessinCadeau = 'lightbulb', rush = false }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -2761,6 +2769,15 @@ function demander({ medaille = null, aide = '', vers = '', info = false, erreur 
   $('question-cartes').hidden = !cartes.length;
   $('question-cartes').innerHTML = cartes.map((c) => `<button type="button" value="${c.id}"${c.conseille ? ' class="conseille"' : ''}${c.possible ? '' : ' disabled'}>${icone(c.image)}<b>${c.nom}</b><span>${c.reste}</span><small>${c.effet}</small></button>`).join('');
   $('question-oui').className = danger ? 'efface' : 'principal';
+  $('question-non').classList.remove('coupon');
+  $('question-oui').removeAttribute('aria-label');
+  // La fiche du rush a ses deux gestes en bons coupés, comme les barres du jeu.
+  d.classList.toggle('rush', rush);
+  if (rush) {
+    couper($('question-non'), icone('close'), non);
+    couper($('question-oui'), icone('play_arrow'), `Lancer · ${bons.length}`);
+    $('question-oui').setAttribute('aria-label', `${oui}, ${bons.length} colis`);
+  }
   $('question-app').hidden = !app;
   $('question-etapes').hidden = !etapes;
   d.classList.toggle('erreur', erreur);

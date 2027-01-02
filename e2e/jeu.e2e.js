@@ -1406,8 +1406,7 @@ test('rush d’amélioration : les colis sans Express à la suite, réessayer ou
   await page.goto(`${url}?neuf#tournees`);
   await page.locator('#chapitres button').first().click();
   await page.locator('.ameliorer').click();
-  assert.match(await page.locator('#question-suite').innerText(), /Lance le rush/);
-  await page.locator('#question-oui', { hasText: 'Lancer le rush' }).click();
+  await page.getByRole('button', { name: 'Lancer le rush, 3 colis' }).click();
   const colis = (n) => page.locator('#sous-titre', { hasText: `Colis ${n} sur 3` }).waitFor({ timeout: 5000 });
   const boutons = () => page.locator('#choix-victoire button:visible').allTextContents();
   await colis(1);
@@ -1470,7 +1469,7 @@ test('rush d’amélioration : tient à toutes les tailles, fiche pleine, platea
     await page.addStyleTag({ content: '* { font-family: DejaVu Sans, sans-serif !important; }' });
     await page.locator('#chapitres button').first().click();
     await page.locator('.ameliorer').click();
-    await page.locator('#question-suite').waitFor();
+    await page.locator('#question-niveaux button').first().waitFor();
     const ou = `${width}×${height}`;
     const f = await page.locator('#question .fiche').evaluate((e) => ({ haut: e.getBoundingClientRect().top, bas: e.getBoundingClientRect().bottom, defile: [e, e.parentElement].some((x) => x.scrollHeight > x.clientHeight + 1) }));
     const numeros = await page.locator('#question-niveaux .milieu').evaluateAll((l) => l.filter((m) => m.clientHeight < parseFloat(getComputedStyle(m).fontSize)).length);
@@ -5152,7 +5151,8 @@ async function verifierEtiquette(page, fiche, ou) {
     const cadre = f.getBoundingClientRect();
     return {
       bandeau: s.backgroundColor === attendu, pointilles: s.borderBottomStyle, icone: !!e.querySelector('.icone')?.getBoundingClientRect().width,
-      coupe: [f, e, ...f.querySelectorAll('h2, p, strong, b, i, button')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map((x) => x.id || x.className || x.tagName),
+      // « .lu » : texte réservé au lecteur d'écran, réduit à 1 px exprès.
+      coupe: [f, e, ...f.querySelectorAll('h2, p, strong, b, i, button')].filter((x) => !x.classList.contains('lu')).filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map((x) => x.id || x.className || x.tagName),
       dehors: cadre.left < 0 || cadre.right > innerWidth + 1 || cadre.top < 0 || cadre.bottom > innerHeight + 1,
       petits: [...f.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 48).map((b) => b.id),
     };
@@ -5248,7 +5248,10 @@ test('cases centrées : « À améliorer » de une à huit cases, même taille, 
   for (const viewport of [{ width: 320, height: 568 }, { width: 412, height: 891 }]) {
     const { page, fermer } = await ouvrir('', { viewport });
     const largeurs = new Set();
-    for (const [combien, attendu] of [[1, [1]], [2, [2]], [3, [3]], [4, [4]], [5, [4, 1]], [7, [4, 3]], [8, [4, 4]]]) {
+    // Fiche en petits colis (02/01/2027) : cinq par ligne sous 360 px, six au-delà.
+    const parLigne = viewport.width < 360 ? 5 : 6;
+    for (const combien of [1, 2, 3, 4, 5, 7, 8]) {
+      const attendu = combien <= parLigne ? [combien] : [parLigne, combien - parLigne];
       const meilleurs = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, niveaux[i].m + (i < combien ? 1 : 0)]));
       await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: m, vus: ['tuto'] })), meilleurs);
       await page.goto(`${url}?n=${combien}#tournees`);
@@ -9454,4 +9457,32 @@ test('couleurs : indices et tampons colorés sur l’écran de victoire, les sta
   assert.equal(await style('#question li.express .marque svg', 'color'), orange);
   assert.equal(await style('#question li.standard .marque svg', 'color'), bleu);
   await fermer();
+});
+
+test('fiche du rush : bons des tampons en tête, colis serrés, « Fermer » et « Lancer » en bons coupés', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const { page, fermer } = await ouvrir('', { viewport: { width, height } });
+    // Chapitre 1 livré : trois Standard (+1), deux Différé (+12), le reste en Express.
+    const meilleurs = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, niveaux[i].m + (i < 3 ? 1 : i < 5 ? 12 : 0)]));
+    await page.evaluate((m) => localStorage.setItem('rush-parcels', JSON.stringify({ v: 1, classement: 2, meilleurs: m, vus: ['tuto'] })), meilleurs);
+    await page.goto(`${url}?neuf#tournees`);
+    await page.locator('#chapitres button').first().click();
+    await page.locator('#liste .ameliorer').click();
+    await page.locator('#question-niveaux button').first().waitFor();
+    assert.deepEqual((await page.locator('#question .rush-bons li').evaluateAll((l) => l.map((e) => [...e.children].map((x) => x.textContent).join(' ')))).map((t) => t.replace(/\s+/g, ' ').trim()), ['Standard 3 colis', 'Différé 2 colis', 'En trop +27 coups']);
+    assert.deepEqual(await page.locator('#question .reponses button').evaluateAll((l) => l.filter((b) => b.offsetParent).map((b) => [b.classList.contains('coupon'), b.querySelector('.n')?.textContent])), [[true, 'Fermer'], [true, 'Lancer · 5']]);
+    const cases = await page.locator('#question-niveaux button').evaluateAll((l) => l.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height, Math.round(r.top)]; }));
+    for (const [l, h] of cases) assert.ok(l >= 47.5 && h >= 47.5 && h <= 64, `${width} : case ${l}×${h}`);
+    assert.equal(new Set(cases.map((c) => c[2])).size, 1, `${width} : cinq colis sur une ligne`);
+    // Rien ne se chevauche : colis sous les bons, boutons sous les colis ; les bons colorés sur toute leur largeur.
+    const boite = await page.evaluate(() => { const r = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()); return { bons: Math.max(...r('#question .rush-bons li').map((x) => x.bottom)), haut: Math.min(...r('#question-niveaux button').map((x) => x.top)), bas: Math.max(...r('#question-niveaux button').map((x) => x.bottom)), gestes: Math.min(...r('#question .reponses button').filter((x) => x.height).map((x) => x.top)), ecart: Math.max(...[...document.querySelectorAll('#question .rush-bons li')].map((li) => li.clientWidth - li.firstElementChild.getBoundingClientRect().width)) }; });
+    assert.ok(boite.haut >= boite.bons && boite.gestes >= boite.bas && boite.ecart < 1, `${width} : ${JSON.stringify(boite)}`);
+    assert.ok(await page.locator('#question').evaluate((q) => q.scrollHeight <= q.clientHeight + 1), `${width} : la fiche défile`);
+    // Les autres fiches gardent leurs boutons ordinaires.
+    await page.locator('#question-non').click();
+    await page.locator('#liste .aide-chapitre').click();
+    await page.locator('#question-oui').waitFor();
+    assert.equal(await page.locator('#question .reponses .coupon').count(), 0);
+    await fermer();
+  }
 });
