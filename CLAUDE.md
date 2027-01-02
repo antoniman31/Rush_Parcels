@@ -160,6 +160,8 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Minimum masqué à l’accueil et au colis du jour (décidé le 02/01/2027), comme au ticket des chapitres : le bordereau dit « Minimum masqué » avec le cadenas sous le chapitre ; le ticket du colis du jour ne montre que le cadenas tant qu’il n’est ni livré ni raté, ensuite « Ton record » revient.
 - Fond des fiches (décidé le 02/01/2027) : derrière toute fiche, la surprise et le bilan sans rideau compris, le jeu passe en noir et blanc sous un voile sombre (`--voile`), sans flou. Les bandeaux « Annonces discrètes » ne sont pas des fiches.
 - Couleurs des tampons (décidé le 02/01/2027) : Express à la couleur du thème, Standard bleu, Différé brun, toujours avec l’icône et le nom. Bons des chapitres et du colis du jour en aplat ; piste de la partie avec les motifs plein, rayé et pâle (remplace les zones à la seule couleur du thème) ; la fiche d’un colis livré prend la couleur du tampon sur tout son haut. Les cachets de fin de partie et ceux qui tombent sur le plateau aussi ; « Non livré » reste rouge, « Record » et « Expédié » ne changent pas.
+- Indices notés avec le record (décidé le 02/01/2027) : la fiche d’un colis ou d’un jour livré dit, dans une case « utilisé », les indices de l’essai qui a donné le record, ou « aucun » ; un gain garde sa case « gagné » à côté. Record d’avant la mise à jour : pas de case, on ne sait pas. À score égal, l’essai le moins aidé fait foi. Gardé dans `usages`.
+- Pastilles d’indices (décidé le 02/01/2027) : jaune le normal, bleu le spécial, à l’accueil, sur le bouton « Indice », sur la fiche des deux indices et dans les primes.
 
 ### Commandes
 

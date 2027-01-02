@@ -22,7 +22,7 @@ import { DUREES, lever, baisser, immobiliser } from './rideau.js';
 import { chercherMaj, surveillerMaj } from './maj.js';
 import { dessinCaisse, dessinExpress, teintesExpress, dessinSecond, variantes, refDe, REFS } from './dessins.js';
 import { ONGLETS, series, cleSerie, duree, parColis, noterSerie, PENALITE } from './chrono.js';
-import { INDICES_DE_DEPART, NORMAUX_DU_JOUR, normauxOuverts, indice, direCoup, scoreRetenu, normaux, noterAide, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE, EXPRESS_PAR_INDICE, indicesAcquis, expressParChapitre, chapitreDe as cleChapitre } from './indice.js';
+import { INDICES_DE_DEPART, NORMAUX_DU_JOUR, normauxOuverts, indice, direCoup, scoreRetenu, normaux, noterAide, noterUsage, depenserSpecial, speciauxRestants, speciauxOuverts, speciauxIci, SPECIAUX_PAR_NIVEAU, SPECIAUX_PAR_CHAPITRE, EXPRESS_PAR_INDICE, indicesAcquis, expressParChapitre, chapitreDe as cleChapitre } from './indice.js';
 import { resoudre } from './solver.js';
 import { tournees, PAR_TOURNEE, TOURNEES_DEPOT, GROUPES } from './tournees.js';
 import { PAR_DEPOT, SEUIL_DEPOT, depotDe, numeroAffiche, bornes, dernierDuDepot, livresDepot, depotOuvert, premierDepot, nomDepot } from './depots.js';
@@ -106,6 +106,7 @@ let boutons = [];
 let chapitreVise = 0; // chapitre à ouvrir en quittant une victoire : celui du niveau joué, pas celui en cours
 let aide = false; // un indice normal a été demandé pendant cet essai : plus d'Express
 let essaiCompte = false; // colis du jour : cet essai est déjà décompté
+let usage = [0, 0]; // indices [normaux, spéciaux] pris pendant cet essai, notés avec le record
 let special = false; // un indice spécial a servi pendant cet essai : l'Express ne rapportera pas d'indice
 let lache = 0; // là où le doigt a laissé la pièce, en pixels : l'animation repart de là
 let gagne = 0; // indices rapportés par la victoire en cours
@@ -205,7 +206,7 @@ function garderPartie() {
   if (mode === 'course') return; // une course ne se reprend pas, et n'écrase pas la partie en cours
   try {
     if (joues() === 0 && !aide && !special && !essaiCompte) localStorage.removeItem(clePartie());
-    else localStorage.setItem(clePartie(), noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye, special, payeSpecial, compte: essaiCompte }));
+    else localStorage.setItem(clePartie(), noter({ cle: `${mode}/${numero}`, g: actuel().g, historique, pieces, aide, paye, special, payeSpecial, compte: essaiCompte, usage }));
   } catch {
     signaler('Partie en cours non enregistrée', STOCKAGE);
   }
@@ -1329,10 +1330,18 @@ function boutonNiveau(n, actuel, prefixe, action = null) {
 
 // La fiche d'un colis livré : le même carton emballé que la fiche d'un jour, avec Rejouer et Solution.
 let solutionNiveau = ''; // « jeu/22 » : le niveau dont on vient revoir la solution
+// « utilisé » : les indices de l'essai du record. Rien si le record date d'avant qu'on les note.
+function bonUsage(cle) {
+  const u = progression.usages[cle];
+  if (!u) return [];
+  const [normal, special] = u;
+  return [[normal || special ? pastillesGain({ normal, special }) : 'aucun', `utilisé<span class="lu">\u00a0: ${normal || special ? motsGain({ normal, special }) : 'aucun indice'}</span>`]];
+}
+
 async function ficheNiveau(n, prefixe, coups = progression[MODES[prefixe].champ][n]) {
   const plateau = MODES[prefixe].niveau(n);
   const note = tampon(coups, plateau.m);
-  const bons = [[coups, coups > 1 ? 'tes coups' : 'ton coup'], ...(progression.masquer ? [] : [[plateau.m, 'minimum']])];
+  const bons = [[coups, coups > 1 ? 'tes coups' : 'ton coup'], ...(progression.masquer ? [] : [[plateau.m, 'minimum']]), ...bonUsage(`${prefixe}/${n}`)];
   const titre = `Niveau ${numeroAffiche(n)}`;
   await demander({ image: ICONES_MODES[prefixe], sujet: titre, note: note.nom, titre: `${titre}, ${note.nom}`, texte: '', non: 'Solution', ferme: solutionFermee(coups, plateau.m), oui: 'Rejouer', resume: { plateau, bons, emballe: note.id } });
   const choix = $('question').returnValue;
@@ -1860,13 +1869,14 @@ function commencer(n) {
   historique = [];
   aide = false;
   special = false;
+  usage = [0, 0];
   gagne = 0;
   chapitreIndice = null;
   let gardee = null;
   try {
     if (mode !== 'course') gardee = reprendre(localStorage.getItem(clePartie()), `${mode}/${n}`, actuel().g);
   } catch { /* stockage refusé : on repart du début */ }
-  if (gardee) ({ pieces, historique, aide, paye, special, payeSpecial } = gardee);
+  if (gardee) ({ pieces, historique, aide, paye, special, payeSpecial, usage } = gardee);
   essaiCompte = Boolean(gardee?.compte);
   montrerEssais();
   dernierGeste = performance.now();
@@ -2420,6 +2430,9 @@ async function montrerIndice() {
     sauver();
     libelleIndice();
   }
+  // Un indice déjà payé, revu après « Recommencer », compte aussi pour ce nouvel essai.
+  const sorte = avecSpecial ? 1 : 0;
+  if (!revu || !usage[sorte]) usage[sorte] += 1;
   if (avecSpecial) special = true;
   else aide = true;
   const ombre = document.createElement('span');
@@ -2473,6 +2486,7 @@ function conclure(piece) {
     progression = mode === 'jour'
       ? livrerJour(progression, numero, score)
       : prog.reussir(progression, numero, score, MODES[mode].champ);
+    progression = noterUsage(progression, cleSpeciale(), recordAvant, score, usage);
     progression = noterAide(progression, cleSpeciale(), { avant: recordAvant <= actuel().m, express: score <= actuel().m, special });
     progression = offrir(progression, PALIER_DE[mode]);
     sauver();
@@ -2823,6 +2837,7 @@ async function ficheJour(date, coups = progression.jour[date], gain = gainsParJo
   const bons = [
     [coups, coups > 1 ? 'tes coups' : 'ton coup'],
     ...(progression.masquer ? [] : [[min, 'minimum']]),
+    ...bonUsage(`jour/${date}`),
     ...(gain ? [[pastillesGain(gain), `gagné<span class="lu">\u00a0: ${motsGain(gain)}</span>`]] : []),
   ];
   const ferme = solutionFermee(coups, min);
