@@ -2404,10 +2404,6 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 .tampon.cachet.standard b { background: var(--tampon-standard); }
 .tampon.cachet.differe b { background: var(--tampon-differe); }
 
-/* Les indices ont partout la même pastille : jaune le normal, bleu le spécial. */
-:is(.reserves, #indice, #question-cartes, .primes) .icone:is([data-nom='lightbulb'], [data-nom='diamond']) { box-sizing: content-box; padding: 2px; border: 1px solid #241a10; border-radius: 50%; color: #241a10; }
-:is(.reserves, #indice, #question-cartes, .primes) .icone[data-nom='lightbulb'] { background: var(--indice); }
-:is(.reserves, #indice, #question-cartes, .primes) .icone[data-nom='diamond'] { background: var(--special); }
 
 /* Étagères et calendrier : le contour et l'icône de l'étiquette prennent la couleur du tampon. L'étiquette est blanche dans les deux thèmes. */
 /* Pas dans le mois des Missions : l'étiquette y fait 16 px, un contour épais écraserait son icône. */
@@ -2432,3 +2428,16 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 /* Un filet fixe par aplat : l'orange et le brun ne se détachent pas assez du caramel du thème. */
 .repartition .express, .legende .express::before { box-shadow: inset 0 0 0 1px var(--encre); }
 .repartition .differe, .legende .differe::before { box-shadow: inset 0 0 0 1px var(--etiquette); }
+
+/* Les indices ont partout la même pastille : jaune le normal, bleu le spécial. En ombre, pour ne rien déplacer. */
+.icone:is([data-nom='lightbulb'], [data-nom='diamond']) { margin-inline: 3px; border-radius: 50%; color: #241a10; }
+.icone[data-nom='lightbulb'] { background: var(--indice); box-shadow: 0 0 0 2px var(--indice), 0 0 0 3px #241a10; }
+.icone[data-nom='diamond'] { background: var(--special); box-shadow: 0 0 0 2px var(--special), 0 0 0 3px #241a10; }
+/* Pas de pastille dans un rond déjà coloré, ni sur « Payé », qui est un état du calendrier et non un stock. */
+:is(.gain, .legende-mois .haut, .colis-marque, .marque) .icone:is([data-nom='lightbulb'], [data-nom='diamond']) { box-shadow: none; background: none; }
+/* Les tampons gardent leur couleur partout où leur icône est posée sur une carte ; sur un aplat, elle suit le texte. */
+.icone:is([data-nom='bolt'], .de-express) { color: light-dark(var(--encre-accent), color-mix(in srgb, var(--encre-accent) 55%, var(--texte))); }
+.icone.de-standard { color: light-dark(var(--tampon-standard), color-mix(in srgb, var(--tampon-standard) 45%, var(--texte))); }
+.icone.de-differe { color: light-dark(var(--tampon-differe), color-mix(in srgb, var(--tampon-differe) 45%, var(--texte))); }
+:is(.tampons b, .cachet, .entete, .milieu, .colis-marque, .ligne-reglage, button.principal) .icone:is([data-nom='bolt'], .de-express, .de-standard, .de-differe) { color: inherit; }
+#question-aide .differe { --bord-marque: var(--tampon-differe); }
