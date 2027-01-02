@@ -4749,9 +4749,14 @@ test('statistiques : Express, Standard et Différé se distinguent dans tous les
       // Le motif distingue Standard sans dépendre de la couleur ; ses rayures doivent se voir sur la carte.
       for (const l of ['', 'Legende']) {
         assert.deepEqual(['express', 'standard', 'differe'].map((n) => c[n + l][1].includes('repeating-linear-gradient')), [false, true, false], ou);
-        // Le caramel est trop clair pour s'écarter seul de Différé : un contour les sépare, bien visible contre les deux.
-        for (const n of ['express', 'standard', 'differe']) assert.ok(c[n + l][2].includes(c.trait) && c[n + l][2].includes('inset'), `${ou} : ${n} sans contour`);
-        for (const n of ['express', 'differe']) assert.ok(ratio(hexa(c.trait), hexa(c[n + l][0])) >= 3 || (n === 'express' && ratio(hexa(c[`express${l}`][0]), hexa(c[`differe${l}`][0])) >= 3), `${ou} : contour de ${n} peu visible`);
+        // Chaque aplat porte un filet qui tranche avec lui : l'orange et le brun ne dépendent plus du caramel du thème.
+        assert.ok(c[`standard${l}`][2].includes(c.trait) && c[`standard${l}`][2].includes('inset'), `${ou} : standard sans contour`);
+        for (const n of ['express', 'differe']) {
+          const [fond, , ombre] = c[n + l], filet = ombre.match(/(rgba?|color)\([^)]*\)/)?.[0];
+          assert.ok(filet && ombre.includes('inset'), `${ou} : ${n} sans contour`);
+          assert.ok(ratio(hexa(filet), hexa(fond)) >= 3, `${ou} : contour de ${n} peu visible`);
+          assert.ok(Math.max(ratio(hexa(filet), hexa(c.carte[0])), ratio(hexa(fond), hexa(c.carte[0]))) >= 3, `${ou} : ${n} se perd sur la carte`);
+        }
         assert.ok(c[`standard${l}`][1].includes(c.trait), `${ou} : rayures sans filet`);
       }
       assert.ok(ratio(hexa(c.trait), hexa(c.carte[0])) >= 3, `${ou} : rayures peu visibles`);
@@ -9403,5 +9408,27 @@ test('couleurs des tampons : étiquettes des cartons et légendes', async () => 
   assert.equal(await couleur('#liste .niveaux .differe .colis-marque'), brun);
   assert.equal(await couleur('.legende-mois .standard .icone'), bleu);
   assert.equal(await couleur('.legende-mois .differe .icone'), brun);
+  await fermer();
+});
+
+// Choisi par Antoni : Express est orange partout, dans les huit thèmes ; les boutons gardent la couleur du thème.
+test('couleurs des tampons : Express est orange partout, quel que soit le thème', async () => {
+  const orange = 'rgb(232, 115, 29)', bleu = 'rgb(47, 95, 138)', brun = 'rgb(107, 79, 51)';
+  const { page, fermer } = await ouvrirChapitre({}, { reducedMotion: 'reduce' });
+  await page.evaluate(() => { document.documentElement.dataset.ambiance = 'froid'; });
+  const fond = (q, pseudo) => page.locator(q).first().evaluate((e, p) => getComputedStyle(e, p).backgroundColor, pseudo);
+  assert.equal(await fond('#ecran-tournees .tampons .express b, #liste .tampons .express b, .tampons .express b'), orange);
+  await page.goto(`${url}?a`);
+  await page.locator('#avancee i').first().waitFor();
+  assert.equal(await fond('#bilan-tournee i.express'), orange);
+  assert.match(await page.locator('#mode-tournees .avancee i').first().getAttribute('style') ?? '', /--tampon-express/);
+  await page.goto(`${url}?b#jeu/25`);
+  await page.locator('.piece').first().waitFor();
+  assert.equal(await fond('.zones .express', '::before'), orange);
+  await page.goto(`${url}?c#stats`);
+  await page.locator('#repartition').waitFor();
+  assert.equal(await fond('.repartition .express'), orange);
+  assert.equal(await fond('.repartition .differe'), brun);
+  assert.ok((await page.locator('.repartition .standard').evaluate((e) => getComputedStyle(e).backgroundImage)).includes(bleu));
   await fermer();
 });

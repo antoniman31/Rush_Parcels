@@ -99,3 +99,6 @@
 - [ ] S26 : jouer un niveau avec un indice puis ouvrir sa fiche (« utilisé ») ; le rejouer sans indice à score égal ou meilleur (« aucun ») ; pastilles jaunes et bleues.
 
 - [ ] S26 : étiquettes des cartons et légendes (chapitres, calendrier, mois des Missions), en clair et en sombre.
+
+- [ ] S26 : Express orange sur chaque écran, statistiques en couleur, dans deux thèmes et en sombre.
+- [ ] Camion et Sans faute : les cases d’avancée gardent la couleur du thème, à revoir avec leur refonte.

@@ -30,6 +30,9 @@
   --special: light-dark(#9fd3f5, #9fd3f5);
   --tampon-standard: light-dark(#2f5f8a, #2f5f8a);
   --tampon-differe: light-dark(#6b4f33, #6b4f33);
+  /* Express est orange dans tous les thèmes ; le texte orange posé sur une carte s'éclaircit en sombre. */
+  --tampon-express: #e8731d;
+  --sur-tampon-express: #241a10;
   --sur-tampon: light-dark(#ffffff, #ffffff);
   /* Sur du papier blanc dans les deux thèmes, d'où la même valeur. */
   --encre-danger: light-dark(#b91c1c, #b91c1c);
@@ -2416,3 +2419,16 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 .legende-mois .express .icone { color: light-dark(var(--encre-accent), color-mix(in srgb, var(--encre-accent) 55%, var(--texte))); }
 .legende-mois .standard .icone { color: light-dark(var(--tampon-standard), color-mix(in srgb, var(--tampon-standard) 45%, var(--texte))); }
 .legende-mois .differe .icone { color: light-dark(var(--tampon-differe), color-mix(in srgb, var(--tampon-differe) 45%, var(--texte))); }
+
+/* Express en orange partout où c'est un tampon. La piste d'un record, du camion ou de la solution garde la couleur du thème. */
+:is(.tampons-piste, .piste-express) .express::before, .repartition .express, .legende .express::before, :is(.avancee, #bilan-tournee) i.livre:not(.standard, .differe) { background: var(--tampon-express); }
+.niveaux .express .milieu, .tampons .express b, .tampon.cachet.express b { background: var(--tampon-express); color: var(--sur-tampon-express); }
+:is(.tampons-piste, .piste-express) .express b, .tampon.express:not(.cachet) { color: light-dark(var(--encre-accent), color-mix(in srgb, var(--encre-accent) 55%, var(--texte))); }
+#question[data-tampon='express'] .fiche > .entete { background: var(--tampon-express); color: var(--sur-tampon-express); }
+#question[data-tampon='express'] .fiche > .entete i { background: var(--etiquette); color: var(--encre-accent); }
+/* Statistiques : les mêmes couleurs, Standard gardant ses rayures. */
+.repartition .standard, .legende .standard::before { background: repeating-linear-gradient(135deg, var(--tampon-standard) 0 calc(var(--raie, 5px) - 1px), var(--accent-trait) 0 var(--raie, 5px), var(--etiquette) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
+.repartition .differe, .legende .differe::before { background: var(--tampon-differe); }
+/* Un filet fixe par aplat : l'orange et le brun ne se détachent pas assez du caramel du thème. */
+.repartition .express, .legende .express::before { box-shadow: inset 0 0 0 1px var(--encre); }
+.repartition .differe, .legende .differe::before { box-shadow: inset 0 0 0 1px var(--etiquette); }

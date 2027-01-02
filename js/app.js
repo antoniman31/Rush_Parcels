@@ -1177,7 +1177,7 @@ function afficherAccueil() {
         const nombre = Array.from({ length: t.fin - t.debut + 1 }, (_, i) => t.debut + i).filter((n) => progression[champ][n] && tampon(progression[champ][n], lot[n - 1].m).id === id).length;
         const debut = fin;
         fin += (nombre / (t.fin - t.debut + 1)) * 100;
-        const couleur = id === 'express' ? 'var(--accent)' : `var(--tampon-${id})`;
+        const couleur = `var(--tampon-${id})`;
         return nombre ? [`${couleur} ${debut}% ${fin}%`] : [];
       });
       if (tranches.length) c.style.background = `linear-gradient(90deg, ${tranches.join(', ')}, transparent ${fin}%)`;
@@ -1946,6 +1946,7 @@ function chiffrer(id, texte) {
 function tracer(id, { zones, x }, note = '') {
   const tampons = zones.length === 3 && ['express', 'standard', 'differe'].every((t, i) => zones[i].id === t);
   $(id).classList.toggle('tampons-piste', tampons);
+  $(id).classList.toggle('piste-express', zones[0].nom === 'Express'); // le Sans faute n'a que deux zones
   $(id).replaceChildren(...zones.map((z) => {
     const li = document.createElement('li');
     const nom = document.createElement('b');
