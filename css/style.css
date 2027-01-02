@@ -894,12 +894,13 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 .repartition .express, .legende .express::before { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-trait); }
 /* Rayures : Standard se reconnaît au motif, sans dépendre de la couleur du thème. Un filet foncé les borde : le caramel seul se verrait mal sur la carte. */
 .repartition :is(.standard, .differe), .legende .differe::before { box-shadow: inset 0 0 0 1px var(--accent-trait); }
-.repartition .standard, .legende .standard::before, :is(.avancee, #bilan-tournee) .livre.standard { background: repeating-linear-gradient(135deg, var(--accent) 0 calc(var(--raie, 5px) - 1px), var(--accent-trait) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
+.repartition .standard, .legende .standard::before { background: repeating-linear-gradient(135deg, var(--accent) 0 calc(var(--raie, 5px) - 1px), var(--accent-trait) 0 var(--raie, 5px), var(--carte) var(--raie, 5px) calc(var(--raie, 5px) * 1.8)); }
 .legende .standard::before { --raie: 2px; box-shadow: inset 0 0 0 1px var(--accent-trait); }
-/* Petites cases : le contour garde leur forme quand le motif est clair. */
-:is(.avancee, #bilan-tournee) .livre.standard { --raie: 3px; box-shadow: inset 0 0 0 1px var(--accent-trait); }
-:is(.avancee, #bilan-tournee) .livre.differe { box-shadow: inset 0 0 0 1px var(--accent-trait); }
-.repartition .differe, .legende .differe::before, :is(.avancee, #bilan-tournee) .livre.differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+.repartition .differe, .legende .differe::before { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+/* Accueil : les couleurs des bons des chapitres. Le filet foncé garde la forme de la case. */
+:is(.avancee, #bilan-tournee) .livre:is(.standard, .differe) { box-shadow: inset 0 0 0 1px var(--accent-trait); }
+:is(.avancee, #bilan-tournee) .livre.standard { background: var(--tampon-standard); }
+:is(.avancee, #bilan-tournee) .livre.differe { background: var(--tampon-differe); }
 .mode-stat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e1) var(--e2); align-items: center; padding: var(--e2) 0; line-height: 1.2; }
 .mode-stat span { font-size: 0.8125rem; white-space: nowrap; }
 .mode-stat .jauge { grid-column: 2 / -1; }
@@ -2391,3 +2392,11 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #question[data-tampon='standard'] .fiche > .entete i { color: var(--tampon-standard); }
 #question[data-tampon='differe'] .fiche > .entete i { color: var(--tampon-differe); }
 #question:is([data-tampon='express'], [data-tampon='standard'], [data-tampon='differe']) #question-note .icone { width: 1rem; height: 1rem; margin-right: 3px; vertical-align: -3px; }
+
+/* Cachets d'envoi : l'anneau à la couleur du tampon, le bandeau plein. Express garde l'accent foncé en anneau, jamais l'accent seul en contour. */
+.tampon.cachet.express b { background: var(--accent); color: var(--sur-accent); }
+.tampon.cachet.standard { color: var(--tampon-standard); }
+.tampon.cachet.differe { color: var(--tampon-differe); }
+.tampon.cachet:is(.standard, .differe) b { color: var(--sur-tampon); }
+.tampon.cachet.standard b { background: var(--tampon-standard); }
+.tampon.cachet.differe b { background: var(--tampon-differe); }
