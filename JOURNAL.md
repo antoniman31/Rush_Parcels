@@ -1142,3 +1142,7 @@ Les fiches disent les indices de l’essai du record ; l’indice normal est jau
 ### Étiquettes et légendes aux couleurs des tampons — 02/01/2027
 
 Sur les étagères, le calendrier et leurs légendes, le tampon se lit à la couleur de son icône.
+
+### Express en orange partout — 02/01/2027
+
+Express a la même couleur dans les huit thèmes ; les statistiques reprennent le bleu et le brun, Standard gardant ses rayures.
