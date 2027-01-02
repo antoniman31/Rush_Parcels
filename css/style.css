@@ -299,6 +299,15 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 .zones .express::before { background: var(--accent); }
 .zones .standard::before { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
 .zones .differe::before { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+/* La piste des tampons : les couleurs des bons, avec les motifs plein, rayé et pâle. */
+.tampons-piste b { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.tampons-piste b .icone { flex: none; width: 0.875rem; height: 0.875rem; }
+.tampons-piste .express b { color: var(--accent-trait); }
+.tampons-piste .standard b { color: color-mix(in srgb, var(--tampon-standard) 45%, var(--texte)); }
+.tampons-piste .standard::before { background: repeating-linear-gradient(135deg, var(--tampon-standard) 0 5px, var(--etiquette) 5px 10px); }
+.tampons-piste .differe::before { background: color-mix(in srgb, var(--tampon-differe) 45%, var(--carte)); }
+/* Écran étroit : avec une police large, l'icône faisait déborder « Standard ». */
+@media (max-width: 380px) { .tampons-piste b .icone { display: none; } }
 .zones :is(.vide, .rate, .manque)::before { border-style: dashed; }
 .zones :is(.rate, .manque)::before { border-color: var(--danger); }
 /* Colis raté au camion : la même croix barre la case, le colis et sa place dans la liste. */
@@ -1235,6 +1244,8 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .tampons .express b { background: var(--accent); color: var(--sur-accent); }
 .tampons .standard b { background: var(--tampon-standard); color: var(--sur-tampon); }
 .tampons .differe b { background: var(--tampon-differe); color: var(--sur-tampon); }
+/* Un tampon hors de portée perd sa couleur : le bon pâle et barré se lit d'abord. */
+.tampons .perdu b { background: none; color: var(--texte); }
 
 .bande-chapitre { display: flex; flex: none; align-items: stretch; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); text-align: center; touch-action: pan-y; }
 .bande-chapitre > :is(h2, p) { display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; min-width: 0; margin: 0; padding: 2px; border-right: 2px dashed var(--accent-trait); font: inherit; line-height: 1.15; }
@@ -2372,3 +2383,11 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #question-non.ferme { display: flex; align-items: center; justify-content: center; gap: var(--e1); border-style: dashed; }
 #question-non.ferme .icone { width: 1.125rem; height: 1.125rem; flex: none; }
 #question-non.ferme[hidden] { display: none; }
+
+/* Fiche d'un colis : tout le haut à la couleur du tampon gagné. */
+#question[data-tampon='standard'] .fiche > .entete { background: var(--tampon-standard); color: var(--sur-tampon); }
+#question[data-tampon='differe'] .fiche > .entete { background: var(--tampon-differe); color: var(--sur-tampon); }
+#question:is([data-tampon='standard'], [data-tampon='differe']) .fiche > .entete i { background: var(--etiquette); }
+#question[data-tampon='standard'] .fiche > .entete i { color: var(--tampon-standard); }
+#question[data-tampon='differe'] .fiche > .entete i { color: var(--tampon-differe); }
+#question:is([data-tampon='express'], [data-tampon='standard'], [data-tampon='differe']) #question-note .icone { width: 1rem; height: 1rem; margin-right: 3px; vertical-align: -3px; }

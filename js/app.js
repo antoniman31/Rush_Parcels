@@ -551,7 +551,13 @@ function afficherCalendrier() {
   $('jour-droite').textContent = livre ? `Record ${mien}` : rate ? '0 essai' : '';
   $('seuils-jour').setAttribute('aria-label', progression.masquer ? 'Record et minimum' : 'Tampons possibles');
   if (rate) $('seuils-jour').setAttribute('aria-label', 'Record et minimum');
-  $('seuils-jour').replaceChildren(...(progression.masquer || rate ? [bon('Ton record', mien ? enCoups(mien) : rate ? 'raté' : 'à jouer'), rate && !progression.masquer ? bon('Minimum', enCoups(min)) : bonMinimum()] : bordereau(mien ?? 0, min, false).map((c) => bon(c.nom, c.texte, c))));
+  $('seuils-jour').replaceChildren(...(progression.masquer || rate ? [bon('Ton record', mien ? enCoups(mien) : rate ? 'raté' : 'à jouer'), rate && !progression.masquer ? bon('Minimum', enCoups(min)) : bonMinimum()] : bordereau(mien ?? 0, min, false).map((c) => {
+    const li = bon(c.nom, c.texte, c);
+    li.classList.add(c.id);
+    li.firstElementChild.insertAdjacentHTML('afterbegin', tamponJour(c.id));
+    return li;
+  })));
+  $('seuils-jour').classList.toggle('tampons', !(progression.masquer || rate));
   if (rate) $('seuils-jour').firstChild.lastChild.innerHTML = `${COLIS_BARRE}raté`;
   // Minimum masqué, rien de joué : « Ton record » n'aurait rien à dire.
   const mystere = progression.masquer && !livre && !rate;
@@ -1917,10 +1923,14 @@ function chiffrer(id, texte) {
 
 // La piste du bandeau : ses zones, le colis posé dessus et la note dessous.
 function tracer(id, { zones, x }, note = '') {
+  const tampons = zones.length === 3 && ['express', 'standard', 'differe'].every((t, i) => zones[i].id === t);
+  $(id).classList.toggle('tampons-piste', tampons);
   $(id).replaceChildren(...zones.map((z) => {
     const li = document.createElement('li');
     const nom = document.createElement('b');
     nom.textContent = z.nom;
+    // Les trois tampons seulement : « Ton record » ou « ici » empruntent l'id « express » sans être un tampon.
+    if (tampons) nom.insertAdjacentHTML('afterbegin', tamponJour(z.id));
     li.append(nom);
     if (z.id === 'manque') li.insertAdjacentHTML('beforeend', CROIX);
     if (z.texte) { const seuil = document.createElement('span'); seuil.textContent = z.texte; li.append(' ', seuil); }
@@ -2705,6 +2715,10 @@ function demander({ medaille = null, aide = '', vers = '', info = false, erreur 
   $('question-aide').hidden = !aide;
   $('question-aide').innerHTML = aide;
   d.classList.toggle('resume', Boolean(resume));
+  // Le haut de la fiche prend la couleur du tampon, avec son icône dans la pastille.
+  const tamponne = ['express', 'standard', 'differe'].includes(resume?.emballe) ? resume.emballe : '';
+  d.dataset.tampon = tamponne;
+  if (tamponne) $('question-note').insertAdjacentHTML('afterbegin', tamponJour(tamponne));
   $('question-voile').hidden = !resume;
   $('question-resume').hidden = !resume;
   if (resume) illustrerJour(resume);

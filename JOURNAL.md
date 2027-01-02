@@ -1122,3 +1122,7 @@ La solution donnait le minimum et les coups à qui n’avait pas l’Express : A
 ### Fond en noir et blanc — 02/01/2027
 
 Antoni voulait un fond flouté derrière les fiches, puis, maquettes à l’appui, a choisi le noir et blanc sans flou, voile foncé.
+
+### Couleurs des tampons — 02/01/2027
+
+Les couleurs des bons des chapitres gagnent le colis du jour, la piste de la partie (motifs gardés) et le haut des fiches d’un colis.

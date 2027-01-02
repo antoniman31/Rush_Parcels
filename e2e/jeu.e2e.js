@@ -9291,3 +9291,29 @@ test('fond des fiches : noir et blanc sans flou, surprise et bilan sans rideau c
   assert.deepEqual(fonds.fiche, fonds.surprise);
   await fermer();
 });
+
+// Choisi par Antoni : chaque tampon a sa couleur et son icône, dans la partie, au colis du jour et sur la fiche d'un colis.
+test('couleurs des tampons : piste, bons du colis du jour et haut de la fiche', async () => {
+  for (const [width, height] of [[320, 568], [412, 891]]) {
+    const ou = `${width}×${height}`;
+    const { page, fermer } = await ouvrirChapitre({}, { viewport: { width, height }, reducedMotion: 'reduce' });
+    const fond = (q) => page.locator(q).first().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]);
+    // La fiche d'un colis à deux coups de trop : tout le haut en Standard, l'icône dans la pastille.
+    await page.locator('#liste .niveaux button').nth(1).click();
+    await page.locator('#question[open]').waitFor();
+    assert.equal((await fond('#question .fiche > .entete'))[0], 'rgb(47, 95, 138)', ou);
+    assert.equal(await page.locator('#question-note svg').count(), 1, ou);
+    await page.locator('#question-oui').click();
+    await page.locator('.piece').first().waitFor();
+    assert.equal(await page.locator('#bordereau li b svg').count(), 3, ou);
+    assert.match((await page.locator('#bordereau li.standard').evaluate((e) => getComputedStyle(e, '::before').backgroundImage)), /rgb\(47, 95, 138\)/, ou);
+    assert.equal(await page.locator('#bordereau').evaluate((e) => [...e.querySelectorAll('li')].some((li) => li.scrollWidth > li.clientWidth + 1)), false, ou);
+    await page.evaluate(() => { location.hash = 'calendrier'; });
+    await page.locator('#seuils-jour li').first().waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#seuils-jour li b svg').count(), 3, ou);
+    assert.equal((await fond('#seuils-jour li.standard b'))[0], 'rgb(47, 95, 138)', ou);
+    assert.equal((await fond('#seuils-jour li.differe b'))[0], 'rgb(107, 79, 51)', ou);
+    assert.equal(await page.locator('#seuils-jour').evaluate((e) => [...e.querySelectorAll('b')].some((b) => b.checkVisibility() && b.scrollWidth > b.clientWidth + 1)), false, ou);
+    await fermer();
+  }
+});

@@ -91,3 +91,5 @@
 - [ ] S26 : « Solution » avec cadenas sur un colis sans Express, ouverte en Express ; fiche « Colis sorti ! » au dernier coup.
 
 - [ ] S26 : ouvrir une fiche, la surprise : fond noir et blanc, net.
+
+- [ ] S26 : couleurs des tampons en partie, au colis du jour et sur la fiche d’un colis, thèmes clair et sombre.
