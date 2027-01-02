@@ -2405,3 +2405,14 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 :is(.reserves, #indice, #question-cartes, .primes) .icone:is([data-nom='lightbulb'], [data-nom='diamond']) { box-sizing: content-box; padding: 2px; border: 1px solid #241a10; border-radius: 50%; color: #241a10; }
 :is(.reserves, #indice, #question-cartes, .primes) .icone[data-nom='lightbulb'] { background: var(--indice); }
 :is(.reserves, #indice, #question-cartes, .primes) .icone[data-nom='diamond'] { background: var(--special); }
+
+/* Étagères et calendrier : le contour et l'icône de l'étiquette prennent la couleur du tampon. L'étiquette est blanche dans les deux thèmes. */
+/* Pas dans le mois des Missions : l'étiquette y fait 16 px, un contour épais écraserait son icône. */
+.niveaux button.colis .colis-marque, #calendrier .colis-marque { border-width: 2.5px; }
+:is(.niveaux, #calendrier, .mois) .express .colis-marque, :is(.niveaux, #calendrier, .mois) .express.colis .colis-marque { border-color: var(--encre-accent); color: var(--encre-accent); }
+:is(.niveaux, #calendrier, .mois) .standard .colis-marque, :is(.niveaux, #calendrier, .mois) .standard.colis .colis-marque { border-color: var(--tampon-standard); color: var(--tampon-standard); }
+:is(.niveaux, #calendrier, .mois) .differe .colis-marque, :is(.niveaux, #calendrier, .mois) .differe.colis .colis-marque { border-color: var(--tampon-differe); color: var(--tampon-differe); }
+/* Légendes : posées sur la carte, le bleu et le brun s'éclaircissent en thème sombre pour rester visibles. */
+.legende-mois .express .icone { color: light-dark(var(--encre-accent), color-mix(in srgb, var(--encre-accent) 55%, var(--texte))); }
+.legende-mois .standard .icone { color: light-dark(var(--tampon-standard), color-mix(in srgb, var(--tampon-standard) 45%, var(--texte))); }
+.legende-mois .differe .icone { color: light-dark(var(--tampon-differe), color-mix(in srgb, var(--tampon-differe) 45%, var(--texte))); }

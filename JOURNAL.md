@@ -1138,3 +1138,7 @@ Les barres de l’accueil, leur légende et les cachets de fin prennent les coul
 ### Indices du record et pastilles en couleur — 02/01/2027
 
 Les fiches disent les indices de l’essai du record ; l’indice normal est jaune et le spécial bleu partout où leur compte se lit en jeu.
+
+### Étiquettes et légendes aux couleurs des tampons — 02/01/2027
+
+Sur les étagères, le calendrier et leurs légendes, le tampon se lit à la couleur de son icône.
