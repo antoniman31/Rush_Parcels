@@ -162,6 +162,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Couleurs des tampons (décidé le 02/01/2027) : Express à la couleur du thème, Standard bleu, Différé brun, toujours avec l’icône et le nom. Bons des chapitres et du colis du jour en aplat ; piste de la partie avec les motifs plein, rayé et pâle (remplace les zones à la seule couleur du thème) ; la fiche d’un colis livré prend la couleur du tampon sur tout son haut. Les cachets de fin de partie et ceux qui tombent sur le plateau aussi ; « Non livré » reste rouge, « Record » et « Expédié » ne changent pas.
 - Indices notés avec le record (décidé le 02/01/2027) : la fiche d’un colis ou d’un jour livré dit, dans une case « utilisé », les indices de l’essai qui a donné le record, ou « aucun » ; un gain garde sa case « gagné » à côté. Record d’avant la mise à jour : pas de case, on ne sait pas. À score égal, l’essai le moins aidé fait foi. Gardé dans `usages`.
 - Pastilles d’indices (décidé le 02/01/2027) : jaune le normal, bleu le spécial, à l’accueil, sur le bouton « Indice », sur la fiche des deux indices et dans les primes.
+- Étiquettes des cartons et légendes (décidé le 02/01/2027) : contour et icône à la couleur du tampon, fond inchangé. Sur l’étiquette, Express garde son orange : l’accent foncé se confondait avec le brun du Différé.
 
 ### Commandes
 

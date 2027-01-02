@@ -9392,3 +9392,16 @@ test('indices : la fiche d’un colis dit ceux du record, et les pastilles sont 
   assert.deepEqual(await usage(), [0, 0]);
   await fermer();
 });
+
+// Choisi par Antoni : sur les étagères et dans les légendes, le tampon se voit à la couleur de son icône.
+test('couleurs des tampons : étiquettes des cartons et légendes', async () => {
+  const { page, fermer } = await ouvrirChapitre();
+  const bleu = 'rgb(47, 95, 138)', brun = 'rgb(107, 79, 51)';
+  const couleur = (q, prop = 'color') => page.locator(q).first().evaluate((e, p) => getComputedStyle(e)[p], prop);
+  assert.equal(await couleur('#liste .niveaux .standard .colis-marque'), bleu);
+  assert.equal(await couleur('#liste .niveaux .standard .colis-marque', 'borderTopColor'), bleu);
+  assert.equal(await couleur('#liste .niveaux .differe .colis-marque'), brun);
+  assert.equal(await couleur('.legende-mois .standard .icone'), bleu);
+  assert.equal(await couleur('.legende-mois .differe .icone'), brun);
+  await fermer();
+});

@@ -97,3 +97,5 @@
 - [ ] S26 : barres de l’accueil (grandes et cases des modes) et cachets de fin aux couleurs des tampons ; Standard et Différé se distinguent en thème sombre.
 
 - [ ] S26 : jouer un niveau avec un indice puis ouvrir sa fiche (« utilisé ») ; le rejouer sans indice à score égal ou meilleur (« aucun ») ; pastilles jaunes et bleues.
+
+- [ ] S26 : étiquettes des cartons et légendes (chapitres, calendrier, mois des Missions), en clair et en sombre.
