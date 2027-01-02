@@ -1317,9 +1317,10 @@ async function ficheNiveau(n, prefixe, coups = progression[MODES[prefixe].champ]
   const note = tampon(coups, plateau.m);
   const bons = [[coups, coups > 1 ? 'tes coups' : 'ton coup'], ...(progression.masquer ? [] : [[plateau.m, 'minimum']])];
   const titre = `Niveau ${numeroAffiche(n)}`;
-  await demander({ image: ICONES_MODES[prefixe], sujet: titre, note: note.nom, titre: `${titre}, ${note.nom}`, texte: '', non: 'Solution', oui: 'Rejouer', resume: { plateau, bons, emballe: note.id } });
+  await demander({ image: ICONES_MODES[prefixe], sujet: titre, note: note.nom, titre: `${titre}, ${note.nom}`, texte: '', non: 'Solution', ferme: solutionFermee(coups, plateau.m), oui: 'Rejouer', resume: { plateau, bons, emballe: note.id } });
   const choix = $('question').returnValue;
   if (choix !== 'oui' && choix !== 'non') return;
+  if (choix === 'non' && solutionFermee(coups, plateau.m)) return direFermee();
   solutionNiveau = choix === 'non' ? `${prefixe}/${n}` : '';
   location.hash = `${prefixe}/${n}`;
 }
@@ -1690,6 +1691,35 @@ function montrerGuide() {
   afficherGuide(`Étape ${historique.length + 1} sur ${actuel().m}`, regle + geste, 'Passer le tuto', cleTuto(mode));
 }
 
+// La solution donne le minimum et les coups : elle ne s'ouvre qu'avec l'Express du colis, sinon on le prendrait sans mérite.
+// Le mode test, lui, ouvre tout.
+const solutionFermee = (coups, min) => !modeTest && !(coups <= min);
+const fermeeIci = () => solutionFermee(progression[MODES[mode].champ]?.[numero], actuel().m);
+
+// « passe » : un jour qui ne se rejoue plus, son Express n'est plus à prendre.
+const direFermee = (passe = false) => demander({ image: 'lock', sujet: 'Solution', titre: 'Solution fermée', texte: passe ? 'Elle s’ouvre avec l’Express, et ce jour ne se rejoue plus.' : 'Elle s’ouvre avec l’Express de ce colis.', oui: 'Compris' });
+
+const voirSolution = () => (fermeeIci() ? direFermee(mode === 'jour' && !jourOuvert(numero, dateParis(new Date()))) : revoirSolution());
+
+function boutonSolution(b) {
+  const ferme = fermeeIci();
+  couper(b, icone(ferme ? 'lock' : 'visibility'), 'Solution');
+  b.classList.toggle('ferme', ferme);
+  if (ferme) b.setAttribute('aria-label', 'Solution, fermée');
+  else b.removeAttribute('aria-label');
+}
+
+// La porte se referme d'abord sur le colis : la fiche ne doit pas couvrir sa sortie.
+async function direFinSolution(la) {
+  const encore = () => relecture === la && la.rang === la.coups.length && !$('ecran-jeu').hidden;
+  if (!encore() || $('question').open) return;
+  await demander({ image: 'visibility', sujet: 'Solution', note: enCoups(la.coups.length), titre: 'Colis sorti\u00a0!', texte: '', non: 'Revoir la solution', oui: 'Quitter' });
+  const choix = $('question').returnValue;
+  if (!encore()) return;
+  if (choix === 'oui') $('retour').click(); // d'où l'on vient, comme la flèche
+  else if (choix === 'non') { montrerEtape(0); if (!sansMouvement()) lireRelecture(); }
+}
+
 // Relecture de la solution au minimum : elle ne touche ni à la partie ni aux scores.
 let relecture = null; // { etats, coups, rang, minuteur }
 
@@ -1722,6 +1752,8 @@ function revoirSolution() {
 function montrerEtape(rang) {
   const { etats, coups } = relecture;
   relecture.rang = rang;
+  clearTimeout(relecture.fin);
+  if (rang === coups.length) { const la = relecture; la.fin = setTimeout(() => direFinSolution(la), 900); }
   effacerIndice();
   etats[rang].forEach((p, i) => {
     if (p.fixe) return;
@@ -1769,6 +1801,7 @@ function pasRelecture(pas) {
 function arreterRelecture() {
   if (!relecture) return;
   clearInterval(relecture.minuteur);
+  clearTimeout(relecture.fin);
   relecture = null;
   effacerIndice();
   $('fiche-relecture').hidden = $('relecture').hidden = $('guide').hidden = true;
@@ -2142,6 +2175,9 @@ function dessiner() {
     const [gauche, droite] = defaite(vies);
     for (const [bouton, [geste, dessin, nom]] of [[$('reprendre'), gauche], [$('passer'), droite]]) {
       couper(bouton, icone(dessin), nom);
+      bouton.classList.remove('ferme');
+      bouton.removeAttribute('aria-label');
+      if (geste === 'solution') boutonSolution(bouton);
       bouton.dataset.geste = geste;
       bouton.hidden = false;
     }
@@ -2214,6 +2250,7 @@ function dessiner() {
     }
     direResultat('victoire', $('res-titre').textContent.replace(/\s!/, ''), `${joues()} ${$('res-mot').textContent}, tampon ${note.nom}, minimum ${min}`, ...lireLignes(lignes));
     // Colis du jour : on ne rejoue que sans Express et s'il reste un essai ; la solution attend que ce ne soit plus le cas.
+    boutonSolution($('revoir'));
     const encore = mode === 'jour' && rejouable(progression, numero, min);
     const surprise = mode === 'jour' && surpriseEnAttente().length > 0;
     if (mode === 'jour') {
@@ -2655,7 +2692,7 @@ let repondrePrecedente = () => {};
 
 // Pose une question dans un panneau du jeu, à la place des fenêtres du système. Promesse de vrai seulement si le joueur accepte :
 // toucher à côté, revenir en arrière ou changer d'écran vaut refus.
-function demander({ medaille = null, aide = '', vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, app = false, cartes = [], etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], resume = null, dessinCadeau = 'lightbulb' }) {
+function demander({ medaille = null, aide = '', vers = '', info = false, erreur = false, image, sujet, note = '', titre, texte, non, oui, milieu = '', danger = false, ferme = false, app = false, cartes = [], etapes = false, jauge = null, dessinNote = '', apercu = '', caisse = '', cadeau = '', cases: bons = [], suite = '', scene = null, sauvegarde = false, nouveautes: neuves = [], resume = null, dessinCadeau = 'lightbulb' }) {
   const d = $('question');
   d.querySelector('.entete .icone')?.remove(); // pas la première venue : le cadeau et les étapes ont aussi la leur
   $('question-sujet').insertAdjacentHTML('beforebegin', icone(image));
@@ -2673,6 +2710,9 @@ function demander({ medaille = null, aide = '', vers = '', info = false, erreur 
   if (resume) illustrerJour(resume);
   $('question-texte').textContent = texte;
   $('question-non').textContent = non ?? '';
+  $('question-non').classList.toggle('ferme', ferme);
+  if (ferme) { $('question-non').insertAdjacentHTML('afterbegin', icone('lock')); $('question-non').setAttribute('aria-label', `${non}, fermée`); }
+  else $('question-non').removeAttribute('aria-label');
   $('question-non').hidden = !non; // simple message : un seul bouton
   $('question-milieu').textContent = milieu;
   $('question-milieu').hidden = !milieu;
@@ -2760,15 +2800,15 @@ async function ficheJour(date, coups = progression.jour[date], gain = gainsParJo
     ...(progression.masquer ? [] : [[min, 'minimum']]),
     ...(gain ? [[pastillesGain(gain), `gagné<span class="lu">\u00a0: ${motsGain(gain)}</span>`]] : []),
   ];
-  // La solution donnerait l'Express d'un jour qui se rejoue encore.
-  const solution = !jourOuvert(date, dateParis(new Date()));
-  await demander({ image: 'calendar_today', sujet, note, titre: `${sujet}, ${note}`, texte: '', non: solution ? 'Solution' : undefined, oui: 'Fermer', resume: { date, bons, emballe: tampon(coups, min).id } });
-  if ($('question').returnValue !== 'non' || !solution) return;
+  const ferme = solutionFermee(coups, min);
+  await demander({ image: 'calendar_today', sujet, note, titre: `${sujet}, ${note}`, texte: '', non: 'Solution', ferme, oui: 'Fermer', resume: { date, bons, emballe: tampon(coups, min).id } });
+  if ($('question').returnValue !== 'non') return;
+  if (ferme) return direFermee(!jourOuvert(date, dateParis(new Date())));
   solutionDe = date;
   location.hash = `jour/${date}`;
 }
 const MOTS_JOUR = { express: 'Express', standard: 'Standard', differe: 'Différé', rate: 'Raté', manque: 'Manqué', paye: 'Payé' };
-// La fiche d'un jour sans tampon. Minimum masqué : ni minimum, ni solution qui le donnerait.
+// La fiche d'un jour sans tampon. Minimum masqué : le minimum n'est pas dit.
 async function fichePerdu(date, paye = progression.payes.includes(date)) {
   const sujet = `${libelleDate(date).split(' ')[0]} ${Number(date.slice(8))} ${libelleMois(date).split(' ')[0].toLowerCase()}`;
   const etat = paye ? 'paye' : jourPerdu(progression, date) ? 'rate' : 'manque';
@@ -2777,9 +2817,10 @@ async function fichePerdu(date, paye = progression.payes.includes(date)) {
     paye ? ['1', 'spécial payé'] : [`${essaisFaits(progression, date)} / ${ESSAIS_PAR_JOUR}`, 'essais'],
     ...(progression.masquer ? [] : [[colisDu(colis, date).m, 'minimum']]),
   ];
-  const solution = !progression.masquer && !jourOuvert(date, dateParis(new Date()));
-  await demander({ image: 'calendar_today', sujet, note: mot, titre: `${sujet}, ${mot}`, texte: '', non: solution ? 'Solution' : undefined, oui: 'Fermer', resume: { date, bons, emballe: etat } });
-  if ($('question').returnValue !== 'non' || !solution) return;
+  const ferme = solutionFermee(undefined, 0); // pas de tampon, donc pas d'Express
+  await demander({ image: 'calendar_today', sujet, note: mot, titre: `${sujet}, ${mot}`, texte: '', non: 'Solution', ferme, oui: 'Fermer', resume: { date, bons, emballe: etat } });
+  if ($('question').returnValue !== 'non') return;
+  if (ferme) return direFermee(!jourOuvert(date, dateParis(new Date())));
   solutionDe = date;
   location.hash = `jour/${date}`;
 }
@@ -3652,7 +3693,7 @@ function brancherCommandes() {
     chapitreVise = mode === 'jour' ? 0 : groupeDe(numero).numero;
     location.hash = MODES[mode].retour;
   });
-  $('revoir').addEventListener('click', revoirSolution);
+  $('revoir').addEventListener('click', voirSolution);
   $('relecture-suite').addEventListener('click', () => suiteVictoire().click()); // rideau de fin de chapitre compris
   $('relecture-lecture').addEventListener('click', () => (relecture.minuteur ? pauseRelecture() : lireRelecture()));
   $('piece-precedente').addEventListener('click', () => pasRelecture(-1));
@@ -3762,7 +3803,7 @@ function brancherCommandes() {
     series: () => quitterVers(() => { location.hash = 'sans'; }),
     chapitre: () => $('vers-chapitre').click(),
     calendrier: () => { location.hash = 'calendrier'; },
-    solution: () => revoirSolution(),
+    solution: () => voirSolution(),
     passer: () => avancerRush(),
   };
   for (const id of ['reprendre', 'passer']) $(id).addEventListener('click', () => gestes[$(id).dataset.geste]());

@@ -221,7 +221,7 @@ button.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) 
 .coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .n { background-color: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
 /* Un geste sans effet pour l'instant n'est jamais grisé : son haut pâlit, comme un tampon Différé. */
 :is(.actions, .rang) > .coupon:disabled { opacity: 1; }
-:is(.actions, .rang) > .coupon:is(:disabled, .vide) .h { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
+:is(.actions, .rang) > .coupon:is(:disabled, .vide, .ferme) .h { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
 @media (max-width: 380px) { .coupon .n { letter-spacing: -0.03em; } }
 
 /* Flèche, maison, titre, roue : sans flèche, la maison glisse d'elle-même contre le bord. */
@@ -2365,3 +2365,8 @@ svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
   :is(#fiche-chrono, #fiche-sans) .corps { padding-right: var(--e2); }
   :is(#fiche-chrono, #fiche-sans) .aide-chapitre { position: static; align-self: flex-end; }
 }
+
+/* Solution fermée : le cadenas devant le mot, le bouton reste à sa place. */
+#question-non.ferme { display: flex; align-items: center; justify-content: center; gap: var(--e1); border-style: dashed; }
+#question-non.ferme .icone { width: 1.125rem; height: 1.125rem; flex: none; }
+#question-non.ferme[hidden] { display: none; }

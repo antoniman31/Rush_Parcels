@@ -87,3 +87,5 @@
 - [ ] Fiche « Installer le jeu » et ses étapes ; barre de notification au fond du jeu.
 
 - [ ] S26 : réglage « Masquer le minimum », voir le bordereau et le colis du jour avant puis après livraison.
+
+- [ ] S26 : « Solution » avec cadenas sur un colis sans Express, ouverte en Express ; fiche « Colis sorti ! » au dernier coup.

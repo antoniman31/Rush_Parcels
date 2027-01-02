@@ -1796,6 +1796,11 @@ test('jeu : ni défilement ni plateau caché, du tutoriel à la victoire, sur to
     const barre = (await page.locator('#choix-victoire').boundingBox()).y;
     assert.ok(fiche.y >= 0 && fiche.y + fiche.height <= barre, `${width}×${height} accusé caché : ${fiche.y + fiche.height} > ${barre}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) <= height, `${width}×${height} victoire défile`);
+    // Après un indice, pas d'Express : la solution est fermée tant que le colis n'est pas refait.
+    await page.locator('#rejouer').click();
+    await resoudreNiveau(page, 1);
+    await page.locator('#suivant').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(1600);
     await page.locator('#revoir').click();
     // Deux rangées : la suite est sous les commandes, une cible et un écart de plus.
     for (const id of ['#piece-precedente', '#relecture-lecture', '#piece-suivante']) await dansLaBarre(id, 80 + 48 + 8);
@@ -3074,8 +3079,9 @@ test('colis du jour : quatre essais, comptés dès le premier coup, et le dernie
   await raterJour(page, jour);
   assert.match(await page.locator('#defaite').innerText(), /Plus d’essai aujourd’hui/);
   assert.deepEqual(await visibles(), ['Solution', 'Calendrier']);
-  await page.getByRole('button', { name: 'Solution' }).click();
-  assert.deepEqual(await visibles(), ['Précédent', 'Lecture', 'Suivant'], 'aucun bouton vide');
+  await page.getByRole('button', { name: 'Solution, fermée' }).click();
+  assert.match(await page.locator('#question-titre').textContent(), /Solution fermée/); // sans Express, le jour passé compris
+  await page.locator('#question-oui').click();
   await page.goto(`${url}#calendrier`);
   await page.locator('#calendrier button[aria-current]').waitFor();
   assert.equal(await page.locator('#calendrier button[aria-current]').getAttribute('class'), 'rate');
@@ -8540,7 +8546,7 @@ test('calendrier : le jour d’un gain porte une pastille au coin de son colis',
 test('calendrier : un jour livré ouvre sa fiche, avec le plateau, les coups, les gains et la solution', async () => {
   const ouvertes = ['paire:2026-12-02', 'paire:2026-12-04', 'paire:2026-12-06', 'paire:2026-12-08', 'm7:2026-12'];
   for (const [width, height] of [[320, 568], [412, 891]]) {
-    const { page, fermer } = await ouvrirPrimes({ jour: livresJusqua(9, 1), ouvertes }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
+    const { page, fermer } = await ouvrirPrimes({ jour: { ...livresJusqua(9, 1), '2026-12-03': colisDu(colisJour, '2026-12-03').m }, ouvertes }, { viewport: { width, height } }, '2026-12-10', 'calendrier');
     const cases = page.locator('#calendrier button');
     await cases.first().waitFor();
     await cases.nth(1).click();
@@ -8552,7 +8558,7 @@ test('calendrier : un jour livré ouvre sa fiche, avec le plateau, les coups, le
     assert.deepEqual(boite, { defile: 0, large: 0 }, `${width}×${height}`);
     await page.getByRole('button', { name: 'Fermer' }).click();
     assert.equal(await page.evaluate(() => location.hash), '#calendrier');
-    await cases.nth(1).click();
+    await cases.nth(2).click(); // le 3 est en Express : le seul dont la solution s’ouvre
     await page.getByRole('button', { name: 'Solution' }).click();
     await page.locator('#fiche-relecture:visible').waitFor();
     await page.locator('#retour').click();
@@ -8569,7 +8575,8 @@ test('fiche d’un jour : minimum masqué absent, pas de solution tant que le jo
   await cases.nth(9).click();
   const texte = await page.locator('#question[open]').innerText();
   assert.match(texte, /tes coups/);
-  assert.doesNotMatch(texte, /minimum|Solution/); // aujourd’hui sans Express : il se rejoue encore
+  assert.doesNotMatch(texte, /minimum/);
+  assert.equal(await page.locator('#question-non').getAttribute('aria-label'), 'Solution, fermée'); // sans Express, la solution reste fermée
   await fermer();
 });
 // Vu sur la capture : deux gains le même jour passaient l’un sous l’autre, le second coupé.
@@ -8736,7 +8743,7 @@ test('résumé d’un jour raté ou payé : plateau emballé, sans minimum ni so
       const bons = await page.locator('#question-resume ul').innerText();
       assert.match(bons, bon);
       assert.equal(/minimum/.test(bons), !masquer, bons);
-      assert.equal(await page.locator('#question-non').isVisible(), !masquer);
+      assert.equal(await page.locator('#question-non').getAttribute('aria-label'), 'Solution, fermée'); // ni raté ni payé ne donnent l’Express
       await page.locator('#question-oui').click();
     }
     // Un jour réussi a son propre carton, sans hériter de celui d'avant.
@@ -8744,12 +8751,10 @@ test('résumé d’un jour raté ou payé : plateau emballé, sans minimum ni so
     await page.locator('#question[open]').waitFor();
     assert.equal(await page.locator('#question-resume .emballage:is(.express, .standard, .differe)').count(), 1);
     await page.locator('#question-oui').click();
-    if (!masquer) {
-      await page.locator('#calendrier button.rate').first().click();
-      await page.locator('#question-non').click();
-      await page.waitForURL(/#jour\/2026-12-07$/);
-      await page.locator('.piece').first().waitFor();
-    }
+    await page.locator('#calendrier button.rate').first().click();
+    await page.locator('#question-non').click();
+    await page.locator('#question-titre', { hasText: 'Solution fermée' }).waitFor();
+    await page.locator('#question-oui').click();
     await fermer();
   }
 });
@@ -8903,7 +8908,7 @@ test('colis du jour : toucher un jour manqué ouvre son résumé', async () => {
     assert.equal(await page.locator('#question-note').textContent(), 'Manqué');
     assert.equal(await page.locator('#question-resume .emballage.manque').innerText(), 'MANQUÉ');
     assert.equal(/minimum/.test(await page.locator('#question-resume ul').innerText()), !masquer);
-    assert.equal(await page.locator('#question-non').isVisible(), !masquer);
+    assert.equal(await page.locator('#question-non').getAttribute('aria-label'), 'Solution, fermée'); // un jour manqué n’a pas d’Express
     await page.locator('#question-oui').click();
     await fermer();
   }
@@ -9139,9 +9144,9 @@ test('chapitres en colis : toucher un colis livré ouvre sa fiche, avec Rejouer 
   await page.locator('#question-oui').click();
   await page.waitForURL(/#jeu\/22$/, { timeout: 5000 });
   await page.goto(`${url}#tournees`);
-  await page.locator('#liste .niveaux button').nth(1).click();
+  await page.locator('#liste .niveaux button').nth(0).click();
   await page.locator('#question-non').click();
-  await page.waitForURL(/#jeu\/22$/, { timeout: 5000 });
+  await page.waitForURL(/#jeu\/21$/, { timeout: 5000 });
   await page.locator('#fiche-relecture').waitFor({ timeout: 5000 });
   await page.locator('#retour').click();
   await page.waitForURL(/#tournees$/, { timeout: 5000 });
@@ -9235,4 +9240,39 @@ test('minimum masqué : l’accueil le dit, le colis du jour montre le cadenas j
     assert.equal(await page.locator('#fiche-jour .mystere').isVisible(), false, ou);
     await fermer();
   }
+});
+
+// Demandé par Antoni : la solution donnait l'Express sans mérite ; il faut l'avoir fait pour la voir.
+test('solution : fermée sans Express, ouverte avec, et au dernier coup la fiche « Colis sorti ! »', async () => {
+  const { page, fermer } = await ouvrir('', { reducedMotion: 'reduce' });
+  const poser = async (coups) => {
+    await page.evaluate((s) => localStorage.setItem('rush-parcels', s), JSON.stringify({ v: 1, classement: 2, meilleurs: { 1: coups }, vus: CONSIGNES }));
+    await page.goto(`${url}#tournees`);
+    await page.reload();
+    await page.locator('#liste .niveaux button').first().waitFor();
+    await page.locator('#liste .niveaux button').first().click();
+    await page.locator('#question-non').waitFor();
+  };
+  await poser(niveaux[0].m + 2);
+  assert.equal(await page.locator('#question-non').getAttribute('aria-label'), 'Solution, fermée');
+  await page.locator('#question-non').click();
+  await page.locator('#question-titre', { hasText: 'Solution fermée' }).waitFor();
+  assert.match(await page.locator('#question-texte').textContent(), /Express/);
+  await page.locator('#question-oui').click();
+  assert.equal(await page.locator('#relecture').isVisible(), false);
+  await poser(niveaux[0].m);
+  assert.equal(await page.locator('#question-non').getAttribute('aria-label'), null);
+  await page.locator('#question-non').click();
+  await page.locator('#piece-suivante').waitFor();
+  const avancer = async () => { while (await page.locator('#piece-suivante').isEnabled()) await page.locator('#piece-suivante').click(); };
+  await avancer();
+  await page.locator('#question-titre', { hasText: 'Colis sorti' }).waitFor();
+  assert.equal(await page.locator('#question-non').textContent(), 'Revoir la solution');
+  await page.locator('#question-non').click();
+  await page.locator('#relecture-rang', { hasText: /^0$/ }).waitFor();
+  await avancer();
+  await page.locator('#question-titre', { hasText: 'Colis sorti' }).waitFor();
+  await page.locator('#question-oui').click();
+  await page.locator('#liste').waitFor();
+  await fermer();
 });

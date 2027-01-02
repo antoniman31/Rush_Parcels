@@ -1114,3 +1114,7 @@ Demandé par Antoni, sur le modèle du colis du jour, après maquettes : ticket 
 ### Ticket « Minimum masqué » — 02/01/2027
 
 Le cadenas « Minimum masqué » des chapitres arrive à l’accueil (le bordereau ne disait plus rien) et au colis du jour, où « Ton record : à jouer » le remplaçait mal. Le record revient une fois le colis joué.
+
+### Solution réservée aux Express — 02/01/2027
+
+La solution donnait le minimum et les coups à qui n’avait pas l’Express : Antoni l’a fermée partout, avec un cadenas à la place. Au dernier coup, une fiche propose de la revoir ou de quitter.
