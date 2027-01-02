@@ -1146,3 +1146,7 @@ Sur les étagères, le calendrier et leurs légendes, le tampon se lit à la cou
 ### Express en orange partout — 02/01/2027
 
 Express a la même couleur dans les huit thèmes ; les statistiques reprennent le bleu et le brun, Standard gardant ses rayures.
+
+### Couleurs des indices et des tampons partout — 02/01/2027
+
+L’écran de victoire, les statistiques et les fiches avaient été oubliés : la couleur est désormais posée par une règle commune à toutes les icônes.

@@ -1293,7 +1293,7 @@ const motCoups = (ecart) => (/^\+?1$/.test(ecart) ? 'coup' : 'coups');
 // Les tampons du colis du jour. Le carton barré est celui de « Non livré » ; le sablier dit qu’un jour a passé sans essai.
 const COLIS_BARRE = '<svg class="icone colis-barre" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h16v11H4zM3 5h18v4H3zM9.5 12l5 5m0-5-5 5"/></svg>';
 const ICONES_JOUR = { express: 'bolt', standard: 'local_shipping', differe: 'timer', manque: 'hourglass_empty', paye: 'diamond' };
-const tamponJour = (id) => (id === 'rate' ? COLIS_BARRE : icone(ICONES_JOUR[id]));
+const tamponJour = (id) => (id === 'rate' ? COLIS_BARRE : icone(ICONES_JOUR[id]).replace('class="icone"', `class="icone de-${id}"`));
 function caseJour(etat, jour, gain, score) {
   const pastilles = gain ? [['normal', 'lightbulb'], ['special', 'diamond']].filter(([cle]) => gain[cle]).map(([cle, dessin]) => `<span class="gain ${cle}">${icone(dessin)}</span>`).join('') : '';
   const marque = etat === 'rate' || etat in ICONES_JOUR ? `<span class="colis-marque">${tamponJour(etat)}</span>` : '';

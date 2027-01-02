@@ -102,3 +102,5 @@
 
 - [ ] S26 : Express orange sur chaque écran, statistiques en couleur, dans deux thèmes et en sombre.
 - [ ] Camion et Sans faute : les cases d’avancée gardent la couleur du thème, à revoir avec leur refonte.
+
+- [ ] S26 : ampoules jaunes, diamants bleus et icônes des tampons colorées sur la victoire, les statistiques et les fiches.

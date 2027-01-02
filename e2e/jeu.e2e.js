@@ -9432,3 +9432,26 @@ test('couleurs des tampons : Express est orange partout, quel que soit le thème
   assert.ok((await page.locator('.repartition .standard').evaluate((e) => getComputedStyle(e).backgroundImage)).includes(bleu));
   await fermer();
 });
+
+// Signalé par Antoni : l'ampoule de l'écran de victoire était restée sans couleur. La règle vaut partout où l'icône est dessinée.
+test('couleurs : indices et tampons colorés sur l’écran de victoire, les statistiques et les fiches', async () => {
+  const jaune = 'rgb(255, 217, 102)', orange = 'rgb(184, 60, 10)', bleu = 'rgb(47, 95, 138)';
+  const { page, fermer } = await ouvrirChapitre({ compteurs: { premier: 3, indices: 2 } }, { reducedMotion: 'reduce', colorScheme: 'light' });
+  const style = (q, prop) => page.locator(q).first().evaluate((e, p) => getComputedStyle(e)[p], prop);
+  await page.goto(`${url}?a#jeu/38`);
+  await page.locator('.piece').first().waitFor();
+  await resoudreNiveau(page, 38);
+  await page.locator('#res-lignes svg[data-nom="lightbulb"]').first().waitFor();
+  assert.equal(await style('#res-lignes svg[data-nom="lightbulb"]', 'backgroundColor'), jaune);
+  await page.goto(`${url}?b#stats`);
+  await page.locator('#repartition').waitFor();
+  assert.equal(await style('#ecran-stats svg[data-nom="lightbulb"]', 'backgroundColor'), jaune);
+  assert.equal(await style('#ecran-stats svg[data-nom="bolt"]', 'color'), orange);
+  await page.goto(`${url}?c#tournees`);
+  await page.locator('#liste .niveaux button', { has: page.locator('text="22"') }).first().waitFor();
+  await page.locator('#ecran-tournees .aide-chapitre:visible, #liste .aide-chapitre:visible, .aide-chapitre:visible').first().click();
+  await page.locator('#question[open]').waitFor();
+  assert.equal(await style('#question li.express .marque svg', 'color'), orange);
+  assert.equal(await style('#question li.standard .marque svg', 'color'), bleu);
+  await fermer();
+});

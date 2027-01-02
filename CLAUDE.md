@@ -163,6 +163,7 @@ Décidé par Antoni le 28/12/2026, pour ce dépôt seulement : chaque écran du 
 - Indices notés avec le record (décidé le 02/01/2027) : la fiche d’un colis ou d’un jour livré dit, dans une case « utilisé », les indices de l’essai qui a donné le record, ou « aucun » ; un gain garde sa case « gagné » à côté. Record d’avant la mise à jour : pas de case, on ne sait pas. À score égal, l’essai le moins aidé fait foi. Gardé dans `usages`.
 - Pastilles d’indices (décidé le 02/01/2027) : jaune le normal, bleu le spécial, à l’accueil, sur le bouton « Indice », sur la fiche des deux indices et dans les primes.
 - Étiquettes des cartons et légendes (décidé le 02/01/2027) : contour et icône à la couleur du tampon, fond inchangé. Sur l’étiquette, Express garde son orange : l’accent foncé se confondait avec le brun du Différé.
+- Couleurs d’icônes (demandé le 02/01/2027) : toute ampoule est sur pastille jaune, tout diamant sur pastille bleue, et toute icône de tampon posée sur une carte garde sa couleur, où que ce soit. La règle est globale, à la fin de `css/style.css`.
 
 ### Commandes
 
