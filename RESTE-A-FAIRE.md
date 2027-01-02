@@ -93,3 +93,5 @@
 - [ ] S26 : ouvrir une fiche, la surprise : fond noir et blanc, net.
 
 - [ ] S26 : couleurs des tampons en partie, au colis du jour et sur la fiche d’un colis, thèmes clair et sombre.
+
+- [ ] S26 : barres de l’accueil (grandes et cases des modes) et cachets de fin aux couleurs des tampons ; Standard et Différé se distinguent en thème sombre.

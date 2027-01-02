@@ -1130,3 +1130,7 @@ Les couleurs des bons des chapitres gagnent le colis du jour, la piste de la par
 ### Règles communes mises à jour — 01/01/2027
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 34a7f45), par la propagation automatique.
+
+### Barres et cachets aux couleurs des tampons — 02/01/2027
+
+Les barres de l’accueil, leur légende et les cachets de fin prennent les couleurs des bons des chapitres ; les rayures disparaissent de l’accueil (les statistiques les gardent).

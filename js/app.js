@@ -1169,7 +1169,18 @@ function afficherAccueil() {
     if (signalerNouveau(b, nom, `${NOMS_MODES[nom]}, nouveau`)) continue;
     b.querySelector('.avancee').replaceChildren(...groupes.map((t) => {
       const part = t.livres / (t.fin - t.debut + 1);
-      return part === 1 ? caseAvancee('livre') : caseAvancee(suivant >= t.debut && suivant <= t.fin ? 'suivant' : '', part);
+      const c = caseAvancee(part === 1 ? 'livre' : suivant >= t.debut && suivant <= t.fin ? 'suivant' : '', part);
+      // La case du chapitre se partage entre les tampons de ses colis, dans l'ordre des bons.
+      let fin = 0;
+      const tranches = ['express', 'standard', 'differe'].flatMap((id) => {
+        const nombre = Array.from({ length: t.fin - t.debut + 1 }, (_, i) => t.debut + i).filter((n) => progression[champ][n] && tampon(progression[champ][n], lot[n - 1].m).id === id).length;
+        const debut = fin;
+        fin += (nombre / (t.fin - t.debut + 1)) * 100;
+        const couleur = id === 'express' ? 'var(--accent)' : `var(--tampon-${id})`;
+        return nombre ? [`${couleur} ${debut}% ${fin}%`] : [];
+      });
+      if (tranches.length) c.style.background = `linear-gradient(90deg, ${tranches.join(', ')}, transparent ${fin}%)`;
+      return c;
     }));
   }
 

@@ -9317,3 +9317,30 @@ test('couleurs des tampons : piste, bons du colis du jour et haut de la fiche', 
     await fermer();
   }
 });
+
+// Choisi par Antoni : les barres de l'accueil et les cachets de fin prennent les couleurs des bons des chapitres.
+test('couleurs des tampons : barres de l’accueil et cachets de fin', async () => {
+  const { page, fermer } = await ouvrirChapitre({}, { reducedMotion: 'reduce' });
+  await page.goto(url);
+  await page.locator('#avancee i.livre').first().waitFor();
+  const fond = (q) => page.locator(q).first().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]);
+  const bleu = 'rgb(47, 95, 138)', brun = 'rgb(107, 79, 51)';
+  // La tournée en cours (25 à 40) : des Express et deux coups de trop, donc du bleu sans rayures.
+  assert.deepEqual(await fond('#avancee i.standard'), [bleu, 'none']);
+  assert.equal((await page.locator('#bilan-tournee i.standard').evaluate((e) => getComputedStyle(e).backgroundColor)), bleu);
+  // La case du chapitre en cours se partage entre les tampons de ses colis.
+  const premier = await fond('#mode-tournees .avancee i:nth-child(2)');
+  assert.match(premier[1], /linear-gradient/);
+  assert.ok(premier[1].includes(bleu), premier[1]);
+  // Les cachets : plein à la couleur du tampon.
+  for (const [id, couleur] of [['standard', bleu], ['differe', brun]]) {
+    const vu = await page.evaluate((id) => {
+      const t = document.querySelector('#def-tampon');
+      t.className = `tampon cachet ${id}`;
+      t.innerHTML = '<b>x</b>';
+      return [getComputedStyle(t.firstChild).backgroundColor, getComputedStyle(t).color];
+    }, id);
+    assert.deepEqual(vu, [couleur, couleur]);
+  }
+  await fermer();
+});
