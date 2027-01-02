@@ -1126,3 +1126,7 @@ Antoni voulait un fond flouté derrière les fiches, puis, maquettes à l’appu
 ### Couleurs des tampons — 02/01/2027
 
 Les couleurs des bons des chapitres gagnent le colis du jour, la piste de la partie (motifs gardés) et le haut des fiches d’un colis.
+
+### Règles communes mises à jour — 01/01/2027
+
+Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 34a7f45), par la propagation automatique.
