@@ -6,7 +6,7 @@ const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url));
 
 test('le service worker met en cache tous les fichiers du jeu', () => {
   const sw = lire('sw.js').toString();
-  const attendus = ['index.html', 'manifest.webmanifest', 'levels.json', 'levels-palettes.json', 'levels-fragiles.json', 'levels-doubles.json', 'levels-jour.json',
+  const attendus = ['index.html', 'manifest.webmanifest', 'levels.json', 'levels-palettes.json', 'levels-fragiles.json', 'levels-doubles.json', 'levels-jour.json', 'levels-2.json', 'levels-palettes-2.json', 'levels-fragiles-2.json', 'levels-doubles-2.json',
     ...['js', 'css', 'assets', 'logo', 'icons'].flatMap((d) => readdirSync(new URL(`../${d}`, import.meta.url)).map((f) => `${d}/${f}`))];
   for (const f of attendus) assert.ok(sw.includes(`'${f}'`), f);
 });

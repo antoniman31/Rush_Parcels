@@ -19,6 +19,18 @@ test('les deux thèmes respectent les seuils', () => {
   assert.equal(new Set(['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero'].map((a) => lireJetons(css, a).fond.clair)).size, 8);
 });
 
+test('bandeau : un tampon perdu, pâli, se lit encore', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  const part = Number(css.match(/\.zones \.perdu \{ color: color-mix\(in srgb, var\(--texte\) (\d+)%, var\(--carte\)\)/)?.[1]) / 100;
+  const canaux = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  for (const a of ['entrepot', 'froid', 'verrerie', 'menuiserie', 'port', 'labo', 'tri', 'aero']) for (const theme of ['clair', 'sombre']) {
+    const { texte, carte } = lireJetons(css, a);
+    const [t, c] = [texte[theme], carte[theme]].map(canaux);
+    const pale = `#${t.map((v, i) => Math.round(v * part + c[i] * (1 - part)).toString(16).padStart(2, '0')).join('')}`;
+    assert.ok(ratio(pale, carte[theme]) >= 4.5, `${a} ${theme} : ${ratio(pale, carte[theme]).toFixed(2)}`);
+  }
+});
+
 // « Sombre doux » : le sol garde la couleur du thème au lieu de tomber au noir.
 test('thèmes sombres : sol teinté, pas presque noir, pour les huit ambiances', () => {
   const css = readFileSync('css/style.css', 'utf8');

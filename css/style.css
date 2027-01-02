@@ -19,9 +19,23 @@
   --bande-accent: light-dark(#7a4a12, #7a4a12);
   --motif-encre: light-dark(#b49567, #5b4226);
   --danger: light-dark(#b91c1c, #ff9a8f);
+  /* Le bandeau d’une erreur : son texte sur le rouge, et la rayure sombre du chantier. */
+  --sur-danger: light-dark(#ffffff, #16100a);
+  --chantier: light-dark(#1c140c, #1c140c);
   --fragile: #d42015;
   --etiquette: light-dark(#fffaf0, #fffaf0);
   --encre: light-dark(#2b2014, #2b2014);
+  /* Les indices ont leur couleur : jaune pour le normal, bleu pour le spécial, les mêmes sous tous les thèmes. */
+  --indice: light-dark(#ffd966, #ffd966);
+  --special: light-dark(#9fd3f5, #9fd3f5);
+  --tampon-standard: light-dark(#2f5f8a, #2f5f8a);
+  --tampon-differe: light-dark(#6b4f33, #6b4f33);
+  --sur-tampon: light-dark(#ffffff, #ffffff);
+  /* Sur du papier blanc dans les deux thèmes, d'où la même valeur. */
+  --encre-danger: light-dark(#b91c1c, #b91c1c);
+  --terni: light-dark(#c9b08a, #c9b08a);
+  --kraft: light-dark(#d9b27a, #a8814e);
+  --terni-bord: light-dark(#6b5535, #6b5535);
   --encre-accent: light-dark(#b83c0a, #b83c0a);
   --logo-carton: #b98d55;
   --logo-ruban: #dbbd88;
@@ -43,7 +57,7 @@
   --t-corps: 1rem;
   --tactile: 48px;
   --coupon: max(var(--tactile), 3.25rem);
-  --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom));
+  --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px));
   --largeur: 26.25rem;
 }
 :root[data-theme='clair'] { color-scheme: light; }
@@ -197,13 +211,17 @@ button.coupon { flex-direction: column; align-items: stretch; justify-content: f
 .coupon .h { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.0625rem; }
 .coupon .h .icone { width: 1.375rem; height: 1.375rem; }
 .coupon .n { flex: none; display: grid; place-items: center; height: 1.375rem; padding: 0 1px; border-top: 2px dashed var(--bord); font-size: clamp(0.6875rem, 3vw, 0.75rem); white-space: nowrap; }
+#indice .h b { font-size: var(--t-corps); }
+#indice .n { grid-auto-flow: column; justify-content: center; column-gap: 0.6em; }
+#indice .n span { display: inline-flex; align-items: center; gap: 2px; }
+#indice .n .icone { width: 0.875rem; height: 0.875rem; }
 .coupon.parfait { border: 2px solid var(--accent-trait); }
 button.coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) { border-color: var(--accent-trait); }
 .coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .h { background: var(--accent); color: var(--sur-accent); }
 .coupon:is([aria-pressed='true'], :is(.actions, .rang) > *, .jouer-barre) .n { background-color: var(--bande); color: var(--encre); border-color: var(--bande-accent); }
 /* Un geste sans effet pour l'instant n'est jamais grisé : son haut pâlit, comme un tampon Différé. */
 :is(.actions, .rang) > .coupon:disabled { opacity: 1; }
-:is(.actions, .rang) > .coupon:is(:disabled, .vide) .h { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
+:is(.actions, .rang) > .coupon:is(:disabled, .vide, .ferme) .h { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); color: var(--texte); }
 @media (max-width: 380px) { .coupon .n { letter-spacing: -0.03em; } }
 
 /* Flèche, maison, titre, roue : sans flèche, la maison glisse d'elle-même contre le bord. */
@@ -229,21 +247,147 @@ h2 { font-size: 0.875rem; margin: var(--e5) 0 var(--e2); }
 body:has(#ecran-jeu:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 #ecran-jeu { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; padding-top: var(--entre); }
-#ecran-jeu > .fiche { margin-bottom: var(--entre); }
-.zone-plateau { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; justify-content: center; }
+/* L'entrepôt : le bandeau, son talon à code-barres, le plateau puis le sol. Le talon cède sa hauteur le premier, le plateau ne rétrécit qu'après lui. */
+.entrepot {
+  /* Des bandes pleines, l'encre à côté de l'accent : un remplissage, pas un contour à lire. */
+  --rayures: repeating-linear-gradient(135deg, var(--encre) 0 10px, var(--accent) 10px 20px);
+  /* --fente : le filet de sol entre le talon et le plateau (demande d'Antoni) ; il part avec le talon. */
+  --zebre: 0.875rem; --bandeau: 9.25rem; --talon: 6.8125rem; --fente: 8px; --sol-min: 2.75rem;
+  flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: var(--entre); container-type: size; overflow: hidden;
+  position: relative; padding: 3px; border-radius: 0.875rem; background: repeating-linear-gradient(90deg, #0000 0 62px, var(--trait) 62px 64px), var(--sol);
+}
+/* Le cadre est posé dessus, pas une bordure : les encoches du talon peuvent alors le couper. */
+.entrepot::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 3px solid var(--cadre); border-radius: inherit; pointer-events: none; }
+.zone-plateau {
+  flex: 0 1 min(100cqw + 6px, 100cqh - var(--bandeau) - var(--talon) - var(--sol-min) - var(--sous-barre, 0px)); min-height: 0;
+  container-type: size; display: flex; justify-content: center; border-block: 3px solid var(--cadre);
+}
+.sol { position: relative; flex: 1 0 0; min-height: max-content; display: grid; align-content: center; }
+.sol:has(.guide:not([hidden])) { padding: 6px var(--e2); }
+.sol:has(.guide:not([hidden])) .decor { display: none; }
+.decor { position: absolute; inset: 0; container-type: size; }
+.decor svg { display: block; width: 100%; height: 100%; fill: var(--cadre); opacity: 0.28; }
+.route { fill: none; stroke: var(--cadre); stroke-width: 5; stroke-linecap: round; }
+@container (max-height: 2.5rem) { .decor svg { display: none; } }
+
+/* Le bandeau, de même hauteur dans tous les états : le chiffre sur l'étiquette, puis la piste où le colis avance. */
+.panneau { flex: none; height: var(--bandeau); display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); background: var(--carte); }
+.panneau[hidden] { display: none; }
+.panneau p { margin: 0; }
+.panneau .talon { gap: 6px; font-size: 0.9375rem; font-weight: 800; }
+.panneau .talon strong { font-size: 4rem; line-height: 0.9; letter-spacing: -0.04em; }
+.panneau .talon strong[data-signes='2'] { font-size: 3rem; }
+.panneau .talon strong[data-signes='3'] { font-size: 2.1rem; }
+/* Quatre signes et plus : le temps du camion, sur une étiquette plus large que les autres pour qu'il respire, même après cent minutes. */
+#fiche-course { grid-template-columns: 6.75rem minmax(0, 1fr); }
+#fiche-course .talon .icone { width: 2.75rem; height: 2.75rem; }
+.panneau .talon strong[data-signes='4'] { font-size: 2.1rem; }
+.panneau .talon strong[data-signes='5'] { font-size: 1.8125rem; }
+.panneau .talon strong[data-signes='6'] { font-size: 1.5rem; }
+.rail { --colis: 72px; --segment: 28px; position: relative; align-self: center; margin: 0 var(--e3); padding-top: calc(var(--colis) / 2 + 8px); }
+.curseur { position: absolute; top: 0; left: clamp(0px, var(--x) - var(--colis) / 2, 100% - var(--colis)); width: var(--colis); height: calc(var(--colis) / 2); transition: left 0.25s ease-out; }
+.curseur svg { display: block; width: 100%; height: 100%; }
+/* La pointe dit la place exacte : au bord, le colis s'arrête avant elle. */
+.rail::before { content: ''; position: absolute; top: calc(var(--colis) / 2); left: clamp(8px, var(--x), 100% - 8px); translate: -50%; border: 5px solid #0000; border-top-color: var(--accent-trait); transition: left 0.25s ease-out; }
+.zones { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.zones li { flex: var(--part) 1 0; min-width: 0; font-size: var(--t-petit); font-weight: 600; line-height: 1.25; text-align: center; white-space: nowrap; }
+.zones li::before { content: ''; display: block; box-sizing: border-box; height: var(--segment); margin-bottom: 4px; border: 1px solid var(--accent-trait); }
+.zones li:first-child::before { border-start-start-radius: 8px; border-end-start-radius: 8px; }
+.zones li:last-child::before { border-start-end-radius: 8px; border-end-end-radius: 8px; }
+.zones b, .zones span { display: block; }
+.zones b { font-size: 0.875rem; font-weight: 800; }
+.zones .express::before { background: var(--accent); }
+.zones .standard::before { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
+.zones .differe::before { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+/* La piste des tampons : les couleurs des bons, avec les motifs plein, rayé et pâle. */
+.tampons-piste b { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.tampons-piste b .icone { flex: none; width: 0.875rem; height: 0.875rem; }
+.tampons-piste .express b { color: var(--accent-trait); }
+.tampons-piste .standard b { color: color-mix(in srgb, var(--tampon-standard) 45%, var(--texte)); }
+.tampons-piste .standard::before { background: repeating-linear-gradient(135deg, var(--tampon-standard) 0 5px, var(--etiquette) 5px 10px); }
+.tampons-piste .differe::before { background: color-mix(in srgb, var(--tampon-differe) 45%, var(--carte)); }
+/* Écran étroit : avec une police large, l'icône faisait déborder « Standard ». */
+@media (max-width: 380px) { .tampons-piste b .icone { display: none; } }
+.zones :is(.vide, .rate, .manque)::before { border-style: dashed; }
+.zones :is(.rate, .manque)::before { border-color: var(--danger); }
+/* Colis raté au camion : la même croix barre la case, le colis et sa place dans la liste. */
+.croix { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.croix path { fill: none; stroke: var(--trait-croix, var(--danger)); stroke-width: var(--epais, 5px); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.croix path:first-child { stroke: var(--lisere, var(--carte)); stroke-width: calc(var(--epais, 5px) * 1.8); }
+.zones .manque { position: relative; }
+.zones .manque .croix { height: var(--segment); }
+.zones .perdu::before { opacity: 0.4; }
+.zones .perdu { color: color-mix(in srgb, var(--texte) 75%, var(--carte)); }
+.zones .perdu b { text-decoration: line-through; }
+.note-course { display: flex; justify-content: center; gap: var(--e3); margin-top: 4px !important; font-size: 0.875rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.note-course[hidden] { display: none; }
+.note-course span { display: flex; align-items: center; }
+.note-course .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
+.note-course .eteinte { opacity: 0.25; }
+
+/* Le talon détachable : pointillés, deux encoches, et le code-barres qui prend la hauteur que la fiche du sol lui laisse. */
+.souche {
+  position: relative; z-index: 3; flex: 0 1000 calc(var(--talon) - 3px - var(--fente)); min-height: 0; margin-bottom: var(--fente); container-type: size; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px;
+  box-sizing: border-box; border-block: 2px dashed var(--bande-accent); border-bottom: 3px solid var(--cadre); background: var(--bande); color: var(--encre);
+}
+/* Centrées sur le bord extérieur du cadre et de la couleur du fond : elles l'effacent, il ne reste que l'arrondi. */
+.souche::before, .souche::after {
+  content: ''; position: absolute; z-index: 1; top: -12px; left: -14px; box-sizing: border-box; width: 22px; height: 22px;
+  border: 3px solid var(--cadre); border-radius: 50%; background: var(--fond);
+}
+.souche::after { left: auto; right: -14px; }
+.souche svg { display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; padding: 10px 20px 0; fill: currentColor; }
+.souche b { padding: 0 0 6px 0.42em; font-size: 0.8125rem; line-height: 1.1; letter-spacing: 0.42em; text-align: center; }
+@container (max-height: 3rem) { .souche b { display: none; } .souche svg { padding-block: 7px; } }
+.sans-talon .souche { display: none; }
+/* Colis du jour : les essais à la place du code-barres. Sans talon, ils passent sous le titre. */
+.souche.compte > :not(.essais) { display: none; }
+.essais { grid-row: 1 / -1; display: flex; align-items: center; justify-content: center; gap: var(--e2); margin: 0; font-size: 0.875rem; font-weight: 800; }
+.essais[hidden] { display: none; }
+.essais i { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; box-sizing: border-box; border: 2px dashed var(--bande-accent); border-radius: 6px; color: var(--bande-accent); }
+.essais i .icone { width: 1.375rem; height: 1.375rem; padding: 0; }
+.essais .ici { border-style: solid; background: var(--accent); color: var(--sur-accent); }
+.essais .fait { border-style: solid; }
+@container (max-height: 2.75rem) { .essais i { width: 1.75rem; height: 1.75rem; } }
+#sous-titre .essai { display: none; }
+body:has(.sans-talon) #sous-titre .essai { display: inline; }
+@media (max-height: 760px) {
+  .entrepot { --bandeau: 8.25rem; --talon: 4.125rem; }
+  .panneau .talon strong { font-size: 3.5rem; }
+  .panneau .talon strong[data-signes='2'] { font-size: 2.75rem; }
+  .rail { --colis: 58px; --segment: 22px; margin: 0 var(--e2); padding-top: calc(var(--colis) / 2 + 7px); }
+  .zones b, .note-course { font-size: 0.8125rem; }
+  .note-course { margin-top: 2px !important; }
+  .souche svg { padding: 7px 14px 0; }
+}
+@media (max-height: 640px) {
+  .entrepot { --bandeau: 6.5rem; --zebre: 0.75rem; --talon: 0rem; --sol-min: 0rem; }
+  .souche { display: none; }
+  .panneau { grid-template-columns: 4.25rem minmax(0, 1fr); }
+  .panneau .talon { gap: 3px; font-size: 0.8125rem; }
+  .panneau .talon strong { font-size: 2.5rem; }
+  .panneau .talon strong[data-signes='2'] { font-size: 2.25rem; }
+  .panneau .talon strong[data-signes='3'] { font-size: 1.625rem; }
+  #fiche-course { grid-template-columns: 5.25rem minmax(0, 1fr); }
+  #fiche-course .talon .icone { width: 2.25rem; height: 2.25rem; }
+  .panneau .talon strong[data-signes='4'] { font-size: 1.625rem; }
+  .panneau .talon strong[data-signes='5'] { font-size: 1.3125rem; }
+  .panneau .talon strong[data-signes='6'] { font-size: 1.0625rem; }
+  .rail { --colis: 46px; --segment: 14px; margin: 0 6px; padding-top: calc(var(--colis) / 2 + 5px); }
+  .rail::before { border-width: 4px; }
+  .zones li { font-size: var(--t-mini); }
+  .zones li::before { margin-bottom: 2px; }
+  .zones b, .note-course { font-size: var(--t-petit); }
+  .note-course { margin-top: 1px !important; }
+}
 .fiche { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e3); }
 /* Tous les écrans se rangent pareil : l'écart vient d'ici, jamais des marges des cartes. */
-:is(#ecran-chrono, #ecran-sans, #ecran-collection, #ecran-calendrier, #ecran-stats, #ecran-medailles, #ecran-reglages, .liste-niveaux):not([hidden]) { display: flex; flex-direction: column; gap: var(--entre); padding-block: var(--entre); }
-/* Bandeau du plateau : étiquette claire à gauche, puis des bons coupés en deux, comme les cases des chapitres. */
-#ecran-jeu .fiche.bandeau { flex: none; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
-.bandeau:not([hidden]) { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); }
-.bandeau p { margin: 0; }
+:is(#ecran-chrono, #ecran-sans, #ecran-atelier, #ecran-collection, #ecran-calendrier, #ecran-stats, #ecran-medailles, #ecran-reglages, .liste-niveaux):not([hidden]) { display: flex; flex-direction: column; gap: var(--entre); padding-block: var(--entre); }
 .talon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bande); color: var(--encre); border-right: 2px dashed var(--bande-accent); font-size: 0.8125rem; font-weight: 700; line-height: 1; }
 .talon strong { font-size: 2.5rem; font-weight: 900; }
 .talon .icone { display: block; width: 1.5rem; height: 1.5rem; color: var(--bande-accent); }
 .talon .icone ~ strong, .talon [data-icone] ~ strong { font-size: 1.5rem; letter-spacing: -0.03em; }
-.bandeau .corps { display: grid; align-content: center; gap: var(--e2); min-width: 0; padding: var(--e2) var(--e3); }
-.bandeau .entete, #fiche-jour .entete { margin: 0; padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); white-space: nowrap; }
+#fiche-jour .entete { margin: 0; padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); white-space: nowrap; }
 .bons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin: 0; padding: 0; list-style: none; text-align: center; }
 .bons[hidden] { display: none; }
 .bons li { min-width: 0; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); line-height: 1.15; white-space: nowrap; }
@@ -256,30 +400,27 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 .bons .perdu span { background: none; color: var(--texte); border-color: var(--bord); font-weight: 400; text-decoration: line-through; }
 /* « Standard » tient en entier dans un tiers de 320 px, même avec une police large. */
 @media (max-width: 380px) {
-  #ecran-jeu .bandeau .corps { padding-inline: var(--e1); }
   .bons { gap: 3px; }
   .bons b { letter-spacing: -0.04em; }
 }
 @media (max-height: 640px) {
-  .bandeau:not([hidden]) { grid-template-columns: 3.5rem minmax(0, 1fr); }
   .talon strong { font-size: 1.75rem; }
-  .bandeau .corps { gap: var(--e1); padding: var(--e1) var(--e2); }
   .bons b, .bons span { padding-block: 1px; }
 }
 
-/* Le quai est une porte dans le mur de droite : --quai est ce qui en dépasse dehors. */
+/* Un cadre rayé, comme les bandes de sécurité au sol ; la porte du quai est prise dedans, à droite. */
 .plateau {
-  --quai: 0.6875rem;
-  --case: min((100cqw - var(--quai) - 6px) / 6, (100cqh - 6px) / 6);
-  position: relative; width: calc(var(--case) * 6 + 6px); height: calc(var(--case) * 6 + 6px); margin: 0 0 0 calc((100% - var(--case) * 6 - 6px - var(--quai)) / 2);
-  border: 3px solid var(--cadre); border-radius: var(--rayon); touch-action: none;
-  clip-path: inset(-12px calc(-1 * var(--quai)) -12px -12px); /* le colis qui sort disparaît au ras de la porte */
-  background: var(--motif, none), linear-gradient(var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case),
-    linear-gradient(90deg, var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case), var(--sol);
+  --case: min((100cqw - 2 * var(--zebre)) / 6, (100cqh - 2 * var(--zebre)) / 6);
+  position: relative; flex: none; box-sizing: border-box; width: calc(var(--case) * 6 + 2 * var(--zebre)); height: calc(var(--case) * 6 + 2 * var(--zebre));
+  border: var(--zebre) solid #0000; border-image: var(--rayures) 14; touch-action: none;
+  clip-path: inset(0); /* le colis qui sort disparaît au ras de la porte */
+  background: var(--motif, none) padding-box, linear-gradient(var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case) padding-box,
+    linear-gradient(90deg, var(--trait) 1px, transparent 1px) 0 0 / var(--case) var(--case) padding-box, var(--sol) padding-box;
 }
+.plateau::before { content: ''; position: absolute; inset: -2px; border: 2px solid var(--cadre); pointer-events: none; }
 .quai {
-  position: absolute; left: 100%; top: calc(var(--case) * var(--y, 2) - 4px); width: calc(var(--quai) + 3px); height: calc(var(--case) + 8px);
-  overflow: hidden; border-block: 4px solid var(--cadre); background: var(--fond);
+  position: absolute; z-index: 1; left: calc(100% - 2px); top: calc(var(--case) * var(--y, 2) - 7px); box-sizing: border-box; width: calc(var(--zebre) + 2px); height: calc(var(--case) + 14px);
+  overflow: hidden; border-block: 7px solid var(--cadre); border-left: 2px solid var(--cadre); background: var(--fond);
 }
 .quai[hidden] { display: none; }
 .battant {
@@ -290,7 +431,8 @@ body:has(#ecran-jeu:not([hidden])) main { display: flex; flex-direction: column;
 /* « button.piece » : doit l'emporter sur le style des boutons, y compris le minimum de taille. */
 button.piece {
   position: absolute; padding: 0; min-width: 0; min-height: 0; z-index: 1;
-  left: calc(var(--case) * var(--x) + 2px); top: calc(var(--case) * var(--y) + 2px);
+  /* En part du plateau, pas en taille de case : un plateau qui change de taille ne fait alors glisser aucune caisse. */
+  left: calc(100% / 6 * var(--x) + 2px); top: calc(100% / 6 * var(--y) + 2px);
   width: calc(var(--case) * var(--l) - 4px); height: calc(var(--case) - 4px);
   background: none; border: 0; cursor: grab; touch-action: none;
   transition: left var(--trajet, 0.13s) var(--calage), top var(--trajet, 0.13s) var(--calage), transform var(--trajet, 0.13s) var(--calage);
@@ -312,27 +454,70 @@ button.piece:disabled { opacity: 1; cursor: default; }
 button.piece.glisse { transition: none; cursor: grabbing; }
 /* Le colis sorti, invisible, dépasse le bord droit : sur téléphone il élargissait la page et poussait la barre hors de l'écran. */
 main { overflow-x: clip; }
+/* Sur un colis, toujours clair, le rouge ne suit pas le thème. */
+:is(button.piece, .par-colis .rate) { --trait-croix: var(--encre-danger); --lisere: var(--bande); }
+button.piece.rate > svg:first-child, .par-colis .rate svg:first-child { filter: grayscale(0.85) brightness(0.92); }
 button.piece.sorti { opacity: 0; pointer-events: none; transition: none; }
 
 .actions { display: flex; gap: var(--e2); margin-top: var(--e2); flex-wrap: wrap; }
-.consigne { flex: none; min-height: 2.5rem; margin-top: var(--e1); text-align: center; font-weight: 600; }
 /* Trois commandes de front : icône au-dessus du libellé. */
 #titre .icone { width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em; color: var(--accent-trait); }
 .barre .actions { flex: 1; max-width: var(--largeur); flex-wrap: nowrap; gap: var(--e1); margin: 0; }
 .barre .actions > * { flex: 1 1 0; }
 /* Boutons égaux tant que ça tient ; avec une police large, seul celui au texte long s'élargit, au lieu de le couper. */
 .barre :is(.actions, .rang) > .coupon { min-width: max-content; }
-.barre #relecture { flex-wrap: wrap; }
-.barre #relecture > * { flex-basis: 30%; }
-.barre #relecture-suite { flex: 1 0 100%; }
-/* Deux rangées dans la barre : le plateau leur laisse la place. */
-body:has(#relecture:not([hidden]) #relecture-suite:not([hidden])) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom)); }
-/* Fin gagnée : une seconde rangée, posée au-dessus de la barre. Elle ne prend pas de place au plateau, qui sauterait pendant la sortie du colis. */
-#choix-victoire .rang { display: flex; flex: 1; gap: var(--e1); }
+/* En partie, quatre gestes : deux rangées de deux ; sur un écran court, une seule ligne, sinon les cases passaient sous 48 px
+   (demandes d'Antoni). La barre garde la même hauteur d'un bout à l'autre de la partie : le plateau ne saute pas. */
+.court { display: none; }
+@media (min-height: 640px) {
+  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px)); }
+  body:has(#ecran-jeu:not([hidden], .sans)) .barre { min-height: var(--barre); align-items: flex-end; }
+  .barre #actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .barre #relecture:has(#relecture-suite:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; }
+  /* À quatre, les deux flèches ensemble en haut ; à trois (colis du jour), l'ordre habituel reste. */
+  #relecture:has(#relecture-suite:not([hidden])) #piece-precedente { order: -1; }
+  #relecture:has(#relecture-suite:not([hidden])) #relecture-lecture { order: 1; }
+  #relecture:has(#relecture-suite:not([hidden])) #relecture-suite { order: 2; }
+  /* La seconde rangée reste libre quand la place manque au sol : le camion décoratif s'y tient. */
+  .sol { flex-basis: var(--sol-min); }
+  /* La seconde rangée se prend sur le code-barres, décoratif, pas sur les cases : sa place n'est plus réservée d'avance. */
+  .zone-plateau { flex-basis: min(100cqw + 6px, 100cqh - var(--bandeau) - var(--sol-min) - var(--sous-barre, 0px)); }
+}
+/* Sous une consigne (tutoriel, conseil), la place manque : une seule ligne, comme sur un écran court. */
+@media (min-height: 640px) and (max-height: 819.98px) {
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) { --barre: calc(var(--coupon) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px)); }
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) .barre #actions { display: flex; }
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) #actions .long { display: none; }
+  body:has(#ecran-jeu #guide:not([hidden])):has(#actions:not([hidden])) #actions .court { display: inline; }
+}
+@media (max-height: 639.98px) {
+  :is(#actions, #relecture) .long { display: none; }
+  :is(#actions, #relecture) .court { display: inline; }
+  /* La barre du plateau n'a qu'une rangée : la fin de partie laisse la sienne en plus sur l'accusé. */
+  body:has(#rang-haut:not([hidden])) #victoire { padding-bottom: calc(var(--coupon) + var(--e1)); }
+  body:has(#choix-victoire #rang-surprise:not([hidden])) #victoire { padding-bottom: calc(5rem + var(--e1)); }
+}
+/* Fin de partie : des rangées empilées dans la barre, qui grandit vers le haut sans toucher au plateau. */
+.barre #choix-victoire { position: relative; flex-direction: column; }
+#choix-victoire .rang { display: flex; gap: var(--e1); }
 #choix-victoire .rang > * { flex: 1 1 0; }
-.barre #choix-victoire { position: relative; }
-#choix-victoire .dessus { position: absolute; left: 50%; bottom: 100%; width: 100vw; box-sizing: border-box; translate: -50%; padding: var(--e2) max(var(--cote), (100vw - var(--largeur)) / 2, env(safe-area-inset-right), env(safe-area-inset-left)) var(--e1); border-top: 2px solid var(--bord); background: var(--carte); }
-#victoire { padding-bottom: calc(var(--coupon) + var(--e1) + 2px); }
+/* La surprise est seule sur sa rangée, assez haute pour que le petit colis saute dedans (demande d'Antoni). */
+.barre #voir-surprise { height: 5rem; }
+#voir-surprise .h { flex: 1; }
+body:has(#rang-surprise:not([hidden])) #victoire { padding-bottom: calc(5rem - var(--coupon)); }
+/* « Voir ma surprise » : un petit colis saute sur le bouton et une onde en part. */
+#voir-surprise { position: relative; overflow: visible; }
+#voir-surprise .h { border-radius: calc(var(--rayon) - 2px) calc(var(--rayon) - 2px) 0 0; }
+#voir-surprise .n { border-radius: 0 0 calc(var(--rayon) - 2px) calc(var(--rayon) - 2px); }
+#voir-surprise .sauteur { position: absolute; z-index: 1; left: calc(50% - 1.5rem); top: 1.375rem; width: 3rem; height: 2rem; transform-origin: 50% 100%; animation: sauteur 1.9s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
+#voir-surprise:not(.calme) .h .icone { visibility: hidden; }
+#voir-surprise:not(.calme)::before { content: ''; position: absolute; inset: -2px; border-radius: var(--rayon); pointer-events: none; animation: onde 1.9s ease-out infinite; }
+#voir-surprise.calme .sauteur { display: none; }
+@keyframes onde { from { box-shadow: 0 0 0 0 var(--accent); } 75%, to { box-shadow: 0 0 0 14px transparent; } }
+@keyframes sauteur {
+  0%, 38%, to { transform: none; } 6% { transform: scale(1.12, 0.84); } 18% { transform: translateY(-15px) rotate(-7deg) scale(0.95, 1.07); }
+  30% { transform: scale(1.14, 0.85); } 46% { transform: rotate(5deg); } 53% { transform: rotate(-5deg); } 60% { transform: rotate(3deg); }
+}
 .gaucher #choix-victoire .rang { flex-direction: row-reverse; }
 /* La suite après la fin arrive avec le bordereau, pas avant. */
 .barre #choix-victoire, .barre #choix-defaite { animation: fondu 0.35s ease-out calc(var(--sortie, 0.3s) + 0.8s) backwards; }
@@ -357,25 +542,125 @@ body:has(#ecran-jeu.revue) .barre #choix-victoire { animation: none; }
 .revue .saute { display: none; }
 /* Étiquette claire en tête d'une fiche : questions, erreurs, tutoriel et rideau ont la même. */
 #question .fiche, .guide.fiche, .rideau .fiche { --mv: var(--e3); --mh: var(--e3); padding: var(--mv) var(--mh); overflow: hidden; }
-#question .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); background: var(--bande); color: var(--encre); border-bottom: 2px dashed var(--bande-accent); }
-:is(#question, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
+#question .entete, .guide .entete, .rideau .entete { justify-content: flex-start; align-items: center; width: auto; margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) var(--e3); padding: var(--e2) var(--e3); }
+:is(#question, .guide, .rideau) .entete .icone { display: block; flex: none; width: 1.75rem; height: 1.75rem; }
 :is(#question, .guide, .rideau) .entete i { margin-left: auto; white-space: nowrap; }
-/* Accusé de livraison : l'étiquette du bandeau en grand, le cachet, puis les bons au pied. */
-#ecran-jeu .accuse.fiche { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); margin-block: auto; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
-#ecran-jeu .defaite .accuse.fiche { border-style: dashed; }
-.accuse p { margin: 0; }
-.accuse .talon { padding: var(--e3) 0; font-size: var(--t-corps); }
-.accuse .talon .icone { width: 1.75rem; height: 1.75rem; }
-.accuse .talon #res-coups, .accuse .talon #def-coups { font-size: 3.25rem; letter-spacing: 0; }
-.accuse .codebarres { flex: none; width: 4rem; height: 1.5rem; margin-top: var(--e2); background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
-.accuse .corps { display: grid; align-content: center; justify-items: center; gap: var(--e2); min-width: 0; padding: var(--e3) var(--e2); }
-.accuse .corps > strong { font-size: 1.25rem; line-height: 1.2; }
-.accuse .corps > i { font-style: normal; font-size: 0.9375rem; }
-.accuse .pied { grid-column: 1 / -1; display: grid; gap: var(--e2); padding: var(--e3); border-top: 2px dashed var(--bord); }
-.accuse .bons b { padding: 6px 2px; font-size: var(--t-petit); }
-.accuse .bons span { padding: 6px 2px; font-size: 1.0625rem; font-weight: 900; }
-#astuce { font-size: 0.9375rem; }
-#astuce:empty { display: none; }
+/* Le bandeau des fiches : la couleur du thème, un bord dentelé de timbre, l'icône dans un rond clair. Les petites majuscules de machine faisaient triste. */
+:is(.guide, :is(#question, .rideau) .fiche) > .entete { position: relative; gap: var(--e2); min-height: 3.5rem; padding: var(--e2) var(--e3) 14px; border: 0; background: var(--accent); color: var(--sur-accent); font: 800 clamp(0.9375rem, 4.5vw, 1.125rem)/1.15 system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete::after { content: ''; position: absolute; right: 0; bottom: -1px; left: 0; height: 8px; background: radial-gradient(circle at 8px 9px, var(--carte) 6px, transparent 6.5px) 0 0 / 16px 8px repeat-x; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete :is(.icone, b) { min-width: 0; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete .icone { box-sizing: border-box; width: 2.5rem; height: 2.5rem; padding: 7px; border-radius: 50%; background: var(--bande); color: var(--bande-accent); }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete i:not(:empty) { flex: none; margin-left: auto; padding: 4px 10px; border-radius: 99px; background: var(--bande); color: var(--encre); font-size: clamp(0.75rem, 3.4vw, 0.8125rem); line-height: 1.3; }
+:is(.guide, :is(#question, .rideau) .fiche) > .entete i .icone { display: inline-block; width: 1rem; height: 1rem; padding: 0; vertical-align: -0.15em; background: none; }
+/* Une erreur ne doit pas ressembler à une fiche ordinaire, même en Verrerie où tout est rouge : triangle et contour de chantier. */
+#question.erreur .fiche { border: 8px solid transparent; background: linear-gradient(var(--carte), var(--carte)) padding-box, repeating-linear-gradient(135deg, var(--danger) 0 9px, var(--chantier) 9px 18px) border-box; }
+#question.erreur .fiche > .entete { background: var(--danger); color: var(--sur-danger); }
+#question.erreur .fiche > .entete .icone { color: var(--encre-danger); }
+#question.erreur #question-oui { border-color: var(--danger); }
+/* La médaille gagnée a sa fiche à elle : la rosette à cheval sur le haut, le sujet et le compte de part et d'autre. */
+#question.medaille { padding-top: 4rem; text-align: center; }
+#question-medaille { position: absolute; top: 0; right: 0; left: 0; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+#question-medaille[hidden] { display: none; }
+#question.medaille .fiche > .entete { align-items: flex-start; min-height: 6.5rem; padding: var(--e2) var(--e3); border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: var(--t-petit); }
+#question.medaille .fiche > .entete::after, #question.medaille .fiche > .entete .icone { display: none; }
+#question.medaille .fiche > .entete b { max-width: calc(50% - 4.25rem); text-align: left; }
+#question.medaille .fiche > .entete i { padding: 0; background: none; }
+#question.medaille .enonce { justify-content: center; }
+.med { position: relative; display: block; width: 8.25rem; aspect-ratio: 120 / 150; }
+.med .rubans { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--bande-accent); }
+.med .rond { position: absolute; top: 0; left: 0; display: block; width: 100%; aspect-ratio: 1; }
+.med .rond > svg:not(.icone) { width: 100%; height: 100%; }
+.med .f { fill: var(--accent); stroke: var(--bande-accent); stroke-width: 3; }
+.med .d { fill: var(--bande); }
+.med .p { fill: none; stroke: var(--bande-accent); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.med .rond .icone { position: absolute; inset: 32%; width: 36%; height: 36%; color: var(--bande-accent); }
+#question.plusieurs .med { width: 5.75rem; margin: 0 -0.5rem; }
+#question.plusieurs .med:nth-of-type(2) { z-index: 1; margin-top: -0.75rem; }
+/* Trois médailles prennent toute la largeur : le sujet et le compte passent dessous. */
+#question.plusieurs .fiche > .entete { align-items: flex-end; min-height: 5.25rem; }
+#question.plusieurs .fiche > .entete b { max-width: none; }
+#question-vers { margin: var(--e3) 0 0; font-size: var(--t-petit); text-align: left; }
+#question-vers[hidden] { display: none; }
+#question-vers + #question-jauge { margin-top: var(--e1); }
+/* Le bandeau « désactivable » bat doucement : sans ça, on ne le voit pas. */
+.info-anim { display: flex; align-items: center; justify-content: center; gap: var(--e2); width: 100%; min-height: var(--tactile); margin: var(--e3) 0 0; padding: var(--e1) var(--e3); border: 2px solid var(--bande-accent); border-radius: var(--rayon); background: var(--bande); color: var(--encre); font-size: var(--t-petit); font-weight: 800; line-height: 1.2; text-wrap: balance; animation: pouls 1.4s 1.6s ease-in-out infinite; }
+.info-anim[hidden] { display: none; }
+.info-anim .icone { flex: none; width: 1.5rem; height: 1.5rem; color: var(--bande-accent); }
+@keyframes pouls { 50% { transform: scale(1.045); } }
+/* Coup de tampon : la fiche monte, la médaille tombe, la fiche encaisse, les rubans se déplient. */
+#question.anime .fiche { animation: med-monte 0.3s ease-out both, med-choc 0.25s 0.68s; }
+#question.anime .rond { animation: med-tombe 0.38s 0.3s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+#question.anime .rg { transform-origin: 55px 95px; animation: med-rg 0.35s 0.68s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+#question.anime .rd { transform-origin: 65px 95px; animation: med-rd 0.35s 0.68s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+#question-medaille .onde { position: absolute; top: 2px; left: 50%; width: 9rem; height: 9rem; margin-left: -4.5rem; border: 5px solid var(--accent-trait); border-radius: 50%; opacity: 0; animation: med-onde 0.5s 0.68s ease-out; }
+#question-medaille .eclats { position: absolute; top: 4rem; left: 50%; }
+#question-medaille .eclats i { position: absolute; width: 9px; height: 14px; margin: -7px -4px; border-radius: 2px; background: var(--c); opacity: 0; animation: med-eclat 0.8s 0.68s cubic-bezier(0.1, 0.7, 0.3, 1); }
+@keyframes med-monte { from { transform: translateY(110%); } }
+@keyframes med-tombe { from { transform: scale(3.2) rotate(-25deg); opacity: 0; } 40% { opacity: 1; } }
+@keyframes med-choc { 30% { transform: translateY(7px); } 60% { transform: translateY(-3px); } }
+@keyframes med-rg { from { transform: rotate(-35deg) scaleY(0); } }
+@keyframes med-rd { from { transform: rotate(35deg) scaleY(0); } }
+@keyframes med-onde { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(1.9); } }
+@keyframes med-eclat { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-40px); } 70% { opacity: 1; } to { opacity: 0; transform: rotate(var(--a)) translateY(calc(-40px - var(--l))) rotate(160deg); } }
+@media (prefers-reduced-motion: reduce) { .info-anim { animation: none; } }
+/* Écran court : la rosette et l'en-tête se tassent pour que la fiche tienne. */
+@media (max-height: 640px) {
+  #question.medaille { padding-top: 2.75rem; }
+  #question.medaille .fiche > .entete { min-height: 4.5rem; }
+  .med { width: 5.75rem; }
+  #question.plusieurs .med { width: 4.25rem; }
+  #question-medaille .eclats { top: 2.75rem; }
+}
+/* Fin de partie : l'écran devient le colis express porté, une étiquette en haut, le cachet, une étiquette en bas. */
+.accuse {
+  --carte: var(--bande); --papier-lie: color-mix(in srgb, var(--terni) 45%, var(--bande));
+  flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(5.5rem, 1fr) auto; gap: var(--e2); overflow: hidden; margin-bottom: var(--entre);
+  padding: var(--e4); border: 3px solid var(--colis-bord); border-radius: var(--rayon, 14px); text-align: left; color: var(--encre);
+  background: linear-gradient(90deg, #0000 calc(50% - 2.25rem), color-mix(in srgb, var(--colis) 50%, var(--bande)) 0 calc(50% + 2.25rem), #0000 0), var(--colis);
+}
+/* Perdu : du carton terni, le même dans tous les thèmes. */
+.defaite { --colis: var(--terni); --colis-bord: var(--terni-bord); }
+.defaite .accuse { border-style: dashed; }
+.papier { min-width: 0; margin: 0; padding: var(--e3) var(--e4); border-radius: 8px; background: var(--bande); box-shadow: 0 3px 0 var(--colis-bord); }
+.papier > strong { display: block; padding-bottom: var(--e2); border-bottom: 2px dashed var(--colis-bord); font-size: 1.5rem; line-height: 1.15; }
+.papier > p { display: flex; align-items: baseline; gap: var(--e2); margin: 0; padding-top: var(--e3); font-size: 1.25rem; font-weight: 800; }
+/* La ligne garde sa hauteur entière, rien n'est coupé : le blanc sous le chiffre remplace celui de l'étiquette. */
+.papier:first-child { padding-bottom: var(--e1); }
+.papier > p b { margin-top: -0.18em; font-size: 5.5rem; font-weight: 900; line-height: 1.2; letter-spacing: -0.04em; }
+.papier .codebarres { flex: 0 1 6rem; min-width: 0; align-self: center; height: 3.25rem; margin-left: auto; background: repeating-linear-gradient(90deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px, var(--encre) 11px 12px, #0000 12px 16px); }
+/* Le cachet prend toute la place que les étiquettes laissent, sans en déborder. */
+.pose { container-type: size; min-height: 0; display: grid; place-items: center; }
+.pose .tampon.cachet { margin: 0; font-size: min(3rem, 13cqw, 17cqh); }
+.pose .tampon:is(.express, .record) { color: var(--colis-bord); }
+.pose .tampon:is(.standard, .differe, .expedie) { color: var(--encre); }
+.pose .tampon.non { color: var(--encre-danger); }
+ul.papier { display: grid; gap: var(--e3); list-style: none; }
+ul.papier[hidden] { display: none; }
+ul.papier li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--e3); align-items: center; }
+ul.papier li > i { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 10px; background: var(--papier-lie); }
+ul.papier .icone { width: 1.75rem; height: 1.75rem; }
+ul.papier li > i svg:not(.icone) { width: 2.6rem; height: 1.25rem; }
+ul.papier b { display: block; font-size: 1.0625rem; line-height: 1.25; }
+ul.papier span { display: block; font-size: var(--t-corps); line-height: 1.3; }
+.papier .jauge { display: block; height: 8px; margin-top: var(--e1); overflow: hidden; border-radius: 4px; background: var(--papier-lie); }
+.papier .jauge::before { content: ''; display: block; width: calc(100% * var(--part)); height: 100%; background: var(--colis); }
+/* Arrivée du camion : le temps, plus long qu'un nombre de coups, se règle sur la largeur de l'étiquette, et le code-barres cède la place qu'il faut. */
+.arrivee .papier:first-child { container-type: inline-size; }
+.arrivee .papier > p { align-items: center; }
+.arrivee .papier > p b { font-size: min(var(--gros, 5.5rem), 112cqw / var(--signes, 4)); font-variant-numeric: tabular-nums; }
+.arrivee .papier .codebarres { flex: 0 1 6rem; min-width: 0; }
+ul.papier .par-colis { display: block; padding-bottom: var(--e3); border-bottom: 2px dashed var(--colis-bord); }
+.par-colis ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e1); margin: 0; padding: 0; list-style: none; }
+ul.papier .par-colis li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e1); text-align: center; }
+.par-colis span { position: relative; }
+.par-colis svg { display: block; width: 100%; height: auto; }
+.par-colis .croix { height: 100%; }
+ul.papier .par-colis b { font-size: var(--t-corps); font-variant-numeric: tabular-nums; }
+/* Pas de tampon qui tombe sur le plateau : l'écran suit la sortie du dernier colis. */
+.arrivee .victoire, body:has(#ecran-jeu.arrivee) .barre #choix-victoire { animation-delay: calc(var(--sortie, 0.3s) + 0.2s); }
+/* Vingtième série : pas de suivante, les deux boutons tiennent sur la rangée du bas. */
+/* Le bouton du chapitre dit déjà où l'on est. */
+body:has(.victoire.posee:not([hidden])) #sous-titre.place { display: none; }
 .lignes div { display: flex; justify-content: space-between; padding: var(--e2) 0; border-bottom: 1px dashed var(--bord); font-weight: 700; }
 .note + [id^='liste-'] { margin-top: var(--e3); }
 
@@ -396,15 +681,24 @@ button[aria-current='true'] .tampon { color: inherit; }
 .cachet .rond { display: block; width: 100%; height: 100%; overflow: visible; }
 .cachet .icone { position: absolute; left: 50%; top: 0.75em; width: 1.1em; height: 1.1em; transform: translateX(-50%); }
 .cachet b { position: absolute; left: 50%; top: 50%; min-width: 6.4em; padding: 0.25em 0.3em; transform: translate(-50%, -50%); background: var(--carte); border-block: 0.15em solid; text-align: center; white-space: nowrap; }
-.cachet.standard b { border-block-width: 0.1em; }
+.cachet:is(.standard, .expedie) b { border-block-width: 0.1em; }
 .cachet.differe b { border-block-style: dashed; }
 .tampon.non { color: var(--danger); }
 @media (max-height: 640px) {
-  .accuse .corps, .accuse .pied { gap: var(--e1); padding: var(--e2); }
-  .accuse .talon #res-coups, .accuse .talon #def-coups { font-size: 2.5rem; }
-  .accuse .corps > strong { font-size: 1.0625rem; }
-  .accuse .tampon.cachet { font-size: 1.0625rem; }
-  .accuse .bons b, .accuse .bons span { padding-block: 3px; }
+  .accuse { gap: var(--e1); padding: var(--e2); }
+  .papier { padding: var(--e2) var(--e3); }
+  .papier > strong { padding-bottom: var(--e1); font-size: 1.125rem; }
+  .papier > p { padding-top: var(--e2); font-size: 1rem; }
+  .papier > p b { font-size: 3rem; }
+  .arrivee { --gros: 3rem; }
+  .papier .codebarres { width: 4.5rem; height: 2rem; }
+  ul.papier { gap: var(--e1); }
+  ul.papier li { grid-template-columns: 2.25rem minmax(0, 1fr); }
+  ul.papier li > i { width: 2.25rem; height: 2.25rem; }
+  ul.papier li > i svg:not(.icone) { width: 2rem; height: 1rem; }
+  ul.papier b { font-size: 0.9375rem; }
+  ul.papier span { font-size: var(--t-petit); }
+  .papier .jauge { height: 5px; margin-top: 2px; }
 }
 @keyframes frappe { from { transform: rotate(-6deg) scale(1.8); opacity: 0; } }
 
@@ -421,8 +715,6 @@ button[aria-current='true'] .tampon { color: inherit; }
 .icone-bord { fill: none; stroke: var(--logo-bord); stroke-width: 10; }
 .marque em { display: block; font-size: 1.5rem; font-weight: 900; color: var(--accent-trait); }
 .marque strong { display: block; font-size: 2.125rem; font-weight: 900; }
-.compteurs { display: flex; justify-content: space-around; flex-wrap: wrap; margin: 0 0 var(--e2); padding: var(--e1) var(--e2); font-size: 0.8125rem; }
-.compteurs b { font-size: 1.125rem; }
 .onglets.trois { grid-template-columns: repeat(3, 1fr); margin-bottom: var(--e2); }
 .entete {
   display: flex; justify-content: space-between; gap: var(--e2); width: 100%; margin: 0 0 var(--e2); padding-bottom: var(--e1);
@@ -435,6 +727,8 @@ summary.entete { align-items: center; min-height: var(--tactile); margin: 0; bor
 summary.entete::-webkit-details-marker { display: none; }
 details[open] > summary.entete { margin-bottom: var(--e2); border-bottom: 2px dashed var(--trait); }
 .chevron { flex: none; width: 0.6rem; height: 0.6rem; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
+/* Ouvert, le chevron pointe vers le haut : replier se lit sans lire. */
+details[open] > summary .chevron { rotate: 225deg; translate: 0 3px; }
 summary.entete i { margin-left: auto; margin-right: var(--e3); }
 summary.entete i + .chevron { margin-left: 0; }
 summary.entete h2 { margin: 0; font: inherit; }
@@ -452,6 +746,7 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .avancee { display: flex; gap: 2px; }
 .avancee i { flex: 1; height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
 .avancee i.livre, #bilan-tournee i.livre { border: 0; background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-trait); }
+.avancee i.manque { position: relative; --epais: 2px; border-color: var(--danger); }
 .avancee i.suivant { border: 2px solid var(--accent-trait); }
 /* Un chapitre entamé se remplit à mesure. */
 .avancee i[style] { background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100% - 2px), var(--accent-trait) 0 calc(var(--part) * 100%), transparent 0); }
@@ -465,8 +760,22 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 .note { margin-top: var(--e3); }
 .note { font-size: 0.875rem; }
 .serree { padding: var(--e2) var(--e1); }
-.decompte { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); background: color-mix(in srgb, var(--fond) 55%, transparent); color: var(--texte); font-size: 6rem; font-weight: 900; text-shadow: 0 0 0.3em var(--fond), 0 0 0.15em var(--fond); }
-.decompte.go { background: none; }
+/* Un petit rideau, opaque jusqu'au départ comme à la reprise : réfléchir devant le plateau fait partie du temps. Sans rayures, le cadre du plateau en a déjà (demande d’Antoni). */
+.decompte { position: absolute; inset: 0; z-index: 4; isolation: isolate; display: grid; place-items: center; margin: 0; border-radius: var(--rayon); overflow: hidden; background: var(--sol); color: var(--encre); font-size: min(5rem, 24cqw); font-weight: 900; line-height: 1; }
+.decompte::before { content: ''; position: absolute; inset: 0 0 16px; z-index: -1; background: var(--lames); }
+.decompte::after, .decompte .pied-rideau { content: ''; position: absolute; inset: auto 0 0; z-index: -1; height: 16px; background: linear-gradient(var(--clair-lame) 0 3px, var(--cadre) 3px); }
+.decompte .pied-rideau { inset: 0 0 auto; }
+.decompte .pied-rideau::before { display: none; }
+.decompte > b { display: grid; place-content: center; width: 1.5em; height: 1.5em; border: 4px solid var(--cadre); border-radius: 0.17em; background: var(--bande); }
+.decompte.pause { font-size: min(1.75rem, 12cqw); line-height: 1.1; }
+/* Le même bon coupé que « Redresse ton téléphone » : les deux traits sur la partie claire, le mot sur la partie pleine. */
+.decompte.pause span { display: grid; justify-items: center; width: 7.4em; max-width: 100%; border: 2px solid var(--accent-trait); border-radius: var(--rayon); overflow: hidden; background: var(--bande); color: var(--bande-accent); }
+.decompte.pause .icone { width: 4em; height: 4em; }
+.decompte.pause b { justify-self: stretch; padding: 0.3em 0 0.4em; border-top: 2px dashed var(--bande-accent); background: var(--accent); color: var(--sur-accent); text-align: center; white-space: nowrap; }
+/* Écran court : la fiche monte jusqu'au milieu du plateau, le bon se range au-dessus d'elle. */
+@media (max-height: 640px) { .decompte.pause { align-items: start; padding-top: var(--e2); } .decompte.pause .icone { width: 3.25em; height: 3.25em; } }
+/* La pastille « 1× » dépasse du haut de sa caisse : par-dessus le cache, elle dirait où elle est. */
+#plateau:has(> #decompte:not([hidden])) button.piece.unique::after { display: none; }
 .resultat { margin-top: var(--e2); text-align: center; font-size: 1.25rem; font-weight: 800; }
 .onglets, .series { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e1); }
 .series { gap: var(--e2); }
@@ -525,35 +834,59 @@ button.depart { flex-direction: column; align-items: stretch; width: 100%; gap: 
 button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1px; animation: pulse 0.7s ease-in-out infinite alternate; }
 
 /* Tutoriel : la caisse à bouger reste éclairée, les autres s'effacent. */
-.guide { border: 2px solid var(--accent-trait); margin-bottom: var(--e2); font-weight: 700; font-size: 0.875rem; }
-.guide.fiche .entete { padding-block: 0; }
+.guide { border: 2px solid var(--accent-trait); font-weight: 700; font-size: 0.875rem; }
+.guide p { margin: 0; }
+.guide.finie { visibility: hidden; }
+.guide.fiche .entete { min-height: 3rem; padding-block: 0; }
+
 .guide[hidden] { display: none; }
-.guide button { margin-left: auto; padding: 0 var(--e1); border: 0; background: none; color: inherit; font: 800 0.875rem/1 system-ui, sans-serif; letter-spacing: 0; text-decoration: underline; text-transform: none; }
+.guide button { margin-left: auto; padding: 0 var(--e1); border: 0; background: none; color: inherit; font: 800 0.875rem/1 system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+/* Un contour, comme tous les boutons du jeu : souligné, il passait pour un lien. */
+#ecran-jeu .guide button { position: relative; isolation: isolate; padding: 0 var(--e3); color: var(--texte); }
+/* Le dessin est plus petit que la zone du doigt, qui remplit toute la bande : posé bord à bord, il aurait l'air coupé. */
+#ecran-jeu .guide button::before { content: ''; position: absolute; inset: 6px 0; z-index: -1; border: 1px solid var(--accent-trait); border-radius: var(--rayon); background: var(--carte); }
 .guide-actif button.piece:not(.montree) { filter: brightness(0.55); }
 .guide-actif button.piece.montree { outline: 4px solid var(--accent-trait); border-radius: var(--e2); z-index: 2; animation: pulse 0.7s ease-in-out infinite alternate; }
 @keyframes pulse { to { scale: 1.07; } }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
 /* Calendrier du colis du jour. */
 .mois { text-align: center; }
 .calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .calendrier > b { font-size: var(--t-petit); }
-.calendrier button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
-.joker { border: 2px dashed var(--accent-trait); border-radius: var(--rayon); padding: var(--e3); text-align: center; margin-bottom: var(--e3); }
 
 /* Barres des statistiques : libellé et chiffre, puis la jauge sur toute la largeur. */
 
 /* Statistiques : le registre. */
 
-.jauge { display: block; height: 0.625rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100% - 2px), var(--accent-trait) 0 calc(var(--part) * 100%), var(--sol) 0); }
+.jauge { display: block; height: 0.625rem; border-radius: var(--e2); background: linear-gradient(90deg, var(--accent) calc(var(--part) * 100% - min(2px, (1 - var(--part)) * 1000px)), var(--accent-trait) 0 calc(var(--part) * 100%), var(--sol) 0); } /* pleine, elle n'a plus de trait au bout */
+#stat-detail { display: block; font-size: 0.8125rem; font-weight: 400; }
+#stat-bete { margin: 0 0 var(--e2); }
+#stat-rejouer { width: 100%; min-height: var(--tactile); }
+#stat-rejouer[hidden] { display: none; }
+#stat-depuis, #stat-semaines { margin: 0; }
+/* Six volets : les noms se serrent pour rester entiers à 320 px. */
+/* Six boutons : chacun prend la largeur de son nom, sinon les plus longs seraient coupés. */
+:is(#volets, #onglets-atelier) .coupon { flex: 1 1 auto; }
+/* Six noms ne tiennent pas entiers côte à côte sur un petit téléphone : seul l'onglet ouvert garde le sien,
+   les autres montrent leur icône (le nom reste lu par un lecteur d'écran). */
+@media (max-width: 359px) {
+  .barre:has(> :is(#volets, #onglets-atelier):not([hidden])) { padding-inline: var(--e1); }
+  .barre :is(#volets, #onglets-atelier) { gap: 2px; }
+  :is(#volets, #onglets-atelier) .coupon { position: relative; flex: 0 0 var(--tactile); }
+  :is(#volets, #onglets-atelier) .coupon[aria-pressed='true'] { flex: 1 1 0; }
+  :is(#volets, #onglets-atelier) .coupon[aria-pressed='false'] .n { display: none; }
+  :is(#volets, #onglets-atelier) [data-moitie]::after { top: 1px; right: 2px; }
+}
+#ecran-stats .scores #stat-indices { font-size: 0.875rem; line-height: 1.15; }
 #stat-prochain { margin: var(--e3) 0 var(--e1); font-size: 0.875rem; }
 .jauge[hidden] { display: none; }
 .repartition { display: flex; gap: 2px; height: 1.25rem; border-radius: var(--e2); overflow: hidden; background: var(--sol); }
 .repartition i { flex-basis: 0; }
-.legende { display: flex; justify-content: space-between; gap: var(--e2); margin-top: var(--e2); }
+.legende { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e2); margin-top: var(--e2); }
 .legende div { display: flex; align-items: center; gap: var(--e1); }
 .legende div::before { content: ''; width: 0.75rem; height: 0.75rem; border-radius: 3px; }
 .legende dt { font-size: 0.8125rem; }
@@ -570,6 +903,12 @@ button.piece.indice { outline: 3px solid var(--accent-trait); outline-offset: -1
 .mode-stat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e1) var(--e2); align-items: center; padding: var(--e2) 0; line-height: 1.2; }
 .mode-stat span { font-size: 0.8125rem; white-space: nowrap; }
 .mode-stat .jauge { grid-column: 2 / -1; }
+/* Écran étroit : les chiffres passent sous le nom, au lieu de le chevaucher. */
+@media (max-width: 25rem) {
+  .mode-stat { row-gap: 2px; }
+  .mode-stat > .icone { grid-row: 1 / 4; }
+  .mode-stat :is(b, span) { grid-column: 2 / -1; }
+}
 
 /* Réglages : interrupteurs, grilles et recherche de mise à jour. */
 .ligne-reglage, .maj { display: flex; align-items: center; gap: var(--e2); width: 100%; min-height: 3.5rem; border-bottom: 1px dashed var(--bord); text-align: left; }
@@ -597,112 +936,227 @@ body:has(#ecran-reglages:not([hidden])) .bandeau-test { right: 0; } /* la roue y
 .en-test .titre { padding-right: calc(var(--tactile) + var(--e2)); overflow-wrap: anywhere; }
 
 
-/* Rideau de quai entre deux chapitres. Le texte est sur une fiche : son contraste ne dépend pas des lames. */
+/* Rideau à lames : fin de chapitre, lancement, Dépôt 2, maintenance et téléphone couché. Fermé, tout est dessiné ici ; js/rideau.js ne fait que le mouvement, avec les mêmes mesures (LAME, BAS). */
+/* Le texte est sur une fiche : son contraste ne dépend pas des lames. Le décor est fixe : en texte agrandi, seule la fiche défile. */
+.rideau, .decompte {
+  --lames: repeating-linear-gradient(to top, color-mix(in srgb, var(--cadre), transparent 30%) 0 2px, rgb(0 0 0 / 0.17) 2px 7px, transparent 7px 22px, rgb(255 255 255 / 0.18) 22px 27px);
+  --danger-raye: repeating-linear-gradient(135deg, var(--encre) 0 15px, var(--accent) 15px 30px);
+  --fente: light-dark(color-mix(in srgb, var(--cadre), black 35%), color-mix(in srgb, var(--sol), black 70%));
+  --clair-lame: color-mix(in srgb, var(--cadre), white 18%); --sombre-lame: color-mix(in srgb, var(--cadre), black 30%);
+  --rail: linear-gradient(90deg, var(--sombre-lame), var(--clair-lame), var(--sombre-lame));
+  --coffre: linear-gradient(var(--clair-lame), var(--cadre) 40%, var(--sombre-lame));
+}
 .rideau {
-  position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; width: 100%; padding: var(--e3); border: 0; border-bottom: var(--e3) solid var(--accent-trait); border-radius: 0;
-  background: repeating-linear-gradient(var(--sol) 0 26px, var(--cadre) 26px 31px); color: var(--texte); animation: rideau 4s forwards;
+  position: fixed; inset: 0; z-index: 20; isolation: isolate; display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr); justify-items: center;
+  width: 100%; padding: calc(26px + var(--e2)) 17px calc(65px + var(--e1)); border: 0; border-radius: 0; background: var(--sol); color: var(--texte);
 }
 .rideau[hidden] { display: none; }
-.rideau .fiche { display: grid; gap: var(--e2); min-width: 17rem; margin: 0; border: 2px solid var(--accent-trait); text-align: center; }
+.rideau::before {
+  content: ''; position: fixed; inset: 0 0 38px; z-index: 1; pointer-events: none;
+  /* de haut en bas des couches : la poignée (deux bouts ronds et un trait), le coffre et son ombre, les rails, les lames */
+  background: radial-gradient(circle, var(--cadre) 6.2px, transparent 6.8px) calc(50% - 39px) calc(100% - 7px) / 13px 13px no-repeat, radial-gradient(circle, var(--cadre) 6.2px, transparent 6.8px) calc(50% + 39px) calc(100% - 7px) / 13px 13px no-repeat, linear-gradient(var(--cadre), var(--cadre)) 50% calc(100% - 7px) / 78px 13px no-repeat,
+    var(--coffre) top / 100% 26px no-repeat, linear-gradient(rgb(0 0 0 / 0.38), transparent) 0 26px / 100% 13px no-repeat, var(--rail) left / 9px no-repeat, var(--rail) right / 9px no-repeat, var(--lames);
+}
+.rideau::after { content: ''; position: fixed; inset: auto 0 0; z-index: 3; height: 38px; box-sizing: border-box; border: solid var(--cadre); border-width: 4px 9px 0; background: var(--danger-raye); pointer-events: none; }
+.rideau .fiche { grid-row: 2; position: relative; z-index: 2; display: grid; gap: var(--e2); min-width: 17rem; max-width: 22rem; margin: 0; border: 2px solid var(--accent-trait); text-align: center; box-shadow: 0 6px 18px rgb(0 0 0 / 0.31); transition: opacity 0.18s; }
 .rideau .fiche .entete { margin-bottom: 0; }
-.rideau strong { font-size: 1.75rem; text-transform: uppercase; }
+.rideau .fiche strong { font-size: 1.75rem; text-transform: uppercase; }
+.rideau.vide .fiche { opacity: 0; } /* pas de « visibility » : un lecteur d'écran lit déjà le bilan pendant la descente */
+/* Le logo du jeu, peint sur les lames ; il rétrécit puis disparaît quand la fiche prend la place. */
+.plaque { grid-row: 3; align-self: stretch; justify-self: stretch; container-type: size; display: grid; place-items: center; margin-inline: -8px; }
+.plaque > span { display: flex; gap: var(--e3); align-items: center; padding: var(--e3) 18px; border: 3px solid var(--cadre); border-radius: var(--rayon); background: var(--bande); color: var(--encre); line-height: 1; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.plaque em { display: block; font-size: 1.5rem; font-style: normal; font-weight: 900; color: var(--bande-accent); }
+.plaque strong { display: block; font-size: 2.125rem; font-weight: 900; }
+.plaque .logo-jeu { width: 4.6rem; height: 4.6rem; }
+@container (max-height: 8rem) { .plaque > span { zoom: 0.62; } }
+@container (max-height: 4.5rem) { .plaque > span { display: none; } }
+/* Au lancement, le logo est seul, en grand, au milieu. */
+.rideau.enseigne .fiche { display: none; }
+.enseigne > .plaque, .enseigne .lame .plaque { grid-row: 1 / 4; }
+.enseigne .plaque > span { zoom: 1.25; }
+@container (max-width: 370px) { .enseigne .plaque > span { zoom: 1; } }
+/* Coupé dans les réglages : la fiche se pose sur l'écran flouté. */
+.rideau.flou { padding: var(--e3); border: 0; background: var(--voile); backdrop-filter: grayscale(1); -webkit-backdrop-filter: grayscale(1); }
+.rideau.flou::before, .rideau.flou::after, .rideau.flou > .plaque { display: none; }
+/* Les vingt colis du chapitre, avec leur tampon : le même dessin que la barre de l'accueil. */
+#rideau-cases { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+#rideau-cases[hidden] { display: none; }
+#rideau-cases i { height: 1.25rem; border: 2px solid var(--accent-trait); border-radius: 4px; background: var(--accent); }
+#rideau-cases .standard { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, var(--carte) 4px 8px); }
+#rideau-cases .differe { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+/* En mouvement : de vraies lames prennent la place du dessin fermé, le fond laisse voir l'écran du dessous. */
+.bouge { background: none !important; }
+.bouge::before, .bouge::after, .bouge > .plaque { visibility: hidden; }
+.toile { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; font-size: 1rem; }
+.toile > * { position: absolute; inset: 0 0 auto; }
+.lame { height: 27.5px; overflow: hidden; background: var(--sol); will-change: transform; } /* un demi-pixel de plus : aucun jour entre deux lames */
+.lame::after { content: ''; position: absolute; inset: 0 0 0.5px; background: var(--lames); }
+.lame.rangee::after { box-shadow: inset 0 -0.9px var(--fente), inset 0 -2.9px light-dark(color-mix(in srgb, var(--sol), black 8%), color-mix(in srgb, var(--sol), white 14%)); }
+.lame.rangee.paire::after { box-shadow: inset 0 -0.9px var(--fente), inset 0 -2.9px light-dark(color-mix(in srgb, var(--sol), white 35%), color-mix(in srgb, var(--sol), white 24%)); }
+.pied-rideau { height: 65px; will-change: transform; background: linear-gradient(var(--cadre), var(--cadre)) 0 27px / 100% 4px no-repeat, var(--danger-raye) 0 31px / 100% 34px no-repeat, var(--lames) 0 0 / 100% 27px no-repeat, var(--sol); }
+.pied-rideau::before { content: ''; position: absolute; left: calc(50% - 46px); top: 7px; width: 92px; height: 13px; border-radius: 7px; background: var(--cadre); }
+.toile > .ombre { height: 46px; background: linear-gradient(rgb(0 0 0 / 0.42), transparent); }
+.toile > .montant { inset: 0 auto 0 0; z-index: 100; width: 9px; background: var(--rail); }
+.toile > .montant.droit { inset: 0 0 0 auto; }
+.toile > .coffre { z-index: 101; height: 26px; background: var(--coffre); box-shadow: 0 5px 8px rgb(0 0 0 / 0.38); }
 /* Maintenance : le même rideau, baissé pour de bon. */
-.rideau.ferme-tout { animation: none; overflow-y: auto; }
+.rideau.ferme-tout { overflow-y: auto; }
 .ferme-tout .fiche { max-width: 21rem; min-width: 0; }
 .ferme-tout :is(h1, p) { margin: 0; }
 .ferme-tout .fiche .entete { margin: calc(-1 * var(--mv)) calc(-1 * var(--mh)) 0; }
 .ferme-tout h1 { font-size: 1.5rem; }
 .ferme-tout h1:focus { outline: none; } /* le focus n'y est que pour le lecteur d'écran */
 #maintenance-verifier { width: 100%; margin: var(--e1) 0 0; min-height: var(--tactile); }
-/* Descente avec rebond, pause pour lire, remontée. */
-@keyframes rideau {
-  0% { transform: translateY(-102%); } 17% { transform: translateY(0); } 20% { transform: translateY(-3%); }
-  23%, 82% { transform: translateY(0); } 100% { transform: translateY(-102%); }
-}
-
-/* Accueil : il suit la hauteur de l’appareil. Espaces, logo et aperçu rétrécissent avec elle, les cibles gardent 48 px ;
-   avec un texte agrandi, il défile comme avant plutôt que de couper. */
-body:has(#ecran-accueil:not([hidden])) {
-  display: flex; flex-direction: column; min-height: 100dvh;
-  padding-bottom: max(var(--air), env(safe-area-inset-bottom));
-  --air: var(--entre);
-}
-body:has(#ecran-accueil:not([hidden])) main { position: relative; display: flex; flex-direction: column; flex: 1; width: 100%; }
+/* Accueil : trois onglets dans la barre du bas, chacun sur toute la page. Espaces, logo et aperçu suivent la hauteur de l’appareil, les cibles gardent 48 px. */
+body:has(#ecran-accueil:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: calc(var(--barre) + var(--entre)); --air: var(--entre); }
+body:has(#ecran-accueil:not([hidden])) main { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 /* La roue des réglages passe sur la ligne du titre. */
 body:has(#ecran-accueil:not([hidden])) header { position: absolute; right: 0; display: block; z-index: 1; }
 body:has(#ecran-accueil:not([hidden])) header > :not(#ouvrir-reglages, .titre) { display: none; }
 /* La marque dessinée tient lieu de titre à l'œil ; le vrai titre reste pour le lecteur d'écran. */
 body:has(#ecran-accueil:not([hidden])) .titre { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-#ecran-accueil, #vue-jouer { display: flex; flex-direction: column; flex: 1; }
-#ecran-accueil { gap: var(--air); }
+#ecran-accueil, #ecran-accueil > div { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--air); }
+#ecran-accueil { touch-action: pan-y; }
+#ecran-accueil .fiche { margin: 0; }
 #ecran-accueil .marque { justify-content: flex-start; min-height: var(--tactile); margin-bottom: 0; padding-right: calc(var(--tactile) + var(--e2)); }
 .logo-jeu { flex: none; width: clamp(3rem, 20dvh - 4rem, 5.25rem); height: clamp(3rem, 20dvh - 4rem, 5.25rem); }
 .marque em { font-size: clamp(1rem, 2.6dvh, 1.5rem); }
 .marque strong { font-size: clamp(1.5rem, 3.8dvh, 2.125rem); }
-#ecran-accueil .compteurs, #ecran-accueil .onglets.trois { margin: 0; }
-/* « Au hasard » est posé sur le bordereau, à côté de « Livrer » : un bouton ne peut pas en contenir un autre. */
-.depart-bloc { display: grid; flex: 3 0 auto; max-height: 28rem; }
-.depart-bloc > * { grid-area: 1 / 1; }
-#vue-jouer #jouer { flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
-#jouer > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
-#jouer > .etiquette .icone { width: 2rem; height: 2rem; }
-#jouer > .etiquette small { font-size: var(--t-petit); font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
+.depart-bloc { display: grid; grid-template-rows: auto 1fr; flex: 3 1 auto; min-height: 0; max-height: 31rem; }
+/* Les dépôts : les onglets d'un dossier, posés sur la fiche. */
+.dossier > .fiche { margin: 0; }
+:is(.depart-bloc, .dossier) > .depots { grid-area: 1 / 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: calc(-1 * var(--cache)); padding-inline: var(--e3); }
+/* Les onglets sortent de derrière la fiche (demande d’Antoni) : leur bas, plus long que la cible, passe dessous sans trait. */
+.dossier, .depart-bloc { --cache: 1rem; }
+:is(.depart-bloc, .dossier) > .depots:not([hidden]) + .fiche { position: relative; z-index: 1; }
+.depots button { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: calc(var(--tactile) + var(--cache)); margin: 0; padding: 0 0 var(--cache); border: 2px solid var(--bord); border-bottom: 0; border-radius: 12px 12px 0 0; background: none; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
+/* L’onglet ouvert passe devant et couvre le bord haut de la fiche : il se soude à son cadre (demande d’Antoni). */
+.depots button[aria-pressed="true"] { position: relative; z-index: 2; min-height: calc(var(--tactile) + 2px); margin-bottom: calc(var(--cache) - 2px); padding-bottom: 0; border-color: var(--accent-trait); background: var(--accent); color: var(--sur-accent); }
+/* Même cadre qu’aux autres écrans : un trait qui changerait de couleur à la soudure se verrait. */
+.depart-bloc > .depots:not([hidden]) + .depart { border: 2px solid var(--accent-trait); }
+/* Fermé : grisé, en pointillés, avec un cadenas ; assez foncé pour se lire dans les seize habillages. */
+button.clos { color: color-mix(in srgb, var(--texte) 72%, var(--fond)); border-style: dashed; }
+.depots .icone { width: 1.125rem; height: 1.125rem; }
+.dossier { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; }
+/* Trois ou quatre onglets : sur toute la largeur, et un texte qui suit celle de l’écran. */
+.dossier > .depots { grid-auto-columns: auto; justify-content: stretch; padding-inline: 0; }
+/* Partis après la souche, les onglets ont moins de place : le cadenas passe sous le nom, sinon les noms sont coupés. */
+.dossier > .depots button { flex-direction: column; gap: 0; padding-inline: 2px; font-size: clamp(0.6875rem, 3.4vw, 1rem); }
+.dossier > .depots .icone { width: 0.875rem; height: 0.875rem; }
+/* Partout, les onglets partent un peu après le pointillé de la souche et s’arrêtent un peu avant le bord (demande d’Antoni). */
+/* La largeur de la souche, telle que la fixent les règles des fiches : à l’accueil elle suit la largeur, ailleurs la hauteur. */
+.dossier, .depart-bloc { --souche: 4.125rem; }
+@media (max-height: 700px) { .dossier { --souche: 3.5rem; } }
+@media (max-width: 380px) { .depart-bloc { --souche: 3.5rem; } }
+:is(.dossier, .depart-bloc) > .depots { padding: 0 calc(2px + var(--e1)) 0 calc(var(--souche) + 2px + var(--e1)); }
+/* Sur un écran court, la fiche des médailles est masquée : les onglets n’ont plus de souche à éviter. */
+@media (max-height: 640px) and (min-width: 18.01em) {
+  #dossier-medailles > .depots { padding-inline: 0; margin-bottom: 0; }
+  #dossier-medailles > .depots button { min-height: var(--tactile); margin-bottom: 0; padding-bottom: 0; border-bottom: 2px solid var(--bord); }
+  #dossier-medailles > .depots button[aria-pressed="true"] { border-bottom-color: var(--accent-trait); }
+}
+#ecran-accueil .depart { position: relative; display: flex; min-height: 0; padding: 0; overflow: hidden; }
+/* Toute la fiche lance le niveau : le bouton « Livrer » étend sa zone, les deux autres boutons passent devant. */
+#jouer::after { content: ''; position: absolute; inset: 0; }
+#hasard, #reserve-speciaux:enabled { position: relative; z-index: 1; }
+.depart > .etiquette { flex: none; flex-direction: column; gap: var(--e1); width: var(--souche, 4.125rem); border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
+.depart > .etiquette .icone { display: block; width: 2rem; height: 2rem; }
+.etiquette small { font-size: var(--t-petit); font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
 /* Le code-barres est debout, le long de l’étiquette. */
-#jouer .codebarres { flex: none; width: 2.25rem; height: clamp(2rem, 10dvh, 6rem); margin-top: var(--e2); background: repeating-linear-gradient(0deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
-#jouer > .corps { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--air); padding: var(--e2) var(--e3) var(--e3); }
-#jouer .prochain { gap: var(--e2); }
-#jouer .prochain > span:last-child { flex: 1; }
-#jouer .prochain small { font: 700 var(--t-mini) ui-monospace, monospace; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
-#jouer .prochain strong { font-size: 3.25rem; line-height: 1; margin-bottom: var(--e1); color: var(--accent-trait); }
-#jouer .ligne { display: flex; align-items: center; gap: var(--e1); padding: 0.3rem 0; border-top: 1px dashed var(--bord); font-size: 0.8125rem; font-weight: 400; white-space: nowrap; }
-#jouer .ligne .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
-#jouer .ligne b { margin-left: auto; font-size: 0.9375rem; font-weight: 800; }
-.barre-tournee { display: grid; gap: 6px; }
+.depart .codebarres { flex: none; width: 2.25rem; height: clamp(2rem, 10dvh, 6rem); margin-top: var(--e2); background: repeating-linear-gradient(0deg, var(--encre) 0 2px, #0000 2px 5px, var(--encre) 5px 9px, #0000 9px 11px); }
+.depart > .corps { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e1); padding: var(--e2); }
+.depart p { margin: 0; }
+.depart .entete { margin: 0; white-space: nowrap; letter-spacing: -0.02em; }
+.depart .prochain { display: flex; align-items: center; gap: var(--e2); }
+.depart .prochain > div { flex: 1; min-width: 0; line-height: 1.1; }
+.depart .prochain small { display: block; font: 700 var(--t-mini) ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.depart .prochain strong { display: block; font-size: 3.25rem; font-weight: 900; line-height: 1; color: var(--accent-trait); }
+.depart .chapitre { font-size: var(--t-petit); white-space: nowrap; }
+.depart .visee { display: flex; align-items: center; gap: 6px; margin-top: var(--e2); padding-top: var(--e2); border-top: 1px dashed var(--bord); font-size: 0.8125rem; line-height: 1.15; }
+.visee b { font-size: 1.0625rem; font-weight: 900; }
+.visee .icone { display: block; flex: none; width: 1.375rem; height: 1.375rem; color: var(--accent-trait); }
+.reserves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.reserve { display: flex; align-items: stretch; justify-content: space-between; gap: 0; min-width: 0; min-height: 0; height: auto; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); background: var(--carte); color: var(--texte); font-size: var(--t-mini); font-weight: 700; line-height: 1.05; text-align: left; }
+.reserve:disabled { opacity: 1; }
+.reserve > span { display: flex; align-items: center; gap: var(--e1); min-width: 0; padding: 3px 0 3px 5px; }
+.reserve .icone { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
+.reserve > b { flex: none; display: grid; place-items: center; min-width: 2.25rem; padding: 0 5px; border-left: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 1.0625rem; font-weight: 900; }
+/* Fermés : en pointillés comme tout ce qui est verrouillé. Aussi hauts que les normaux, la zone du doigt déborde autour. */
+#reserve-speciaux:enabled { overflow: visible; border-style: dashed; border-color: var(--bord); }
+#reserve-speciaux:enabled::after { content: ''; position: absolute; inset: calc((100% - var(--tactile)) / 2) 0; }
+#reserve-speciaux:enabled > b { border-radius: 0 calc(var(--rayon) - 1px) calc(var(--rayon) - 1px) 0; }
+#reserve-speciaux:enabled > b { background: var(--sol); }
+#reserve-speciaux:enabled .icone { color: var(--texte); }
+
+.barre-tournee { display: grid; gap: 5px; }
 #bilan-tournee > span { display: flex; align-items: center; gap: 2px; }
 #bilan-tournee i { flex: none; width: 0.625rem; height: 0.625rem; border: 1px dashed var(--bord); border-radius: 3px; }
 #bilan-tournee i.livre { border: 0; }
 #bilan-tournee { display: flex; justify-content: space-between; gap: 2px; font-size: clamp(0.6875rem, 2.7vw, 0.75rem); font-weight: 400; white-space: nowrap; }
-#jouer .action { margin-right: calc(7rem + var(--e2)); min-height: var(--tactile); display: grid; place-content: center; }
-#hasard { align-self: end; justify-self: end; width: 7rem; white-space: nowrap; padding-inline: var(--e1); margin: 0 calc(var(--e3) + 2px) calc(var(--e3) + 2px) 0; border: 2px solid var(--accent-trait); font-weight: 800; z-index: 1; }
-#vue-jouer .action { padding-block: clamp(0.5rem, 1.5dvh, 1rem); }
-#vue-jouer .groupe { margin: var(--air) 0 var(--e1); }
-#vue-jouer > .modes { flex: 2 0 auto; grid-auto-rows: 1fr; max-height: 16rem; gap: var(--air) var(--e2); }
+.depart-actions { display: flex; gap: var(--e2); }
+.depart-actions button { min-height: var(--tactile); margin: 0; padding-block: 0; }
+#jouer { flex: 1.7; font-weight: 800; }
+#hasard { flex: 1; flex-direction: column; gap: 0; min-width: 0; padding-inline: var(--e1); border: 2px solid var(--accent-trait); font-size: 0.875rem; font-weight: 800; white-space: nowrap; }
+#vue-jouer .groupe { margin: 0 0 calc(var(--e1) - var(--air)); }
+#vue-jouer > .carte-jour { flex: none; }
+#vue-jouer > .modes { flex: 2 1 auto; grid-auto-rows: 1fr; min-height: calc(2 * var(--tactile) + var(--air)); max-height: 16rem; gap: var(--air) var(--e2); }
 #vue-jouer .modes button { min-height: var(--tactile); }
-#apercu { --case: clamp(0.8rem, 3.1dvh, 1.72rem); }
-@media (max-height: 760px) {
-  #apercu { --case: 2.5dvh; }
-  #jouer > .corps { gap: var(--e1); }
-  #jouer .prochain strong { font-size: 2.25rem; margin: 0; }
-  #jouer .ligne { padding: 1px 0; }
+#apercu { --case: clamp(0.8rem, 3.1dvh, 1.72rem); flex: none; }
+@media (max-height: 799px) { /* la place des onglets de dépôt et de la barre du bas */
+  #apercu { --case: 2.35dvh; }
+  .depart .prochain strong { font-size: 2.25rem; }
+  .depart .visee { margin-top: 3px; padding-top: 3px; }
   .barre-tournee { gap: 3px; }
 }
 /* Téléphone étroit : le niveau et les noms de modes tiennent sur une ligne. */
 @media (max-width: 380px) {
-  #jouer > .etiquette { width: 3.5rem; font-size: 1.5rem; }
-  #jouer > .corps { padding-inline: var(--e2); }
-  #hasard { margin-right: calc(var(--e2) + 2px); }
+  .depart-bloc { --souche: 3.5rem; }
+  .depart > .etiquette { width: var(--souche, 3.5rem); font-size: 1.5rem; }
   #bilan-tournee { font-size: var(--t-mini); letter-spacing: -0.02em; }
   #bilan-tournee i { display: none; } /* pas la place des quatre cases : l'ordre suit celui des tampons */
+  .depart .entete { font-size: var(--t-mini); letter-spacing: -0.06em; }
+  .reserve > span { gap: 2px; padding-left: 3px; letter-spacing: -0.03em; }
+  .reserve .icone { width: 0.875rem; height: 0.875rem; }
+  .reserve > b { min-width: 1.75rem; padding-inline: 3px; font-size: 0.9375rem; }
+  #hasard { font-size: 0.8125rem; letter-spacing: -0.02em; }
   #vue-jouer .modes button { font-size: 0.8125rem; letter-spacing: -0.02em; gap: var(--e1); padding-right: var(--e1); }
 }
-/* Très petit écran : l’intertitre cède sa place, les tuiles parlent d’elles-mêmes. */
-@media (max-height: 660px) {
-  #vue-jouer .groupe { display: none; }
-  #jouer > .corps { padding: var(--e1) var(--e2) var(--e2); gap: var(--e1); }
-  #hasard { margin: 0 calc(var(--e2) + 2px) calc(var(--e2) + 2px) 0; }
-  #jouer .codebarres, #bilan-tournee { display: none; }
-  #jouer .prochain small { font-size: var(--t-mini); }
-  #jouer .prochain strong { font-size: 1.75rem; margin: 0; }
-  #jouer .ligne { padding: 1px 0; font-size: var(--t-petit); }
-  #vue-jouer > .modes { margin-top: var(--air); }
+/* Écran court : l’intertitre, la légende et le code-barres cèdent leur place. */
+@media (max-height: 700px) {
+  #vue-jouer .groupe, .depart .codebarres, #bilan-tournee, .depart .prochain small, .visee br { display: none; }
+  .depart > .corps { padding: var(--e1) var(--e2); gap: 3px; }
+  .depart .prochain strong { font-size: 1.625rem; }
+  .depart .visee { font-size: var(--t-petit); white-space: nowrap; letter-spacing: -0.02em; gap: 3px; }
+  .depart .chapitre { display: block; line-height: 1; }
+  .reserve { line-height: 1; }
+  .reserve > span { padding-block: 1px; }
+  .visee .icone { width: 1.125rem; height: 1.125rem; }
+  #apercu { --case: 1.8dvh; }
 }
 
 /* Écran de jeu court : fiches resserrées, pour laisser la place au plateau. */
 @media (max-height: 760px) {
   #ecran-jeu .fiche { --mv: var(--e1); --mh: var(--e2); padding: var(--e1) var(--e2); }
-  #ecran-jeu .guide .entete { margin-bottom: var(--e1); padding-block: 2px; }
-  #ecran-jeu .guide { margin-bottom: var(--e1); font-size: var(--t-petit); }
+  #ecran-jeu .guide .entete { min-height: 0; margin-bottom: var(--e1); padding-block: 2px; }
+  #ecran-jeu .guide { font-size: var(--t-petit); }
   .victoire { gap: var(--e1); padding-top: var(--e1); }
+}
+/* Sur un très petit écran, chaque pixel de la fiche est pris au plateau : l'en-tête se tasse, le bouton garde ses 48 px en débordant. */
+@media (max-height: 640px) {
+  #ecran-jeu .guide { overflow: visible; line-height: 1.25; }
+  #ecran-jeu .guide .entete { min-height: 1.5rem; padding-block: 0; border-radius: var(--rayon) var(--rayon) 0 0; }
+  #ecran-jeu .guide .entete .icone { width: 1.125rem; height: 1.125rem; }
+  #ecran-jeu .guide button { margin-block: -0.75rem; }
+  #ecran-jeu .guide button::before { inset: 0.875rem 0; }
+}
+/* En partie, le bandeau du tutoriel reste bas : chaque pixel est pris au plateau. */
+#ecran-jeu #guide > .entete { min-height: 2.75rem; padding: var(--e1) var(--e3) 11px; }
+#ecran-jeu #guide > .entete .icone { width: 1.875rem; height: 1.875rem; padding: 5px; }
+@media (max-height: 760px) {
+  #ecran-jeu #guide > .entete { min-height: 0; padding: 1px var(--e2) 5px; }
+  #ecran-jeu #guide > .entete::after { height: 5px; background: radial-gradient(circle at 5px 6px, var(--carte) 4px, transparent 4.5px) 0 0 / 10px 5px repeat-x; }
+  #ecran-jeu #guide > .entete .icone { width: 1.25rem; height: 1.25rem; padding: 2px; }
+  #ecran-jeu #guide > .entete b { font-size: 0.875rem; }
 }
 
 /* Listes de niveaux : un chapitre par page, qui tient dans la hauteur de l'écran. */
@@ -710,7 +1164,6 @@ body:has(.liste-niveaux:not([hidden])) { display: flex; flex-direction: column; 
 body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 .liste-niveaux:not([hidden]) { flex: 1; min-height: 0; }
 .liste-niveaux > div { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--entre); }
-.liste-niveaux > .note { flex: none; margin: 0; font-size: 0.8125rem; }
 .tete-liste.fiche { flex: none; touch-action: pan-y; }
 /* La fiche en tête d'un écran a toujours le même cadre. */
 :is(.tete-liste, .tete-fiche, #fiche-jour, #fiche-chrono, #fiche-sans).fiche { border: 2px solid var(--accent-trait); }
@@ -722,6 +1175,8 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .tete-liste h2 { margin: 0; font: inherit; }
 .tete-liste .entete i { margin-left: auto; white-space: nowrap; }
 .duo { display: flex; gap: var(--e2); font-size: 0.875rem; }
+.duo[hidden] { display: none; }
+.tete-liste .regle { margin: 0; line-height: 1.25; }
 .duo button { flex: 1 1 0; min-width: 0; min-height: max(var(--tactile), 3.25rem); margin: 0; padding: 0 var(--e1); font-size: var(--t-corps); font-weight: 800; line-height: 1.1; }
 .duo .ameliorer { border: 2px solid var(--accent-trait); font-size: 0.9375rem; }
 .duo .ameliorer small { display: block; font-size: var(--t-petit); font-weight: 400; }
@@ -733,29 +1188,21 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .niveaux li::before { content: ''; display: block; padding-top: calc(100% + var(--bandeau)); }
 .niveaux button { position: absolute; inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; border-color: var(--accent-trait); background: var(--carte); color: var(--texte); line-height: 1; }
 .niveaux span { min-width: 0; }
-:is(.niveaux, .calendrier) .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.niveaux .haut { flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .niveaux .court { display: none; }
-:is(.niveaux, .calendrier) .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
-:is(.niveaux, .calendrier) b { font-weight: 800; }
-:is(.niveaux, .calendrier) .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
-:is(.niveaux, .calendrier) .bas small { font-size: var(--t-mini); font-weight: 700; }
-:is(.niveaux, .calendrier) .express .milieu { background: var(--accent); color: var(--sur-accent); }
-:is(.niveaux, .calendrier) .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
-:is(.niveaux, .calendrier) .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
-:is(.niveaux, .calendrier) .differe .milieu { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
-:is(.niveaux, .calendrier) .a-livrer { border-width: 3px; }
-:is(.niveaux, .calendrier) .a-livrer .haut { height: calc(1.125rem - 2px); background: var(--accent); color: var(--sur-accent); border: 0; }
-:is(.niveaux, .calendrier) .verrou { border-style: dashed; border-color: var(--bord); }
-:is(.niveaux, .calendrier) .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
-/* Les mêmes au calendrier, sept par ligne : tout y est plus petit. */
-.calendrier .haut { height: 0.9375rem; }
-.calendrier .a-livrer .haut { height: calc(0.9375rem - 2px); }
-.calendrier .milieu { font-size: var(--t-corps); }
-.calendrier .standard b { padding: 0 0.3em; }
-.calendrier .bas { height: 0.9375rem; font-size: var(--t-petit); }
-.calendrier .rate { border-style: dashed; }
-.calendrier .rate .haut { background: none; color: var(--texte); border-bottom: 1px dashed var(--accent-trait); text-transform: none; }
-.calendrier button[aria-current='date'] { border-width: 3px; }
+.niveaux .milieu { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 1.25rem; }
+.niveaux b { font-weight: 800; }
+.niveaux .bas { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.2em; height: 1.5rem; background: var(--bande); color: var(--encre); border-top: 2px dashed var(--bande-accent); font-weight: 900; white-space: nowrap; }
+.niveaux .bas small { font-size: var(--t-mini); font-weight: 700; }
+.niveaux .express .milieu { background: var(--accent); color: var(--sur-accent); }
+.niveaux .standard .milieu { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, var(--carte) 5px 10px); }
+.niveaux .standard b { padding: 0.15em 0.35em; border-radius: 6px; background: var(--carte); }
+.niveaux .differe .milieu { background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
+.niveaux .a-livrer { border-width: 3px; }
+.niveaux .a-livrer .haut { height: calc(1.125rem - 2px); background: var(--accent); color: var(--sur-accent); border: 0; }
+.niveaux .verrou { border-style: dashed; border-color: var(--bord); }
+.niveaux .verrou .haut { background: none; border-bottom: 1px dashed var(--bord); }
+/* Un jour livré ne se rejoue pas, mais il reste à lire : pas de gris. */
 /* Case étroite (petit écran, texte agrandi) : le nom s'abrège au lieu d'être coupé. */
 @container (max-width: 5rem) {
   .niveaux .long, .niveaux .bas small { display: none; }
@@ -768,13 +1215,108 @@ body:has(.liste-niveaux:not([hidden])) main { display: flex; flex-direction: col
 .groupe-niveaux .niveaux { flex: none; align-content: start; width: clamp(4 * var(--tactile) + 15px, (100cqh - 20px - var(--total)) * 0.8 + 15px, 100cqw); }
 .chapitres { display: flex; flex: 1; gap: var(--e1); max-width: var(--largeur); }
 .chapitres button { flex: 1; }
+/* Le cadenas d’un chapitre fermé tient sous les pointillés, sans grandir le bouton. */
+#chapitres .clos .n .icone { width: 0.875rem; height: 0.875rem; }
+/* Le bouton du chapitre joué : l'icône et le nom en haut, les colis livrés dessous. */
+.avec-nom { display: flex; align-items: center; justify-content: center; gap: var(--e1); font-size: clamp(0.75rem, 3.6vw, 0.9375rem); line-height: 1; white-space: nowrap; }
+.coupon .avec-nom .icone { width: 1.25rem; height: 1.25rem; }
 .rempli { width: calc(100% - 1rem); height: 6px; border: 1px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, currentColor calc(var(--part) * 100%), transparent 0); }
 @media (max-height: 700px) {
-  .liste-niveaux > .note { display: none; }
   .tete-liste.carte > .corps { padding-block: var(--e2); }
   /* Le bandeau rentre dans le carré : posé dessus, il laisserait des cases trop petites pour le doigt. */
   .niveaux { --bandeau: 0px; }
   .groupe-niveaux.fiche { --total: 0px; }
+}
+
+/* Pages de chapitres en colis, sur le modèle du colis du jour : ticket, bande, étagères, légende, primes. */
+@media (min-width: 18.01em) { .tete-liste.carte > .talon { flex: none; display: flex; flex-direction: column; align-items: stretch; width: var(--souche, 4.125rem); } }
+.tete-liste .talon > .etiquette { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: var(--e1); font-size: var(--t-mini); font-weight: 900; text-transform: uppercase; }
+.tete-liste .talon > .etiquette b { font-size: 1.625rem; }
+.tete-liste .talon > :is(button, .fini) { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; min-height: var(--tactile); margin: 0; padding: 2px; border: 0; border-top: 2px dashed var(--accent-trait); border-radius: 0; background: var(--accent); color: var(--sur-accent); font-size: var(--t-mini); font-weight: 900; line-height: 1.1; }
+.tete-liste .talon .icone { width: 1.75rem; height: 1.75rem; color: var(--sur-accent); }
+.tete-liste .talon > button:focus-visible { outline-offset: -4px; outline-color: var(--sur-accent); }
+.tete-liste.carte > .corps { justify-content: center; }
+.tete-liste .entete { padding: 0 0 var(--e1); border-bottom: 2px dashed var(--bord); font-family: ui-monospace, monospace; text-transform: uppercase; white-space: nowrap; }
+.mystere { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--e1); margin: 0; font-family: ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.mystere .icone { width: 1.5rem; height: 1.5rem; }
+.tampons b { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.tampons b .icone { flex: none; margin: 0; }
+.tampons .express b { background: var(--accent); color: var(--sur-accent); }
+.tampons .standard b { background: var(--tampon-standard); color: var(--sur-tampon); }
+.tampons .differe b { background: var(--tampon-differe); color: var(--sur-tampon); }
+/* Un tampon hors de portée perd sa couleur : le bon pâle et barré se lit d'abord. */
+.tampons .perdu b { background: none; color: var(--texte); }
+
+.bande-chapitre { display: flex; flex: none; align-items: stretch; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); text-align: center; touch-action: pan-y; }
+.bande-chapitre > :is(h2, p) { display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; min-width: 0; margin: 0; padding: 2px; border-right: 2px dashed var(--accent-trait); font: inherit; line-height: 1.15; }
+.bande-chapitre small { font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; }
+.bande-chapitre i { font-style: normal; font-weight: 800; white-space: nowrap; }
+.bande-chapitre > :is(.ameliorer, .rien) { display: flex; flex: 2.4 1 0; flex-direction: row; align-items: center; justify-content: center; gap: var(--e1); min-width: 0; min-height: var(--tactile); margin: 3px; padding: 0 2px; border: 2px solid var(--accent-trait); border-radius: var(--rayon); font-size: var(--t-petit); line-height: 1.15; }
+.bande-chapitre > .ameliorer { background: var(--accent); color: var(--sur-accent); }
+.bande-chapitre > :is(.clos, .rien) { border-style: dashed; background: none; color: var(--encre); }
+.bande-chapitre > :is(.ameliorer, .rien) > span { display: flex; flex-direction: column; min-width: 0; }
+.bande-chapitre .icone { flex: none; width: 1.25rem; height: 1.25rem; }
+.aide-chapitre { flex: none; width: var(--tactile); min-width: var(--tactile); min-height: var(--tactile); margin: 0; padding: 0; font-weight: 900; }
+.bande-chapitre > .aide-chapitre { border: 0; border-left: 2px dashed var(--accent-trait); border-radius: 0; background: none; color: var(--encre); font-size: 1.25rem; }
+.bande-chapitre > .aide-chapitre:focus-visible { outline-offset: -4px; }
+:is(#fiche-chrono, #fiche-sans) .corps { position: relative; padding-right: calc(var(--tactile) + var(--e2)); }
+:is(#fiche-chrono, #fiche-sans) .aide-chapitre { position: absolute; top: 2px; right: 2px; }
+.liste-niveaux .regle { flex: none; margin: 0 0 var(--e1); line-height: 1.25; text-align: center; font-size: var(--t-petit); }
+
+/* Les étagères : cinq rangées de quatre colis qui se partagent la hauteur. */
+.liste-niveaux > div { flex: 1; }
+.liste-niveaux .groupe-niveaux.fiche { display: flex; flex: 1 1 0; flex-direction: column; min-height: calc(5 * var(--tactile) + 6 * var(--e1)); container-type: normal; padding: var(--e1); }
+.liste-niveaux .groupe-niveaux .niveaux { flex: 1; min-height: 0; width: 100%; grid-template-rows: repeat(5, minmax(var(--tactile), 1fr)); column-gap: 0; row-gap: var(--e1); align-content: stretch; }
+.liste-niveaux .niveaux li { container-type: normal; display: flex; border-bottom: 4px solid var(--accent-trait); }
+.liste-niveaux .niveaux li::before { content: none; }
+.liste-niveaux .niveaux button.colis { position: relative; inset: auto; }
+.niveaux button.colis { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding: 3px 1px 1px; overflow: visible; border: 0; border-radius: 0; background: none; color: var(--encre); }
+.niveaux button.colis::before { content: ''; position: absolute; z-index: -1; inset: 0 3px; border: 2px solid var(--accent-trait); border-bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
+.niveaux button.colis .milieu { display: block; flex: none; font-size: var(--t-mini); line-height: 1.25; }
+.niveaux button.colis .milieu b { display: block; padding: 0 3px; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); line-height: 1.15; }
+.niveaux button.colis .colis-marque { margin-block: auto; transform: rotate(-8deg); }
+.niveaux button.colis .icone { width: 1rem; height: 1rem; }
+.niveaux button.colis .bas { position: absolute; top: -2px; right: -1px; height: auto; padding: 0 4px; border: 0; border-radius: 8px; background: var(--encre-danger); color: var(--sur-tampon); font-size: var(--t-mini); line-height: 1.35; }
+/* Colis étroit (petit téléphone, fiche « À améliorer ») : la pastille descend pour ne pas cacher le numéro. */
+#question-niveaux button.colis .bas { top: auto; bottom: 1px; }
+@media (max-height: 759px) { #question-niveaux li { aspect-ratio: auto; height: calc(var(--tactile) + 4px); } #question-niveaux button.colis { height: var(--tactile); min-height: var(--tactile); aspect-ratio: auto; } }
+@media (max-width: 379px) { .niveaux button.colis .bas { top: auto; bottom: 1px; } }
+.niveaux button.colis .bas.score { position: static; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); line-height: 1.15; }
+.niveaux button.colis.a-livrer { justify-content: center; }
+.niveaux button.colis.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
+.niveaux button.colis.verrou { justify-content: center; color: var(--texte); }
+.niveaux button.colis.verrou::before { border: 1px dashed var(--bord); border-bottom: 0; background: none; }
+.niveaux button.colis.verrou .milieu b { border-color: transparent; background: none; color: var(--texte); }
+.niveaux button.colis:disabled { opacity: 0.65; }
+#question-niveaux li { border-bottom: 4px solid var(--accent-trait); }
+.legende-chapitre .haut { min-height: 1rem; }
+.legende-plus { flex: none; margin: var(--e1) 0 0; border: 2px solid var(--accent-trait); border-radius: var(--rayon); text-align: center; font-size: var(--t-mini); font-weight: 800; }
+.legende-plus i { padding: 0 4px; border-radius: 6px; background: var(--encre-danger); color: var(--sur-tampon); font-style: normal; }
+.primes-chapitre { flex: none; }
+/* La bande du colis du jour : le billet et son « ? », dans un seul cadre comme celle des chapitres.
+   Sur un écran court, le cadre disparaît : le billet garde le sien et le calendrier sa place, au pixel près. */
+.bande-jour[hidden] { display: none; }
+@media (min-height: 701px) {
+  .bande-jour { display: flex; flex: none; align-items: stretch; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); }
+  #ecran-calendrier .bande-jour > .billet { flex: 1; min-width: 0; margin: 0; border: 0; border-radius: 0; }
+  #ecran-calendrier .bande-jour > .billet::after { content: none; }
+  #ecran-calendrier .bande-jour .billet div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+  .bande-jour > .aide-chapitre { border: 0; border-left: 2px dashed var(--accent-trait); border-radius: 0; background: none; color: var(--encre); font-size: 1.25rem; }
+  .bande-jour > .aide-chapitre:focus-visible { outline-offset: -4px; }
+}
+/* Écran court : la ligne des coups en plus, puis la légende, puis les primes s'effacent ; les colis gardent leurs 48 px. */
+@media (max-height: 839px) { .legende-plus { display: none; } }
+@media (min-height: 760px) and (max-height: 819px) { .liste-niveaux .legende-chapitre { display: none; } }
+@media (max-height: 759px) { .primes-chapitre { display: none; } }
+.tete-liste .corps > .bande-chapitre { align-self: stretch; flex-wrap: wrap; border: 0; background: none; color: var(--texte); }
+.tete-liste .corps .bande-chapitre > h2 { flex: 1 0 100%; flex-direction: row; justify-content: center; gap: var(--e1); border: 0; }
+.tete-liste .corps .bande-chapitre > :is(.clos, .rien), .tete-liste .corps .bande-chapitre > .aide-chapitre { color: var(--texte); }
+@media (max-height: 700px) {
+  .liste-niveaux .legende-chapitre, .liste-niveaux .regle { display: none; }
+  .tete-liste .talon > .etiquette { padding: 1px; gap: 0; }
+  .tete-liste .talon > .etiquette b { font-size: 1.125rem; }
+  .tete-liste .entete { display: none; }
+  .tampons b .icone { display: none; }
 }
 
 /* Collection : une page ; les catégories sont dans la barre du bas. */
@@ -791,8 +1333,10 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 .tenue dt { font-size: var(--t-petit); }
 .tenue dd { margin: 0; font-weight: 700; }
 #assortir { width: 100%; }
-/* Désactivé, le texte reste lisible : « Tout est assorti » est une information. */
+/* Déjà assorti : une information, pas un bouton grisé. */
 #assortir:disabled { opacity: 1; background: none; color: var(--texte); border-color: var(--bord); }
+#assortir.fait { gap: var(--e1); border-color: transparent; }
+#assortir .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
 #manque-famille { font-size: var(--t-petit); line-height: 1.2; }
 #manque-famille:empty, #manque-famille[hidden] { display: none; }
 #liste-collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -804,8 +1348,9 @@ body:has(#ecran-collection:not([hidden])) main { display: flex; flex-direction: 
 #liste-collection .habit { flex: 0 1 2.75rem; min-height: 1.5rem; height: auto; }
 @media (max-height: 760px) {
   #essai .aide, #essai .entete, #paliers small { display: none; }
+  #essai-plateau { --case: 1rem; } /* un aperçu plus petit laisse leur nom aux trois lignes */
   .tenue dl { gap: 0; }
-  .tenue dt { display: none; }
+  .tenue dt { font-size: var(--t-mini); line-height: 1.1; }
   #paliers { padding: var(--e1) var(--e2); }
 }
 /* Vignette d'un thème : une caisse et un express posés sur son sol, comme en jeu. */
@@ -820,28 +1365,38 @@ body:has(#ecran-stats:not([hidden])) { padding-bottom: var(--barre); }
 }
 
 /* « Sans faute » : cent cases, vingt par rangée ; pleines jusqu'au record, cernée sur le colis en cours. */
-#ecran-sans > .fiche p { margin-block: var(--e1); }
-#sans-cases { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: var(--e2) 0; }
-#sans-cases i { height: 0.75rem; border: 1px dashed var(--bord); border-radius: 3px; }
-#sans-cases .fait { border-style: solid; border-color: var(--accent-trait); background: var(--accent); }
-#sans-cases .record { border-style: solid; border-color: var(--accent-trait); background: color-mix(in srgb, var(--accent) 20%, var(--carte)); }
-#sans-cases .ici { border: 2px solid var(--accent-trait); }
-#ecran-sans .resultat { margin-top: 0; font-size: 1.0625rem; }
-#sans-essais h2 { margin: var(--e2) 0 var(--e1); font-size: var(--t-corps); }
+/* La page prend l'écran ; au-delà, elle défile (texte agrandi). */
+/* Les cinq derniers essais tiennent sur la fiche du départ, sous la règle. */
+/* Les essais passent sous l'étiquette des vies, sur toute la largeur : à côté d'elle, les dates ne tenaient pas à 320 px. */
+#regle-sans { flex-wrap: wrap; }
+#sans-essais { flex: 0 0 100%; min-width: 0; padding: var(--e1) var(--e2); border-top: 2px dashed var(--bord); }
+#sans-essais h2 { margin: 0 0 2px; font-size: var(--t-petit); }
 #sans-essais ol { display: flex; justify-content: center; gap: var(--e1); margin: 0; padding: 0; list-style: none; }
-#sans-essais li { position: relative; flex: 0 0 calc((100% - 4 * var(--e1)) / 5); min-width: 0; padding: 2px 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.25; }
+#sans-essais li { position: relative; flex: 0 0 calc((100% - 4 * var(--e1)) / 5); min-width: 0; border: 1px solid var(--bord); border-radius: var(--rayon); text-align: center; line-height: 1.2; }
+#sans-essais li { padding: 2px 0; }
 #sans-essais .record { border: 2px solid var(--accent-trait); padding: 1px 0; }
-#sans-essais b { display: block; font-size: 1.125rem; }
+#sans-essais b { display: block; font-size: var(--t-corps); }
 #sans-essais span { font-size: var(--t-petit); white-space: nowrap; }
 #sans-essais .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 380px) { #sans-essais span { font-size: var(--t-mini); letter-spacing: -0.02em; } }
+#regle-sans .resultat { margin: 0; font-size: var(--t-corps); }
+/* Les cases du Sans faute sont celles des chapitres, étirées comme celles du camion ; elles ne se touchent pas. */
+.series.niveaux li { display: flex; }
+.series.niveaux li::before { content: none; }
+.case { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); background: var(--carte); line-height: 1; }
+.case:not(.express, .differe) { border-color: var(--bord); }
+.case:not(.express, .differe) .haut { background: none; border-bottom-color: var(--bord); }
+#sans-series .milieu b { font-size: var(--t-corps); white-space: nowrap; }
+@media (max-width: 380px) { #sans-essais ol { gap: 2px; } #sans-essais li { flex-basis: calc((100% - 8px) / 5); } #sans-essais span { font-size: var(--t-mini); letter-spacing: -0.04em; } }
 
 /* Médailles : dix par page, qui se partagent la hauteur ; avec un texte agrandi, la page s'allonge plutôt que de couper. */
 body:has(#ecran-medailles:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: column; flex: 1; width: 100%; }
 #ecran-medailles:not([hidden]) { flex: 1; }
 /* Une médaille est un bon coupé en deux : l'état en haut, la consigne sous les pointillés, et le milieu se remplit avec l'avancée. */
+#tete-medailles p { margin: 0; }
+@media (max-height: 640px) { #tete-medailles { display: none; } } /* la barre du bas dit déjà la page ; les dix cases ont besoin de la place */
 #liste-medailles { flex: 1; max-height: 44rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; margin: 0; padding: var(--e2); border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); list-style: none; }
+#liste-medailles:has(li:nth-child(11)) { grid-auto-rows: auto; } /* onze : chacune garde sa hauteur, une consigne sur deux lignes ne grandit pas toutes les autres */
 #liste-medailles li { display: grid; min-width: 0; }
 #liste-medailles li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 3px); } /* seule sur sa ligne : centrée, à la même taille */
 #liste-medailles button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; margin: 0; padding: 0; overflow: hidden; line-height: 1.1; }
@@ -854,10 +1409,10 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
 #liste-medailles .gagnee .ha { background: var(--accent); color: var(--sur-accent); }
 #liste-medailles .cachee button { border-style: dashed; }
 #liste-medailles .cachee :is(.ha, .ba) { background: none; color: var(--texte); border-color: var(--bord); font-weight: 400; }
-.tete-liste .duo button { border: 2px solid var(--accent-trait); }
 .duo button small { display: block; font-size: var(--t-petit); font-weight: 400; }
 @media (max-width: 380px), (max-height: 640px) {
   #liste-medailles { gap: 4px; padding: var(--e1); }
+  #liste-medailles:has(li:nth-child(11)) { row-gap: 3px; padding-block: 2px; }
   #liste-medailles li:last-child:nth-child(odd) { width: calc(50% - 2px); }
   #liste-medailles .ha { height: 0.9375rem; }
   #liste-medailles .mi { gap: 4px; padding: 0 3px; font-size: var(--t-petit); line-height: 1; }
@@ -869,69 +1424,131 @@ body:has(#ecran-medailles:not([hidden])) main { display: flex; flex-direction: c
 body:has(#ecran-calendrier:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
 body:has(#ecran-calendrier:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 #ecran-calendrier:not([hidden]) { flex: 1; min-height: 0; }
-#ecran-calendrier > .fiche:not(#aide-jour) { flex: none; }
+/* Plus rien à jouer aujourd'hui : la barre s'en va, le mois prend sa place. */
+body:has(#ecran-calendrier:not([hidden])):has(#barre[hidden]) { padding-bottom: env(safe-area-inset-bottom); }
+#ecran-calendrier > .fiche { flex: none; }
 .barre .jouer-barre { flex: 1; max-width: var(--largeur); }
-#ecran-calendrier > .joker { margin: 0; font-size: 0.8125rem; }
-#ecran-calendrier > .fiche.serree:not(#aide-jour) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.tete-mois { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--e2); }
-.tete-mois h2 { margin: 0; font-size: var(--t-corps); text-transform: capitalize; }
-.tete-mois #serie-courte { display: none; }
-.tete-mois p { grid-column: 1; margin: 0; font-size: 0.8125rem; }
-.tete-mois button { grid-column: 2; grid-row: 1 / 3; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
-#ecran-calendrier .calendrier { flex: 0 1 auto; min-height: 0; margin: 0; grid-template-rows: auto; /* carrée sous son bandeau, ou 48 px si l'écran est court */ grid-auto-rows: minmax(var(--tactile), calc((min(100vw, var(--largeur)) - 55px) / 7 + 1.125rem)); }
-#ecran-calendrier > #aide-jour { position: fixed; inset: 0; margin: auto; width: min(20rem, calc(100vw - 2rem)); height: fit-content; color: var(--texte); }
-#ecran-calendrier > #aide-jour:not(:popover-open) { display: none; }
-#aide-jour::backdrop { background: rgb(0 0 0 / 0.5); }
+/* Le talon de la date porte « Jouer » : la date en haut, le bouton plein au pied. */
+#fiche-jour > .talon { flex: none; display: flex; flex-direction: column; width: 4.125rem; border-right: 2px dashed var(--bande-accent); }
+#fiche-jour .talon > .etiquette { flex: 1 0 auto; flex-direction: column; gap: 2px; padding: var(--e1); font-size: 1.625rem; }
+#jouer-talon { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; min-height: var(--tactile); margin: 0; padding: 2px; border: 0; border-top: 2px dashed var(--accent-trait); border-radius: 0; background: var(--accent); color: var(--sur-accent); font-size: var(--t-mini); font-weight: 900; line-height: 1.1; }
+#jouer-talon[hidden] { display: none; }
+#jouer-talon .icone { width: 1.75rem; height: 1.75rem; color: var(--sur-accent); }
+/* La fiche rogne ses bords : un cadre de focus posé dehors ne se verrait pas. */
+#jouer-talon:focus-visible { outline-offset: -4px; outline-color: var(--sur-accent); }
+@media (max-height: 700px) { #fiche-jour > .talon { width: 3.75rem; } #fiche-jour .talon > .etiquette { padding: 1px; gap: 0; font-size: 1.125rem; } #jouer-talon { border-top-width: 1px; padding: 0; } }
+/* Au-dessus de 660 px le ticket est là : la barre du colis du jour n'a plus lieu d'être. */
+@media (min-height: 661px) {
+  body:has(#ecran-calendrier:not([hidden])) #barre { display: none; }
+  body:has(#ecran-calendrier:not([hidden])) { padding-bottom: env(safe-area-inset-bottom); }
+}
+#ecran-calendrier > .fiche.serree { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* Le mois est une étiquette au centre, entre les deux flèches (choix d'Antoni). */
+.tete-mois { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: var(--e1); }
+.tete-mois h2 { grid-area: 1 / 2 / 3 / 3; justify-self: center; margin: 0; padding: 4px 8px; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); font-family: ui-monospace, monospace; font-size: var(--t-petit); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+.tete-mois #mois-avant { grid-column: 1; }
+.tete-mois #mois-apres { grid-column: 3; }
+.tete-mois button:last-child { grid-column: 4; }
+.tete-mois p { grid-area: 2 / 1; margin: 0; font-size: 0.8125rem; }
+.tete-mois button { grid-row: 1 / 3; margin: 0; width: var(--tactile); min-height: var(--tactile); padding: 0; font-weight: 900; }
+/* Les primes du mois : quatre bons coupés, remplis quand ils sont gagnés, en pointillés tant qu'ils sont loin. */
+.primes { padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); }
+.primes .entete { display: flex; align-items: center; justify-content: flex-start; gap: var(--e2); margin: 0; padding: 5px var(--e2); border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); }
+.primes .entete > .icone { width: 1.25rem; height: 1.25rem; color: var(--bande-accent); }
+#primes-gains { display: flex; gap: var(--e2); margin-left: auto; font-style: normal; }
+#primes-gains span:not(.lu) { display: flex; align-items: center; gap: 3px; }
+#primes-gains .icone { width: 1rem; height: 1rem; }
+:is(#primes-cases, .primes-cases) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: var(--e2); padding: 0; list-style: none; text-align: center; }
+:is(#primes-cases, .primes-cases) button { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 0; min-height: 3rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+:is(#primes-cases, .primes-cases) .bas { flex: 1; }
+:is(#primes-cases, .primes-cases) li { display: flex; flex-direction: column; overflow: hidden; border: 2px dashed var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
+:is(#primes-cases, .primes-cases) .haut { display: flex; align-items: center; justify-content: center; gap: 3px; height: 1.875rem; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
+:is(#primes-cases, .primes-cases) .haut .icone { width: 1.125rem; height: 1.125rem; }
+:is(#primes-cases, .primes-cases) .bas { padding: 2px 0 3px; font-size: var(--t-petit); line-height: 1.2; }
+:is(#primes-cases, .primes-cases) :is(.gagnee, .prochaine) { border-style: solid; }
+:is(#primes-cases, .primes-cases) .gagnee .bas { background: var(--accent); color: var(--sur-accent); }
+/* L'avancée est un trait au pied du bon : derrière le texte, elle le rendrait illisible en sombre. */
+/* L'avancée court sur les pointillés : pleine pour une prime gagnée. */
+:is(#primes-cases, .primes-cases) .bas { position: relative; }
+:is(#primes-cases, .primes-cases) :is(.gagnee, .prochaine) .bas::before { content: ''; position: absolute; left: 0; top: -3px; width: calc(var(--part, 1) * 100%); height: 4px; background: var(--accent-trait); }
+/* Les cinq primes tiennent toujours sur une ligne, le bon des 2 jours en tête (choix d’Antoni). */
+:is(#primes-cases, .primes-cases).cinq { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+:is(#primes-cases, .primes-cases) .suite { display: none; }
+/* Tous les jours faits : un cachet en travers du mois. Il se regarde, il ne se touche pas. */
+#ecran-calendrier .serree { position: relative; }
+.cachet-mois { position: absolute; z-index: 2; left: 50%; top: 58%; margin: 0; padding: 0.3em 0.6em; border: 5px solid var(--bande-accent); border-radius: var(--rayon); outline: 2px solid var(--bande-accent); outline-offset: 3px; background: var(--bande); color: var(--bande-accent); font-size: clamp(1.25rem, 8vw, 2.25rem); font-weight: 900; letter-spacing: 0.04em; line-height: 1.1; text-transform: uppercase; white-space: nowrap; pointer-events: none; transform: translate(-50%, -50%) rotate(-9deg); }
+.cachet-mois[hidden] { display: none; }
+.cachet-mois.tombe { animation: cachet-tombe 0.5s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+@keyframes cachet-tombe { from { opacity: 0; transform: translate(-50%, -50%) rotate(-22deg) scale(2.4); } 70% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(0.94); } }
+/* Le mois prend toute la hauteur qui reste : ses semaines se la partagent, 48 px au moins chacune. */
+#ecran-calendrier .calendrier { flex: 1; min-height: 0; margin: 0; grid-template-rows: auto; grid-auto-rows: minmax(var(--tactile), 1fr); }
 @media (max-height: 660px) {
   /* Écran court : la fiche du jour s'efface, « Jouer » reste dans la barre. */
   #ecran-calendrier > .fiche:first-child { display: none; }
   #ecran-calendrier > .serree { padding: var(--e1) var(--e2); }
-  /* Six semaines et l'annonce du joker : sans cela, le dernier jour passe sous la barre. */
-  #ecran-calendrier:has(#joker:not([hidden])) .calendrier { gap: 3px; }
-  #ecran-calendrier > .joker { line-height: 1.1; }
+  #ecran-calendrier .calendrier { row-gap: 2px; }
+  #legende-mois .lib, #legende-indices { display: none; }
 }
 
 /* Camion : une page ; les modes sont dans la barre du bas. */
-body:has(#ecran-chrono:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
-body:has(#ecran-chrono:not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
-#ecran-chrono:not([hidden]) { flex: 1; min-height: 0; }
-#ecran-chrono > .fiche { flex: none; }
-#ecran-chrono > .fiche:not(.carte) { padding: var(--e2); }
-#ecran-chrono p { margin-block: var(--e1); }
-#ecran-chrono .series { gap: var(--e1); }
-#ecran-chrono .series button { min-height: var(--tactile); height: clamp(var(--tactile), 7dvh, 4rem); padding: 0; }
+body:has(:is(#ecran-chrono, #ecran-sans):not([hidden])) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--barre); }
+body:has(:is(#ecran-chrono, #ecran-sans):not([hidden])) main { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+:is(#ecran-chrono, #ecran-sans):not([hidden]) { flex: 1; min-height: 0; }
+:is(#ecran-chrono, #ecran-sans) > .fiche { flex: none; }
+@media (max-height: 640px) {
+  /* Les onglets du dépôt prennent la place d’une ligne : le titre du mode, déjà dans la barre du bas. */
+  #fiche-chrono .corps > b { display: none; }
+}
+:is(#ecran-chrono, #ecran-sans) > .fiche:not(.carte) { padding: var(--e2); }
+:is(#ecran-chrono, #ecran-sans) p { margin-block: var(--e1); }
+:is(#ecran-chrono, #ecran-sans) .series { gap: var(--e1); }
+:is(#ecran-chrono, #ecran-sans) .series button { min-height: var(--tactile); height: clamp(var(--tactile), 7dvh, 4rem); padding: 0; }
+/* Les vingt séries se partagent la hauteur : pas de vide au-dessus de la barre. */
+:is(#ecran-chrono, #ecran-sans) > :is(#fiche-series, #fiche-parcours) { flex: 1; min-height: 0; display: flex; }
+:is(#fiche-series, #fiche-parcours) > .series { flex: 1; grid-auto-rows: minmax(var(--tactile), 1fr); margin: 0; }
+:is(#fiche-series, #fiche-parcours) .series button { height: auto; }
+/* Écran court avec des essais à montrer : la grille passe avant la règle, et le record se lit déjà sur sa case. */
+@media (max-height: 660px) {
+  #regle-sans:has(#sans-essais:not([hidden])) :is(.mesures, p:not(.resultat)) { display: none; }
+  #sans-essais h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #regle-sans:has(#sans-essais:not([hidden])) > .corps { padding-block: 2px; }
+  #regle-sans > #sans-essais { padding: 2px var(--e1); }
+  #regle-sans #sans-essais li { padding-block: 1px; }
+  #regle-sans #sans-essais .record { padding-block: 0; }
+  #ecran-sans:has(#sans-essais:not([hidden])) .series { row-gap: 2px; }
+}
 @media (max-height: 760px) {
-  #ecran-chrono .series { grid-template-columns: repeat(5, 1fr); }
+  :is(#ecran-chrono, #ecran-sans) .series { grid-template-columns: repeat(5, 1fr); }
   #regle-chrono { display: none; }
 }
-/* Le premier passage : le guide seul prend la place de la liste des séries. */
-#ecran-chrono:has(#guide-chrono:not([hidden])) > :is(#fiche-chrono, #fiche-series) { display: none; }
+/* Le premier passage : le guide prend la place des onglets et de la fiche ; les séries restent, on voit de quoi il parle. */
+#ecran-chrono:has(#guide-chrono:not([hidden])) > #dossier-chrono { display: none; }
+@media (max-height: 640px) { #ecran-chrono:has(#guide-chrono:not([hidden])) > #fiche-series { display: none; } }
+#ecran-chrono > #guide-chrono { padding: 0 var(--e3) var(--e3); overflow: hidden; }
+#guide-chrono .entete { justify-content: flex-start; gap: var(--e2); min-height: 3rem; margin: 0 calc(-1 * var(--e3)) var(--e2); padding: 0 var(--e3); }
+#guide-chrono > button { width: 100%; min-height: var(--tactile); margin: var(--e3) 0 0; border: 1px solid var(--accent-trait); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); font-size: 1rem; }
 
-/* Réglages : chaque section ouverte tient sur la page. */
+/* Réglages : le seul écran qui a le droit de défiler (décidé par Antoni) : on n'y va pas tous les jours, tout s'y lit en entier. */
 body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
-@media (max-height: 780px) {
-  #ecran-reglages details[open] { padding-bottom: 0; }
-  #ecran-reglages .signature p { line-height: 1.15; }
-  #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e1); }
-  #ecran-reglages small:not(#maj-etat), #ecran-reglages .note, #ecran-reglages .maj b { display: none; }
-  #ecran-reglages .ligne-reglage, #ecran-reglages .maj { min-height: var(--tactile); }
-  #ecran-reglages button.ligne-reglage { margin-top: 0; }
-  #ecran-reglages .colonne { margin-top: var(--e1); }
-  /* Logo à gauche, mention et version à sa droite : une rangée au lieu de trois. */
-  #ecran-reglages .signature { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--e2); margin: 0; padding: 0; }
-  #ecran-reglages .signature .am31 { grid-row: 1 / 3; }
-  #ecran-reglages .signature p { margin: var(--e1) 0 0; font-size: 0.8125rem; }
-  #ecran-reglages .signature .version { margin: 0; }
-}
-#voir-rideau { font-size: 0.8125rem; line-height: 1.15; }
+#voir-neuf { font-size: 0.8125rem; line-height: 1.15; }
 
 /* Téléphone couché : les écrans n'y tiennent pas, on demande de le redresser (l'appli installée reste en portrait). */
 #paysage { display: none; }
+/* Sans les niveaux, rien d'autre ne répond : un seul bouton, au centre. */
+#ecran-panne:not([hidden]) { min-height: 70dvh; display: grid; place-content: center; gap: var(--e3); text-align: center; }
+#ecran-panne .icone { width: 3rem; height: 3rem; margin: 0 auto; color: var(--accent-trait); }
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   body > * { display: none !important; }
-  body > #paysage { display: grid !important; position: fixed; inset: 0; place-content: center; padding: var(--e3); text-align: center; background: var(--fond); color: var(--texte); }
+  body > #paysage { display: grid !important; }
   html, body { height: 100dvh; overflow: hidden; }
 }
+#paysage .fiche { max-width: none; }
+/* Le chrono arrêté, en bon coupé : le temps sur la partie claire, « En pause » sur la partie pleine. */
+#pause { display: flex; flex-wrap: wrap; /* deux lignes en texte très agrandi */ margin-top: var(--e1); border: 2px solid var(--accent-trait); border-radius: var(--rayon); overflow: hidden; font-weight: 800; white-space: nowrap; }
+#pause[hidden] { display: none; }
+#pause > span { flex: 0 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--e2); padding: var(--e2) var(--e3); border-right: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: 2rem; font-variant-numeric: tabular-nums; }
+#pause > b { flex: 1; display: grid; place-content: center; padding: var(--e2) var(--e3); background: var(--accent); color: var(--sur-accent); font-size: 1.375rem; }
+#pause .icone { display: block; width: 1.75rem; height: 1.75rem; color: var(--bande-accent); }
 
 /* Menus des réglages : une carte par section, comme celles des statistiques, avec une icône devant le titre (demande d’Antoni). */
 /* Chaque section est une fiche à étiquette : l'icône sur la bande claire à gauche ; ouverte, la bande prend toute la largeur. */
@@ -945,21 +1562,8 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #ecran-reglages details[open] > summary > .icone { border-right-color: transparent; }
 #ecran-reglages details[open] > :not(summary) { margin-inline: var(--e3); }
 #ecran-reglages .ligne-reglage, #ecran-reglages .maj { width: calc(100% - 2 * var(--e3)); }
+@media (max-width: 359px) { #ecran-reglages .maj:has(#maj-etat) { flex-wrap: wrap; } #ecran-reglages .maj:has(#maj-etat) > span { flex-basis: 100%; } #ecran-reglages .maj:has(#maj-etat) > button { flex: 1; } } /* l'état de la mise à jour au-dessus de ses boutons, au lieu d'un mot par ligne */
 #ecran-reglages :is(.themes, .grille) button { border: 2px solid var(--accent-trait); font-weight: 800; }
-/* Petit écran : six menus l’un sous l’autre ne tiennent pas ; les fermés passent deux par deux, l’ouvert garde la largeur. */
-@media (max-height: 780px) {
-  #ecran-reglages summary.entete { min-height: 3rem; }
-  #ecran-reglages summary > .icone { height: 3rem; padding-block: 0.625rem; }
-}
-@media (max-height: 640px) {
-  #ecran-reglages:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; align-content: start; }
-  #ecran-reglages details[open] { grid-column: 1 / -1; }
-  #ecran-reglages summary > .icone { width: 2.75rem; height: 3rem; min-height: 0; padding: 0.625rem 0.5rem; }
-  #ecran-reglages summary.entete { min-height: 3rem; }
-  #ecran-reglages details:not([open]) > summary.entete { gap: var(--e1); padding-right: 2px; }
-  #ecran-reglages details:not([open]) > summary.entete b { font-size: 0.8125rem; line-height: 1.15; }
-  #ecran-reglages details:not([open]) > summary :is(.chevron, i) { display: none; }
-}
 /* Le trait sous le titre et le bord de la carte ne touchent jamais un bouton ; aucun trait après la dernière ligne. */
 #ecran-reglages details[open] { padding-bottom: var(--e2); }
 #ecran-reglages details[open] > summary.entete { margin-bottom: var(--e2); }
@@ -967,9 +1571,8 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 
 /* Onglets : l’icône au-dessus du nom, partout pareil. */
 
-/* Réglage « Masquer le minimum » : avant la livraison seulement, le tampon obtenu montre toujours le minimum. */
-/* Prioritaire partout : un écran qui remontrerait le minimum trahirait le réglage. */
-.sans-minimum .visee { display: none !important; }
+/* Colis du jour, minimum masqué et pas encore livré : le cadenas prend la place du titre et des bons. */
+#fiche-jour :is(.entete, .bons, .mystere)[hidden] { display: none; }
 
 /* Écran très étroit : « Double livraison 1 · 20/20 » doit rester sur une ligne, même avec une police large. */
 @media (max-width: 340px) {
@@ -984,8 +1587,31 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 }
 
 /* Question du jeu (recommencer, effacer, quitter le test) : une fiche en bas de l’écran, sous le pouce. */
+/* La surprise : tout l'écran, le calendrier flouté derrière. Le dessin suit l'écran, les gains restent du texte. */
+#surprise { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #fff; text-align: center; }
+#surprise::backdrop { background: var(--voile); backdrop-filter: grayscale(1); -webkit-backdrop-filter: grayscale(1); }
+#surprise .rayons { position: absolute; left: 50%; top: var(--centre); width: 200vmax; height: 200vmax; margin: -100vmax; background: repeating-conic-gradient(var(--accent) 0 9deg, transparent 9deg 18deg); mask: radial-gradient(circle, #000 5%, transparent 32%); opacity: calc(var(--rayons) * 0.42); rotate: var(--tour); pointer-events: none; }
+#surprise-dessin { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#surprise .cri { position: absolute; inset: calc(12% + env(safe-area-inset-top)) var(--e3) auto; margin: 0; font-size: 2rem; font-weight: 900; line-height: 1.1; opacity: var(--cri); }
+#surprise-colis { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 0 calc(12% + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: none; color: #fff; display: flex; align-items: flex-end; justify-content: center; font-size: 1.125rem; font-weight: 800; }
+#surprise-colis span { opacity: var(--aide); }
+#surprise :is([hidden], #surprise-fin[hidden]) { display: none; }
+#surprise :focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+#surprise-fin { position: absolute; inset: auto 0 0; max-width: 24rem; margin: 0 auto; padding: 0 var(--e3) calc(var(--e3) + env(safe-area-inset-bottom)); opacity: var(--fiche); translate: 0 calc((1 - var(--fiche)) * 1.5rem); }
+#surprise-fin h2 { margin: 0 0 var(--e2); font-size: 1.75rem; }
+#surprise-gains { display: grid; gap: var(--e1); margin: 0 0 var(--e3); padding: 0; list-style: none; text-align: left; }
+#surprise-gains li { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--e2); padding: var(--e1) var(--e2); border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--carte); color: var(--texte); }
+#surprise-gains .icone { grid-row: 1 / 3; width: 1.75rem; height: 1.75rem; color: var(--accent-trait); }
+#surprise-gains small { font-size: var(--t-petit); }
+#surprise-ok { width: 100%; min-height: var(--tactile); margin: 0; }
+#question-note { white-space: nowrap; }
+#question-note .icone { width: 1rem; height: 1rem; margin-left: 3px; vertical-align: -0.15em; }
 #question { inset: auto 0 calc(var(--e3) + env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--e3)); max-width: var(--largeur); max-height: calc(100dvh - 2 * var(--e3)); margin: 0 auto; overflow: auto; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); }
-#question::backdrop { background: rgb(0 0 0 / 0.55); }
+/* Le focus y va pour le lecteur d'écran seulement : un cadre autour d'un texte ferait croire à un bouton. */
+:is(dialog, h1[tabindex='-1']):focus-visible { outline: none; }
+/* Choisi par Antoni : derrière une fiche, le jeu perd ses couleurs, sans flou ; la fiche seule reste en couleur. */
+:root, ::backdrop { --voile: rgb(0 0 0 / 0.55); }
+#question::backdrop { background: var(--voile); backdrop-filter: grayscale(1); -webkit-backdrop-filter: grayscale(1); }
 #question .fiche { margin: 0; border: 2px solid var(--accent-trait); }
 #question h2 { font-size: 1.125rem; margin: 0 0 var(--e1); }
 #question .enonce { display: flex; align-items: center; gap: var(--e3); }
@@ -1003,21 +1629,76 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 #question-apercu.grande-icone { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border: 2px dashed var(--bande-accent); border-radius: var(--rayon); background: var(--bande); color: var(--bande-accent); }
 #question-apercu.grande-icone .icone { width: 3.5rem; height: 3.5rem; }
 #question-cadeau { display: flex; align-items: center; gap: var(--e2); margin: var(--e3) 0 0; padding: var(--e2); border: 1px dashed var(--accent-trait); border-radius: var(--rayon); font-size: 0.875rem; }
+/* La sauvegarde se propose, elle ne se télécharge plus toute seule. */
+#question-sauver { display: flex; align-items: center; justify-content: center; gap: var(--e2); width: 100%; min-height: var(--tactile); margin: var(--e3) 0 0; border: 2px dashed var(--accent-trait); }
+#rideau-don { display: flex; align-items: center; justify-content: center; gap: var(--e2); padding: var(--e2); border: 2px dashed var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
+#rideau-don .icone { flex: none; width: 1.5rem; height: 1.5rem; color: var(--accent-trait); }
 #question-cadeau .icone { flex: none; color: var(--accent-trait); }
 /* Mode encore fermé : étiquette éteinte, bord en pointillés. */
 .ferme { border-style: dashed; }
+#hasard .icone { width: 1rem; height: 1rem; }
+#hasard.clos { padding-block: 0; line-height: 1.1; }
+:is(#hasard, .duo .ameliorer).clos { border-style: dashed; border-color: var(--bord); }
 .ferme .etiquette { background: var(--sol); color: var(--texte); border-color: var(--bord); }
 .ferme .etiquette .icone { color: var(--texte); }
 .ferme .action { background: none; color: var(--texte); border: 2px solid var(--accent-trait); border-radius: var(--rayon); }
-.neuf { margin-left: var(--e1); padding: 0 var(--e1); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); font-size: var(--t-mini); font-weight: 800; }
+/* Ouvert, jamais visité : un bandeau plein à la place des cases, plutôt que des pointillés, qui veulent dire « fermé ». */
+.nouveau { display: block; width: 100%; padding: 1px var(--e1); border-radius: 6px; background: var(--accent); color: var(--sur-accent); font-size: var(--t-mini); font-weight: 800; line-height: 1.35; text-align: center; }
+/* « Quoi de neuf » : des bons coupés, deux par ligne, le dernier sur toute la largeur s'il est seul. */
+#question-neuf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: var(--e2) 0 0; padding: 0; list-style: none; text-align: center; }
+#question-neuf[hidden], #question-texte:empty { display: none; }
+/* Le résumé d'un jour : le plateau et ses bons côte à côte, centrés. */
+#question-resume { display: flex; justify-content: center; align-items: center; gap: var(--e3); margin-block: var(--e2); }
+#question-resume[hidden], #question.resume .enonce { display: none; }
+#question-resume .apercu { --case: clamp(1.1rem, 6.5vw, 1.75rem); }
+#question-resume ul { display: flex; flex-direction: column; gap: var(--e2); width: 6.5rem; margin: 0; padding: 0; list-style: none; text-align: center; }
+#question-resume li { overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); font-weight: 800; }
+#question-resume .haut { display: flex; align-items: center; justify-content: center; gap: var(--e2); padding: 2px; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); color: var(--bande-accent); }
+#question-resume .gain { display: inline-flex; align-items: center; gap: 4px; }
+/* La couleur des indices est sur le rond de l'icône : le chiffre reste à côté, lisible dans les deux thèmes. */
+#question-resume .gain .icone { box-sizing: content-box; width: 0.875rem; height: 0.875rem; padding: 3px; border: 1px solid #241a10; border-radius: 50%; background: var(--indice); color: #241a10; }
+#question-resume .gain.special .icone { background: var(--special); }
+#question-resume .haut .icone { width: 1rem; height: 1rem; }
+#question-resume .bas { display: block; padding: 2px; font-size: var(--t-petit); }
+#question-neuf li { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); }
+#question-neuf li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#question-neuf .haut { display: grid; place-items: center; padding: 3px; border-bottom: 2px dashed var(--bande-accent); background: var(--bande); }
+#question-neuf .icone { width: 1.5rem; height: 1.5rem; color: var(--bande-accent); }
+#question-neuf .bas { flex: 1; padding: var(--e1); line-height: 1.2; }
+#question-neuf b, #question-neuf small { display: block; }
+#question-neuf small { font-size: var(--t-petit); }
+@media (max-height: 640px) { #question-neuf small { display: none; } }
+#rideau-explication { max-width: 18rem; margin-inline: auto; }
+#rideau-compris { display: grid; place-content: center; min-height: var(--tactile); }
 #question-etapes { display: grid; gap: var(--e2); margin: var(--e3) 0 0; padding: 0; list-style: none; }
 #question-etapes[hidden] { display: none; }
 #question-etapes li { display: flex; align-items: center; gap: var(--e3); }
 #question-etapes [data-icone] { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bord); border-radius: var(--rayon); color: var(--accent-trait); flex: none; }
+/* La fiche « Quel indice ? » : deux cartes à toucher. Une carte impossible reste lisible, puisqu'elle dit pourquoi. */
+#question-cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); margin-top: var(--e3); }
+#question-cartes[hidden] { display: none; }
+#question-cartes button { flex-direction: column; justify-content: flex-start; gap: var(--e1); padding: var(--e3) var(--e2); border: 2px solid var(--accent-trait); text-align: center; }
+#question-cartes button.conseille { background: var(--accent); color: var(--sur-accent); }
+#question-cartes button:disabled { border-style: dashed; border-color: var(--bord); opacity: 1; }
+#question-cartes button:disabled .icone { opacity: 0.45; }
+#question-cartes .icone { width: 2.25rem; height: 2.25rem; }
+#question-cartes span { font-size: var(--t-petit); }
+#question-cartes small { font-size: var(--t-petit); font-weight: 400; line-height: 1.3; }
 #question .reponses { display: flex; gap: var(--e2); margin-top: var(--e4); }
 #question .reponses button { flex: 1 1 auto; padding-inline: var(--e2); font-size: clamp(0.8125rem, 4vw, 1rem); }
 /* Fiche « À améliorer » : vingt cases au plus, qui tiennent sans défiler. */
 /* Quatre cases par ligne, la dernière ligne centrée : une grille la laisserait collée à gauche. */
+/* Le tutoriel du rush : des cases de chapitre, qui ne se touchent pas. */
+#scene-cases { --ecart: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 17rem); height: auto; margin: var(--e2) auto 0; padding: 6px; }
+#scene-cases li { transition: transform 0.3s; }
+#scene-cases .vif { transform: scale(1.1); z-index: 1; }
+#scene-cases .vif button { box-shadow: 0 0 0 3px var(--accent-trait); }
+#scene-texte { min-height: 2.7em; display: grid; place-items: center; margin: var(--e2) 0 0; text-align: center; font-weight: 700; line-height: 1.35; }
+#scene-pas { display: flex; justify-content: center; gap: 6px; margin: var(--e1) 0 0; }
+#scene-pas i { width: 1.75rem; height: 6px; border-radius: 3px; background: var(--bord); }
+#scene-pas .on { background: var(--accent-trait); }
+@media (max-width: 360px) { .ameliorer.clos small { display: none !important; } } /* la fiche le dit en touchant le bouton */
+.ameliorer.clos .icone { width: 1em; height: 1em; vertical-align: -0.12em; }
 #question-niveaux:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; }
 #question-niveaux li { flex: 0 0 calc((100% - 3 * var(--ecart)) / 4); }
 #question-niveaux { width: min(100%, (100dvh - 17rem - 5 * var(--bandeau)) * 0.8 + 15px); margin: var(--e2) auto 0; }
@@ -1060,34 +1741,151 @@ body:has(#ecran-reglages:not([hidden])) { padding-bottom: max(var(--e2), env(saf
 
 /* Cartes de Défis et de Suivi : l’étiquette en haut, le détail dessous, un faux bouton qui dit où l’on va (toute la carte se touche). */
 .deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
-#vue-suivi > .deux { margin-top: var(--air); }
-button.carte { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; margin: 0; padding: 0; overflow: hidden; text-align: center; }
+:is(#vue-defis, #vue-suivi) > .deux { flex: 1.45 1 0; min-height: 0; }
+:is(#vue-defis, #vue-suivi) .carte .lignes { flex: 1; align-content: space-evenly; min-height: 0; }
+:is(#vue-defis, #vue-suivi) .carte > .corps { min-height: 0; }
+#vue-suivi > .large, .carte-mois { flex: 1.15 1 0; min-height: 0; border: 2px solid var(--accent-trait); }
+#vue-suivi > .compteurs { flex: none; }
+.compteurs b { font-size: 1.125rem; font-weight: 900; padding-block: 3px; }
+.compteurs span { font-size: var(--t-mini); padding-block: 2px; }
+/* Le chiffre à retenir d'une carte, en bon coupé ; il s'efface quand la hauteur manque. */
+.reste { display: block; margin-bottom: var(--e1); overflow: hidden; border: 1px solid var(--accent-trait); border-radius: var(--rayon); white-space: nowrap; }
+.reste > * { display: block; padding: 2px; }
+.reste b { font-size: 1.0625rem; font-weight: 900; }
+.reste b .icone { width: 1.25rem; height: 1.25rem; vertical-align: -3px; }
+.reste span { border-top: 2px dashed var(--bande-accent); background: var(--bande); color: var(--encre); font-size: var(--t-mini); font-weight: 700; text-overflow: ellipsis; overflow: hidden; }
+/* Jamais visité : le mot à côté du titre, la carte garde tout ce qu'elle montre. */
+.nom { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--e1); font-size: var(--t-corps); }
+:is(button, div:where(.bouton)).carte:not(.large) .nom { justify-content: center; }
+.nom .nouveau { width: auto; }
+.nom .nouveau[hidden] { display: none; }
+/* Le mois entier est un seul bouton : ses cases sont trop petites pour le doigt. */
+.carte-mois { position: relative; display: flex; padding: 0; overflow: hidden; }
+.carte-mois.ferme { border-style: dashed; border-color: var(--bord); }
+#mode-mois { flex: 1; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; }
+#mode-mois > .etiquette { flex: none; flex-direction: column; gap: 3px; width: 4.125rem; border-right: 2px dashed var(--bande-accent); font-size: 1.75rem; }
+#mode-mois > .etiquette small { color: var(--bande-accent); text-transform: uppercase; }
+#mode-mois > .etiquette b + small { color: inherit; text-transform: none; }
+#mode-mois > .corps { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: var(--e2); gap: var(--e1); line-height: 1.2; }
+#mode-mois .tete { display: grid; align-content: center; min-height: var(--tactile); padding-right: 7rem; }
+#mode-mois .nom > b { font-size: 1.0625rem; }
+#mode-mois .texte { font-size: var(--t-petit); font-weight: 400; }
+#jouer-mois { position: absolute; top: var(--e2); right: var(--e2); width: auto; min-width: 6rem; min-height: var(--tactile); margin: 0; padding: 0 var(--e2); }
+.mois { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(0, 1.75rem); align-content: center; gap: 3px 5px; min-height: 0; text-align: center; font-size: var(--t-mini); }
+.mois i { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; border: 1px dashed var(--bord); border-radius: 6px; font-style: normal; line-height: 1; }
+.mois .vide { visibility: hidden; }
+.mois .hors { display: none; }
+/* Les colis du calendrier en petit : kraft et ruban, posés sur leur étagère ; le numéro au-dessus de l'étiquette. */
+.mois :is(.livre, .paye) { border: 1px solid var(--accent-trait); border-bottom-width: 3px; border-radius: 5px 5px 0 0; background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
+.mois .paye { border-color: var(--tampon-standard); background: var(--special); }
+.mois .rate { border: 1px dashed var(--danger); }
+.mois i:has(.colis-marque) { justify-content: space-between; }
+.mois i:has(.colis-marque) > b { padding: 0 2px; border-radius: 3px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); }
+.mois .colis-marque { display: grid; place-items: center; flex: 0 1 auto; width: min(1.25rem, 100%); min-height: 0; margin-bottom: 1px; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); }
+.mois .colis-marque .icone { width: 0.6875rem; height: 0.6875rem; }
+.mois .express .colis-marque { border-color: var(--encre-accent); }
+.mois :is(.standard, .paye) .colis-marque { border-color: var(--tampon-standard); }
+.mois .rate .colis-marque { border-color: var(--encre-danger); color: var(--encre-danger); }
+.mois .suivant { border: 2px solid var(--accent-trait); }
+.mois .futur { border-color: transparent; }
+#mode-mois .legende-mois { margin: 0; }
+/* Les flèches tiennent dans la bande blanche : elles sont à côté du grand bouton, pas dedans. */
+.feuille { position: absolute; left: 0.5625rem; z-index: 1; width: 3rem; height: 3rem; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); font-size: 1.5rem; font-weight: 800; }
+#avant-mini { top: var(--e2); }
+#apres-mini { bottom: var(--e2); }
+.feuille:disabled { opacity: 0.3; }
+.mois-nom { text-align: center; font: 800 var(--t-petit) ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.carte-mois.ferme :is(.feuille, .mois-nom) { display: none; }
+.carte-mois.ferme .legende-mois { display: none; }
+#vue-suivi .large .corps { gap: var(--e1); }
+#vue-suivi .large .semaine { flex: 1; min-height: 0; height: auto; margin: 0; }
+@media (max-height: 850px) { #mode-mois .legende-mois { display: none; } :is(#vue-defis, #vue-suivi) .reste { display: none; } #vue-suivi > .large { flex-grow: 0.75; } }
+@media (max-height: 700px) {
+  .carte-mois { flex-grow: 0.6; }
+  .carte-mois :is(.feuille, .mois-nom) { display: none; } /* seule la semaine en cours tient */
+  .mois > :is(b, i:not(.semaine-ici)) { display: none; }
+  .mois > .hors { display: grid; } /* la semaine en cours seulement */
+  :is(#mode-mois, .large) > .etiquette { width: 3.5rem !important; font-size: 1.375rem; }
+  #mode-mois > .corps { padding-block: var(--e1); }
+  .compteurs b { font-size: 0.9375rem; padding-block: 1px; }
+  .carte .action { min-height: var(--tactile); }
+}
+:is(button, div:where(.bouton)).carte { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-width: 0; margin: 0; padding: 0; overflow: hidden; text-align: center; }
 .carte > .etiquette { padding: var(--e1); border-bottom: 2px dashed var(--bande-accent); font-size: 1.625rem; }
 .carte > .etiquette .icone { width: 2.125rem; height: 2.125rem; }
 .carte > .corps { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: var(--e2); line-height: 1.2; }
 .carte .corps > b { font-size: var(--t-corps); }
 .carte small { font-size: var(--t-petit); font-weight: 400; }
 .carte .lignes { display: grid; gap: var(--e1); margin: var(--e1) 0 var(--e2); font-size: 0.8125rem; font-weight: 400; text-align: left; }
-.lignes > span { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
+/* Cartes fermées : la règle en images, puis la jauge au pied. */
+.but { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 3px var(--e1); font-size: var(--t-petit); }
+.but .jauge { grid-column: 1 / -1; height: 0.5rem; }
+#mode-mois.ferme .mois { display: none; }
+#attente-mois:empty { display: none; }
+#attente-mois { flex: 1; display: flex; flex-direction: column; gap: var(--e2); min-height: 0; }
+#mode-mois.ferme .tete { padding-right: 0; min-height: 0; }
+.regle { font-size: 0.8125rem; font-weight: 400; }
+@media (max-height: 700px) {
+  .regle { display: none; } /* les barres le disent déjà */
+}
+.prevu { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; min-height: 0; font-size: var(--t-mini); line-height: 1.2; text-align: center; }
+.prevu > span { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.prevu em { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; font-style: normal; }
+.prevu i { flex: none; height: calc(var(--part) * (100% - 1.3em)); /* la place du chiffre, sinon les plus hautes se valent */ min-height: 2px; border: 1px dashed var(--accent-trait); border-bottom: 0; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 30%, var(--carte)); }
+.lignes > span:not(.but) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--e1); }
 .lignes .icone { width: 1.125rem; height: 1.125rem; color: var(--accent-trait); }
 .lignes .jauge { grid-column: 1 / -1; height: 0.4375rem; }
-#deblocage { margin-bottom: var(--e2); }
+/* Camion et Sans faute ouverts : un colis par mode, deux par rangée ; le compte remplace la jauge. */
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: var(--e1); }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes > button { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-width: 0; min-height: 0; border: 2px solid var(--accent-trait); border-bottom-width: 5px; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--ruban-colis, var(--accent)) 0 58%, transparent 0) var(--kraft); line-height: 1.1; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes > button > * { max-width: 100%; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes .icone { box-sizing: content-box; width: 1rem; height: 1rem; padding: 1px 3px; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes b { order: 1; padding: 0 3px; font-size: var(--t-petit); font-weight: 900; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes button > span { order: 2; padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
+:is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes .jauge { display: none; }
+div.carte.bouton { position: relative; cursor: default; }
+.carte > .tout { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; min-height: 0; margin: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+:is(#vue-defis, #vue-suivi) .lignes > button { min-height: var(--tactile); margin: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+/* Fermés : les mêmes quatre colis, ternis et scellés ; le compte à atteindre reste au pied. */
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; gap: var(--e1); }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-width: 0; min-height: 0; border: 2px dashed var(--terni-bord); border-bottom: 5px solid var(--terni-bord); border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--terni-bord) 0 58%, transparent 0) var(--terni); line-height: 1.1; }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle > span { max-width: 100%; border: 1px solid var(--encre); border-radius: 4px; background: var(--etiquette); color: var(--encre); padding: 0 1px; font-size: var(--t-mini); font-weight: 800; }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle > span:first-child { padding: 1px 3px; }
+:is(#vue-defis, #vue-suivi) .carte.ferme .lignes .scelle .icone { display: block; width: 1rem; height: 1rem; color: var(--encre); }
+/* Trois rubriques de Collection face aux quatre de Médailles : la dernière prend toute la largeur. */
+#vue-suivi #lignes-collection > :nth-child(3) { grid-column: 1 / -1; }
+/* Les deux cartes partagent leurs rangées : étiquette, en-tête, colis. La plus haute fixe la hauteur de chacune. */
+:is(#vue-defis, #vue-suivi) > .deux { grid-template-rows: auto auto minmax(0, 1fr); row-gap: 0; }
+:is(#vue-defis, #vue-suivi) > .deux > .carte { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+:is(#vue-defis, #vue-suivi) > .deux > .carte > .corps { display: grid; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+.tete-mission { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.tete-mission > [id^='but-'] { align-self: stretch; text-align: left; }
+.tete-mission .but { margin: var(--e1) 0 0; }
+/* Téléphone étroit : chaque pixel va au nom du mode. */
+@media (max-width: 340px) {
+  :is(#vue-defis, #vue-suivi) .carte > .corps { padding-inline: 3px; }
+  :is(#vue-defis, #vue-suivi) .carte.ferme .lignes { gap: 2px; }
+  :is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle { border-width: 1px 1px 4px; }
+  :is(#vue-defis, #vue-suivi) .carte.ferme .lignes > .scelle > span:last-child { border: 0; padding: 0; }
+  :is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes { gap: 2px; }
+  :is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes > button { border-width: 1px 1px 4px; }
+  :is(#vue-defis, #vue-suivi) .carte:not(.ferme) .lignes button > span { border: 0; padding: 0; }
+}
 .carte .action { display: grid; place-content: center; min-height: var(--tactile); margin-top: auto; padding: 0 var(--e3); }
 button.carte.large { flex-direction: row; text-align: left; }
 .large > .etiquette { flex: none; flex-direction: column; gap: 2px; width: 4.125rem; border-right: 2px dashed var(--bande-accent); border-bottom: 0; }
 .large > .etiquette .icone { width: 1.75rem; height: 1.75rem; }
 /* Fiches à étiquette du colis du jour, du camion et de « Sans faute » : la carte de l'accueil, sans être un bouton. */
-div.carte { display: flex; padding: 0; overflow: hidden; }
-div.carte > .corps { justify-content: center; gap: var(--e1); padding: var(--e2) var(--e3); }
-div.carte .etiquette small { color: var(--bande-accent); font-size: var(--t-petit); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
-div.carte p { margin: 0; }
-div.carte p:not(.resultat) { font-size: 0.8125rem; line-height: 1.3; }
-div.carte .avancee i { height: 0.625rem; }
+div.carte:where(:not(.bouton)) { display: flex; padding: 0; overflow: hidden; }
+div.carte:where(:not(.bouton)) > .corps { justify-content: center; gap: var(--e1); padding: var(--e2) var(--e3); }
+div.carte:where(:not(.bouton)) .etiquette small { color: var(--bande-accent); font-size: var(--t-petit); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+div.carte:where(:not(.bouton)) p { margin: 0; }
+div.carte:where(:not(.bouton)) p:not(.resultat) { font-size: 0.8125rem; line-height: 1.3; }
+div.carte:where(:not(.bouton)) .avancee i { height: 0.625rem; }
 .mesures { display: grid; gap: 2px; margin: 0; font-size: 0.8125rem; line-height: 1.35; }
 .mesures div { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
 .mesures div[hidden] { display: none; }
 .mesures dd { margin: 0; font-weight: 700; white-space: nowrap; }
-#sans-vies { width: 5.25rem; gap: 4px; }
 /* Trois chiffres côte à côte. */
 .chiffres { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); margin: 0; text-align: center; }
 .chiffres div { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--e1) 2px; line-height: 1.2; }
@@ -1095,25 +1893,49 @@ div.carte .avancee i { height: 0.625rem; }
 .chiffres dt { font-size: var(--t-mini); }
 /* La série choisie est cernée : pleine, elle se confondrait avec une série déjà courue. */
 #series .fait { background: var(--accent); color: var(--sur-accent); border-color: var(--accent-trait); }
-#series button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent-trait), inset 0 0 0 5px var(--carte); }
+/* Un colis raté : la série se voit, sans être pleine puisqu'elle ne compte pas ; ses cinq colis en petit disent lequel. */
+#series .ratee { border-color: var(--accent-trait); }
+.cinq { display: flex; gap: 2px; margin-top: 2px; --epais: 2.5px; }
+.cinq i { position: relative; width: 0.5625rem; height: 0.5rem; border-radius: 2px; background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-trait); }
+.cinq .manque { background: none; box-shadow: none; }
+@media (max-height: 760px) { .cinq { margin-top: 0; } .cinq i { width: 0.4375rem; height: 0.375rem; } } /* cinq cases par ligne : plus étroites */
+#series button[aria-pressed='true'] { border: 3px solid var(--accent-trait); }
 #series button[aria-pressed='true']:not(.fait) { background: var(--carte); color: var(--texte); }
-#sans-essais .jauge { height: 0.375rem; margin: 1px 6px 3px; }
-@media (max-height: 780px) {
-  #sans-autres, #sans-essais .jauge { display: none; }
-}
+/* Les séries sont des cases de chapitre : le temps dans le bandeau, un cadenas pour les séries fermées. */
+#series button { justify-content: flex-start; align-items: stretch; overflow: hidden; line-height: 1; }
+#series button small { order: -1; flex: none; display: grid; place-items: center; height: 1.125rem; background: var(--bande); color: var(--encre); border-bottom: 1px solid var(--bande-accent); font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+#series button b { flex: 1; min-height: 0; display: grid; place-items: center; }
+#series button[aria-pressed='true']:not(.fait, .ratee) small { background: var(--accent); color: var(--sur-accent); border-bottom: 0; }
+#series button[aria-pressed='true']:not(.fait, .ratee) small::after { content: 'Ici'; }
+@media (min-width: 400px) and (min-height: 761px) { #series button[aria-pressed='true']:not(.fait, .ratee) small::after { content: 'À courir'; } }
+#series button .cinq { align-self: center; margin-bottom: 2px; }
+.series button.verrou { border-style: dashed; border-color: var(--bord); background: var(--carte); color: var(--texte); }
+#series button.verrou small { background: none; border-bottom: 1px dashed var(--bord); }
+.series .verrou .icone { width: 1.25rem; height: 1.25rem; opacity: 0.7; }
+.series.niveaux button.case { width: 100%; min-width: 0; min-height: var(--tactile); margin: 0; padding: 0; align-items: stretch; justify-content: flex-start; gap: 0; }
+/* La série suivante pas encore ouverte : son bon est vide et en pointillés, et le toucher dit pourquoi. */
+:is(.actions, .rang) > .coupon.ferme { border: 1px dashed var(--bord); }
+:is(.actions, .rang) > .coupon.ferme :is(.h, .n) { background: var(--carte); color: var(--texte); border-color: var(--bord); }
 @media (max-height: 700px) {
-  div.carte > .corps { padding: var(--e1) var(--e2); gap: 2px; }
-  div.carte > .etiquette { width: 3.75rem; }
+  div.carte:where(:not(.bouton)) > .corps { padding: var(--e1) var(--e2); gap: 2px; }
+  div.carte:where(:not(.bouton)) > .etiquette { width: 3.75rem; }
   .mesures, #regle-sans p { font-size: var(--t-petit); }
-  #ecran-sans > .fiche:not(.carte) { padding: var(--e1) var(--e2); }
-  #sans-cases i { height: 0.5rem; }
-  #sans-cases { gap: 2px; margin: var(--e1) 0; }
-  #ecran-chrono > #fiche-series { padding: var(--e1); }
+  :is(#ecran-chrono, #ecran-sans) > :is(#fiche-series, #fiche-parcours) { padding: var(--e1); }
+  /* Le résultat prend la place de la règle : qui vient de jouer la connaît. */
+  #ecran-sans:has(#resultat-sans:not([hidden])) #regle-sans p:not(.resultat) { display: none; }
+  div.carte:where(:not(.bouton)) > .etiquette small { font-size: var(--t-mini); letter-spacing: -0.03em; }
 }
 @media (max-height: 800px) {
-  /* Joker annoncé, mois de six semaines : la série passe dans l'en-tête du mois, les cases montrent déjà les tampons. */
-  #ecran-calendrier:has(#joker:not([hidden])) :is(.chiffres, #bilan-mois) { display: none; }
-  #ecran-calendrier:has(#joker:not([hidden])) #serie-courte { display: block; }
+  /* Six semaines à loger : les quatre bons restent, sans leur cadre ni leur titre. */
+  #ecran-calendrier .chiffres div { padding-block: 0; }
+  .primes:not([hidden]) { padding: 0; border: 0; background: none; }
+  .primes .entete { display: none !important; }
+  :is(#primes-cases, .primes-cases) { margin: 0; gap: 4px; }
+  :is(#primes-cases, .primes-cases) .haut { height: auto; flex: 1; min-height: 1.25rem; border-bottom-width: 1px; }
+  :is(#primes-cases, .primes-cases) .bas { flex: none; padding-block: 0; font-size: var(--t-mini); line-height: 1.4; white-space: nowrap; }
+}
+@media (max-height: 600px) {
+  #ecran-calendrier:has(#calendrier.six) .chiffres { display: none; }
 }
 @media (max-height: 660px) {
   /* Écran court : les chiffres tiennent sur une ligne, sans cadre. */
@@ -1131,6 +1953,22 @@ div.carte .avancee i { height: 0.625rem; }
 
 /* Statistiques : trois tuiles de front quand les chiffres sont courts. */
 #ecran-stats .scores.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); }
+.chapitres [data-moitie] { position: relative; }
+.chapitres [data-moitie]::after { content: attr(data-moitie); position: absolute; top: 3px; right: 5px; color: var(--sur-accent); font-size: var(--t-mini); font-weight: 800; }
+#ecran-stats .scores.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e1); }
+.mode-stat.clos > .icone { background: var(--sol); color: var(--texte); }
+/* Un peu moins haut que dans Bureau : la page entière tient alors sur un grand téléphone. */
+#ecran-stats:not(.coupe) .semaine { height: clamp(3rem, 10.5dvh, 6rem); }
+.defis-stats thead .icone { width: 0.8rem !important; height: 0.8rem !important; padding: 0 !important; background: none !important; color: inherit !important; }
+/* Huit semaines : les cases du calendrier, plus foncées les jours où l'on a beaucoup livré. */
+.semaines { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 0.5rem; gap: 2px 5px; text-align: center; font-size: var(--t-mini); line-height: 1; grid-template-rows: 0.75rem; }
+.semaines b { font-weight: 400; }
+.semaines b:nth-child(-n+7) { grid-row: 1; }
+.semaines i { border: 1px dashed var(--bord); border-radius: 3px; }
+.semaines .livre { border: 1px solid var(--accent-trait); background: color-mix(in srgb, var(--accent) calc(20% + 80% * var(--part)), var(--carte)); }
+.semaines .ici { outline: 2px solid var(--accent-trait); }
+.semaines .futur { visibility: hidden; }
+.coupe .semaines { grid-auto-rows: clamp(0.75rem, 3dvh, 1.5rem); gap: 4px 5px; }
 .defis-stats { width: 100%; border-collapse: collapse; }
 .defis-stats th { font-weight: 400; text-align: left; font-size: 0.8125rem; padding: 2px 0; }
 .defis-stats th .icone { width: 1.25rem; height: 1.25rem; padding: 2px; margin-right: var(--e1); vertical-align: middle; }
@@ -1138,7 +1976,7 @@ div.carte .avancee i { height: 0.625rem; }
 .defis-stats td { font-weight: 900; white-space: nowrap; }
 .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* Sept sections : serrées même sur un grand téléphone, la place va à celle qui est ouverte. */
+/* Huit sections : serrées même sur un grand téléphone, la place va à celle qui est ouverte. */
 @media (min-height: 641px) and (max-height: 860px) {
   #ecran-reglages button.ligne-reglage { margin-top: 0; }
   #ecran-reglages .ligne-reglage { min-height: 3.25rem; }
@@ -1147,18 +1985,56 @@ div.carte .avancee i { height: 0.625rem; }
 .sous-reglage { margin: var(--e2) 0 var(--e1); font-weight: 800; }
 #ecran-reglages .themes button { padding-inline: var(--e1); font-size: clamp(0.8125rem, 3.8vw, 1rem); }
 
-/* Barre pour gaucher : les gestes de la partie dans l’ordre inverse, sous l’autre pouce. */
+/* Mode gaucher : tout ce que le pouce atteint passe en miroir, plateau compris. */
+.gaucher header { flex-direction: row-reverse; }
+.gaucher header #ouvrir-reglages { margin: 0 auto 0 0; }
+.gaucher:has(#ecran-accueil:not([hidden])) header { right: auto; left: 0; }
+.gaucher #ecran-accueil .marque { padding-right: 0; padding-left: calc(var(--tactile) + var(--e2)); }
+.gaucher .bandeau-test { right: auto; left: calc(var(--tactile) + var(--e2)); }
+.gaucher:has(#ecran-reglages:not([hidden])) .bandeau-test { left: 0; }
+.gaucher:has(#ecran-accueil:not([hidden])) .bandeau-test { left: auto; right: 0; }
+.gaucher.en-test .titre { padding: 0 0 0 calc(var(--tactile) + var(--e2)); }
 .gaucher .barre .actions { flex-direction: row-reverse; }
-.gaucher .barre #relecture { flex-wrap: wrap-reverse; }
+.gaucher .barre :is(#actions, #relecture) { direction: rtl; flex-direction: row; }
+.gaucher .barre :is(#actions, #relecture) > * { direction: ltr; }
+/* « direction » plutôt que « row-reverse » : empilé en grand texte, l’ordre de haut en bas ne bouge pas. */
+.gaucher :is(.depart-actions, .duo, #question .reponses, #question-cartes, .carte-jour, #mode-mois, .barre .chapitres) { direction: rtl; }
+.gaucher :is(.depart-actions, .duo, #question .reponses, #question-cartes, .carte-jour, #mode-mois, .barre .chapitres) > * { direction: ltr; }
+/* Après la règle au-dessus : « #mode-jour » est lui-même un enfant de la carte, et remis à l’endroit par elle. */
+.gaucher #mode-jour { direction: rtl; }
+.gaucher #mode-jour > * { direction: ltr; }
+.gaucher .carte-jour { padding: 0 0 0 var(--air); }
+.gaucher :is(#mode-jour, #mode-mois) > .etiquette { border-right: 0; border-left: 2px dashed var(--bande-accent); }
+.gaucher #jouer-mois { right: auto; left: var(--e2); }
+.gaucher #mode-mois .tete { padding-right: 0; padding-left: 7rem; }
+.gaucher #mode-mois.ferme .tete { padding-left: 0; }
+/* Le plateau et ses aperçus, vus dans un miroir : quai à gauche. Les mots, le tampon, le décompte et « 1× » sont retournés une
+   seconde fois pour rester lisibles. « scale » et non « transform » : les animations gardent « transform » pour elles. */
+.gaucher :is(#plateau, .apercu),
+.gaucher :is(#plateau, .apercu) svg text,
+.gaucher #plateau > :is(.saute, .decompte),
+.gaucher #plateau button.piece.unique::after { scale: -1 1; }
+.gaucher :is(#plateau, .apercu) svg text { transform-box: fill-box; transform-origin: center; }
+/* La piste du colis part de la droite, comme lui. */
+.gaucher .rail .zones { direction: rtl; }
+.gaucher .rail .zones li { direction: ltr; }
+.gaucher .rail .zones li:first-child::before { border-radius: 0 8px 8px 0; }
+.gaucher .rail .zones li:last-child::before { border-radius: 8px 0 0 8px; }
+.gaucher .rail .zones li:only-child::before { border-radius: 8px; }
+.gaucher .curseur { left: auto; right: clamp(0px, var(--x) - var(--colis) / 2, 100% - var(--colis)); transition-property: right; }
+.gaucher .curseur svg { scale: -1 1; }
+.gaucher .rail::before { left: auto; right: clamp(8px, var(--x), 100% - 8px); translate: 50%; transition-property: right; }
 
-/* Réglage « Animations : coupées » : la même chose que le réglage du système. */
-:root[data-animations='coupees'] * { transition: none !important; animation: none !important; }
-:root[data-animations='coupees'] .saute { display: none; }
-/* « Enchaîner seul » : une barre se remplit au pied du bouton pendant l’attente. */
-.attend .n { background-image: linear-gradient(var(--encre), var(--encre)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 5px; }
+/* Réglage « Petites animations » coupé : la même chose que le réglage du système. */
+:root[data-petites='non'] *, :root[data-petites='non'] *::before, :root[data-petites='non'] *::after { transition: none !important; animation: none !important; }
+:root[data-petites='non'] .saute { display: none; }
+/* « Enchaîner seul » : une barre se remplit sur les pointillés du bouton pendant l’attente. */
+.attend .n { position: relative; }
+.attend .n::before { content: ''; position: absolute; left: 0; top: -3px; width: 100%; height: 4px; background: var(--encre); }
 @media (prefers-reduced-motion: no-preference) {
-  .attend .n { animation: attend 3s linear calc(var(--sortie, 0.3s) + 0.8s) backwards; }
-  @keyframes attend { from { background-size: 0 5px; } }
+  .attend .n::before { animation: attend 3s linear calc(var(--sortie, 0.3s) + 0.8s) backwards; }
+  .attend.repris .n::before { animation-delay: 0s; }
+  @keyframes attend { from { width: 0; } }
 }
 
 @media (max-height: 700px) {
@@ -1166,7 +2042,6 @@ div.carte .avancee i { height: 0.625rem; }
   .carte > .etiquette .icone { width: 1.5rem; height: 1.5rem; }
   .carte > .corps { padding: var(--e1) var(--e2) var(--e2); }
   .carte .lignes { gap: 1px; margin: 2px 0 var(--e1); font-size: var(--t-petit); }
-  #deblocage { margin-bottom: var(--e1); }
   .modes button { gap: var(--e1); padding-right: var(--e1); font-size: 0.8125rem; }
   .modes .etiquette { width: 2.375rem; font-size: 0.875rem; }
   .modes .etiquette .icone { width: 1.375rem; height: 1.375rem; }
@@ -1190,6 +2065,12 @@ div.carte .avancee i { height: 0.625rem; }
   #mode-jour .etiquette { width: 3rem; font-size: 1.375rem; }
 }
 
+/* Mode test seulement : « finir le niveau », sur sa ligne, cerné de pointillés pour qu’on ne le prenne pas pour un bouton du jeu. */
+:root:has(#ecran-jeu:not([hidden])):has(#finir-test:not([hidden])) { --rang-test: calc(var(--tactile) + var(--e1)); }
+.barre #finir-test { grid-column: 1 / -1; flex: 1 0 100%; min-height: var(--tactile); border: 2px dashed var(--danger); background: var(--carte); color: var(--danger); font-weight: 700; }
+.barre #finir-test[hidden] { display: none; }
+.barre #actions:has(#finir-test:not([hidden])) { flex-wrap: wrap; }
+
 /* Texte très agrandi (police du navigateur doublée ou zoom à 200 %) : les fiches s'empilent et l'écran défile, permis dans ce seul cas.
    18em suit les deux réglages ; un téléphone de 320 px au texte normal en fait 20. « !important » : ce bloc passe après toutes les tailles d'écran. */
 @media (max-width: 18em) {
@@ -1200,29 +2081,59 @@ div.carte .avancee i { height: 0.625rem; }
   #titre { font-size: min(1rem, 7.5vw) !important; overflow-wrap: anywhere; }
   #sous-titre { font-size: min(0.75rem, 5vw) !important; white-space: normal !important; letter-spacing: 0 !important; }
   body:not(:has(#ecran-jeu:not([hidden]))) { height: auto !important; min-height: 100dvh; }
-  body:not(:has(#ecran-jeu:not([hidden]))) :is(main, main > section, .liste-niveaux > div, #vue-jouer, #vue-suivi, .depart-bloc) { height: auto !important; max-height: none !important; min-height: 0 !important; flex: none !important; }
+  body:not(:has(#ecran-jeu:not([hidden]))) :is(main, main > section, .liste-niveaux > div, #vue-jouer, #vue-defis, #vue-suivi, .depart-bloc) { height: auto !important; max-height: none !important; min-height: 0 !important; flex: none !important; }
   /* Étiquette en bande au-dessus de la fiche, au lieu d'une colonne. */
-  #jouer, .carte.large, #carte-jour, #carte-jour > #mode-jour, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
+  #sans-essais { flex-basis: auto !important; }
+  .depart, .carte.large, #carte-jour, #carte-jour > #mode-jour, #carte-mois, #mode-mois, #fiche-jour { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; height: auto !important; max-height: none !important; }
   .depart-bloc { display: block !important; }
-  #jouer > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon, .accuse .talon {
+  /* L’étiquette passe en bande : plus de trait pointillé d’où partir. */
+  :is(.dossier, .depart-bloc) > .depots { padding: 0; }
+  /* Sur un écran court, une règle plus forte gardait ces étiquettes étroites au lieu d’une bande. */
+  /* « :is(#dossier-chrono, …) » donne le poids d'un identifiant : sans lui, la souche étroite des grandes cartes l'emporte. */
+  :is(#dossier-chrono, .dossier) > .fiche > .etiquette { width: auto !important; }
+  /* Noms courts côte à côte (demande d’Antoni) : empilés, les onglets ne touchaient plus la fiche. */
+  .depots .icone { display: none; }
+  .depots button[data-court] .intitule { display: none; }
+  .depots button[data-court]::after { content: attr(data-court); }
+  .depots button, .dossier > .depots button { padding-inline: 0; font-size: min(1rem, 5.4vw); letter-spacing: -0.04em; }
+  .dossier > .depots { grid-auto-columns: minmax(var(--tactile), auto); gap: 1px; }
+  /* Quatre onglets : avec une police large, « Missions » ne tient pas sans mordre un peu sur les marges. */
+  #dossier-medailles > .depots { margin-inline: -3px; }
+  .depart > .etiquette, .carte.large > .etiquette, #mode-jour > .etiquette, #mode-mois > .etiquette, #fiche-jour > .etiquette, #fiche-jour > .talon {
     width: auto !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e2) !important; padding: var(--e1) var(--e2) !important; border-right: 0 !important; border-bottom: 2px dashed var(--bande-accent) !important; }
   .codebarres { display: none !important; }
   .corps, .texte { min-width: 0; }
   .entete { flex-wrap: wrap; justify-content: space-between; gap: 0 var(--e2) !important; white-space: normal !important; letter-spacing: 0 !important; }
-  #jouer .prochain { flex-direction: column; align-items: stretch !important; }
-  #jouer .apercu, .apercu { align-self: center; }
-  #jouer .action { margin-right: 0 !important; }
-  #hasard { position: static !important; width: 100% !important; margin: var(--e1) 0 0 !important; }
+  .depart .prochain { flex-direction: column; align-items: stretch !important; }
+  .apercu { align-self: center; }
+  .reserves { grid-template-columns: minmax(0, 1fr) !important; }
+  .depart-actions { flex-direction: column; }
+  .depart-actions button { width: 100% !important; flex: none !important; white-space: normal !important; }
+  #jouer-mois { position: static !important; margin: 0 var(--e2) var(--e2) !important; }
+  #mode-mois .tete { padding-right: 0 !important; }
+  .gaucher #mode-mois .tete { padding-left: 0 !important; }
+  :is(#vue-defis, #vue-suivi) > * { flex: none !important; }
+  .mois { grid-auto-rows: 1.75rem !important; gap: 2px !important; }
+  .semaine { height: 6rem !important; }
+  .reste, .reste span { white-space: normal !important; }
+  #question-neuf { grid-template-columns: minmax(0, 1fr) !important; }
+  /* L'image au-dessus du texte : côte à côte, elle le poussait hors de la fiche. */
+  #question .enonce { flex-direction: column; align-items: stretch; }
+  :is(#question-app, #question-apercu) { align-self: center; }
+  .rideau { overflow-y: auto; }
+  .rideau .fiche { min-width: 0 !important; max-width: 100%; }
   #bilan-tournee { display: grid !important; grid-template-columns: 1fr; white-space: normal !important; letter-spacing: 0 !important; }
   #carte-jour { padding: 0 0 var(--e2) !important; }
   #carte-jour > .principal { width: calc(100% - 2 * var(--e2)); margin: 0 var(--e2); }
   #mode-jour .texte { padding: var(--e1) var(--e2); }
-  .modes, .deux, .duo, .themes, .accuse.fiche, .chiffres, .scores, #liste-medailles { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto !important; height: auto !important; max-height: none !important; }
+  .modes, .deux, .duo, .themes, .chiffres, .scores, #liste-medailles { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto !important; height: auto !important; max-height: none !important; }
   .deux[hidden], .chiffres[hidden] { display: none !important; }
   .modes .texte { padding-block: var(--e1); }
   .large .tete { flex-wrap: wrap; }
   .legende { flex-wrap: wrap; }
   .mesures > div { flex-wrap: wrap; }
+  .mode-stat { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .mode-stat span { grid-column: 1 / -1; white-space: normal !important; }
   .mesures dd { white-space: normal !important; margin-left: auto; }
   .duo button { width: 100%; min-height: var(--tactile) !important; }
   /* Cases : deux par ligne pour les niveaux et la collection ; le calendrier garde ses sept jours. */
@@ -1230,26 +2141,45 @@ div.carte .avancee i { height: 0.625rem; }
   .groupe-niveaux .niveaux, #question-niveaux:not([hidden]), #liste-collection { display: grid !important; width: 100% !important; height: auto !important; grid-template-columns: 1fr 1fr !important; }
   .groupe-niveaux .niveaux button, #question-niveaux button { width: 100% !important; height: 5.5rem !important; aspect-ratio: auto !important; }
   #question-niveaux li { width: auto !important; }
-  :is(.niveaux, .calendrier) .haut { letter-spacing: -0.03em; }
-  /* Bons coupés du plateau : une ligne chacun, le nom à gauche. */
-  .bandeau:not([hidden]) { grid-template-columns: minmax(0, 1fr) !important; }
-  .bandeau > .talon { flex-direction: row !important; gap: var(--e1); padding: 1px !important; border-right: 0; border-bottom: 2px dashed var(--bande-accent); }
-  .bandeau > .talon strong { font-size: 1.125rem !important; }
-  .bandeau .corps { gap: 2px !important; padding: 2px var(--e1) 4px !important; }
-  .calendrier .milieu { font-size: 0.75rem !important; }
-  .bandeau .entete { padding: 0 !important; font-size: 0.625rem !important; }
+  .niveaux .haut { letter-spacing: -0.03em; }
+  /* Bandeau du plateau : le talon s'efface et les textes se bornent à la largeur, le plateau a besoin de la place. */
+  .entrepot { --bandeau: 6rem !important; --zebre: 0.5rem !important; --talon: 0rem !important; --sol-min: 0rem !important; }
+  .souche { display: none !important; }
+  .panneau { grid-template-columns: 22cqw minmax(0, 1fr) !important; }
+  .panneau .talon { font-size: min(0.8125rem, 4.5cqw) !important; }
+  .panneau .talon strong { font-size: min(2rem, 11cqw) !important; }
+  .panneau .talon strong:is([data-signes='4'], [data-signes='5'], [data-signes='6']) { font-size: min(1.25rem, 7.5cqw) !important; }
+  .panneau .talon strong[data-signes='6'] { font-size: min(1rem, 5.5cqw) !important; }
+  #fiche-course .talon .icone { width: min(2.25rem, 12cqw) !important; height: min(2.25rem, 12cqw) !important; }
+  .rail { --colis: 46px !important; --segment: 12px !important; margin: 0 4px !important; }
+  .zones b, .note-course { font-size: min(0.75rem, 4.4cqw) !important; }
+  .zones li { font-size: min(0.6875rem, 3.9cqw) !important; letter-spacing: -0.02em; }
+  .note-course { gap: var(--e1); }
   .bons { grid-auto-flow: row !important; grid-auto-columns: auto !important; grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
   .bons li { display: grid !important; grid-template-columns: 3fr 2fr; }
   .bons :is(b, span) { display: grid; place-items: center; padding: 1px 2px !important; font-size: 0.625rem !important; letter-spacing: 0 !important; }
   .bons li > span { border-top: 0 !important; border-left: 2px dashed var(--bande-accent); }
   .victoire { overflow-y: auto; }
-  .accuse .corps .cachet { margin-inline: auto; }
+  .accuse { flex: none; grid-template-rows: auto auto auto; }
+  .papier > strong { font-size: min(1.25rem, 8vw); overflow-wrap: anywhere; }
+  .papier > p { flex-wrap: wrap; }
+  .papier > p b { font-size: min(3rem, 20vw); }
+  ul.papier b { font-size: min(1.0625rem, 5.6vw); overflow-wrap: anywhere; }
+  .arrivee { --gros: 3rem; }
+  ul.papier .par-colis b { font-size: min(0.6875rem, 4.2vw); white-space: nowrap; overflow-wrap: normal; }
+  /* Colis raté : on ne joue plus, on lit. Le plateau garde sa largeur et l'écran défile jusqu'à la raison. */
+  body:has(#choix-rate:not([hidden])), body:has(#choix-rate:not([hidden])) :is(main, #ecran-jeu) { height: auto !important; max-height: none !important; min-height: 0 !important; flex: none !important; }
+  body:has(#choix-rate:not([hidden])) .entrepot { flex: none; container-type: inline-size; }
+  body:has(#choix-rate:not([hidden])) .zone-plateau { flex: none; height: calc(100cqw + 6px); }
+  .pose { container-type: inline-size; }
+  .pose .tampon.cachet { margin-block: 1em; font-size: 13cqw; }
   /* Barre : deux boutons par rangée, sauf les cinq chapitres et les gestes de la partie, dont le plateau a besoin de la place. */
   .barre { --coupon: auto; }
   .barre .coupon { min-width: 0 !important; height: auto !important; min-height: var(--tactile); }
   .barre .coupon .h { min-height: 1.25rem; }
   .barre .coupon .n { height: auto; min-height: 1.1rem; font-size: min(0.625rem, 3.5vw); letter-spacing: -0.05em; }
-  .barre #actions .coupon .n { font-size: min(0.5625rem, 3.7vw); }
+  .barre :is(#actions, #choix-rate, #choix-victoire, #choix-defaite, #relecture) .coupon .n { font-size: min(0.5625rem, 3.7vw); }
+  .barre .avec-nom { flex-wrap: wrap; font-size: min(0.625rem, 3.7vw); }
   /* Réglages : une section par ligne, le titre passe à la ligne. */
   #ecran-reglages details { grid-column: 1 / -1; }
   #ecran-reglages summary.entete { flex-wrap: nowrap; height: auto !important; gap: var(--e2) !important; }
@@ -1258,9 +2188,206 @@ div.carte .avancee i { height: 0.625rem; }
   /* Fiche du bas : elle défile, ses boutons l'un sous l'autre. */
   #question .fiche { max-height: calc(100dvh - 2 * var(--e2)); overflow-y: auto; }
   #question .reponses { flex-wrap: wrap; }
+  /* Les vingt cases du Sans faute : deux par ligne, assez larges pour « 96–100 ». */
+  #sans-series { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: auto !important; }
+  #sans-series li, #sans-series .case { min-height: 5.5rem; width: 100%; }
   #question-niveaux { grid-auto-rows: 5.5rem !important; margin-top: var(--e2) !important; }
   #essai .corps > * { flex-direction: column !important; grid-template-columns: minmax(0, 1fr) !important; align-items: center; }
   #liste-collection { display: block !important; }
   #liste-collection .collection { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: auto !important; height: auto !important; }
   #liste-collection button { height: auto !important; min-height: 7rem; font-size: 0.6875rem !important; }
+  /* La fiche des gains monte jusqu'au carton : un fond sous le titre, et elle défile s'il y a beaucoup de gains. */
+  /* Mois, flèches et aide ne tiennent plus côte à côte : ils passent à la ligne. */
+  .tete-mois { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; }
+  .tete-mois h2 { grid-area: 1 / 1 / 2 / -1; white-space: normal; }
+  .tete-mois #mois-avant, .tete-mois #mois-apres, .tete-mois button:last-child { grid-column: auto; }
+  .tete-mois p { grid-area: 2 / 1 / 3 / -1; }
+  .tete-mois button { grid-row: 3; }
+  /* Quatre bons de front couperaient « encore 7 ». */
+  :is(#primes-cases, .primes-cases), :is(#primes-cases, .primes-cases).cinq { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .primes:not([hidden]) { flex-wrap: wrap; }
+  #question.medaille .fiche > .entete { min-height: 0; padding-top: 3.5rem; }
+  #question.medaille .fiche > .entete b { max-width: none; }
+  #surprise-fin { box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding-top: var(--e2); background: rgb(0 0 0 / 0.75); }
+  /* Six onglets en 206 px de large (zoom 200 %) : deux rangées de trois, tous nommés. */
+  .barre :is(#volets, #onglets-atelier) { flex-wrap: wrap; }
+  .atelier-boutons { grid-template-columns: minmax(0, 1fr); }
+  .atelier-actions { flex-direction: column; }
+  .barre :is(#volets, #onglets-atelier) .coupon { flex: 1 0 30%; }
+  .barre :is(#volets, #onglets-atelier) .coupon .n { display: block; height: auto; }
+  body:has(:is(#ecran-stats, #ecran-atelier):not([hidden])) { padding-bottom: calc(2 * var(--barre)); } /* la barre a deux rangées : le bas de page ne passe pas dessous */
+  /* Quatre boutons ne tiennent plus de front : deux rangées, avec les mots entiers. */
+  body:has(#ecran-jeu:not([hidden], .sans)) { --barre: calc(2 * var(--coupon) + var(--e1) + 2 * var(--e2) + 2px + env(safe-area-inset-bottom) + var(--rang-test, 0px)); }
+  .barre #actions:not([hidden]) { display: grid !important; grid-template-columns: 1fr 1fr; }
+  :is(#actions, #relecture) .long { display: inline !important; }
+  :is(#actions, #relecture) .court { display: none !important; }
 }
+
+/* Petit téléphone : le minimum passe à la ligne plutôt que de sortir de la fiche. */
+@media (max-width: 340px) { .depart .visee { white-space: normal; line-height: 1.15; } }
+
+/* Annonce discrète : un bandeau en haut, qui ne bloque rien et s'en va seul. */
+#discret { position: fixed; z-index: 20; top: calc(env(safe-area-inset-top) + var(--e2)); left: var(--e3); right: var(--e3); max-width: 30rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: var(--tactile); padding: var(--e2) var(--e3); border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--accent); color: var(--sur-accent); text-align: left; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); }
+#discret[hidden] { display: none; }
+#discret i { font-style: normal; font-size: var(--t-petit); white-space: nowrap; }
+
+/* Atelier de test : trois colonnes pour que chaque onglet tienne sans défiler. */
+body:has(#ecran-atelier:not([hidden])) { padding-bottom: var(--barre); }
+.atelier-boutons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); margin-bottom: var(--e1); }
+.atelier-boutons button { min-height: var(--tactile); padding: 2px; font-size: var(--t-petit); line-height: 1.15; overflow-wrap: anywhere; }
+.atelier-actions { display: flex; gap: var(--e1); }
+.atelier-actions button { flex: 1; min-height: var(--tactile); padding: 2px var(--e1); line-height: 1.15; }
+.atelier-actions button[hidden] { display: none; }
+@media (max-height: 700px) {
+  #ecran-atelier .entete { display: none; }
+  .atelier-boutons { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; font-size: var(--t-mini); }
+  .atelier-boutons button { font-size: var(--t-mini); }
+  .atelier-actions { margin-top: var(--e1); }
+}
+#paysage.montre { display: grid; }
+
+/* Le colis du jour sur ses étagères : chaque case est un colis posé sur le rayon de sa semaine. */
+#ecran-calendrier .calendrier { column-gap: 0; row-gap: var(--e1); }
+#calendrier > :not(b) { border-bottom: 4px solid var(--accent-trait); }
+#calendrier button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; min-width: 0; margin: 0; padding: 0 1px 2px; border-width: 0 0 4px; border-style: solid; border-color: var(--accent-trait); border-radius: 0; background: none; color: var(--encre); }
+#calendrier button::before { content: ''; position: absolute; z-index: -1; inset: 0 3px 0; border: 2px solid var(--accent-trait); border-bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, transparent 42%, var(--ruban) 0 58%, transparent 0) var(--accent); }
+#calendrier .milieu b, #calendrier .bas { display: block; padding: 0 3px; border: 1px solid var(--accent-trait); border-radius: 4px; background: var(--etiquette); color: var(--encre); font-size: var(--t-mini); font-weight: 800; line-height: 1.15; white-space: nowrap; }
+.colis-marque { display: flex; align-items: center; justify-content: center; width: min(100% - 10px, 1.75rem); height: 1.375rem; border: 1.5px solid var(--encre); border-radius: 5px; background: var(--etiquette); color: var(--encre); }
+#calendrier .colis-marque .icone { width: 1rem; height: 1rem; }
+.express .colis-marque { border-color: var(--encre-accent); }
+.standard .colis-marque { border-color: var(--tampon-standard); }
+.rate .icone { color: var(--encre-danger); }
+/* Un colis livré est un carton kraft dans tous les thèmes ; seul son ruban prend la couleur du thème. */
+#calendrier button:is(.express, .standard, .differe)::before { background: linear-gradient(90deg, transparent 40%, var(--ruban-colis, var(--accent)) 0 60%, transparent 0) var(--kraft); }
+/* L'orange d'Entrepôt clair se confond avec le kraft : le brun des traits. */
+:root[data-ambiance='entrepot'] :is(#calendrier, .niveaux, .mois, :is(#vue-defis, #vue-suivi) .lignes, #question-resume) { --ruban-colis: light-dark(var(--accent-trait), var(--accent)); }
+#calendrier button.rate::before { border: 2px dashed var(--danger); border-bottom: 0; background: var(--carte); }
+#calendrier button.manque::before { border: 2px dashed var(--bord); border-bottom: 0; background: var(--sol); }
+#calendrier .rate .colis-marque { border-color: var(--encre-danger); transform: rotate(-8deg); }
+#calendrier .manque .colis-marque { transform: rotate(-8deg); }
+#calendrier button.a-livrer::before { border-width: 3px 3px 0; background: var(--etiquette); }
+#calendrier button:is(.verrou, [class='']):disabled::before { border: 1px dashed var(--bord); border-bottom: 0; background: none; }
+#calendrier button.verrou .milieu b { border-color: transparent; background: none; color: var(--texte); opacity: 0.6; }
+:is(#calendrier, .legende-indices) .gain { display: inline-flex; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; border: 1px solid var(--encre); border-radius: 50%; color: var(--encre); }
+:is(#calendrier, .legende-indices) .gain.normal { background: var(--indice); }
+:is(#calendrier, .legende-indices) .gain.special { background: var(--special); }
+:is(#calendrier, .legende-indices) .gain .icone { width: 0.75rem; height: 0.75rem; }
+.legende-mois, .legende-indices { display: flex; flex: none; margin: var(--e1) 0 0; padding: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); list-style: none; text-align: center; font-size: var(--t-mini); font-weight: 800; }
+.legende-mois > *, .legende-indices li { flex: 1; min-width: 0; }
+.legende-mois > * + *, .legende-indices li + li { border-left: 1px dashed var(--bord); }
+.legende-mois .haut { display: flex; align-items: center; justify-content: center; gap: 3px; border-bottom: 1px dashed var(--bord); }
+.legende-mois > :not(:has(.lib)) .haut { border: 0; }
+.legende-mois .icone { width: 0.875rem; height: 0.875rem; }
+.legende-mois .lib { display: block; }
+.legende-indices li { display: flex; align-items: center; justify-content: center; gap: var(--e1); padding: 1px 0; }
+
+/* Un jour fermé reste lisible : raté et manqué se distinguent même sans pouvoir se toucher. */
+#calendrier button:disabled { opacity: 1; }
+#calendrier button[aria-current='date']::before { border-width: 3px 3px 0; }
+#calendrier button.a-livrer { justify-content: center; }
+#calendrier :is(.express, .standard, .differe) .colis-marque { transform: rotate(-8deg); }
+/* Le numéro en haut du colis, la marque à mi-chemin entre lui et le rayon. */
+#calendrier button:is(.express, .standard, .differe, .rate, .manque) { justify-content: flex-start; padding-top: 3px; }
+#calendrier .colis-marque { margin-block: auto; }
+@media (min-height: 761px) { #calendrier .colis-marque { width: min(100% - 12px, 2rem); height: 1.625rem; } }
+/* Minimum masqué : trois étages dans la même case, tout se serre. */
+#calendrier button:has(.bas) { padding-block: 1px 0; gap: 0; }
+#calendrier button:has(.bas) :is(.milieu b, .bas) { line-height: 1; }
+#calendrier button:has(.bas) .colis-marque { height: 1.25rem; }
+@media (max-height: 700px) { #calendrier button:has(.bas) .colis-marque { height: 0.875rem; } #calendrier button:has(.bas) .colis-marque .icone { width: 0.75rem; height: 0.75rem; } }
+/* Série, record et mois sur un billet : une bande, des pointillés entre les trois, le code-barres au bout. */
+#ecran-calendrier .billet { display: flex; align-items: stretch; gap: 0; overflow: hidden; border: 2px solid var(--accent-trait); border-radius: var(--rayon); background: var(--etiquette); color: var(--encre); }
+#ecran-calendrier .billet div { flex: 1; min-width: 0; border: 0; border-right: 2px dashed var(--accent-trait); border-radius: 0; padding: 2px 4px; }
+#ecran-calendrier .billet dt { font-size: var(--t-mini); font-weight: 800; text-transform: uppercase; color: var(--encre); }
+#ecran-calendrier .billet dd { order: 0; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
+#ecran-calendrier .billet::after { content: ''; flex: none; width: 3.25rem; margin: 5px 6px; background: repeating-linear-gradient(90deg, var(--encre) 0 2px, transparent 2px 4px, var(--encre) 4px 5px, transparent 5px 8px, var(--encre) 8px 11px, transparent 11px 13px); }
+@media (max-width: 359px) { #ecran-calendrier .billet::after { display: none; } }
+@media (max-height: 660px) { #ecran-calendrier .billet div { display: flex; flex-direction: row; justify-content: center; gap: 4px; align-items: baseline; padding: 0 2px; } #ecran-calendrier .billet dd { font-size: 0.875rem; } }
+/* La CI a une police plus large : la légende passe à la ligne plutôt que de couper « Manqué ». */
+.legende-mois { flex-wrap: wrap; } .legende-mois > * { min-width: max-content; padding-inline: 1px; }
+/* Jour payé d'un indice spécial : un colis bleu, qui ne se confond pas avec un colis livré (choix d'Antoni). */
+#calendrier button.paye::before { background: light-dark(#bfe1f6, #2a4a61); border-color: var(--tampon-standard); }
+#calendrier button.paye .colis-marque { border-color: var(--tampon-standard); transform: rotate(-8deg); }
+.legende-mois > .paye .haut .icone { color: var(--tampon-standard); }
+/* Pastilles d'indice : en haut à droite du colis, le numéro passant à gauche. Deux le même jour : elles se chevauchent
+   (choix d'Antoni) ; écran étroit, une seule pastille moitié jaune moitié bleue, qui laisse le numéro libre. */
+#calendrier button:has(.gain) .milieu { align-self: flex-start; margin-left: 4px; }
+#calendrier .gain { position: absolute; top: 3px; right: 4px; width: 0.875rem; height: 0.875rem; }
+#calendrier .gain .icone { width: 0.625rem; height: 0.625rem; }
+#calendrier button:has(.gain ~ .gain) .milieu { margin-left: 2px; }
+#calendrier button:has(.gain ~ .gain) .milieu b { padding-inline: 1px; }
+@media (min-width: 384px) {
+  #calendrier button:has(.gain ~ .gain) .gain.normal { right: 11px; }
+  #calendrier button:has(.gain ~ .gain) .gain.special { z-index: 1; }
+}
+@media (max-width: 383px) {
+  #calendrier button:has(.gain ~ .gain) .gain .icone { visibility: hidden; }
+  #calendrier button:has(.gain ~ .gain) .gain.normal { clip-path: inset(0 50% 0 0); }
+  #calendrier button:has(.gain ~ .gain) .gain.special { clip-path: inset(0 0 0 50%); }
+}
+@media (max-width: 359px) {
+  #calendrier button:has(.gain) .milieu { margin-left: 3px; }
+  #calendrier button:has(.gain) .milieu b { padding-inline: 1px; }
+  #calendrier .gain { top: 2px; width: 0.6875rem; height: 0.6875rem; }
+  #calendrier .gain .icone { width: 0.5rem; height: 0.5rem; }
+}
+/* « Non livré » : le carton barré, au trait. */
+svg.colis-barre { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#seuils-jour li span svg.colis-barre { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.125em; color: var(--encre-danger); }
+/* Résumé d'un jour : le plateau arrive emballé, carton kraft, terni ou bleu, et un appui le découvre. */
+#question-resume .cadre { position: relative; flex: none; }
+#question-voile { margin: 0 0 var(--e2); text-align: center; font-size: var(--t-petit); font-weight: 700; }
+.emballage { width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; color: var(--texte); cursor: pointer; position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border: 3px solid var(--trait); border-radius: var(--rayon); background: linear-gradient(90deg, transparent 43%, var(--ruban-emballage) 43% 57%, transparent 57%), var(--fond-emballage); }
+.emballage:is(.express, .standard, .differe) { --fond-emballage: var(--kraft); --ruban-emballage: var(--ruban-colis, var(--accent)); }
+.emballage.express { --trait: var(--encre-accent); }
+.emballage.standard { --trait: var(--tampon-standard); }
+.emballage.differe { --trait: var(--encre); }
+.emballage.rate { --trait: var(--encre-danger); --fond-emballage: color-mix(in srgb, var(--terni) 75%, var(--terni-bord)); --ruban-emballage: color-mix(in srgb, var(--terni) 55%, var(--terni-bord)); border-style: dashed; }
+.emballage.manque { --trait: var(--encre); --fond-emballage: color-mix(in srgb, var(--kraft) 45%, var(--terni)); --ruban-emballage: var(--terni-bord); border-style: dashed; }
+.emballage.paye { --trait: var(--tampon-standard); --fond-emballage: color-mix(in srgb, var(--special) 70%, var(--etiquette)); --ruban-emballage: var(--special); }
+.emballage.ouvert { border-color: transparent; background: none; }
+.emballage.ouvert > span { visibility: hidden; }
+.emballage > span { display: grid; justify-items: center; gap: 4px; padding: var(--e2) var(--e3); transform: rotate(-8deg); border: 2px solid var(--trait); border-radius: 8px; background: var(--etiquette); color: var(--encre); font: 900 1.125rem ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.emballage .icone { width: 2rem; height: 2rem; color: var(--trait); }
+/* La fiche du « ? » : une ligne par tampon. */
+#question-aide { text-align: left; }
+#question-aide h3 { margin: var(--e2) 0 var(--e1); border-bottom: 2px dashed var(--bande-accent); font: 900 var(--t-petit) ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+#question-aide ul { margin: 0; padding: 0; list-style: none; }
+#question-aide li { display: grid; grid-template-columns: 2rem 5rem minmax(0, 1fr); align-items: center; gap: var(--e2); margin-block: var(--e1); font-size: var(--t-petit); line-height: 1.2; }
+#question-aide .marque { display: grid; place-items: center; height: 1.5rem; transform: rotate(-8deg); border: 2px solid var(--bord-marque, var(--encre)); border-radius: 5px; background: var(--etiquette); color: var(--encre); }
+#question-aide .marque .icone { width: 1rem; height: 1rem; }
+#question-aide .express { --bord-marque: var(--encre-accent); }
+#question-aide :is(.standard, .paye) { --bord-marque: var(--tampon-standard); }
+#question-aide .rate { --bord-marque: var(--encre-danger); }
+#question-aide .rate .icone { color: var(--encre-danger); }
+#question-aide p { margin: var(--e2) 0 0; font-size: var(--t-petit); font-weight: 700; }
+#question-aide p.mode { margin: 0; font-weight: 400; line-height: 1.3; }
+
+/* Texte agrandi : le ticket s'empile et la bande passe à la ligne ; l'écran peut défiler. */
+@media (max-width: 18em) {
+  .dossier .tete-liste.carte > .talon { display: flex; flex-direction: column; align-items: stretch; width: 100%; border-right: 0; }
+  .tete-liste .talon > :is(button, .fini) { flex-direction: row; justify-content: center; }
+  .tete-liste .entete { white-space: normal; }
+  .tampons { flex-direction: column; }
+  .bande-chapitre { flex-wrap: wrap; }
+  .bande-chapitre > :is(h2, p) { flex-basis: 40%; }
+  .bande-chapitre > :is(.ameliorer, .rien) { flex-basis: 100%; }
+  .liste-niveaux .groupe-niveaux.fiche { flex: none; }
+  .primes-chapitre .primes-cases { flex-wrap: wrap; }
+  /* Le « ? » du camion et du Sans faute passe dans le flux : posé au coin, la fiche le coupait. */
+  :is(#fiche-chrono, #fiche-sans) .corps { padding-right: var(--e2); }
+  :is(#fiche-chrono, #fiche-sans) .aide-chapitre { position: static; align-self: flex-end; }
+}
+
+/* Solution fermée : le cadenas devant le mot, le bouton reste à sa place. */
+#question-non.ferme { display: flex; align-items: center; justify-content: center; gap: var(--e1); border-style: dashed; }
+#question-non.ferme .icone { width: 1.125rem; height: 1.125rem; flex: none; }
+#question-non.ferme[hidden] { display: none; }
+
+/* Fiche d'un colis : tout le haut à la couleur du tampon gagné. */
+#question[data-tampon='standard'] .fiche > .entete { background: var(--tampon-standard); color: var(--sur-tampon); }
+#question[data-tampon='differe'] .fiche > .entete { background: var(--tampon-differe); color: var(--sur-tampon); }
+#question:is([data-tampon='standard'], [data-tampon='differe']) .fiche > .entete i { background: var(--etiquette); }
+#question[data-tampon='standard'] .fiche > .entete i { color: var(--tampon-standard); }
+#question[data-tampon='differe'] .fiche > .entete i { color: var(--tampon-differe); }
+#question:is([data-tampon='express'], [data-tampon='standard'], [data-tampon='differe']) #question-note .icone { width: 1rem; height: 1rem; margin-right: 3px; vertical-align: -3px; }

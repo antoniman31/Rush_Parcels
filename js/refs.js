@@ -6,10 +6,10 @@ export const UNIVERS = {
   asterix: ['Astérix', 'Tombé dedans petit', 'wine_bar', 'Celle du druide donne une force surhumaine.', 'La réplique favorite du livreur de menhirs.'],
   dc: ['DC', 'Meilleur détective', 'psychology', 'La ville du héros le plus rapide.', 'La réplique du justicier masqué de Gotham.'],
   fallout: ['Fallout', 'Monnaie en capsules', 'inventory_2', 'Un abri d’où l’on sort pour la première fois.', 'La phrase qui ouvre les épisodes de la série.'],
-  gremlins: ['Gremlins', 'Ne pas mouiller', 'wb_sunny', 'Une des trois règles : jamais d’eau.', 'La règle à ne surtout pas oublier.'],
+  gremlins: ['Gremlins', 'Ne pas mouiller', 'wb_sunny', 'Une des trois règles\u00a0: jamais d’eau.', 'La règle à ne surtout pas oublier.'],
   gta: ['GTA', 'Voiture empruntée', 'local_shipping', 'Ce qui s’affiche quand ça tourne mal.', 'La phrase de CJ, de retour dans son quartier.'],
   halo: ['Halo', 'Finir le combat', 'military_tech', 'Le nom et le matricule du Major.', 'Le mot d’ordre du troisième épisode.'],
-  potter: ['Harry Potter', 'Courrier par hibou', 'approval', 'Un quai qui se cache derrière un mur.', 'Méfait accompli : la carte redevient vierge.'],
+  potter: ['Harry Potter', 'Courrier par hibou', 'approval', 'Un quai qui se cache derrière un mur.', 'Méfait accompli\u00a0: la carte redevient vierge.'],
   indiana: ['Indiana Jones', 'Fouet et chapeau', 'route', 'Un archéologue qui a peur des serpents.', 'La relique que tout le monde cherche.'],
   ironman: ['Iron Man', 'Bricolé dans une grotte', 'bolt', 'Des mots tendres, trois mille fois.', 'Gravé sur un cadeau de Pepper.'],
   jurassic: ['Jurassic Park', 'Conservé dans l’ambre', 'neurology', 'De quoi réveiller des créatures disparues.', 'L’île où se trouve le parc.'],
@@ -25,19 +25,14 @@ export const UNIVERS = {
   sonic: ['Sonic', 'Course aux anneaux', 'sports_score', 'La devise du hérisson bleu.', 'Un anneau en poche, et la course continue.'],
   fantomes: ['SOS Fantômes', 'Effluves croisés', 'local_fire_department', 'La question posée par la chanson.', 'La consigne à respecter quand on tire à plusieurs.'],
   spiderman: ['Spider-Man', 'Voisin sympa', 'today', 'Un photographe de presse très discret.', 'La leçon de l’oncle Ben.'],
-  starwars: ['Star Wars', 'La Force est là', 'workspace_premium', 'La réponse la plus célèbre à « je t’aime ».', 'Ce ne sont pas ceux que vous recherchez.'],
+  starwars: ['Star Wars', 'La Force est là', 'workspace_premium', 'La réponse la plus célèbre à «\u00a0je t’aime\u00a0».', 'Ce ne sont pas ceux que vous recherchez.'],
   mario: ['Super Mario', 'Une pièce de plus', 'flag', 'Là où l’aventure commence.', 'La princesse n’est jamais dans le bon.'],
-  tetris: ['Tetris', 'Ligne complète', 'calendar_month', 'Le meilleur coup : quatre lignes d’un seul.', 'Le créateur du jeu.'],
-  zelda: ['Zelda', 'Coffre ouvert', 'package_2', 'Partir seul est dangereux : un cadeau s’impose.', 'Un instrument de musique, à manier avec soin.'],
+  tetris: ['Tetris', 'Ligne complète', 'calendar_month', 'Le meilleur coup\u00a0: quatre lignes d’un seul.', 'Le créateur du jeu.'],
+  zelda: ['Zelda', 'Coffre ouvert', 'package_2', 'Partir seul est dangereux\u00a0: un cadeau s’impose.', 'Un instrument de musique, à manier avec soin.'],
 };
-export const PALIERS_REFS = [
-  [1, 'Bien vu', 'package_2'], [10, 'Œil ouvert', 'lightbulb'], [15, 'Curieux', 'psychology'], [20, 'Bon observateur', 'verified'], [25, 'Fin limier', 'route'],
-  [30, 'Cinéphile', 'stars'], [35, 'Joueur confirmé', 'sports_score'], [40, 'Encyclopédie', 'neurology'], [45, 'Presque tout', 'military_tech'], [REFS.length, 'Rien ne t’échappe', 'diamond'],
-];
 export const idUnivers = (univers) => `ref-${univers}`;
-// Médailles du jeu dont le nom reste secret jusqu'à ce qu'on les gagne ou qu'on les dévoile.
-export const CACHEES = ['fragiles', 'niveaux', 'casse-tete', 'genie', 'dimanche', 'jours-100', 'grosse-journee', 'affilee-50'];
-export const DEVOILABLES = [...CACHEES, ...Object.keys(UNIVERS).map(idUnivers)];
+// Le nom d'un univers reste secret jusqu'à sa première réf, ou jusqu'à ce qu'on le dévoile.
+export const DEVOILABLES = Object.keys(UNIVERS).map(idUnivers);
 
 export const trouver = (p, id) => (p.refs.includes(id) ? p : { ...p, refs: [...p.refs, id] });
 export const devoiler = (p, id) => (p.revelees.includes(id) ? p : { ...p, revelees: [...p.revelees, id] });
@@ -46,5 +41,5 @@ export const devoiler = (p, id) => (p.revelees.includes(id) ? p : { ...p, revele
 export function raconter(p, ref) {
   const [nom, , , deux, trois] = UNIVERS[ref.univers];
   const reste = REFS.filter((r) => r.univers === ref.univers && !p.refs.includes(r.id)).length;
-  return { nom, texte: `${ref.long === 2 ? deux : trois} ${reste ? `Encore ${reste} réf dans cet univers.` : 'Univers complet.'}` };
+  return { nom, texte: `${ref.long === 2 ? deux : trois} ${reste ? `Encore ${reste} réf${reste > 1 ? 's' : ''} dans cet univers.` : 'Univers complet.'}` };
 }

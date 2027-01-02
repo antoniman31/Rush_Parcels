@@ -13,7 +13,9 @@ test('une partie notée se reprend : position, historique, indice déjà payé',
   const r = reprendre(texte, 'jeu/10', g);
   assert.equal(versTexte(r.pieces), versTexte(apres));
   assert.deepEqual(r.historique.map(versTexte), [versTexte(depart)]);
-  assert.deepEqual([r.aide, r.paye], [true, 'x']);
+  assert.deepEqual([r.aide, r.paye, r.special, r.payeSpecial], [true, 'x', false, false]);
+  const s = reprendre(noter({ cle: 'jeu/10', g, historique: [], pieces: depart, aide: false, paye: 'x', special: true, payeSpecial: true }), 'jeu/10', g);
+  assert.deepEqual([s.aide, s.special, s.payeSpecial], [false, true, true]);
 });
 
 test('refusée pour un autre niveau, un plateau changé ou un contenu abîmé', () => {

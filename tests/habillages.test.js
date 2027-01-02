@@ -5,7 +5,7 @@ import { vide, lire, ecrire, fusionner } from '../js/progression.js';
 
 test('trois catégories de huit : caisses et colis de 0 à 90 Express, thèmes de 0 à 100', () => {
   assert.deepEqual(CATEGORIES.map((c) => c.cle), ['caisse', 'colis', 'ambiance']);
-  assert.deepEqual(CATEGORIES.map((c) => c.choix.map((h) => h.seuil)), [[0, 5, 15, 25, 40, 55, 70, 90], [0, 5, 15, 25, 40, 55, 70, 90], [0, 10, 20, 30, 45, 60, 80, 100]]);
+  assert.deepEqual(CATEGORIES.map((c) => c.choix.map((h) => h.seuil)), [[0, 5, 15, 25, 40, 55, 70, 90], [0, 5, 15, 25, 40, 55, 70, 90], [0, 10, 20, 30, 45, 58, 80, 100]]);
 });
 
 test('un choix pas encore débloqué retombe sur celui offert', () => {

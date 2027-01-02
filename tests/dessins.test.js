@@ -8,7 +8,7 @@ import { CATEGORIES } from '../js/habillages.js';
 const ids = (cle) => CATEGORIES.find((c) => c.cle === cle).choix.map((h) => h.id);
 
 const NOMBRE = { 2: 13, 3: 5 }; // le plus de caisses de cette taille dans un même niveau
-const plateaux = ['levels', 'levels-palettes', 'levels-fragiles', 'levels-doubles', 'levels-jour'].flatMap((f) => {
+const plateaux = ['levels', 'levels-palettes', 'levels-fragiles', 'levels-doubles', 'levels-2', 'levels-palettes-2', 'levels-fragiles-2', 'levels-doubles-2', 'levels-jour'].flatMap((f) => {
   const trouves = [];
   JSON.parse(readFileSync(new URL(`../${f}.json`, import.meta.url)), (cle, v) => { if (cle === 'g') trouves.push(v); return v; });
   return trouves;
@@ -23,7 +23,7 @@ test('treize dessins à 2 cases et cinq à 3 cases par habillage, tous différen
 });
 
 test('aucun niveau du jeu ne montre deux fois la même caisse', () => {
-  assert.ok(plateaux.length >= 771, `${plateaux.length} plateaux lus`);
+  assert.ok(plateaux.length >= 1171, `${plateaux.length} plateaux lus`);
   for (const id of ids('caisse')) {
     for (const g of plateaux) {
       const pieces = lireNiveau(g);

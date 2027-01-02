@@ -738,15 +738,219 @@ Mêmes plateaux, autre ordre. Les scores suivent leur plateau, la partie en cour
 
 Le compte des chapitres parfaits, lui, suit le nouvel ordre ; seules les médailles déjà gagnées sont gardées.
 
+### Nouveau départ — 29/12/2026
+
+Demande d'Antoni : prévenir que les niveaux ont été reclassés, et récompenser qui repart de zéro. La fiche ne conseille pas d'effacer : les scores suivent déjà leur plateau, et effacer referme la Collection.
+
+Les médailles se déduisent des scores : celles déjà gagnées sont notées dans `acquises` avant d'effacer. Le compteur de livraisons reprend les niveaux effacés, sinon des modes se refermeraient. Les indices que rapportaient les Express effacés sont rendus (`offerts`), sauf ceux du colis du jour, dont les scores restent : les rendre aussi les comptait deux fois.
+
+Les 50 indices prévus d'abord sont devenus 20 indices spéciaux, à la demande d'Antoni : ils laissent l'Express possible, sans rapporter d'indice normal, cinq par niveau au plus. La limite est notée par niveau et non par essai, sinon recommencer la contournerait. Un sixième indice serait un normal et ferait perdre l'Express : la question revient donc même coupée dans les réglages. À l'inverse, un spécial n'est pas gâché quand l'Express est déjà perdu : un normal sert à sa place. Le calcul exact attend le toucher (jusqu'à 0,5 s mesurée sur les plateaux durs) ; le bouton, lui, change dès que les coups atteignent le minimum.
+
+Les tutoriels déjà vus ne reviennent plus après une remise à zéro. Un niveau 1 livré avant leur arrivée vaut pour vu.
+
+La réponse « Garder mes scores » se note au toucher : attendre la fermeture de la fiche la perdait si la page se rechargeait entre les deux.
+
+### Dépôt 2 — 29/12/2026
+
+Demande d'Antoni : cent niveaux de plus par mode, comme un nouveau démarrage. Le Dépôt 2 repart du plus simple et suit la même courbe en dents de scie que le premier, avec ses respirations. Minimums mesurés : 2 à 35 coups en tournées, 3 à 28 aux palettes, 6 à 31 en caisse fragile, 3 à 40 en double livraison. Aucun plateau n'est commun aux deux dépôts, un test le vérifie.
+
+Dans la sauvegarde, ses niveaux portent les numéros 101 à 200 : les scores du Dépôt 1 n'ont pas bougé. Le camion, le Sans faute et les médailles restent sur le Dépôt 1, pour ne pas changer des records ni des paliers déjà gagnés.
+
+Les onglets de l'accueil n'affichent pas de compte : « 78 sur 400 » laissait croire à 400 niveaux dans un seul mode.
+
 ### Jeu fermé pour maintenance — 29/12/2026
 
 Demande d'Antoni, en attendant la grande mise à jour : le jeu en ligne montre un rideau de quai baissé au lieu de démarrer, raccourcis et adresses directes compris. La sauvegarde est seulement lue, pour garder le thème choisi. Il rouvre seul dès qu'une version avec `MAINTENANCE = false` est publiée, ou avec « Vérifier maintenant ».
 
 Les essais du jeu continuent de tourner derrière l'écran : le serveur d'essai l'ouvre, sauf pour l'essai de la maintenance elle-même.
 
+### Paliers, défis et médailles des deux dépôts — 29/12/2026
+
+Les modes et défis s'ouvrent à 3, 8, 13, 18, 23 et 28 colis, pour ne plus tomber sur le palier d'un article de la Collection ; une seule annonce par livraison. Une frise est jouée soixante fois au hasard par un test : tous les modes du Dépôt 1 s'ouvrent avant le Dépôt 2, et rien n'est annoncé deux fois. Chambre froide passe de 60 à 58 Express, 60 étant pris par le Dépôt 2.
+
+Le Dépôt 2 s'ouvre d'un coup à 60 Tournées, et non plus mode par mode. Le camion et le Sans faute ont gagné « Dépôt 2 » et « 1 + 2 », avec leurs propres records. Les médailles passent à 136 ; les anciennes, de carrière, disparaissent.
+
+### Grande mise à jour : tout le monde repart de zéro — 29/12/2026
+
+Décision d'Antoni, qui remplace « garder ou repartir » : la remise à zéro est imposée, réglages exceptés, et les sauvegardes d'avant ne se reprennent plus. Le code qui faisait suivre les scores d'un plateau à l'autre n'a plus de raison d'être : retiré. Vingt indices spéciaux et une médaille en échange, puis cinq indices spéciaux par chapitre fini.
+
+Le rush s'ouvre à 4 colis sans Express, ou au premier chapitre fini. Trouvé par les essais : dans le premier cas, sa fiche disait « Compris » au lieu de « Lancer le rush », parce qu'elle ne cherchait que dans les chapitres finis.
+
+### Accueil en trois onglets : Quai, Missions, Bureau — 29/12/2026
+
+Les onglets descendent dans la barre du bas et chaque page remplit l'écran. Les compteurs quittent le haut de l'accueil pour le Bureau, le bordereau regagne sa ligne d'en-tête et sa légende. « Nouveau », avec un cadenas ouvert, reste sur ce qui vient de s'ouvrir jusqu'à la première visite.
+
+Trouvé par les essais : de 800 à 860 px de haut, l'aperçu du plateau tombait à 125 px de large au lieu de 164.
+
+### Statistiques : le Dépôt 2 à part, et des pages pleines — 29/12/2026
+
+Le Dépôt 2 entrait dans les totaux, mais rien ne le séparait du premier, et un nouveau joueur lisait « 0 sur 800 » avec un dépôt fermé. Chaque page gagne une seconde moitié, sans rien perdre de la première. Sur les écrans courts, elle se coupe en deux au lieu de défiler (choix d'Antoni, plutôt que de masquer les ajouts).
+
+### Missions et Bureau : les cartes fermées ne sont plus vides — 29/12/2026
+
+Un nouveau joueur ouvrait Missions sur trois cartes creuses. Chacune montre maintenant ce qui l'attend, puis où il en est. Un plateau estompé sous un cadenas a été essayé en maquette et écarté : le même dessin trois fois, et encore du vide.
+
+### Écran de partie : l’entrepôt — 30/12/2026
+
+Le bandeau disait le minimum deux fois, en tête et dans le bon Express, et le plateau flottait entre deux vides. Une piste remplace les trois bons, un talon à code-barres amène le plateau au milieu de l’écran, et un cadre rayé le ferme. Essayés en maquette et écartés : un panneau suspendu à des fils, le logo ou des scènes en couleur sous le plateau (trop chargés), des flèches au sol (redondantes avec le camion).
+
+Trouvé par les essais : une fiche qui change la taille du plateau faisait glisser les caisses jusqu’à leur nouvelle place. Elles sont maintenant placées en part du plateau, plus en taille de case.
+
+### Fin de partie : le colis géant — 30/12/2026
+
+L’accusé de livraison laissait la moitié de l’écran vide et répétait le numéro, le chapitre et le record. Trois maquettes (grand bordereau, plateau tamponné, colis géant) : Antoni a choisi le colis géant, gagné comme perdu. Le minimum n’y est plus : « 2 coups de trop » le remplace. Le prochain article à ouvrir y gagne une ligne.
+
+### Arrivée du camion : le colis géant — 30/12/2026
+
+C’était la seule fin sans le nouvel écran : la série finie ramenait à la liste, où le même temps se lisait quatre fois et où « Repartir » passait sous la barre des petits écrans. Trois maquettes : cachet seul, cachet et temps par colis, camion chargé. Antoni a choisi la deuxième : on voit enfin où l’on a perdu du temps.
+
+Trouvé en l’écrivant : arrondis chacun de leur côté, les cinq temps ne faisaient pas toujours le total affiché. Ils se comptent maintenant sur le total, pendant la course aussi.
+
 ### Maintenance : nouvelle phrase — 30/12/2026
 
 Demande d'Antoni : « Le jeu sera de nouveau accessible dès qu’elle sera prête » remplace « Le jeu rouvrira tout seul… ». Le jeu reste fermé, rien d'autre ne change.
+
+### Bilan des écrans : 55 corrections et les textes — 30/12/2026
+
+Antoni a validé en entier le troisième bilan, fait sur les captures de tous les écrans. Trois familles de corrections : ce qui était coupé ou trompeur, ce qui était écrit deux fois, et ce qui se comprenait mal. Deux règles changent : une carte fermée ne répète plus son palier, et le bandeau du rush montre le record du niveau à la place du compte d’Express.
+
+Les espaces insécables manquaient presque partout, ce qui laissait un « ? » seul en début de ligne sur un petit écran. Un outil les pose et un test les surveille, plutôt qu’une relecture à refaire à chaque texte.
+
+Trouvé en route : la grille du Sans faute débordait sur un petit écran, la page de onze médailles défilait en fenêtre PC, et « Passer » est devenu un instant noir sur noir en thème sombre. Chacun a maintenant son test.
+
+### Écran couché et décompte du camion — 30/12/2026
+
+Demandes d’Antoni. « Redresse ton téléphone » était un simple texte sur fond uni : c’est maintenant une fiche du jeu sur le rideau, comme la maintenance. L’idée de départ était de supprimer cet écran et de bloquer le jeu en portrait ; un site ne le peut ni sur iPhone ni dans un onglet, donc l’écran reste pour ces deux cas.
+
+Au camion, le chrono courait derrière ce message. Il s’arrête, et un décompte le relance où il en était. Pour que coucher son téléphone ne donne pas du temps gratuit devant les caisses, le plateau est caché pendant le décompte, au départ d’une série aussi.
+
+Le geste retour ne fait rien sous le rideau. Sur Android, un guetteur l’avale ; sur iPhone, qui ne prévient pas, une entrée de plus dans l’historique encaisse le recul, puis disparaît une fois le téléphone redressé.
+
+### Colis raté au camion — 30/12/2026
+
+Demande d’Antoni : au camion, bloquer un colis avec la caisse fragile ne laissait que « Annuler ». Le colis est maintenant raté, avec 30 secondes de pénalité, et la course continue. Il a choisi la grande croix rouge, « Continuer » avant le décompte, le cachet « Incomplet » dans le style de la défaite, et les cinq petits colis dans la liste.
+
+Au Dépôt 1, 59 colis fragiles sur 100 se bloquent en un coup et 25 autres en deux : avec 30 secondes, se bloquer exprès pouvait donc rapporter. Sa règle ferme la porte : une série avec un raté se voit dans la liste, mais ne compte nulle part. Son temps est rangé à part, pour qu’aucun compte existant ne puisse le prendre.
+
+Chercher une sortie sur un plateau bloqué a pris jusqu’à 352 ms sur la machine d’essai. Le calcul attend donc que la caisse ait fini de glisser, et le chrono s’arrête à l’instant du coup. Annuler pendant ce délai ne rattrape rien.
+
+Trouvé en route : la pastille « 1× » de la caisse fragile dépassait du cache pendant le décompte et montrait où elle était. Elle est cachée jusqu’au « GO ». Et en texte agrandi à 200 %, la fiche écrasait le plateau : pendant l’arrêt, il garde sa largeur et l’écran défile.
+
+### Camion en pause — 30/12/2026
+
+Demande d’Antoni : le chrono ne doit pas courir quand on ne peut pas jouer. Mesuré avant : trois secondes sur une fiche, dans les réglages, à l’accueil ou l’appli en arrière-plan coûtaient trois secondes. Une fiche ou une appli quittée met maintenant la série en pause, plateau caché, et un décompte la relance. Partir du plateau l’annule, après la même question partout ; avant, seul le geste retour prévenait.
+
+Revenir à l’adresse d’une série annulée remplace la page par la liste au lieu de l’ajouter : le geste retour aurait tourné en rond entre les deux.
+
+« En pause » porte les deux traits, en bon coupé, sur le plateau comme téléphone couché : le chronomètre dessiné disait « temps », pas « arrêté » (choisi par Antoni parmi quatre dessins).
+
+« Recommencer » au premier colis relance la série, chrono à zéro (idée d’Antoni) : il gardait le temps du premier essai, alors qu’abandonner puis repartir l’effaçait déjà. Aux colis suivants, le temps est gardé.
+
+### Rideau à lames — 30/12/2026
+
+Demande d’Antoni : un rideau plus joli, dans le style du jeu, partout où il apparaît. Il a choisi les lames parmi quatre dessins, le logo sur plaque blanche plutôt que le camion, pas de bruit, et trois endroits de plus : lancement, Dépôt 2, départ du camion.
+
+Le premier essai d’animation montait d’un bloc. Il voulait voir les lames rentrer l’une dans l’autre : pendant le mouvement, ce sont donc de vrais éléments, qui portent chacun une tranche du logo. Au repos, une seule feuille de style dessine tout, et une minuterie décide de la suite : un écran en veille ne bloque pas la partie.
+
+Au lancement, il venait d’abord une fois par jour, 4,5 s. Antoni le veut à chaque démarrage : il est passé à 2,5 s, pour ne pas faire attendre. La marque vit le temps de la session, sinon une page rechargée par une mise à jour l’aurait montré deux fois.
+
+Coupé dans les réglages, le rideau de chapitre laissait passer le bilan sans rien dire. Le bilan se pose maintenant sur l’écran flouté.
+
+Le soixantième niveau finit un chapitre et ouvre le Dépôt 2 : l’essai a montré le rideau du dépôt tomber sur le tampon, avant celui du chapitre. Un seul rideau porte les deux fiches.
+
+### Fiches d’annonce en texte agrandi — 30/12/2026
+
+À 200 %, l’image d’une fiche d’annonce restait à côté du texte et poussait celui-ci hors de l’écran : nouveau thème, mais aussi nouveau mode. L’image passe au-dessus. L’essai des écrans agrandis n’ouvrait aucune de ces fiches ; un autre les couvre.
+
+### Menu « Animations » — 30/12/2026
+
+Demande d’Antoni : une section à part dans les réglages, trois vitesses (lente, normale, rapide), et un interrupteur par animation à la place de « Coupées ». La vitesse quitte « Affichage », les rideaux quittent « Confort » et leur fiche.
+
+Une huitième section ne tenait plus sur les écrans moyens : les sections fermées s’y rangent deux par deux, comme déjà sur les petits. Les interrupteurs font de même.
+
+À vitesse lente, la sortie du colis aurait duré plus longtemps que l’attente du suivant au camion : elle y garde son temps. Ailleurs, le rideau et les fiches attendent autant que l’animation.
+
+### Réglages en accordéon — 31/12/2026
+
+Demande d’Antoni : une ligne par section, comme avant, quitte à ce que l’écran déborde. Les rangements en deux colonnes ajoutés pour tout faire tenir sont retirés, et les explications cachées sur les écrans courts reviennent. C’est la seule exception à « sans défilement ».
+
+### Primes du colis du jour — 31/12/2026
+
+Demande d’Antoni : les jokers ne se voyaient pas et ne récompensaient pas assez. Ils deviennent des primes, affichées sous le calendrier, et le gain s’ouvre dans un colis à part, pour ne pas passer inaperçu sur l’écran de victoire. Pour que cela ne se « farme » pas, les anciens jours ne se rejouent plus et chaque jour n’a que quatre essais. Le colis du jour s’ouvre au deuxième colis livré, avec deux indices spéciaux. La courbe de la semaine est refaite, dimanche calme.
+
+En mode test, les essais sont sans limite, à sa demande, pour pouvoir tout vérifier.
+
+### Mode gaucher : le haut aussi — 31/12/2026
+
+Antoni a demandé que les boutons du haut s’inversent comme ceux du bas. Le réglage « Barre pour gaucher » devient « Mode gaucher ».
+
+### « Continuer » sur la fiche des articles, et l’enchaînement repris — 31/12/2026
+
+Antoni ne pouvait fermer la fiche qu’en touchant à côté : elle a maintenant « Continuer ». Et une fiche de victoire arrêtait « Enchaîner seul » pour de bon ; il reprend à sa fermeture.
+
+### Un indice tous les cinq Express d’un chapitre — 31/12/2026
+
+Un indice par Express en donnait beaucoup trop : on en gagne désormais un tous les cinq Express d’un même chapitre, avec une jauge sur l’écran de victoire. Antoni sait que le stock affiché baisse.
+
+### Les chapitres fermés se voient — 31/12/2026
+
+On pouvait ouvrir un chapitre dont tous les colis portaient un cadenas. Son bouton est désormais fermé, et le toucher dit quoi finir d’abord.
+
+### Des bandeaux de couleur, des erreurs rayées — 31/12/2026
+
+Le haut des fiches, blanc et en petites majuscules, faisait triste. Il prend la couleur du thème. Les erreurs sont en rouge avec un contour de chantier, pour ne pas les confondre.
+
+### Des médailles qui se fêtent — 31/12/2026
+
+La fiche d’une médaille gagnée était triste. Elle a sa rosette, tombe comme un coup de tampon, et montre la suivante à viser. Elle se coupe dans les réglages, et le jeu le dit une fois.
+
+### Statistiques « Jour » et « Détails » — 31/12/2026
+
+Deux pages de plus. « Jour » : primes reçues, mois complets, série, jours sauvés, essais du colis du jour. « Détails » : semaine contre semaine, bête noire à rejouer, jour préféré, distance des caisses, camion et rush. « Par mode » s’appelle « Modes » : à six onglets le nom ne tenait plus. Cases, essais par niveau, colis ratés et rushs ne se comptaient pas avant : ils partent de zéro.
+
+### Nouveaux réglages — 31/12/2026
+
+Sons de fête, durée des vibrations, durée de l’appui long, annonces discrètes, écran d’ouverture, rappel de sauvegarde, réglages d’origine. La « force des vibrations » demandée d’abord n’existe pas pour un jeu web : seule la durée se règle.
+
+### « Quoi de neuf » complet — 31/12/2026
+
+La fiche de la grande mise à jour dit maintenant tout ce qui est nouveau, en trois pages, avec « Suite » et « Retour ».
+
+### Atelier de test — 31/12/2026
+
+Demande d’Antoni : tout tester depuis un menu, sans jouer. En mode test, les réglages ouvrent « Atelier de test » : six onglets en bas (Anim., Annonces, Fiches, Écrans, Jour, Jeu). Les quatre premiers montrent ou jouent tout seuls ; « Jour » et « Jeu » fabriquent une partie à la veille d’un événement, à terminer soi-même. La sauvegarde entière est copiée avant, et rendue par la pastille « ESSAI », par « Revenir à ma partie » ou en rouvrant l’atelier. Les fiches « Tout effacer » et « Quitter le test » n’y agissent pas. Les fiches d’indice s’y montrent comme à un joueur, le mode test les rendant sinon illimitées.
+
+### Intercalaires de dépôt — 31/12/2026
+
+Signalé par Antoni sur captures : sous les onglets, les coins de la fiche faisaient des encoches, et à l’accueil le trait sous les onglets n’avait pas la couleur du haut de la fiche. Après plusieurs maquettes, il a choisi : sur les quatre écrans à onglets, ceux-ci partent un peu après le pointillé de la souche et s’arrêtent un peu avant le bord droit ; les fermés sortent de derrière la fiche, sans trait ni ombre ; l’ouvert se soude à son cadre (jonction droite), que la fiche de l’accueil prend aussi quand les onglets sont là. La fiche garde ses coins arrondis. À 200 %, « D1 », « D2 » et « D1 + D2 » côte à côte, au lieu d’onglets empilés ; le lecteur d’écran lit toujours le nom entier, et le cadenas ne s’y affiche pas (les pointillés disent « fermé »). Partis après la souche, les onglets du camion, du Sans faute et des médailles manquaient de place (noms coupés avec la police large de la suite d’essais) : le cadenas passe sous le nom, en lettres un peu plus petites. Corrigé au passage, défaut antérieur à ce lot : sur un écran court à 200 %, l’étiquette de ces trois fiches restait étroite au lieu d’une bande. L’essai de la ligne brune au pied des onglets est retiré avec la ligne elle-même.
+
+### Sortir d’une partie, boutons sur deux lignes — 31/12/2026
+
+Demande d’Antoni : on ne comprenait pas qu’on pouvait quitter un niveau sans le finir, et un parcours du Sans faute gardé des jours permettait de tricher. Chaque plateau a maintenant « Quitter » (partie gardée) ou « Abandonner » (camion, Sans faute), et le camion un bouton « Pause » sans limite. Le Sans faute se termine dès qu’on le quitte ou qu’on ferme l’appli.
+
+Quatre boutons : deux lignes de deux. Mesuré pendant le codage : sous 640 px de haut et sous la consigne du tutoriel, deux lignes faisaient passer les cases sous 48 px, d’où une ligne de quatre et le mot « Refaire ». À 360 × 780, la seconde ligne est prise sur le code-barres, sinon les cases tombaient à 45 px.
+
+Repéré, pas corrigé : à 320 × 568 sous la consigne du tutoriel, les cases font 37 px, comme avant ce lot.
+
+### Barres de fin — 31/12/2026
+
+Demande d’Antoni, sur maquettes : les fins de partie suivent la même règle que les boutons en partie (trois au plus par ligne, à partir de quatre deux par ligne), avec la surprise du colis du jour seule sur sa ligne, plus haute, pour que le colis qui saute reste dedans. Au camion, « Série précédente » et « Série suivante » en haut, « Recommencer » ou « Réessayer » et « Les séries » en bas, à la place de « Repartir » ; ce qui n’est pas disponible pâlit. Au Sans faute, « Réessayer » ou « Recommencer » et « Les séries », sans précédente ni suivante, et l’écran « Série passée » disparaît.
+
+### Sans faute en vingt cases — 31/12/2026
+
+Antoni trouvait cet écran trop différent des autres, alors que le camion leur ressemblait : sur maquette, il prend la forme du camion. Les cent petites cases deviennent vingt cases de cinq colis, celles des chapitres ; les vies passent sur la fiche du départ ; les records des autres modes et le bouton « Continuer », devenu inutile depuis que quitter termine le parcours, disparaissent. Les cinq derniers essais, absents de la maquette, sont gardés en petit sur la fiche du départ.
+
+### Paliers du camion et du Sans faute, nouveaux seuils — 31/12/2026
+
+Antoni trouvait que le camion s’ouvrait trop tôt et donnait tout d’un coup. Sur frise puis sur maquette : les deux missions gardent leur seuil d’ouverture mais grandissent avec les chapitres finis du mode, quatre séries (vingt colis) à la fois. Les seuils changent : Fragile 13, Double 18, Camion 23, Sans faute 28. La règle « tout ouvert avec le mode » est remplacée.
+
+### Dépôts en intercalaires sur les pages de chapitres — 31/12/2026
+
+Les pages de chapitres étaient les seules à choisir le dépôt dans la barre du bas. Antoni les veut comme le camion et le Sans faute : un intercalaire par dépôt sur la fiche du chapitre, et la barre ne garde que les cinq chapitres. Le compte « 37 / 100 » par dépôt disparaît avec l’ancien bouton, comme sur la maquette.
+
+### « Quoi de neuf » et atelier à jour — 31/12/2026
+
+La grande mise à jour annonçait tout sauf les ajouts du jour : « Quitter » et « Pause » y prennent la ligne du mode gaucher, qui rejoint le titre de celle des réglages (sur un petit écran seuls les titres se lisent), et la ligne des paliers dit que les missions grandissent par chapitre. L’atelier de test montre les nouvelles fiches (séries fermées, abandon du Sans faute) et le rideau du palier.
 
 ### Règles communes mises à jour — 31/12/2026
 
@@ -768,6 +972,14 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 38eb02
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit a8da7ca), par la propagation automatique.
 
+### Accueil large sur PC abandonné — 31/12/2026
+
+Repoussé le 29/12/2026, abandonné par Antoni : la ligne quitte le reste à faire.
+
+### Essais des tâches dans Notion — 31/12/2026
+
+Les essais des lots du jour (intercalaires, sortie et boutons, Sans faute, paliers) sont en cases à cocher dans leur tâche Notion : ils quittent le reste à faire pour ne pas être en double.
+
 ### Règles communes mises à jour — 31/12/2026
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit aa58eae), par la propagation automatique.
@@ -775,6 +987,145 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit aa58ea
 ### Règles communes mises à jour — 31/12/2026
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 53cb549), par la propagation automatique.
+
+### Outils de test : finir un niveau, indices illimités — 31/12/2026
+
+Tâche Notion d’Antoni. En mode test (page d’essai et site), chaque plateau a « Test : finir le niveau », sur sa ligne en bas : Express, Standard, Différé ou Non livré, Express ou Raté au Sans faute, sans fiche au camion qui n’a pas de tampon (une fiche y arrêterait aussi le chrono). Les coups ajoutés sont de vrais coups, pour que la partie enregistrée reste relisible. Les indices spéciaux sont illimités comme les normaux, sauf au colis du jour qui n’en a jamais ; ils passent d’abord, comme chez un joueur : un indice normal ne sort qu’une fois l’Express perdu. « Voir le rideau » quitte Réglages › À propos : l’atelier le rejoue déjà. Sur 384 × 824, le plateau ne rétrécit pas ; sur 320 × 568, ses cases passent de 51 à 45 px, en mode test seulement (mesuré).
+
+### Paliers avant le premier chapitre — 31/12/2026
+
+Tâche Notion d’Antoni, après la frise de tous les déblocages. Palettes et « Au hasard » à 4 colis livrés (8 avant), Fragile à 8 (13), Double à 12 (18), camion à 16 (23), Sans faute à 19 (28) ; le colis du jour reste à 2. Avant, un joueur qui finissait le chapitre 1 avant le camion le trouvait avec 8 séries d’un coup, et le premier palier ne se voyait pas. Au passage, trois lignes de `CLAUDE.md` annonçaient encore 10, 20 et 25 colis.
+
+### Indices découverts l’un après l’autre — 31/12/2026
+
+Tâche Notion « Paliers », seconde partie. Les indices normaux étaient là dès le niveau 1, sans un mot, et les spéciaux arrivaient à 2 colis, avec le colis du jour. Désormais le bouton « Indice » est au cadenas jusqu’au colis du jour, qui en donne 5 (les 3 de départ et 2 à la place des spéciaux offerts) avec une fiche. Les spéciaux se découvrent à la première prime qui en donne ou au premier chapitre fini. Avant, pas de rattrapage d’un jour raté (refus d’Antoni de le payer d’un indice normal), et le compteur des primes ne montre pas de diamant à zéro. Les 20 spéciaux du « Nouveau départ » ne changent pas.
+
+### Mode gaucher complet — 31/12/2026
+
+Tâche Notion d’Antoni. Le mode gaucher n’inversait que le haut et les gestes de la partie. Il inverse maintenant aussi les boutons des cartes et des fiches, les barres d’onglets (et le sens du glissement), le plateau et ses aperçus (le colis sort à gauche) et la piste du bandeau ; l’indice, les flèches du clavier et la colonne lue suivent. Plateau retourné par la feuille de style, mots retournés une seconde fois ; le doigt et le clavier sont les seuls gestes corrigés dans le code. Recherche faite le même jour : aucune norme trouvée pour un mode gaucher, et rien qui conseille de retourner le plateau ; Antoni l’a voulu.
+
+### Flèche retour et fiche de sortie — 31/12/2026
+
+Tâche Notion d’Antoni. La flèche n’existait qu’en partie, et quitter un plateau n’avait pas le même effet selon le bouton : le geste retour allait à l’accueil, la flèche à la liste, et sans coup joué rien n’était demandé. La flèche est maintenant sur tous les écrans sauf l’accueil. La flèche, « Quitter » et le geste retour ouvrent la même fiche « Accueil / liste / Reprendre ». La maison ne s’affiche que si elle mène ailleurs que la flèche. Les règles « Geste retour », « Sortir d’une partie » et « Maison » de `CLAUDE.md` sont remplacées. La roue des réglages disparaît pendant une série du camion ou un parcours Sans faute, et « Reprendre » dans la fiche du camion lève aussi la pause.
+
+### Bouton indice à deux cartes — 31/12/2026
+
+Tâche Notion d’Antoni. Le bouton dépensait les indices spéciaux d’abord, sans laisser le choix. Il montre maintenant les deux stocks sous le mot « Indice » et ouvre « Quel indice ? » : deux cartes, chacune avec son effet, celle qui ne peut pas servir disant pourquoi. Tant que les spéciaux sont inconnus, rien ne change. Le réglage « Confirmer l’indice » devient « Pop-up d’indice » ; le couper prévient et propose de le garder. L’atelier montre les états de la fiche ; deux de ses boutons sont dans « Écrans », l’onglet « Fiches » étant plein sur PC comme sur petit téléphone.
+
+### Indice « Auto » — 31/12/2026
+
+Demande d’Antoni : pouvoir choisir un indice qui bouge la caisse tout seul. Nouveau réglage « L’indice », « Manuel » ou « Auto ». En « Auto », les pointillés restent une seconde puis le coup se joue. J’avais proposé plutôt de toucher les pointillés pour jouer le coup ; Antoni a préféré le réglage.
+
+### Bons des primes à toucher — 31/12/2026
+
+Demande d’Antoni : chaque bon des primes ouvre une fiche, mystère tant qu’il n’est pas découvert, avancée ensuite. Il a aussi voulu les bons visibles à toutes les hauteurs : le bandeau sur une ligne disparaît.
+
+### Barre sur les pointillés — 31/12/2026
+
+Demande d’Antoni : la barre d’avancée des bons des primes et le compte à rebours d’« Enchaîner seul » passent sur les pointillés.
+
+### Le bon des 2 jours — 01/01/2027
+
+Antoni ne comprenait pas la ligne « 1 indice tous les 2 jours » et ses deux cases : c’est devenu un bon comme les quatre autres, qui ouvre une fiche : sur toute la largeur sous les quatre quand l’écran est haut, en tête de rangée sinon.
+
+### Les gains dans le calendrier — 01/01/2027
+
+Le jour qui débloque des indices le montre dans sa case, à la place du nom du tampon. Les gains pas encore ouverts restent cachés. Les paliers du mois ne gardent que le mois dans la sauvegarde : leur jour est recalculé.
+
+### La fiche d’un jour livré — 01/01/2027
+
+Toucher un jour livré du calendrier montre son plateau, le score, le minimum, les gains et la solution. Le plateau est celui du départ : la sauvegarde ne garde que le meilleur score.
+
+### « Jouer » dans le ticket du jour — 01/01/2027
+
+La barre du bas du colis du jour ne portait qu’un bouton : il passe au pied du talon de la date (variante choisie par Antoni : date en haut, bouton en bas). La hauteur rendue fait tenir le bon des 2 jours sur toute la largeur dès 740 px de haut (mesuré ; il en fallait 860). Sous 661 px, le ticket s’efface comme avant et le bouton reste en bas.
+
+### Le colis du jour sur ses étagères — 01/01/2027
+
+Premier lot de la refonte validée sur maquettes : le mois en colis posés sur leurs rayons, raté et manqué différenciés, pastilles jaunes et bleues, légende comptée. Les coups en trop quittent le calendrier. Reste : série, record et primes sous le mois, puis Missions, chapitres, « À améliorer », Sans faute, camion et leurs résumés.
+
+### Série, record et mois en billet — 01/01/2027
+
+Sous le mois du colis du jour, les trois chiffres tiennent sur un billet à pointillés avec son code-barres (variante S3 choisie par Antoni), en jours abrégés (« j »).
+
+### Les primes sur une seule ligne — 01/01/2027
+
+Le bon des 2 jours ne passe plus sous les autres sur écran haut : les cinq tiennent sur une ligne (demande d’Antoni après essai).
+
+### Jour payé en colis bleu, deux indices le même jour — 01/01/2027
+
+Un jour payé est un colis bleu au tampon diamant, compté dans la légende ; le mot « payé » quitte la case. Deux pastilles le même jour se chevauchent ; sous 384 px de large, une seule pastille moitié jaune moitié bleue.
+
+### Mois en étiquette, indice coloré dans le résumé — 01/01/2027
+
+Le titre du mois est une étiquette au centre, entre les flèches. Dans le résumé d’un jour, le chiffre de l’indice gagné ne chevauche plus son icône, qui reprend sa couleur : la pastille du calendrier s’appliquait à tout le jeu.
+
+### « Tout effacer » repart du jour même — 01/01/2027
+
+Le calendrier gardait le premier mois joué après un effacement : on pouvait revoir des mois vides. Il repart maintenant du jour de l’effacement.
+
+### Jour raté ou payé, carton barré, fiche du « ? » — 01/01/2027
+
+Le carton barré remplace le panneau stop. Les jours ratés et payés ouvrent un résumé au plateau emballé. Le ticket d'un jour raté se lit pareil avec ou sans minimum masqué. Le « ? » ouvre une fiche du jeu, en deux versions selon les indices spéciaux.
+
+### Colis du jour en carton kraft — 01/01/2027
+
+Dans les huit thèmes, les colis livrés du calendrier sont des cartons kraft ; le thème se lit sur le ruban et les traits.
+Le jour manqué a lui aussi son étiquette.
+
+### Missions : le mois en colis — 01/01/2027
+
+Le mois de l'onglet Missions reprend les colis et étiquettes du calendrier, avec leur légende ; il distingue désormais raté et manqué.
+
+### Missions : mois précédents, étiquettes droites — 01/01/2027
+
+Deux flèches feuillettent les mois depuis le premier jour de jeu ; les étiquettes du mois ne sont plus inclinées.
+
+### Missions : camion et Sans faute en colis — 01/01/2027
+
+Chaque mode est un colis kraft, deux par rangée ; le compte remplace la jauge.
+
+### Colis du jour : résumé du jour manqué — 01/01/2027
+
+Toucher un jour manqué ouvre la même fiche qu’un jour raté.
+
+### Missions : camion et Sans faute fermés en colis scellés — 01/01/2027
+
+Fermées, les deux cartes montrent leurs quatre modes en colis ternis ; leurs règles restent sous « Voir ».
+
+### Colis du jour : fiches emballées, un appui pour voir — 01/01/2027
+
+Chaque fiche d’une date arrive avec son plateau emballé ; un appui le montre.
+
+### Missions : un colis, un onglet — 01/01/2027
+
+Toucher un colis du camion ou du Sans faute ouvre directement son mode ; les boutons « Choisir » et « Voir » sont retirés.
+
+Retouche d'Antoni dans la foulée : la jauge d'une carte fermée monte sous le titre, et les colis des deux cartes restent alignés dans tous les états (fermées, une ouverte, deux ouvertes). L'éclair Express des fiches emballées est foncé en sombre.
+
+### Bureau en colis — 01/01/2027
+
+Demandé par Antoni d'après sa capture : Collection et Médailles dans le style de Missions. Disposition choisie : Thèmes en large, pour que les colis restent alignés dans tous les états. Retirés à sa demande : jauges, bon du prochain article, dernière médaille et « Voir ».
+
+### Chapitres en colis — 01/01/2027
+
+Demandé par Antoni, sur le modèle du colis du jour, après maquettes : ticket à trois seuils en couleurs, bande avec « Mode Rush » et « ? », vingt colis sur étagères avec légende, primes de chapitre à découvrir comme celles du mois, fiche d’un colis livré. Le « ? » arrive aussi au camion et au Sans faute, et celui du colis du jour rejoint sa bande. Des essais qui décrivaient l’ancienne page ont été réécrits : cases carrées remplacées par « au moins 48 px, rien de coupé », « Livrer » désormais au talon, à gauche pour tout le monde.
+
+### Ticket « Minimum masqué » — 02/01/2027
+
+Le cadenas « Minimum masqué » des chapitres arrive à l’accueil (le bordereau ne disait plus rien) et au colis du jour, où « Ton record : à jouer » le remplaçait mal. Le record revient une fois le colis joué.
+
+### Solution réservée aux Express — 02/01/2027
+
+La solution donnait le minimum et les coups à qui n’avait pas l’Express : Antoni l’a fermée partout, avec un cadenas à la place. Au dernier coup, une fiche propose de la revoir ou de quitter.
+
+### Fond en noir et blanc — 02/01/2027
+
+Antoni voulait un fond flouté derrière les fiches, puis, maquettes à l’appui, a choisi le noir et blanc sans flou, voile foncé.
+
+### Couleurs des tampons — 02/01/2027
+
+Les couleurs des bons des chapitres gagnent le colis du jour, la piste de la partie (motifs gardés) et le haut des fiches d’un colis.
 
 ### Règles communes mises à jour — 01/01/2027
 

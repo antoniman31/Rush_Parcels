@@ -1,2 +1,2 @@
-// Le jeu fermé le temps d'une grande mise à jour (décidé par Antoni le 29/12/2026). Repasser à « false » le rouvre au déploiement suivant.
-export const MAINTENANCE = true;
+// « true » ferme tout le jeu derrière le rideau de quai, le temps d'une grande mise à jour (décidé par Antoni le 29/12/2026) ; « false » le rouvre au déploiement suivant.
+export const MAINTENANCE = false;

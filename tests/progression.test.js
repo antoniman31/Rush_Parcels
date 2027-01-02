@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vide, lire, ecrire, reussir, debloque, courant, fusionner, noterEssai } from '../js/progression.js';
+import { vide, lire, ecrire, reussir, debloque, courant, fusionner, noterEssai, rappelDu, dorigine } from '../js/progression.js';
+import { secousses } from '../js/effets.js';
 
 test('au départ, seul le niveau 1 est ouvert', () => {
   const p = vide();
@@ -76,4 +77,35 @@ test('sans faute : les cinq derniers essais de chaque mode, gardés, vérifiés 
   for (const essais of ['4', '[]', '{"pirate":[]}', '{"palettes":3}', '{"palettes":[null]}', '{"palettes":[{"n":101,"t":1}]}', '{"palettes":[{"n":-1,"t":1}]}', '{"palettes":[{"n":1,"t":"x"}]}', '{"palettes":[{"n":1,"t":9e15}]}', `{"palettes":[${Array(6).fill(un)}]}`]) {
     assert.throws(() => lire(`{"v":1,"meilleurs":{},"essais":${essais}}`), /illisible/, essais);
   }
+});
+
+test('rappel de sauvegarde : trente jours après le dernier export, « Plus tard » ou le premier jour', () => {
+  assert.equal(rappelDu('2027-02-01', {}, '2027-01-02'), true);
+  assert.equal(rappelDu('2027-02-01', {}, '2027-01-03'), false);
+  assert.equal(rappelDu('2027-02-01', { exporte: '2027-01-20' }, '2026-01-01'), false);
+  assert.equal(rappelDu('2027-02-01', { vu: '2027-01-20', exporte: '2026-01-01' }, ''), false);
+  assert.equal(rappelDu('2027-02-01', {}, ''), false);
+});
+
+test('indice « Auto » : « Manuel » au départ, gardé, remis par les réglages d’origine ; autre valeur refusée', () => {
+  const { coupIndice, ...ancienne } = vide();
+  assert.equal(coupIndice, 'manuel');
+  assert.equal(lire(JSON.stringify(ancienne)).coupIndice, 'manuel');
+  const p = { ...vide(), coupIndice: 'auto' };
+  assert.equal(lire(JSON.stringify(p)).coupIndice, 'auto');
+  assert.equal(dorigine(p, false).coupIndice, 'manuel');
+  assert.throws(() => lire(JSON.stringify({ ...vide(), coupIndice: 'x' })));
+});
+
+test('réglages d’origine : goûts au départ, habillage sur demande, scores intacts ; choix inconnus refusés', () => {
+  const p = { ...vide(), meilleurs: { 1: 3 }, gaucher: true, appui: 'long', ambiance: 'menuiserie', depuis: '2027-01-01' };
+  assert.deepEqual([dorigine(p, false).gaucher, dorigine(p, false).appui, dorigine(p, false).ambiance, dorigine(p, false).depuis, dorigine(p, false).meilleurs], [false, 'normal', 'menuiserie', '2027-01-01', { 1: 3 }]);
+  assert.equal(dorigine(p, true).ambiance, vide().ambiance);
+  for (const faux of [{ appui: 'x' }, { vibrations: 'x' }, { ouvrir: 'x' }, { discretes: 'oui' }]) assert.throws(() => lire(JSON.stringify({ ...vide(), ...faux })));
+});
+
+test('vibrations longues : les secousses s’allongent, pas les silences', () => {
+  assert.equal(secousses(12, false), 12);
+  assert.deepEqual(secousses(12, true), [30]);
+  assert.deepEqual(secousses([30, 60, 80], true), [75, 60, 200]);
 });

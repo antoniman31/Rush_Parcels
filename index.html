@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Rush_Parcels</title>
+  <title>Rush Parcels</title>
   <meta name="theme-color" content="#f1e6d4" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#20160b" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="icons/icone-192.png">
@@ -14,41 +14,41 @@
 </head>
 <body>
   <main>
-    <div class="bandeau-test" id="bandeau-test" hidden><button type="button" id="quitter-test" aria-label="Mode test : tout est ouvert. Quitter">TEST</button></div>
+    <div class="bandeau-test" id="bandeau-atelier" hidden><button type="button" id="retour-atelier" aria-label="Atelier de test&nbsp;: revenir et reprendre ta partie">ESSAI</button></div>
+    <div class="bandeau-test" id="bandeau-test" hidden><button type="button" id="quitter-test" aria-label="Mode test&nbsp;: tout est ouvert. Quitter">TEST</button></div>
     <header>
       <button type="button" id="retour" aria-label="Retour"></button>
       <button type="button" id="maison" aria-label="Accueil"></button>
       <div class="titre">
-        <h1 id="titre" tabindex="-1">Rush_Parcels</h1>
+        <h1 id="titre" tabindex="-1">Rush Parcels</h1>
         <p id="sous-titre" hidden></p>
       </div>
       <button type="button" id="ouvrir-reglages" aria-label="Réglages"></button>
     </header>
 
     <section id="ecran-accueil" hidden>
-      <p class="marque" aria-hidden="true"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
-      <p class="fiche compteurs"><span><b id="cpt-livres"></b> <span id="cpt-livres-mot">livré</span></span><span><b id="cpt-express"></b> Express</span><span><b id="cpt-serie"></b> j. de série</span></p>
-      <div class="onglets trois" id="onglets-accueil" role="group" aria-label="Accueil">
-        <button type="button" data-vue="jouer" data-icone="local_shipping">Jouer</button>
-        <button type="button" data-vue="defis" data-icone="calendar_today">Défis</button>
-        <button type="button" data-vue="suivi" data-icone="bar_chart">Suivi</button>
-      </div>
+      <p class="marque" aria-hidden="true"><svg class="logo-jeu" viewBox="0 0 512 512" aria-hidden="true"><g id="logo-dessin"><rect class="icone-fond" width="512" height="512" rx="112"/><rect class="icone-papier" x="112" y="86" width="288" height="340" rx="28"/><text class="icone-mot" x="256" y="166" text-anchor="middle" textLength="172">RUSH</text><path class="icone-pointille" d="M140 196H372"/><rect class="icone-colis" x="150" y="232" width="212" height="150" rx="18"/><path class="icone-ruban" d="M236 232h40v150h-40z"/><rect class="icone-adresse" x="166" y="252" width="60" height="40" rx="5"/><rect class="icone-bord" x="150" y="232" width="212" height="150" rx="18"/></g></svg><span><em>RUSH</em> <strong>PARCELS</strong></span></p>
       <div id="vue-jouer">
       <div class="depart-bloc">
-      <button type="button" class="fiche depart" id="jouer">
-        <span class="etiquette" data-icone="local_shipping"><b id="numero-reprise"></b><small id="sur-reprise"></small><span class="codebarres" aria-hidden="true"></span></span>
-        <span class="corps">
-          <span class="entete"><b id="numero-bordereau"></b><i id="tournee-bordereau"></i></span>
-          <span class="prochain">
+      <div class="depots" id="depots-accueil" role="group" aria-label="Dépôt"></div>
+      <div class="fiche depart" id="fiche-depart">
+        <div class="etiquette"><span id="icone-reprise"></span><b id="numero-reprise"></b><small id="sur-reprise"></small><span class="codebarres" aria-hidden="true"></span></div>
+        <div class="corps">
+          <p class="entete"><b id="numero-bordereau"></b><i id="tournee-bordereau"></i></p>
+          <div class="prochain">
             <span class="apercu" id="apercu" aria-hidden="true"></span>
-            <span><small>Prochain niveau</small> <strong id="reprise"></strong> <span class="ligne visee" data-icone="flag">Minimum <b id="minimum-reprise"></b></span> <span class="ligne" data-icone="local_shipping">Tournée <b id="tournee-reprise"></b></span> <span class="ligne" data-icone="lightbulb">Indices <b id="indices-reprise"></b></span></span>
-          </span>
-          <span class="barre-tournee"><span class="avancee" id="avancee" aria-hidden="true"></span>
-          <span id="bilan-tournee"></span></span>
-          <span class="action" aria-hidden="true">Livrer</span>
-        </span>
-      </button>
-      <button type="button" id="hasard" aria-label="Un niveau au hasard">Au hasard</button>
+            <div><small>Niveau</small><strong id="reprise"></strong><b class="chapitre" id="chapitre-reprise"></b><p class="visee"><span id="icone-minimum"></span><span id="minimum-reprise"></span></p></div>
+          </div>
+          <div class="reserves"><button type="button" class="reserve" id="reserve-speciaux"><span data-icone="diamond"><span>Indices<br>spéciaux</span></span><b id="speciaux-reprise"></b></button><p class="reserve"><span data-icone="lightbulb"><span>Indices<br>normaux</span></span><b id="indices-reprise"></b></p></div>
+          <div class="barre-tournee"><span class="avancee" id="avancee" aria-hidden="true"></span>
+          <p id="bilan-tournee"></p></div>
+          <div class="depart-actions"><button type="button" class="principal" id="jouer">Livrer</button><button type="button" id="hasard" aria-label="Un niveau au hasard">Au hasard</button></div>
+        </div>
+      </div>
+      </div>
+      <div class="fiche carte-jour" id="carte-jour">
+        <button type="button" id="mode-jour"></button>
+        <button type="button" class="principal" id="jouer-aujourdhui"></button>
       </div>
       <h2 class="groupe">Modes de jeu</h2>
       <div class="modes">
@@ -58,34 +58,42 @@
         <button type="button" id="mode-doubles"></button>
       </div>
       </div>
-      <div class="fiche carte-jour" id="carte-jour">
-        <button type="button" id="mode-jour"></button>
-        <button type="button" class="principal" id="jouer-aujourdhui"></button>
+      <div id="vue-defis">
+      <div class="fiche carte-mois" id="carte-mois">
+        <button type="button" id="mode-mois"><span class="etiquette"></span><span class="corps"><span class="tete"><span class="nom"><b>Colis du jour</b><span class="nouveau" hidden>Nouveau</span></span><small class="texte"></small></span><span class="mois-nom"></span><span class="mois" aria-hidden="true"></span><span class="legende-mois" aria-hidden="true"></span><span id="attente-mois"></span></span></button>
+        <button type="button" class="principal" id="jouer-mois"></button>
+        <button type="button" class="feuille" id="avant-mini" aria-label="Mois précédent">‹</button>
+        <button type="button" class="feuille" id="apres-mini" aria-label="Mois suivant">›</button>
       </div>
-      <div id="vue-defis" class="deux">
-        <button type="button" class="fiche carte" id="mode-chrono">
+      <div class="deux">
+        <div class="fiche carte bouton" id="mode-chrono">
+          <button type="button" class="tout" hidden></button>
           <span class="etiquette" data-icone="timer"><b id="nb-camion"></b></span>
-          <span class="corps"><b>Le camion part</b><small>séries sur 80</small><span class="lignes" id="lignes-camion"></span><span class="action" aria-hidden="true" id="action-camion"></span></span>
-        </button>
-        <button type="button" class="fiche carte" id="mode-sans">
+          <span class="corps"><span class="tete-mission"><span class="nom"><b>Le camion part</b><span class="nouveau" hidden>Nouveau</span></span><small>séries sur 80</small><span class="reste" id="reste-camion"></span><span id="but-camion"></span></span><span class="lignes" id="lignes-camion"></span></span>
+        </div>
+        <div class="fiche carte bouton" id="mode-sans">
+          <button type="button" class="tout" hidden></button>
           <span class="etiquette" data-icone="local_fire_department"><b id="nb-sans"></b></span>
-          <span class="corps"><b>Sans faute</b><small>record sur 100</small><span class="lignes" id="lignes-sans"></span><span class="action" aria-hidden="true" id="action-sans"></span></span>
-        </button>
+          <span class="corps"><span class="tete-mission"><span class="nom"><b>Sans faute</b><span class="nouveau" hidden>Nouveau</span></span><small>record sur 100</small><span class="reste" id="reste-sans"></span><span id="but-sans"></span></span><span class="lignes" id="lignes-sans"></span></span>
+        </div>
+      </div>
       </div>
       <div id="vue-suivi">
+        <ul class="bons compteurs"><li><b id="cpt-livres"></b><span id="cpt-livres-mot">livré</span></li><li><b id="cpt-express"></b><span>Express</span></li><li><b id="cpt-serie"></b><span id="cpt-serie-mot">jour de série</span></li></ul>
         <button type="button" class="fiche carte large" id="mode-stats">
-          <span class="etiquette" data-icone="bar_chart"><b id="nb-semaine"></b></span>
+          <span class="etiquette" data-icone="bar_chart"><b id="nb-semaine"></b><small>cette<br>semaine</small></span>
           <span class="corps"><span class="tete"><span><b>Statistiques</b><small id="texte-semaine"></small></span><span class="action" aria-hidden="true">Voir</span></span><span class="semaine" id="semaine-accueil" aria-hidden="true"></span></span>
         </button>
         <div class="deux">
-          <button type="button" class="fiche carte" id="mode-collection">
+          <div class="fiche carte bouton" id="mode-collection">
+            <button type="button" class="tout" hidden></button>
             <span class="etiquette" data-icone="inventory_2"><b id="nb-collection"></b></span>
-            <span class="corps"><b>Collection</b><small id="total-collection"></small><span class="lignes" id="lignes-collection"></span><small id="deblocage"></small><span class="action" aria-hidden="true">Voir</span></span>
-          </button>
-          <button type="button" class="fiche carte" id="mode-medailles">
+            <span class="corps"><span class="tete-mission"><span class="nom"><b>Collection</b><span class="nouveau" hidden>Nouveau</span></span><small id="total-collection"></small><span id="but-collection"></span></span><span class="lignes" id="lignes-collection"></span></span>
+          </div>
+          <div class="fiche carte bouton" id="mode-medailles">
             <span class="etiquette" data-icone="trophy"><b id="nb-medailles"></b></span>
-            <span class="corps"><b>Médailles</b><small id="total-medailles"></small><span class="lignes" id="lignes-medailles"></span><span class="action" aria-hidden="true">Voir</span></span>
-          </button>
+            <span class="corps"><span class="tete-mission"><span class="nom"><b>Médailles</b></span><small id="total-medailles"></small></span><span class="lignes" id="lignes-medailles"></span></span>
+          </div>
         </div>
       </div>
     </section>
@@ -96,100 +104,88 @@
 
     <section id="ecran-palettes" class="liste-niveaux" hidden>
       <div id="liste-palettes"></div>
-      <p class="note">Les palettes ne bougent pas : contourne-les.</p>
     </section>
 
     <section id="ecran-fragiles" class="liste-niveaux" hidden>
       <div id="liste-fragiles"></div>
-      <p class="note">La caisse cerclée de rouge ne bouge qu’une fois.</p>
     </section>
 
     <section id="ecran-doubles" class="liste-niveaux" hidden>
       <div id="liste-doubles"></div>
-      <p class="note">Deux colis, deux quais : le premier sorti part.</p>
     </section>
 
     <section id="ecran-chrono" hidden>
-      <div class="fiche guide" id="guide-chrono" hidden><p class="entete"><b>Nouveau</b></p><p id="texte-chrono"></p><button type="button" id="compris-chrono">Compris</button></div>
+      <div class="fiche guide" id="guide-chrono" hidden><p class="entete" data-icone="timer"><b>Nouveau</b></p><p id="texte-chrono"></p><button type="button" id="compris-chrono">Compris</button></div>
+      <div class="dossier" id="dossier-chrono">
+      <div class="depots" id="depots-chrono" role="group" aria-label="Dépôt du camion"></div>
       <div class="fiche carte large" id="fiche-chrono">
         <span class="etiquette" id="etiquette-chrono" data-icone="timer"><b id="bilan-series"></b><small>sur 20</small></span>
         <div class="corps">
-          <b><span id="mode-series"></span>, séries de 5 colis</b>
+          <b id="mode-series"></b>
+          <button type="button" class="aide-chapitre" id="aide-chrono" aria-label="Comment marche le camion">?</button>
           <span class="avancee" id="avancee-chrono" aria-hidden="true"></span>
-          <dl class="mesures">
+          <dl class="mesures" id="temps-chrono">
             <div><dt>Meilleur temps</dt><dd id="chrono-meilleur"></dd></div>
             <div><dt>Temps cumulé</dt><dd id="chrono-cumul"></dd></div>
           </dl>
         </div>
       </div>
+      </div>
       <div class="fiche" id="fiche-series"><div class="series" id="series"></div></div>
       <div class="fiche carte large">
         <span class="etiquette"><small>série</small><b id="nom-serie"></b><small>5 colis</small></span>
         <div class="corps">
-          <p id="regle-chrono">Séries de plus en plus dures. Seul le temps compte : ni tampon ni indice.</p>
+          <p id="regle-chrono">Séries de plus en plus dures. Seul le temps compte&nbsp;: ni tampon ni indice.</p>
           <dl class="mesures">
             <div id="ligne-minimums"><dt>Minimums</dt><dd id="chrono-minimums"></dd></div>
-            <div><dt>Ton temps</dt><dd id="chrono-record"></dd></div>
+            <div id="ligne-temps"><dt>Ton temps</dt><dd id="chrono-record"></dd></div>
           </dl>
-          <p class="resultat" id="chrono-resultat" role="status" hidden></p>
           <button type="button" class="principal" id="depart">Départ</button>
         </div>
       </div>
     </section>
 
     <section id="ecran-jeu" hidden>
-      <div class="fiche bandeau" id="fiche-course" hidden>
-        <p class="talon"><span data-icone="timer"></span><strong id="temps">0:00</strong><span>temps</span></p>
-        <div class="corps">
-          <p class="entete"><b id="rang-course"></b><i>Record <span id="record-course"></span></i></p>
-          <ol class="bons" id="etapes" aria-label="Colis de la course"></ol>
+      <div class="entrepot" id="entrepot">
+        <div class="panneau" id="fiche-course" hidden>
+          <p class="talon"><span data-icone="timer"><span class="lu">temps</span></span><strong id="temps">0:00</strong></p>
+          <div class="rail"><i class="curseur" aria-hidden="true"></i><ol class="zones" id="etapes" aria-label="Colis de la course"></ol><p class="note-course" id="record-course"></p></div>
+        </div>
+        <div class="panneau" id="fiche-score">
+          <p class="talon"><strong id="coups">0</strong><span id="mot-coups">coup</span></p>
+          <div class="rail"><i class="curseur" aria-hidden="true"></i><ol class="zones" id="bordereau"></ol><p class="note-course" id="score-note"></p></div>
+        </div>
+        <div class="panneau" id="fiche-relecture" hidden>
+          <p class="talon" id="relecture-compte"><strong id="relecture-rang"></strong> <span id="relecture-total"></span></p>
+          <div class="rail"><i class="curseur" aria-hidden="true"></i><ol class="zones" id="zones-relecture" aria-label="Solution"></ol><p class="note-course" hidden></p></div>
+        </div>
+        <div class="souche" id="souche" aria-hidden="true"><svg viewBox="0 0 240 68" preserveAspectRatio="none"><path d="M0 0h6v68h-6zM10 0h3v68h-3zM17 0h9v68h-9zM30 0h3v68h-3zM37 0h3v68h-3zM46 0h12v68h-12zM62 0h3v68h-3zM69 0h6v68h-6zM80 0h3v68h-3zM88 0h9v68h-9zM101 0h3v68h-3zM108 0h6v68h-6zM120 0h12v68h-12zM136 0h3v68h-3zM143 0h3v68h-3zM151 0h9v68h-9zM164 0h6v68h-6zM174 0h3v68h-3zM182 0h12v68h-12zM198 0h3v68h-3zM205 0h6v68h-6zM216 0h3v68h-3zM223 0h9v68h-9zM236 0h4v68h-4z"/></svg><b>RUSH PARCELS</b><p class="essais" id="essais-jour" hidden></p></div>
+        <div class="zone-plateau">
+          <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
+        </div>
+        <div class="sol">
+          <span class="decor" aria-hidden="true"><svg viewBox="0 6 380 184"><g id="camion-decor" transform="translate(120 160) scale(.1458)"></g><path class="route" d="M40 150h300M70 170h40M150 170h40M230 170h40M310 170h20"/></svg></span>
+          <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><span id="guide-icone" data-icone="lightbulb"></span><b id="guide-titre"></b><button type="button" id="guide-bouton"></button></p><p><span class="lu" id="guide-lu"></span><span id="guide-texte"></span></p></div>
         </div>
       </div>
-      <div class="fiche bandeau" id="fiche-score">
-        <p class="talon"><strong id="coups">0</strong><span id="mot-coups">coup</span></p>
-        <div class="corps">
-          <p class="entete"><b id="score-gauche"></b><i id="score-droite"></i></p>
-          <ol class="bons" id="bordereau"></ol>
-          <ol class="bons" id="bons-sans" aria-label="Sans faute" hidden></ol>
-        </div>
-      </div>
-      <div class="fiche bandeau" id="fiche-relecture" hidden>
-        <p class="talon" id="relecture-compte"><span data-icone="lightbulb"></span><strong id="relecture-rang"></strong> <span id="relecture-total"></span></p>
-        <div class="corps">
-          <p class="entete"><b>Solution</b><i id="relecture-niveau"></i></p>
-          <ol class="bons" id="bons-relecture" aria-label="Solution"></ol>
-        </div>
-      </div>
-      <div class="fiche guide" id="guide" role="status" hidden><p class="entete"><span data-icone="lightbulb"></span><b id="guide-titre"></b><button type="button" id="guide-bouton"></button></p><p id="guide-texte"></p></div>
-      <div class="zone-plateau">
-        <div class="plateau" id="plateau"><p class="saute" aria-hidden="true" hidden><span class="tampon" id="saute"></span></p><p id="decompte" class="decompte" role="status" hidden></p><span class="quai" aria-hidden="true"><i class="battant"></i><i class="battant"></i></span><span class="quai" aria-hidden="true" hidden><i class="battant"></i><i class="battant"></i></span></div>
-      </div>
-      <p class="consigne" id="consigne" role="status"></p>
       <div class="victoire defaite" id="defaite" role="group" tabindex="-1" hidden>
-        <div class="fiche accuse">
-          <p class="talon"><span data-icone="package_2"></span><strong id="def-coups"></strong><span id="def-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
-          <div class="corps">
+        <div class="accuse">
+          <div class="papier">
             <strong id="def-titre"></strong>
-            <p class="tampon cachet" id="def-tampon"></p>
-            <i id="def-numero"></i>
+            <p><b id="def-coups"></b> <span id="def-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
           </div>
-          <div class="pied">
-            <ul class="bons" id="def-bons"></ul>
-          </div>
+          <div class="pose"><p class="tampon cachet" id="def-tampon"></p></div>
+          <ul class="papier" id="def-lignes"></ul>
         </div>
       </div>
       <div class="victoire" id="victoire" role="group" tabindex="-1" hidden>
-        <div class="fiche accuse">
-          <p class="talon"><span data-icone="package_2"></span><strong id="res-coups"></strong><span id="res-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
-          <div class="corps">
-            <strong id="res-titre">Colis expédié</strong>
-            <p class="tampon cachet" id="tampon"></p>
-            <i id="res-numero"></i>
+        <div class="accuse">
+          <div class="papier">
+            <strong id="res-titre">Colis expédié&nbsp;!</strong>
+            <p><b id="res-coups"></b> <span id="res-mot"></span><span class="codebarres" aria-hidden="true"></span></p>
           </div>
-          <div class="pied">
-            <ul class="bons" id="res-bons"></ul>
-            <p id="astuce"></p>
-          </div>
+          <div class="pose"><p class="tampon cachet" id="tampon"></p></div>
+          <ul class="papier" id="res-lignes"></ul>
         </div>
       </div>
     </section>
@@ -211,7 +207,7 @@
             <small id="manque-famille"></small>
           </div>
         </div>
-        <p class="aide">Touche pour essayer, même verrouillé.</p>
+        <p class="aide" id="aide-essai">Touche pour essayer, même verrouillé.</p>
         </div>
       </div>
       <div class="fiche" id="paliers">
@@ -223,36 +219,52 @@
 
     <section id="ecran-calendrier" hidden>
       <div class="fiche carte large" id="fiche-jour">
-        <span class="etiquette" id="etiquette-jour" aria-hidden="true"></span>
+        <div class="talon">
+          <span class="etiquette" id="etiquette-jour" aria-hidden="true"></span>
+          <button type="button" id="jouer-talon" hidden></button>
+        </div>
         <div class="corps">
-          <b>Le colis du <span id="date-jour"></span></b>
+          <b class="lu">Le colis du <span id="date-jour"></span></b>
           <p class="entete"><b id="jour-gauche"></b><i id="jour-droite"></i></p>
           <ol class="bons" id="seuils-jour"></ol>
+          <p class="mystere" id="jour-mystere" hidden></p>
         </div>
       </div>
-      <dl class="chiffres">
-        <div><dd id="serie"></dd><dt>série en cours</dt></div>
-        <div><dd id="serie-record"></dd><dt>meilleure série</dt></div>
-        <div><dd id="jokers"></dd><dt>jokers<span id="joker-suivant"></span></dt></div>
+      <div class="bande-jour">
+        <dl class="chiffres billet">
+        <div><dt>Série</dt><dd id="serie"></dd></div>
+        <div><dt>Record</dt><dd id="serie-record"></dd></div>
+        <div><dt>Ce mois</dt><dd id="jours-mois"></dd></div>
       </dl>
-      <p class="joker" id="joker" hidden></p>
+        <button type="button" class="aide-chapitre" id="aide-jour" aria-label="Comment marchent la série et les primes">?</button>
+      </div>
       <div class="fiche serree">
         <div class="tete-mois">
           <h2 id="mois"></h2>
-          <p id="bilan-mois"></p><p id="serie-courte"></p>
-          <button type="button" popovertarget="aide-jour" aria-label="Comment marchent la série et les jokers">?</button>
+          <button type="button" id="mois-avant" data-icone="chevron_left" aria-label="Mois d’avant"></button>
+          <button type="button" id="mois-apres" data-icone="chevron_right" aria-label="Mois d’après"></button>
         </div>
         <div class="calendrier" id="calendrier"></div>
+        <ul class="legende-mois" id="legende-mois" aria-label="Le mois en tampons"></ul>
+        <ul class="legende-indices" id="legende-indices" aria-label="Pastilles d’indices"></ul>
+        <p class="cachet-mois" id="cachet-mois" hidden>Mois complet</p>
       </div>
-      <p class="fiche" id="aide-jour" popover>Un jour rattrapé donne son tampon, sans réparer la série. Un joker tous les 7 jours d’affilée, 2 au plus ; il s’utilise tout seul.</p>
+      <div class="fiche primes" id="primes">
+        <p class="entete" data-icone="inventory_2"><b id="primes-titre"></b><i id="primes-gains"></i></p>
+        <ol class="primes-cases" id="primes-cases"></ol>
+      </div>
     </section>
 
     <section id="ecran-stats" hidden>
+      <div class="fiche carte large" id="stats-vides" data-volet="vide" hidden>
+        <span class="etiquette" data-icone="bar_chart"></span>
+        <div class="corps"><b>Rien à compter pour l’instant</b><p>Tes chiffres arrivent dès le premier colis livré.</p><button type="button" class="principal" id="livrer-premier"></button></div>
+      </div>
       <div class="fiche carte large tete-fiche" data-volet="0">
         <span class="etiquette" data-icone="bar_chart"><b id="stat-niveaux"></b><small><span id="stat-mot-niveau">niveau</span><br>sur <span id="stat-total"></span></small></span>
         <div class="corps">
         <p class="entete"><b>Registre</b><i id="stat-date"></i></p>
-        <p class="total"><b id="stat-livres"></b> colis <span id="stat-mot">livré</span></p>
+        <p class="total"><b id="stat-livres"></b> colis <span id="stat-mot">livré</span><small id="stat-detail"></small></p>
         <i class="jauge" id="jauge-total" aria-hidden="true"></i>
         <p id="stat-prochain"></p>
         <i class="jauge deblocage" id="jauge-prochain" aria-hidden="true"></i>
@@ -275,6 +287,18 @@
           <div data-icone="stars"><dt>Express d’affilée</dt><dd id="stat-affilee"></dd></div>
         </dl>
       </div>
+      <div class="fiche" data-volet="0" data-moitie="2" data-deux>
+        <h2 class="entete">Par dépôt</h2>
+        <div id="stat-depots"></div>
+      </div>
+      <div class="fiche" data-volet="0" data-moitie="2">
+        <h2 class="entete">Trouvailles</h2>
+        <dl class="scores trois">
+          <div data-icone="trophy"><dt>Médailles</dt><dd id="stat-medailles"></dd></div>
+          <div data-icone="movie"><dt>Réfs</dt><dd id="stat-refs"></dd></div>
+          <div data-icone="inventory_2"><dt>Collection</dt><dd id="stat-collection"></dd></div>
+        </dl>
+      </div>
       <div class="fiche carte large tete-fiche" data-volet="1">
         <span class="etiquette" data-icone="pallet"><b id="tete-express"></b><small>Express<br>sur <span id="tete-livres"></span></small></span>
         <div class="corps">
@@ -283,8 +307,12 @@
         </div>
       </div>
       <div class="fiche" data-volet="1">
-        <h2 class="entete">Défis, par mode</h2>
+        <h2 class="entete">Missions, par mode</h2>
         <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Camion</th><th scope="col">Sans faute</th></tr></thead><tbody id="stat-defis"></tbody></table>
+      </div>
+      <div class="fiche" data-volet="1" data-moitie="2" data-deux>
+        <h2 class="entete">Livrés, par dépôt</h2>
+        <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Dépôt 1</th><th scope="col" class=second>Dépôt 2</th></tr></thead><tbody id="stat-livres-depots"></tbody></table>
       </div>
       <div class="fiche carte large tete-fiche" data-volet="2">
         <span class="etiquette" data-icone="date_range"><b id="stat-semaine"></b><small>colis</small></span>
@@ -301,14 +329,25 @@
           <div data-icone="swap_horiz"><dt>Coups joués</dt><dd id="stat-coups"></dd></div>
           <div data-icone="event_available"><dt>Jours joués</dt><dd id="stat-jours"></dd></div>
           <div data-icone="undo"><dt>Annulations</dt><dd id="stat-annulations"></dd></div>
-          <div data-icone="refresh"><dt>Recommencées</dt><dd id="stat-recommencees"></dd></div>
+          <div data-icone="refresh"><dt>Reprises</dt><dd id="stat-recommencees"></dd></div>
         </dl>
-        <p class="note">Compté depuis l’arrivée de ces statistiques.</p>
+      </div>
+      <div class="fiche" data-volet="2" data-moitie="2">
+        <h2 class="entete">Huit semaines<i>Plus foncé&nbsp;: plus de colis</i></h2>
+        <div class="semaines" id="semaines-stats" role="img"></div>
+      </div>
+      <div class="fiche" data-volet="2" data-moitie="2">
+        <h2 class="entete">Rythme</h2>
+        <dl class="scores trois">
+          <div data-icone="date_range"><dt>Par jour joué</dt><dd id="stat-par-jour"></dd></div>
+          <div data-icone="timer"><dt>Temps par colis</dt><dd id="stat-temps-colis"></dd></div>
+          <div data-icone="swap_horiz"><dt>Coups par colis</dt><dd id="stat-coups-colis"></dd></div>
+        </dl>
       </div>
       <div class="fiche carte large tete-fiche" data-volet="3">
         <span class="etiquette" data-icone="trophy"><b id="stat-parfaits"></b><small><span id="mot-parfaits"></span><br>sur <span id="stat-chapitres"></span></small></span>
         <div class="corps">
-        <h2 class="entete">Séries et chapitres parfaits</h2>
+        <h2 class="entete">Série de jours et chapitres parfaits</h2>
         <dl class="mesures">
           <div><dt>Série en cours</dt><dd id="stat-serie"></dd></div>
           <div><dt>Série record</dt><dd id="stat-record"></dd></div>
@@ -321,66 +360,152 @@
         <dl class="scores">
           <div data-icone="timer"><dt>Le camion part</dt><dd id="stat-chrono"></dd></div>
           <div data-icone="lightbulb"><dt>Indices utilisés</dt><dd id="stat-indices"></dd></div>
-          <div data-icone="diamond"><dt>Express le plus dur</dt><dd id="stat-dur"></dd></div>
+          <div data-icone="landscape"><dt>Express le plus dur</dt><dd id="stat-dur"></dd></div>
           <div data-icone="sports_score"><dt>Meilleure série camion</dt><dd id="stat-meilleure"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="3" data-moitie="2" data-deux>
+        <h2 class="entete">Sans faute, par dépôt</h2>
+        <table class="defis-stats"><thead><tr><th><span class="lu">Mode</span></th><th scope="col">Dépôt 1</th><th scope="col" class=second>Dépôt 2</th><th scope="col" class=second>1 + 2</th></tr></thead><tbody id="stat-sans-depots"></tbody></table>
+      </div>
+      <div class="fiche" data-volet="3" data-moitie="2" data-deux>
+        <h2 class="entete">Chapitres parfaits, par dépôt</h2>
+        <dl class="scores">
+          <div data-icone="trophy"><dt>Dépôt 1</dt><dd id="stat-parfaits-1"></dd></div>
+          <div data-icone="trophy"><dt>Dépôt 2</dt><dd id="stat-parfaits-2"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche carte large tete-fiche" data-volet="4">
+        <span class="etiquette" data-icone="calendar_today"><b id="stat-primes"></b><small><span id="mot-primes"></span><br>en tout</small></span>
+        <div class="corps">
+        <h2 class="entete">Colis du jour</h2>
+        <p id="stat-depuis"></p>
+        </div>
+      </div>
+      <div class="fiche" data-volet="4">
+        <h2 class="entete">Primes</h2>
+        <dl class="scores trois">
+          <div data-icone="calendar_month"><dt>Mois complets</dt><dd id="stat-mois-complets"></dd></div>
+          <div data-icone="lightbulb"><dt>Indices reçus</dt><dd id="stat-gagnes"></dd></div>
+          <div data-icone="diamond"><dt>Spéciaux reçus</dt><dd id="stat-gagnes-speciaux"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="4">
+        <h2 class="entete">Série</h2>
+        <dl class="scores trois">
+          <div data-icone="local_fire_department"><dt>En cours</dt><dd id="stat-jour-serie"></dd></div>
+          <div data-icone="trophy"><dt>Record</dt><dd id="stat-jour-record"></dd></div>
+          <div data-icone="verified"><dt>Jours sauvés</dt><dd id="stat-sauves"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="4" data-moitie="2">
+        <h2 class="entete">Essais</h2>
+        <dl class="scores trois">
+          <div data-icone="bolt"><dt>Réussis au 1er</dt><dd id="stat-premier"></dd></div>
+          <div data-icone="refresh"><dt>Essais en moyenne</dt><dd id="stat-moyenne"></dd></div>
+          <div data-icone="lock"><dt>Jours perdus</dt><dd id="stat-perdus"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche carte large tete-fiche" data-volet="5">
+        <span class="etiquette" data-icone="bar_chart"><b id="stat-ecart"></b><small>colis<br>d’écart</small></span>
+        <div class="corps">
+        <h2 class="entete">Semaine contre semaine</h2>
+        <p id="stat-semaines"></p>
+        </div>
+      </div>
+      <div class="fiche" data-volet="5">
+        <h2 class="entete">Ta bête noire<i id="stat-fois"></i></h2>
+        <p id="stat-bete"></p>
+        <button type="button" class="principal" id="stat-rejouer"></button>
+      </div>
+      <div class="fiche" data-volet="5">
+        <h2 class="entete">Habitudes</h2>
+        <dl class="scores trois">
+          <div data-icone="date_range"><dt>Jour préféré</dt><dd id="stat-prefere"></dd></div>
+          <div data-icone="route"><dt>Distance des caisses</dt><dd id="stat-distance"></dd></div>
+          <div data-icone="swap_horiz"><dt>Cases par coup</dt><dd id="stat-par-coup"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="5" data-moitie="2">
+        <h2 class="entete">Camion</h2>
+        <dl class="scores trois">
+          <div data-icone="timer"><dt>Colis ratés</dt><dd id="stat-rates"></dd></div>
+          <div data-icone="speed"><dt>Temps de pénalité</dt><dd id="stat-penalite"></dd></div>
+          <div data-icone="verified"><dt>Séries parfaites</dt><dd id="stat-sans-rate"></dd></div>
+        </dl>
+      </div>
+      <div class="fiche" data-volet="5" data-moitie="2">
+        <h2 class="entete">Rush d’amélioration</h2>
+        <dl class="scores trois">
+          <div data-icone="stars"><dt>Rushs finis</dt><dd id="stat-rushs"></dd></div>
+          <div data-icone="bolt"><dt>Express récupérés</dt><dd id="stat-rush-express"></dd></div>
+          <div data-icone="package_2"><dt>En attente</dt><dd id="stat-attente"></dd></div>
         </dl>
       </div>
     </section>
 
     <section id="ecran-sans" hidden>
+      <div class="dossier" id="dossier-sans">
+      <div class="depots" id="depots-sans" role="group" aria-label="Dépôt du Sans faute"></div>
       <div class="fiche carte large" id="fiche-sans">
         <span class="etiquette" id="etiquette-sans" data-icone="local_fire_department"><b id="sans-chiffre"></b><small>record</small></span>
         <div class="corps">
-          <b><span id="sans-mode"></span>, sur 100 colis</b>
-          <dl class="mesures">
-            <div><dt>En cours</dt><dd id="sans-colis"></dd></div>
-            <div><dt>Vies</dt><dd><span class="lu" id="sans-vies-mot"></span><span class="avancee" id="sans-vies" aria-hidden="true"></span></dd></div>
-            <div><dt>Pour battre ton record</dt><dd id="sans-reste"></dd></div>
-          </dl>
+          <b id="sans-mode"></b>
+          <button type="button" class="aide-chapitre" id="aide-sans" aria-label="Comment marche le Sans faute">?</button>
         </div>
       </div>
-      <div class="fiche">
-        <p class="entete"><b>Parcours</b><i id="sans-record"></i></p>
-        <div id="sans-cases" aria-hidden="true"></div>
-        <p class="resultat" id="resultat-sans" role="status" hidden></p>
+      </div>
+      <div class="fiche" id="fiche-parcours"><ol class="niveaux series" id="sans-series" aria-label="Parcours de 100 colis, par séries de cinq"></ol></div>
+      <div class="fiche carte large" id="regle-sans">
+        <span class="etiquette"><small>vies</small><b>3</b><small>/ 3</small></span>
+        <div class="corps">
+          <p>Colis de plus en plus durs. Sans Express, tu perds une vie et tu rejoues.</p>
+          <dl class="mesures">
+            <div id="ligne-reste"><dt>Pour battre ton record</dt><dd id="sans-reste"></dd></div>
+          </dl>
+          <p class="resultat" id="resultat-sans" role="status" hidden></p>
+          <button type="button" class="principal" id="depart-sans">Départ</button>
+        </div>
         <div id="sans-essais" hidden>
           <h2>5 derniers essais</h2>
           <ol></ol>
         </div>
       </div>
-      <div class="fiche" id="sans-autres">
-        <p class="entete"><b>Records des autres modes</b></p>
-        <dl class="chiffres"></dl>
-      </div>
-      <div class="fiche" id="regle-sans">
-        <p>Colis de plus en plus durs. Sans Express, tu perds une vie et tu rejoues. Ni Annuler, ni indice, ni tampon.</p>
-        <button type="button" class="principal" id="depart-sans"></button>
-      </div>
     </section>
 
     <section id="ecran-medailles" hidden>
+      <div class="dossier" id="dossier-medailles">
+      <div class="depots" id="depots-medailles" role="group" aria-label="Famille de médailles"></div>
       <div class="fiche carte large tete-liste" id="tete-medailles"></div>
+      </div>
       <ul id="liste-medailles"></ul>
     </section>
 
+    <section id="ecran-atelier" hidden>
+      <div class="fiche">
+        <p class="entete"><b>Ta partie est à l’abri</b></p>
+        <div class="atelier-boutons" id="atelier-boutons"></div>
+        <div class="atelier-actions">
+          <button type="button" id="atelier-revue" class="principal" hidden></button>
+          <button type="button" id="atelier-rendre">Revenir à ma partie</button>
+        </div>
+      </div>
+    </section>
+
     <section id="ecran-reglages" hidden>
+      <button type="button" id="ouvrir-atelier" class="principal" hidden>Atelier de test</button>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="settings"><b>Affichage</b><span class="chevron" aria-hidden="true"></span></summary>
-        <div class="themes" role="group" aria-label="Thème">
+        <p class="sous-reglage" id="titre-theme">Thème</p>
+        <div class="themes" role="group" aria-labelledby="titre-theme">
           <button type="button" data-choix="systeme">Système</button>
           <button type="button" data-choix="clair">Clair</button>
           <button type="button" data-choix="sombre">Sombre</button>
         </div>
-        <p class="sous-reglage" id="titre-animations">Animations</p>
-        <div class="themes" role="group" aria-labelledby="titre-animations">
-          <button type="button" data-liste="animations" data-valeur="normales">Normales</button>
-          <button type="button" data-liste="animations" data-valeur="rapides">Rapides</button>
-          <button type="button" data-liste="animations" data-valeur="coupees">Coupées</button>
-        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="volume_up"><b>Sons et vibrations</b><span class="chevron" aria-hidden="true"></span></summary>
-        <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Glissement et victoire</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="son" data-icone="volume_up"><span><b>Sons</b><small>Tous les sons du jeu</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="vibre" data-icone="mobile_vibrate"><span><b>Vibrations</b><small>Au doigt</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <p class="sous-reglage" id="titre-volume">Volume</p>
         <div class="themes" role="group" aria-labelledby="titre-volume">
@@ -388,20 +513,56 @@
           <button type="button" data-liste="volume" data-valeur="moyen">Moyen</button>
           <button type="button" data-liste="volume" data-valeur="fort">Fort</button>
         </div>
+        <button type="button" class="ligne-reglage" data-effet="fete" data-icone="trophy"><span><b>Sons de fête</b><small>Victoire et surprise</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <p class="sous-reglage" id="titre-vibrations">Durée des vibrations</p>
+        <div class="themes" role="group" aria-labelledby="titre-vibrations">
+          <button type="button" data-liste="vibrations" data-valeur="courtes">Courtes</button>
+          <button type="button" data-liste="vibrations" data-valeur="longues">Longues</button>
+        </div>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="local_shipping"><b>Jeu</b><span class="chevron" aria-hidden="true"></span></summary>
-        <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer « Recommencer »</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="confirmer" data-icone="refresh"><span><b>Confirmer «&nbsp;Recommencer&nbsp;»</b><small>Évite d’effacer une partie par erreur</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="masquer" data-icone="lock"><span><b>Masquer le minimum</b><small>Jouer sans voir le score à viser</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="double" data-icone="swap_horiz"><span><b>Double appui</b><small>Envoie la caisse au bout</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" data-effet="confirmerIndice" data-icone="lightbulb"><span><b>Confirmer l’indice</b><small>Demande avant d’en dépenser un</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="confirmerIndice" data-icone="lightbulb"><span><b>Pop-up d’indice</b><small>Demande quel indice utiliser</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <p class="sous-reglage" id="titre-coup">L’indice</p>
+        <div class="themes" role="group" aria-labelledby="titre-coup">
+          <button type="button" data-liste="coupIndice" data-valeur="manuel">Manuel</button>
+          <button type="button" data-liste="coupIndice" data-valeur="auto">Auto</button>
+        </div>
+        <p class="sous-reglage" id="titre-appui">Durée de l’appui long</p>
+        <div class="themes" role="group" aria-labelledby="titre-appui">
+          <button type="button" data-liste="appui" data-valeur="court">Courte</button>
+          <button type="button" data-liste="appui" data-valeur="normal">Normale</button>
+          <button type="button" data-liste="appui" data-valeur="long">Longue</button>
+        </div>
       </details>
       <details class="fiche" name="reglages">
-        <summary class="entete" data-icone="stars"><b>Confort</b><span class="chevron" aria-hidden="true"></span></summary>
+        <summary class="entete" data-icone="chair"><b>Confort</b><span class="chevron" aria-hidden="true"></span></summary>
         <button type="button" class="ligne-reglage" data-effet="veille" data-icone="wb_sunny"><span><b>Écran toujours allumé</b><small>Pas de veille pendant une partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="warehouse"><span><b>Rideau de chapitre</b><small>Bilan entre deux chapitres</small></span><i class="interrupteur" aria-hidden="true"></i></button>
         <button type="button" class="ligne-reglage" data-effet="enchainer" data-icone="bolt"><span><b>Enchaîner seul</b><small>Colis suivant après 3 secondes</small></span><i class="interrupteur" aria-hidden="true"></i></button>
-        <button type="button" class="ligne-reglage" data-effet="gaucher" data-icone="undo"><span><b>Barre pour gaucher</b><small>Inverse les boutons du bas en partie</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="gaucher" data-icone="undo"><span><b>Mode gaucher</b><small>Inverse les boutons, les onglets et le plateau</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="discretes" data-icone="flag"><span><b>Annonces discrètes</b><small>Un bandeau au lieu d’une fiche</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <p class="sous-reglage" id="titre-ouvrir">Ouvrir le jeu sur</p>
+        <div class="themes" role="group" aria-labelledby="titre-ouvrir">
+          <button type="button" data-liste="ouvrir" data-valeur="accueil">Accueil</button>
+          <button type="button" data-liste="ouvrir" data-valeur="jour">Colis du jour</button>
+        </div>
+      </details>
+      <details class="fiche" name="reglages">
+        <summary class="entete" data-icone="animation"><b>Animations</b><span class="chevron" aria-hidden="true"></span></summary>
+        <div class="themes" role="group" aria-label="Vitesse des animations">
+          <button type="button" data-liste="animations" data-valeur="lentes">Lente</button>
+          <button type="button" data-liste="animations" data-valeur="normales">Normale</button>
+          <button type="button" data-liste="animations" data-valeur="rapides">Rapide</button>
+        </div>
+        <button type="button" class="ligne-reglage" data-effet="rideauLancement" data-icone="warehouse"><span><b>Rideau au lancement</b><small>À chaque démarrage</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="rideau" data-icone="local_shipping"><span><b>Rideau de fin de chapitre</b><small>Coupé&nbsp;: bilan sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="rideauDepot" data-icone="add_home"><span><b>Rideau du Dépôt&nbsp;2</b><small>Coupé&nbsp;: annonce sur l’écran flouté</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="surprise" data-icone="redeem"><span><b>Ouverture de la surprise</b><small>Coupée&nbsp;: une simple fiche</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="medailles" data-icone="military_tech"><span><b>Médailles</b><small>Coupée&nbsp;: la fiche sans mouvement</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <button type="button" class="ligne-reglage" data-effet="petites" data-icone="door_sliding"><span><b>Petites animations</b><small>Caisses, quai et tampon</small></span><i class="interrupteur" aria-hidden="true"></i></button>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="school"><b>Revoir un tutoriel</b><span class="chevron" aria-hidden="true"></span></summary>
@@ -410,23 +571,26 @@
           <button type="button" data-revoir="pal" data-icone="pallet">Palettes</button>
           <button type="button" data-revoir="fra" data-icone="wine_bar" aria-label="Caisse fragile">Fragile</button>
           <button type="button" data-revoir="dou" data-icone="move_group" aria-label="Double livraison">Double</button>
+          <button type="button" id="revoir-rush" data-icone="stars" aria-label="Rush d’amélioration">Rush</button>
         </div>
       </details>
       <details class="fiche" name="reglages">
-        <summary class="entete" data-icone="inventory_2"><b>Ma progression</b><i id="reg-colis"></i><span class="chevron" aria-hidden="true"></span></summary>
+        <summary class="entete" data-icone="save"><b>Ma progression</b><i id="reg-colis"></i><span class="chevron" aria-hidden="true"></span></summary>
         <div class="grille">
           <button type="button" id="exporter" data-icone="download">Exporter</button>
           <button type="button" id="importer" data-icone="upload">Importer</button>
         </div>
         <input type="file" id="fichier" accept="application/json,.json" hidden>
         <p class="note">Exporte avant de changer de téléphone.</p>
-        <div class="colonne"><button type="button" class="danger" id="effacer">Tout effacer</button></div>
+        <button type="button" class="ligne-reglage" data-effet="rappel" data-icone="event_available"><span><b>Rappel de sauvegarde</b><small>Une fois par mois</small></span><i class="interrupteur" aria-hidden="true"></i></button>
+        <div class="colonne"><button type="button" id="origine">Réglages d’origine</button><button type="button" class="danger" id="effacer">Tout effacer</button></div>
+        <p class="note" id="etat-progression" role="status"></p>
       </details>
       <details class="fiche" name="reglages">
         <summary class="entete" data-icone="info"><b>À propos</b><span class="chevron" aria-hidden="true"></span></summary>
         <div class="maj">
           <span><b>Mise à jour</b><small id="maj-etat" role="status">Chercher la dernière version</small></span>
-          <button type="button" id="voir-rideau" hidden>Voir le rideau</button>
+          <button type="button" id="voir-neuf">Quoi de neuf</button>
           <button type="button" id="maj">Vérifier</button>
         </div>
         <div class="maj" id="ligne-installer" hidden>
@@ -434,7 +598,7 @@
           <button type="button" id="installer">Installer</button>
         </div>
         <div class="signature">
-          <button type="button" class="am31" id="logo" aria-label="Logo AM.31. Double appui : alterner la couleur de l’appli et le bleu d’origine.">
+          <button type="button" class="am31" id="logo" aria-label="Logo AM.31. Double appui&nbsp;: alterner la couleur de l’appli et le bleu d’origine.">
             <span aria-hidden="true"><i class="c"></i><i class="r"></i><i class="l"></i></span>
           </button>
           <p id="mention"></p>
@@ -442,24 +606,39 @@
         </div>
       </details>
     </section>
+    <section id="ecran-panne" hidden>
+      <button type="button" class="principal" id="reessayer">Réessayer</button>
+    </section>
   </main>
   <!-- Tout ce qui sert à se déplacer est en bas, sous le pouce. -->
   <nav class="barre" id="barre">
+    <div class="onglets chapitres" id="onglets-accueil" role="group" aria-label="Accueil" hidden>
+      <button type="button" data-vue="jouer" data-icone="local_shipping">Quai</button>
+      <button type="button" data-vue="defis" data-icone="calendar_today">Missions</button>
+      <button type="button" data-vue="suivi" data-icone="bar_chart">Bureau</button>
+    </div>
     <div class="chapitres" id="chapitres" role="group" aria-label="Chapitre" hidden></div>
     <div class="chapitres" id="rayons" role="group" aria-label="Catégorie" hidden></div>
     <button type="button" class="principal jouer-barre" id="jouer-jour" hidden></button>
     <div class="chapitres" id="onglets" role="group" aria-label="Mode" hidden></div>
     <div class="chapitres" id="volets" role="group" aria-label="Statistiques" hidden>
       <button type="button" aria-pressed="true" data-icone="bar_chart">Résumé</button>
-      <button type="button" aria-pressed="false" data-icone="pallet">Par mode</button>
+      <button type="button" aria-pressed="false" data-icone="pallet">Modes</button>
       <button type="button" aria-pressed="false" data-icone="date_range">Activité</button>
       <button type="button" aria-pressed="false" data-icone="trophy">Records</button>
+      <button type="button" aria-pressed="false" data-icone="calendar_today">Jour</button>
+      <button type="button" aria-pressed="false" data-icone="psychology">Détails</button>
     </div>
     <div class="chapitres" id="pages-medailles" role="group" aria-label="Médailles" hidden></div>
+    <div class="chapitres" id="onglets-atelier" role="group" aria-label="Atelier de test" hidden></div>
     <div class="actions" id="actions">
+      <button type="button" id="finir-test" hidden>Test&nbsp;: finir le niveau</button>
       <button type="button" id="annuler"></button>
       <button type="button" id="indice"></button>
       <button type="button" id="recommencer"></button>
+      <button type="button" id="mettre-pause" hidden></button>
+      <button type="button" id="regles" hidden></button>
+      <button type="button" class="sortir" id="sortir"></button>
     </div>
     <div class="actions" id="relecture" hidden>
       <button type="button" id="piece-precedente"></button>
@@ -467,21 +646,24 @@
       <button type="button" id="piece-suivante"></button>
       <button type="button" class="principal" id="relecture-suite"></button>
     </div>
+    <div class="actions" id="choix-rate" hidden><button type="button" class="principal" id="continuer"></button><button type="button" class="sortir" id="sortir-rate"></button></div>
     <div class="actions" id="choix-defaite" hidden><button type="button" class="principal" id="reprendre"></button><button type="button" id="passer" hidden></button></div>
-      <div class="actions" id="choix-victoire" hidden>
-        <div class="rang dessus">
-          <button type="button" id="veille" hidden></button>
-          <button type="button" id="rejouer"></button>
-          <button type="button" class="principal" id="suivant"></button>
-          <button type="button" class="principal" id="lendemain" hidden></button>
-        </div>
-        <div class="rang">
-          <button type="button" id="vers-chapitre"></button>
-          <button type="button" id="revoir"></button>
-        </div>
-      </div>
+    <div class="actions" id="choix-victoire" hidden>
+      <div class="rang" id="rang-surprise"><button type="button" class="principal" id="voir-surprise" hidden></button></div>
+      <div class="rang" id="rang-haut"><button type="button" id="serie-avant" hidden></button><button type="button" id="rejouer"></button><button type="button" class="principal" id="suivant"></button></div>
+      <div class="rang" id="rang-bas"><button type="button" id="revoir"></button><button type="button" id="vers-chapitre"></button></div>
+    </div>
   </nav>
-  <dialog id="question" aria-labelledby="question-titre" aria-describedby="question-texte">
+  <button type="button" id="discret" hidden><b id="discret-texte" role="status"></b><i>Voir ›</i></button>
+  <dialog id="surprise" aria-labelledby="surprise-titre">
+    <span class="rayons" aria-hidden="true"></span>
+    <p class="cri">Tu as reçu un colis&nbsp;!</p>
+    <svg id="surprise-dessin" viewBox="0 0 412 891" aria-hidden="true"></svg>
+    <button type="button" id="surprise-colis" aria-label="Ouvrir le colis"><span>Touche-le pour l’ouvrir</span></button>
+    <div id="surprise-fin" hidden><h2 id="surprise-titre"></h2><ul id="surprise-gains"></ul><button type="button" class="principal" id="surprise-ok"></button><button type="button" class="info-anim" id="surprise-info" data-icone="settings" hidden><span>Animation désactivable dans les réglages</span></button></div>
+  </dialog>
+  <dialog id="question" autofocus aria-labelledby="question-titre" aria-describedby="question-texte">
+    <div id="question-medaille" aria-hidden="true" hidden></div>
     <div class="fiche">
       <p class="entete"><b id="question-sujet"></b><i id="question-note"></i></p>
       <div class="enonce">
@@ -490,23 +672,36 @@
         <div>
           <h2 id="question-titre"></h2>
           <p id="question-texte"></p>
+          <div id="question-aide" hidden></div>
         </div>
       </div>
-      <p id="question-cadeau" data-icone="lightbulb" hidden><span></span></p>
+      <div id="question-resume" hidden><div class="cadre"><div class="apercu porte ambiance" aria-hidden="true"></div></div><ul></ul></div>
+      <p id="question-voile" aria-live="polite" hidden></p>
+      <div id="question-scene" aria-hidden="true" inert hidden><ol class="niveaux" id="scene-cases"></ol><p id="scene-texte"></p><p id="scene-pas"><i></i><i></i><i></i></p></div>
+      <div id="question-cartes" hidden></div>
+      <ul id="question-neuf" hidden></ul>
+      <p id="question-cadeau" data-icone="diamond" hidden><span></span></p>
       <ol class="niveaux" id="question-niveaux" hidden></ol>
       <p id="question-suite" hidden></p>
+      <p id="question-vers" hidden></p>
       <i class="jauge" id="question-jauge" aria-hidden="true" hidden></i>
       <ol id="question-etapes" hidden>
-        <li><span data-icone="ios_share"></span><span>Touche <b>Partager</b> dans Safari</span></li>
-        <li><span data-icone="add_box"></span><span>Puis <b>Sur l’écran d’accueil</b></span></li>
+        <li><span data-icone="ios_share"></span><span>Touche <b>«&nbsp;Partager&nbsp;»</b> dans Safari</span></li>
+        <li><span data-icone="add_box"></span><span>Puis <b>«&nbsp;Sur l’écran d’accueil&nbsp;»</b></span></li>
       </ol>
-      <div class="reponses"><button type="button" id="question-non"></button><button type="button" id="question-oui"></button></div>
+      <button type="button" id="question-sauver" data-icone="download" hidden><span>Télécharger une sauvegarde</span></button>
+      <button type="button" class="info-anim" id="question-info" data-icone="settings" hidden><span>Animation désactivable dans les réglages</span></button>
+      <div class="reponses"><button type="button" id="question-non"></button><button type="button" id="question-milieu" hidden></button><button type="button" id="question-oui"></button></div>
     </div>
   </dialog>
-  <div id="paysage"><p><b>Redresse ton téléphone</b><br>Le jeu se joue en portrait.</p></div>
+  <div class="rideau ferme-tout" id="paysage" role="alert" aria-labelledby="paysage-titre">
+    <div class="fiche"><p class="entete"><span data-icone="mobile_rotate"></span><b>Écran couché</b></p><h1 id="paysage-titre">Redresse ton téléphone</h1><p id="paysage-texte">Le jeu se joue en portrait.</p><p id="pause" hidden><span><span data-icone="pause"><span class="lu">Temps</span></span><b id="pause-temps"></b></span> <b>En pause</b></p></div>
+    <span class="plaque" aria-hidden="true"><span><svg class="logo-jeu" viewBox="0 0 512 512"><use href="#logo-dessin"/></svg><span><em>RUSH</em><strong>PARCELS</strong></span></span></span>
+  </div>
   <section class="rideau ferme-tout" id="maintenance" aria-labelledby="maintenance-titre" hidden>
     <div class="fiche"><p class="entete"><span data-icone="warehouse"></span><b>Maintenance</b><i>Quai fermé</i></p><h1 id="maintenance-titre" tabindex="-1">On réorganise l’entrepôt</h1><p>Une grande mise à jour arrive. Le jeu sera de nouveau accessible dès qu’elle sera prête.</p><button type="button" class="principal" id="maintenance-verifier">Vérifier maintenant</button><small id="maintenance-etat" role="status"></small></div>
+    <span class="plaque" aria-hidden="true"><span><svg class="logo-jeu" viewBox="0 0 512 512"><use href="#logo-dessin"/></svg><span><em>RUSH</em><strong>PARCELS</strong></span></span></span>
   </section>
-  <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><span class="entete"><span data-icone="local_shipping"></span><b id="rideau-sujet"></b><i id="rideau-note"></i></span><strong id="rideau-titre"></strong><span id="rideau-texte"></span></span></button>
+  <button type="button" class="rideau" id="rideau" hidden><span class="fiche"><span class="entete"><span id="rideau-icone"></span><b id="rideau-sujet"></b><i id="rideau-note"></i></span><strong id="rideau-titre"></strong><span id="rideau-cases" aria-hidden="true" hidden></span><span id="rideau-texte"></span><span id="rideau-don" data-icone="diamond" hidden><span></span></span><span id="rideau-explication" hidden>Un indice spécial montre un coup sans faire perdre l’Express&nbsp;: 5 au plus par niveau, jamais au colis du jour.</span><span class="action" id="rideau-compris" hidden>Compris</span></span><span class="plaque" aria-hidden="true"><span><svg class="logo-jeu" viewBox="0 0 512 512"><use href="#logo-dessin"/></svg><span><em>RUSH</em><strong>PARCELS</strong></span></span></span></button>
 </body>
 </html>

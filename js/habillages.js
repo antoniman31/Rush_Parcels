@@ -6,7 +6,7 @@ const TENUES = [0, 5, 15, 25, 40, 55, 70, 90];
 export const CATEGORIES = [
   { cle: 'caisse', titre: 'Caisses', choix: choix(TENUES, [['carton', 'Carton'], ['postal', 'Courrier'], ['conteneur', 'Conteneur'], ['bagage', 'Bagages'], ['chimie', 'Chimie'], ['frigo', 'Frigo'], ['fragile', 'Fragile'], ['bois', 'Bois']]) },
   { cle: 'colis', titre: 'Colis express', choix: choix(TENUES, [['orange', 'Carton'], ['recommande', 'Enveloppe'], ['douane', 'Conteneur'], ['avion', 'Valise'], ['danger', 'Cuve'], ['medical', 'Glacière'], ['prioritaire', 'Vitrine'], ['confidentiel', 'Rondin']]) },
-  { cle: 'ambiance', titre: 'Thèmes', choix: choix([0, 10, 20, 30, 45, 60, 80, 100], [['entrepot', 'Entrepôt'], ['tri', 'Bureau de tri'], ['port', 'Port'], ['aero', 'Aéroport'], ['labo', 'Laboratoire'], ['froid', 'Chambre froide'], ['verrerie', 'Verrerie'], ['menuiserie', 'Menuiserie']]) },
+  { cle: 'ambiance', titre: 'Thèmes', choix: choix([0, 10, 20, 30, 45, 58, 80, 100], [['entrepot', 'Entrepôt'], ['tri', 'Bureau de tri'], ['port', 'Port'], ['aero', 'Aéroport'], ['labo', 'Laboratoire'], ['froid', 'Chambre froide'], ['verrerie', 'Verrerie'], ['menuiserie', 'Menuiserie']]) },
 ];
 
 const categorie = (cle) => CATEGORIES.find((c) => c.cle === cle);
@@ -35,6 +35,12 @@ export function assortir(theme, express) {
     porter: ids(famille.filter((f) => !fermes.includes(f))),
     manque: fermes.length ? { quoi: fermes.map(([cle]) => cle), seuil: fermes[0][1].seuil } : null,
   };
+}
+
+// Le prochain article à ouvrir, le plus proche d'abord ; null quand tout est ouvert.
+export function suivant(express) {
+  const [h] = CATEGORIES.flatMap(({ cle, choix: liste }) => liste.filter((x) => !ouvert(x, express)).map((x) => ({ cle, ...x }))).sort((a, b) => a.seuil - b.seuil);
+  return h ? { ...h, reste: h.seuil - express, part: express / h.seuil } : null;
 }
 
 // Ce qui vient de s'ouvrir depuis « annonce » Express, un palier à la fois.
