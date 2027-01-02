@@ -1,5 +1,8 @@
 # Reste à faire
 
+- [ ] Test « barres de fin du Sans faute » : a échoué une fois dans la suite complète (02/01/2027, caisse introuvable au moment de glisser), passé deux fois seul ; attendre le plateau avant de glisser.
+- [ ] S26 : fiche « À améliorer » (bons lisibles, colis faciles à toucher, « Lancer » sous le pouce).
+- [ ] Rush : « Toutes les tournées », options (ordre, 5 au hasard) et filtre en touchant un bon.
 - [ ] Primes : sur le S26, les quatre bons se touchent bien sous le pouce et les textes des fiches se lisent d’un coup.
 - [ ] Très petit écran (320 × 568) : sous la consigne du tutoriel, les cases font 37 px, sous les 48 de la règle.
 - [ ] Mode test à 200 % (206 × 445) : la pastille « TEST » écrase l’en-tête et le plateau tombe à 16 px de haut (vu le 31/12/2026, déjà là avant le bouton « finir »). Un joueur normal n’est pas concerné (141 px).
